@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1789679029286,
+      "tag": "0000_add_practical_custom_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789683577583,
+      "tag": "0001_add_wedding_custom_fonts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791245784108,
+      "tag": "0002_allow_new_opening_page_models",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791245829389,
+      "tag": "0003_guestbook_message_favorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791247265425,
+      "tag": "0004_wedding_colour_palettes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793555342257,
+      "tag": "0005_create_site_banners",
+      "breakpoints": true
+    }
+  ]
+}

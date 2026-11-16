@@ -1,0 +1,448 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { usePageView } from "@/hooks/use-page-view";
+import { InvitationNotFound } from "@/components/public/InvitationNotFound";
+import { supabase } from "@/integrations/supabase/client";
+import { OpeningPage } from "@/components/public/opening/OpeningPage";
+import { resolveOpening } from "@/components/public/opening/config";
+
+import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { getPublicWedding } from "@/lib/public-wedding.functions";
+import { componentForTheme } from "@/components/invitation-templates";
+import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
+import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
+import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
+import { AmbientMusicPlayer } from "@/components/music/AmbientMusicPlayer";
+import { GuestbookFab } from "@/components/invitation-templates/guestbook-fab";
+import { RevealOnScroll } from "@/components/site/RevealOnScroll";
+import type {
+  BackgroundBase,
+  Ceremony,
+  Couple,
+  EventType,
+  TemplateId,
+  ThemeId,
+} from "@/lib/wedding-store";
+import { resolveTheme } from "@/lib/wedding-theme";
+import { isPaletteId, type PaletteId } from "@/lib/wedding-palette";
+import { ThemeRoot } from "@/components/theme/ThemeRoot";
+import { normalizeEventType } from "@/lib/ceremony-meta";
+import type {
+  ParticleColorMode,
+  ParticleIntensity,
+  ParticleSize,
+  ParticleSlug,
+} from "@/lib/particles/types";
+
+const publicWeddingQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ["public-wedding", slug],
+    queryFn: () => getPublicWedding({ data: { slug } }),
+    staleTime: 30_000,
+  });
+
+export const Route = createFileRoute("/e/$slug")({
+  head: ({ params, loaderData }) => {
+    const w = (loaderData as { wedding?: Record<string, unknown> | null } | undefined)?.wedding;
+    const bride = (w?.bride_name as string | undefined) ?? "";
+    const groom = (w?.groom_name as string | undefined) ?? "";
+    const names = bride && groom ? `${bride} & ${groom}` : "";
+    const shareTitle =
+      (w?.share_title as string | undefined) ||
+      (names ? `${names} — Vous êtes convié·e` : `Invitation — ${params.slug}`);
+    const shareDesc =
+      (w?.share_description as string | undefined) ||
+      (w?.intro_message as string | undefined) ||
+      "Vous êtes convié·e à célébrer un mariage. Découvrez les étapes et confirmez votre présence.";
+    const shareImage =
+      (w?.share_image_url as string | undefined) ||
+      (w?.hero_image_url as string | undefined) ||
+      undefined;
+    const url = `/e/${params.slug}`;
+    const meta: Array<Record<string, string>> = [
+      { title: shareTitle },
+      { name: "description", content: shareDesc },
+      { property: "og:title", content: shareTitle },
+      { property: "og:description", content: shareDesc },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: url },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: shareTitle },
+      { name: "twitter:description", content: shareDesc },
+    ];
+    if (shareImage) {
+      meta.push({ property: "og:image", content: shareImage });
+      meta.push({ name: "twitter:image", content: shareImage });
+    }
+    return { meta, links: [{ rel: "canonical", href: url }] };
+  },
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(publicWeddingQuery(params.slug)),
+  component: PublicInvitationPage,
+  notFoundComponent: InvitationNotFound,
+  errorComponent: InvitationNotFound,
+});
+
+type GuestPrefill = {
+  id: string;
+  name: string;
+  phone?: string | null;
+  guestType?: string | null;
+};
+
+/** Identifie l'invité à partir du token présent dans le lien personnel (?g=...). */
+function useGuestFromInviteToken(slug: string) {
+  const [guest, setGuest] = useState<GuestPrefill | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const token = new URLSearchParams(window.location.search).get("g");
+    if (!token) return;
+    let cancelled = false;
+    void supabase
+      .rpc("guest_by_invite_token", { _slug: slug, _token: token })
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) return;
+        setToken(token);
+        setGuest({
+          id: row.id as string,
+          name: (row.name as string) ?? "",
+          phone: (row.phone as string | null) ?? null,
+          guestType: (row.guest_type as string | null) ?? null,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  return { token, guest };
+}
+
+function PublicInvitationPage() {
+  const { slug } = Route.useParams();
+  const { data } = useSuspenseQuery(publicWeddingQuery(slug));
+  const [rsvpBurst, setRsvpBurst] = useState(false);
+  const weddingId = data.wedding?.id ?? null;
+  const [showSplash, setShowSplash] = useState(false);
+  const { token: inviteToken, guest: guestPrefill } = useGuestFromInviteToken(slug);
+  const [contentRevealed, setContentRevealed] = useState(false);
+
+  const splashOff =
+    (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false;
+
+  useEffect(() => {
+    if (!weddingId || typeof window === "undefined") return;
+    if (splashOff) {
+      setContentRevealed(true);
+      return;
+    }
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const key = `splash_seen_${weddingId}`;
+    let seen = false;
+    try {
+      seen = window.sessionStorage.getItem(key) !== null;
+    } catch {
+      /* storage unavailable */
+    }
+    if (reduced || seen) {
+      setContentRevealed(true);
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      /* ignore */
+    }
+    setShowSplash(true);
+  }, [weddingId, splashOff]);
+
+  const handleSplashOpenStart = useCallback(() => {
+    // Révèle la page derrière les deux moitiés qui s'écartent
+    setContentRevealed(true);
+  }, []);
+
+  const handleSplashDone = useCallback(() => {
+    setShowSplash(false);
+    setContentRevealed(true);
+  }, []);
+
+  usePageView(weddingId);
+
+  if (!data.wedding) throw notFound();
+
+  const w = data.wedding;
+  const couple: Couple = {
+    brideName: w.bride_name,
+    groomName: w.groom_name,
+    weddingDate: w.wedding_date ?? "",
+    city: w.city ?? "Abidjan",
+    introMessage: w.intro_message ?? "",
+    coupleStory: w.couple_story ?? undefined,
+    storyEnabled: (w as { story_enabled?: boolean | null }).story_enabled ?? true,
+    storyTitle: (w as { story_title?: string | null }).story_title ?? undefined,
+    storyBody: (w as { story_body?: string | null }).story_body ?? undefined,
+    storyImages: ((w as { story_images?: string[] | null }).story_images as string[] | null) ?? [],
+    storyStyle:
+      ((w as { story_style?: Record<string, unknown> | null })
+        .story_style as Couple["storyStyle"]) ?? {},
+    storyLayout:
+      ((w as { story_layout?: string | null }).story_layout as Couple["storyLayout"]) ?? "left",
+    storyPhotoShape:
+      ((w as { story_photo_shape?: string | null })
+        .story_photo_shape as Couple["storyPhotoShape"]) ?? "rounded",
+    themeBlockEnabled: (w as { theme_block_enabled?: boolean | null }).theme_block_enabled ?? false,
+    themeBlockTitle: (w as { theme_block_title?: string | null }).theme_block_title ?? undefined,
+    themeBlockBody: (w as { theme_block_body?: string | null }).theme_block_body ?? undefined,
+    themeBlockReference:
+      (w as { theme_block_reference?: string | null }).theme_block_reference ?? undefined,
+    themeBlockStyle:
+      ((w as { theme_block_style?: Record<string, unknown> | null })
+        .theme_block_style as Couple["themeBlockStyle"]) ?? {},
+    storySteps: ((data as { storySteps?: Array<Record<string, unknown>> }).storySteps ?? []).map(
+      (row) => ({
+        id: String(row.id),
+        year: (row.year as string | null) ?? null,
+        title: (row.title as string | null) ?? null,
+        text: (row.text as string | null) ?? null,
+        photoUrl: (row.photo_url as string | null) ?? null,
+      }),
+    ),
+    galleryEnabled: (w as { gallery_enabled?: boolean | null }).gallery_enabled ?? false,
+    galleryTitle: (w as { gallery_title?: string | null }).gallery_title ?? undefined,
+    galleryImages:
+      ((w as { gallery_images?: string[] | null }).gallery_images as string[] | null) ?? [],
+    galleryDisplay:
+      ((w as { gallery_display?: string | null }).gallery_display as Couple["galleryDisplay"]) ??
+      "grid",
+    heroImageUrl: w.hero_image_url ?? undefined,
+    templateId: (w.template_id as TemplateId) ?? "terracotta",
+    theme: (w.theme as ThemeId) ?? "rose-elegance",
+    palette: isPaletteId((w as { palette?: string | null }).palette)
+      ? ((w as { palette?: string | null }).palette as PaletteId)
+      : undefined,
+    eventType: normalizeEventType((w as { event_type?: string | null }).event_type),
+    accent: w.accent ?? undefined,
+    accentColor: (w as { accent_color?: string | null }).accent_color ?? undefined,
+    backgroundBase:
+      ((w as { background_base?: string | null }).background_base as BackgroundBase | null) ??
+      undefined,
+    secondaryColor:
+      ((w as { secondary_color?: string | null }).secondary_color as string | null) ?? undefined,
+    ornamentColor:
+      ((w as { ornament_color?: string | null }).ornament_color as string | null) ?? undefined,
+    textColor: ((w as { text_color?: string | null }).text_color as string | null) ?? undefined,
+    customFontTitle: (w as { custom_font_title?: string | null }).custom_font_title ?? null,
+    customFontBody: (w as { custom_font_body?: string | null }).custom_font_body ?? null,
+
+    hashtag: w.hashtag ?? undefined,
+    slug: w.slug ?? undefined,
+    isPublished: true,
+    isLocked: true,
+    contactName: (w as { contact_name?: string | null }).contact_name ?? undefined,
+    contactPhone: (w as { contact_phone?: string | null }).contact_phone ?? undefined,
+    contactEmail: (w as { contact_email?: string | null }).contact_email ?? undefined,
+    dressCodeEnabled: (w as { dress_code_enabled?: boolean | null }).dress_code_enabled ?? false,
+    dressCodeTitle: (w as { dress_code_title?: string | null }).dress_code_title ?? undefined,
+    dressCodeNote: (w as { dress_code_note?: string | null }).dress_code_note ?? undefined,
+    dressCodeColors:
+      ((w as { dress_code_colors?: string[] | null }).dress_code_colors as string[] | null) ?? [],
+    dressCodeImages:
+      ((w as { dress_code_images?: string[] | null }).dress_code_images as string[] | null) ?? [],
+    customInfoTitle: (w as { custom_info_title?: string | null }).custom_info_title ?? undefined,
+    customInfoBody: (w as { custom_info_body?: string | null }).custom_info_body ?? undefined,
+    caption: (w as { caption?: string | null }).caption ?? undefined,
+    countdownEnabled: (w as { countdown_enabled?: boolean | null }).countdown_enabled ?? true,
+    countdownUnits: ((w as { countdown_units?: string[] | null })
+      .countdown_units as Couple["countdownUnits"]) ?? ["days", "hours", "minutes", "seconds"],
+    countdownStyle:
+      ((w as { countdown_style?: Record<string, unknown> | null })
+        .countdown_style as Couple["countdownStyle"]) ?? {},
+    practicalInfoEnabled:
+      (w as { practical_info_enabled?: boolean | null }).practical_info_enabled ?? false,
+    practicalParking: (w as { practical_parking?: string | null }).practical_parking ?? undefined,
+    practicalAccommodation:
+      (w as { practical_accommodation?: string | null }).practical_accommodation ?? undefined,
+    practicalContactName:
+      (w as { practical_contact_name?: string | null }).practical_contact_name ?? undefined,
+    practicalContactPhone:
+      (w as { practical_contact_phone?: string | null }).practical_contact_phone ?? undefined,
+    practicalCustomFields: Array.isArray(
+      (w as { practical_custom_fields?: unknown }).practical_custom_fields,
+    )
+      ? ((w as { practical_custom_fields?: unknown }).practical_custom_fields as unknown as Array<{
+          label: string;
+          value: string;
+        }>)
+      : [],
+    registryEnabled: (w as { registry_enabled?: boolean | null }).registry_enabled ?? false,
+    registryTitle: (w as { registry_title?: string | null }).registry_title ?? undefined,
+    registryNote: (w as { registry_note?: string | null }).registry_note ?? undefined,
+    registryStores:
+      ((w as { registry_stores?: Array<{ name: string; url?: string }> | null })
+        .registry_stores as Couple["registryStores"]) ?? [],
+    particleEffectSlug:
+      ((w as { particle_effect_slug?: string | null })
+        .particle_effect_slug as ParticleSlug | null) ?? null,
+    particleIntensity:
+      ((w as { particle_intensity?: string | null }).particle_intensity as ParticleIntensity) ??
+      "normal",
+    particleSpeed: (w as { particle_speed?: number | null }).particle_speed ?? 1,
+    particleSize:
+      ((w as { particle_size?: string | null }).particle_size as ParticleSize) ?? "normal",
+    particleColorMode:
+      ((w as { particle_color_mode?: string | null }).particle_color_mode as ParticleColorMode) ??
+      "auto",
+    particleTriggerOpen:
+      (w as { particle_trigger_open?: boolean | null }).particle_trigger_open ?? true,
+    particleTriggerLoop:
+      (w as { particle_trigger_loop?: boolean | null }).particle_trigger_loop ?? false,
+    particleTriggerRsvp:
+      (w as { particle_trigger_rsvp?: boolean | null }).particle_trigger_rsvp ?? true,
+    musicEnabled: (w as { music_enabled?: boolean | null }).music_enabled ?? false,
+    musicSlug: ((w as { music_slug?: string | null }).music_slug as string | null) ?? null,
+    hasGuestbook: !!(w as { has_guestbook?: boolean | null }).has_guestbook,
+    guestbookTitle: (w as { guestbook_title?: string | null }).guestbook_title ?? undefined,
+    guestbookSubtitle:
+      (w as { guestbook_subtitle?: string | null }).guestbook_subtitle ?? undefined,
+    splashEnabled: (w as { splash_enabled?: boolean | null }).splash_enabled ?? true,
+    splashBgMode:
+      ((w as { splash_bg_mode?: string | null }).splash_bg_mode as Couple["splashBgMode"]) ??
+      "theme",
+    splashBgColor: (w as { splash_bg_color?: string | null }).splash_bg_color ?? null,
+    splashBgImageUrl: (w as { splash_bg_image_url?: string | null }).splash_bg_image_url ?? null,
+    splashKicker: (w as { splash_kicker?: string | null }).splash_kicker ?? null,
+    splashTapLabel: (w as { splash_tap_label?: string | null }).splash_tap_label ?? null,
+    splashShowDate: (w as { splash_show_date?: boolean | null }).splash_show_date ?? true,
+    openingPageModel:
+      (w as { opening_page_model?: string | null }).opening_page_model ?? "classique",
+    openingPageEffect: (w as { opening_page_effect?: string | null }).opening_page_effect ?? "tap",
+    openingPageConfig:
+      ((w as { opening_page_config?: Record<string, unknown> | null }).opening_page_config as
+        Couple["openingPageConfig"] | null) ?? {},
+  };
+
+  const ceremonies: Ceremony[] = (data.ceremonies ?? []).map((c) => ({
+    id: c.id,
+    type: (c.type as Ceremony["type"]) ?? "autre",
+    label: c.label ?? "",
+    name: c.name ?? "",
+    date: c.date ?? "",
+    timeStart: c.time_start ?? "",
+    timeEnd: c.time_end ?? undefined,
+    venue: c.venue ?? "",
+    mapsUrl: c.maps_url ?? undefined,
+    dressCode: c.dress_code ?? undefined,
+    color: c.color ?? "#993556",
+    capacity: c.capacity ?? undefined,
+    notes: c.notes ?? undefined,
+    program: Array.isArray(c.program) ? (c.program as unknown as Ceremony["program"]) : [],
+    status: (c.status as Ceremony["status"]) ?? "publiée",
+    publicSlug: c.public_slug ?? "",
+  }));
+
+  // ---- RSVP visibility: enabled toggle + optional quota
+  const rsvpEnabled = !!w.rsvp_enabled;
+  const rsvpQuota = typeof w.rsvp_quota === "number" && w.rsvp_quota > 0 ? w.rsvp_quota : null;
+  const rsvpCount = data.rsvpCount ?? 0;
+  const quotaReached = rsvpQuota != null && rsvpCount >= rsvpQuota;
+  const quotaBehavior = w.rsvp_quota_behavior === "hide" ? "hide" : "message";
+
+  const resolved = resolveTheme(couple);
+  const opening = resolveOpening(couple);
+  // Override couple.accent with resolved accent so templates that read couple.accent
+  // reflect the user's chosen colour.
+  const coupleTheme: Couple = { ...couple, accent: resolved.accent };
+  const Template = componentForTheme(coupleTheme.theme);
+
+  const rsvpSlot = !rsvpEnabled ? null : quotaReached ? (
+    quotaBehavior === "hide" ? null : (
+      <section className="mt-12 w-full max-w-full px-5 py-8 text-center sm:px-8">
+        <p className="font-serif text-xl italic" style={{ color: resolved.accent }}>
+          Il n'y a plus de place disponible
+        </p>
+        <p className="mt-2 text-sm opacity-70">
+          Le nombre maximum d'invités a été atteint. Merci de votre compréhension.
+        </p>
+      </section>
+    )
+  ) : guestPrefill && inviteToken ? (
+    <IdentifiedRsvp
+      theme={coupleTheme.theme}
+      slug={slug}
+      token={inviteToken}
+      guestName={guestPrefill.name}
+      ceremonies={ceremonies}
+      onConfirmed={() => {
+        if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);
+      }}
+    />
+  ) : (
+    <TemplateRsvpForm
+      theme={coupleTheme.theme}
+      slug={slug}
+      weddingId={w.id}
+      ceremonies={ceremonies}
+      onConfirmed={() => {
+        if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);
+      }}
+    />
+  );
+
+  return (
+    <>
+      {showSplash && opening.enabled ? (
+        <OpeningPage
+          opening={opening}
+          greeting={guestPrefill?.name ? `Hello ${guestPrefill.name.split(" ")[0]}` : null}
+          brideName={coupleTheme.brideName}
+          groomName={coupleTheme.groomName}
+          weddingDate={coupleTheme.weddingDate}
+          city={coupleTheme.city}
+          theme={resolved}
+          onDone={handleSplashDone}
+          onOpenStart={handleSplashOpenStart}
+        />
+      ) : null}
+      <ThemeRoot
+        couple={coupleTheme}
+        className={`relative invitation-content${contentRevealed ? " revealed" : ""}`}
+      >
+        {coupleTheme.particleEffectSlug ? (
+          <ParticleCanvas
+            config={{
+              slug: coupleTheme.particleEffectSlug as ParticleSlug,
+              intensity: (coupleTheme.particleIntensity ?? "normal") as ParticleIntensity,
+              speed: coupleTheme.particleSpeed ?? 1,
+              size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
+              colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
+              accentColor: resolved.accent,
+            }}
+            burstOnMount={coupleTheme.particleTriggerOpen ? 24 : 0}
+            loop={!!coupleTheme.particleTriggerLoop}
+          />
+        ) : null}
+
+        {rsvpBurst ? (
+          <RsvpBurstOverlay accentColor={resolved.accent} onDone={() => setRsvpBurst(false)} />
+        ) : null}
+
+        <RevealOnScroll>
+          <Template couple={coupleTheme} ceremonies={ceremonies} rsvpSlot={rsvpSlot} />
+        </RevealOnScroll>
+        {coupleTheme.hasGuestbook ? (
+          <GuestbookFab
+            weddingId={w.id}
+            brideName={coupleTheme.brideName}
+            groomName={coupleTheme.groomName}
+          />
+        ) : null}
+        <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />
+      </ThemeRoot>
+    </>
+  );
+}
+
