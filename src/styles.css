@@ -153,6 +153,23 @@
   --height-bouton: 52px;
   --height-champ: 50px;
   --min-tactile: 44px;
+
+  /* ── V3 dashboard palette ──────────────────────────── */
+  --color-v3-ink: #16110F;
+  --color-v3-bg: #F6F3EF;
+  --color-v3-muted: #6B625E;
+  --color-v3-muted-light: #8A807B;
+  --color-v3-border: #EEE8E3;
+  --color-v3-border-soft: #E6DFDA;
+  --color-v3-gold: #F2C46A;
+  --color-v3-tab-off: #A39A95;
+  --color-v3-hover: #B5ABA5;
+  --shadow-v3-tab: 0 16px 40px rgba(22,17,15,.28);
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 @utility kicker {
@@ -610,6 +627,12 @@
   h3,
   h4 {
     font-family: var(--font-serif);
+  }
+
+  /* The V3 app chrome titles in its UI font; invitation templates keep theirs
+     through .wedding-typography, which wins with !important. */
+  .v3-app :is(h1, h2, h3, h4) {
+    font-family: var(--font-site);
   }
 
   /* Prevent iOS Safari from auto-zooming on focus when input font-size < 16px.
@@ -1535,4 +1558,14 @@ body {
 @keyframes shrink {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
+}
+
+@keyframes flt {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes tzr {
+  from { stroke-dashoffset: 276.5; }
+  to { stroke-dashoffset: 69; }
 }

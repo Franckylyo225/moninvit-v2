@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useCallback } from "react";
-import { CheckCircle2, Circle, ChevronRight, Sparkles } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useState, useCallback, useEffect } from "react";
+import { Check, ChevronRight, Eye, Sparkles, Pencil, BookOpen, Share2, QrCode, MoreHorizontal } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import { getDashboardData } from "@/lib/event.functions";
 import type { DashboardData } from "@/lib/event.functions";
 
@@ -9,6 +9,12 @@ export const Route = createFileRoute("/app/e/$id/accueil")({
   head: () => ({ meta: [{ title: "Tableau de bord — MonInvit" }] }),
   component: DashboardPage,
 });
+
+const SeatingIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" />
+  </svg>
+);
 
 function DashboardPage() {
   const { event } = useEditorEvent();
@@ -23,7 +29,7 @@ function DashboardPage() {
     setLoading(false);
   }, [id]);
 
-  useState(() => { load(); });
+  useEffect(() => { load(); }, [load]);
 
   const isMariage = event.family === "mariage";
   const title = event.partner1Name && event.partner2Name
@@ -35,9 +41,10 @@ function DashboardPage() {
         weekday: "long",
         day: "numeric",
         month: "long",
-        year: "numeric",
       })
     : "";
+
+  const eventCity = event.city || "";
 
   const daysUntil = event.eventDate
     ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))
@@ -46,7 +53,7 @@ function DashboardPage() {
   const tier = event.tier || "standard";
   const isPremium = tier === "premium";
   const price = isMariage
-    ? (isPremium ? "14 900" : "9 900")
+    ? (isPremium ? "29 900" : "9 900")
     : (isPremium ? "6 900" : "3 900");
 
   if (loading) {
@@ -57,146 +64,211 @@ function DashboardPage() {
     );
   }
 
-  return (
-    <div className="pb-24">
-      <div className="px-4 pt-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">
-          {event.family === "entreprise" ? "Entreprise" : isMariage ? "Mariage" : event.family}
-          {eventDate ? ` · ${eventDate}` : ""}
-        </p>
-        <h1 className="font-titre text-[24px] font-semibold">Tableau de bord</h1>
-      </div>
+  const checklistSteps = data?.checklistSteps || [];
+  const doneCount = checklistSteps.filter((s) => s.done).length;
 
-      {/* Date card */}
-      <div className="mx-4 mt-4 rounded-carte bg-white px-4 py-4 ring-1 ring-encre-100">
-        <div className="flex items-start justify-between">
-          <div>
-            {daysUntil !== null && (
-              <p className="text-[11px] font-bold uppercase tracking-wider text-framboise-500">
-                Dans {daysUntil} jour{daysUntil > 1 ? "s" : ""}
-              </p>
-            )}
-            <p className="mt-1 font-titre text-[20px] font-semibold">{eventDate || "Date à définir"}</p>
-            <p className="mt-0.5 text-[13px] text-encre-500">
-              Réponses attendues avant le {event.eventDate
-                ? new Date(new Date(event.eventDate).getTime() - 21 * 86_400_000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
-                : "—"}
-            </p>
-          </div>
-          <span className={`flex items-center gap-1 rounded-pilule border px-2.5 py-1 text-[11px] font-bold ${
-            event.isPublished
-              ? "border-green-200 bg-green-50 text-green-700"
-              : "border-encre-200 text-encre-500"
-          }`}>
-            <span className={`size-1.5 rounded-full ${event.isPublished ? "bg-green-500" : "bg-champagne-500"}`} />
-            {event.isPublished ? "En ligne" : "Brouillon"}
+  const shortcuts = [
+    { label: "Plan de table", Icon: SeatingIcon, to: `/app/e/${id}/plan-de-table`, premium: true },
+    { label: "Livre d'or", Icon: BookOpen, to: `/app/e/${id}/livre-or`, premium: true },
+    { label: "Modifier", Icon: Pencil, to: `/app/e/${id}/edition` },
+    { label: "QR code", Icon: QrCode, to: `/app/e/${id}/partage` },
+    { label: "Plus", Icon: MoreHorizontal, to: `/app/e/${id}/organisation` },
+  ];
+
+  return (
+    <div className="px-5">
+      {/* Hero photo card */}
+      <div
+        className="relative mt-3 overflow-hidden rounded-[30px]"
+        style={{
+          height: 280,
+          // Sans couverture : fond sombre, pour que les textes blancs restent lisibles.
+          background: event.heroImageUrl ? "#16110F" : "linear-gradient(160deg,#4A3B35 0%,#16110F 100%)",
+        }}
+      >
+        {event.heroImageUrl && (
+          <img
+            src={event.heroImageUrl}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
+        )}
+        {/* Voile de lisibilité : léger en haut (pastilles), plus dense en bas (titre et date). */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: event.heroImageUrl
+              ? "linear-gradient(180deg,rgba(22,17,15,.45) 0%,rgba(22,17,15,.12) 30%,rgba(22,17,15,.18) 50%,rgba(22,17,15,.82) 100%)"
+              : "radial-gradient(120% 80% at 85% 0%,rgba(232,32,80,.22),rgba(232,32,80,0) 60%)",
+          }}
+        />
+
+        {/* Status pill */}
+        <span className="absolute left-4 top-4 inline-flex h-[26px] items-center rounded-pilule bg-white/92 px-2.5 text-[12px] font-bold text-v3-ink">
+          {event.isPublished ? "En ligne" : "Brouillon"}
+        </span>
+
+        {/* Countdown badge */}
+        {daysUntil !== null && (
+          <span
+            className="absolute right-3.5 top-3.5 flex size-16 flex-col items-center justify-center rounded-[20px] text-white"
+            style={{ background: "rgba(22,17,15,.55)", backdropFilter: "blur(8px)" }}
+          >
+            <b className="text-[24px] leading-none">{daysUntil}</b>
+            <span className="mt-0.5 text-[10px] font-semibold opacity-85">jours</span>
           </span>
+        )}
+
+        {/* Bottom content */}
+        <div className="absolute inset-x-4.5 bottom-4 flex items-end gap-3">
+          <div className="min-w-0 flex-1 text-white">
+            <span className="block font-titre text-[29px] font-bold leading-[1.05]" style={{ textShadow: "0 2px 14px rgba(0,0,0,.35)" }}>
+              {title}
+            </span>
+            <span className="text-[13px] opacity-90">
+              {eventDate ? `${eventDate.charAt(0).toUpperCase()}${eventDate.slice(1)}` : ""}
+              {eventCity ? ` · ${eventCity}` : ""}
+            </span>
+          </div>
+          <Link
+            to="/app/e/$id/page"
+            params={{ id }}
+            className="grid size-11 shrink-0 place-items-center rounded-pilule bg-white"
+            aria-label="Voir ma page"
+          >
+            <Eye size={20} strokeWidth={1.8} className="text-v3-ink" />
+          </Link>
         </div>
       </div>
+
+      {/* Next step CTA banner */}
+      {!event.isPublished && (
+        <div className="relative mt-3.5 overflow-hidden rounded-[26px] bg-framboise-500 px-4.5 py-4.5 text-white">
+          <div className="pointer-events-none absolute -top-[30px] -right-[30px] size-[140px] rounded-pilule border-[22px] border-white/12" />
+          <span className="text-[12px] font-bold tracking-wider opacity-90">PROCHAINE ÉTAPE</span>
+          <b className="mt-1.5 block text-[21px] leading-[1.15] tracking-tight">
+            Publiez pour recevoir{"\n"}les réponses
+          </b>
+          <div className="mt-4 flex items-center gap-2.5">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-pilule bg-white/30">
+              <div
+                className="h-full rounded-pilule bg-white transition-all"
+                style={{ width: `${checklistSteps.length > 0 ? (doneCount / checklistSteps.length) * 100 : 0}%` }}
+              />
+            </div>
+            <span className="text-[12.5px] font-bold">{doneCount}/{checklistSteps.length}</span>
+            <Link
+              to="/app/e/$id/partage"
+              params={{ id }}
+              className="ml-1 inline-flex h-[42px] items-center rounded-pilule bg-v3-ink px-4.5 text-[14px] font-bold text-white"
+            >
+              Publier
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Stats tiles */}
       {data && (
-        <div className="mx-4 mt-3 grid grid-cols-3 gap-2">
-          <div className="rounded-carte bg-white px-3 py-3 ring-1 ring-encre-100">
-            <p className="text-[11px] text-encre-500">Invités</p>
-            <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">{data.guestCount}</p>
-            {data.guestCap && (
-              <>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-encre-100">
-                  <div
-                    className="h-full rounded-full bg-framboise-500 transition-all"
-                    style={{ width: `${Math.min(100, (data.guestCount / data.guestCap) * 100)}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-encre-500">sur {data.guestCap} en Standard</p>
-              </>
-            )}
-          </div>
-          <div className="rounded-carte bg-white px-3 py-3 ring-1 ring-encre-100">
-            <p className="text-[11px] text-encre-500">Réponses</p>
-            <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">
+        <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+          <Link
+            to="/app/e/$id/invites"
+            params={{ id }}
+            className="flex flex-col gap-0.5 rounded-feuille border border-v3-border bg-white px-3.5 py-3.5"
+          >
+            <span className="text-[12.5px] font-semibold text-v3-muted">Invités</span>
+            <b className="mt-2 text-[26px] leading-none tracking-tight">{data.guestCount}</b>
+            <span className="text-[11.5px] text-v3-muted">ajoutés</span>
+          </Link>
+          <Link
+            to="/app/e/$id/statistiques"
+            params={{ id }}
+            className="flex flex-col gap-0.5 rounded-feuille border border-v3-border bg-white px-3.5 py-3.5"
+          >
+            <span className="text-[12.5px] font-semibold text-v3-muted">Réponses</span>
+            <b className="mt-2 text-[26px] leading-none tracking-tight">
               {data.responseCount > 0 ? data.confirmedCount + data.declinedCount : "—"}
-            </p>
-            <p className="mt-1 text-[11px] text-encre-500">
-              {data.responseCount > 0 ? `${data.confirmedHeads} personnes` : "dès la publication"}
-            </p>
-          </div>
-          <div className="rounded-carte bg-white px-3 py-3 ring-1 ring-encre-100">
-            <p className="text-[11px] text-encre-500">Aperçus</p>
-            <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">
+            </b>
+            <span className="text-[11.5px] text-v3-muted">
+              {data.responseCount > 0 ? "reçues" : "après publication"}
+            </span>
+          </Link>
+          <Link
+            to="/app/e/$id/partage"
+            params={{ id }}
+            className="flex flex-col gap-0.5 rounded-feuille border border-v3-border bg-white px-3.5 py-3.5"
+          >
+            <span className="text-[12.5px] font-semibold text-v3-muted">Aperçus</span>
+            <b className="mt-2 text-[26px] leading-none tracking-tight">
               {data.pageViews || "—"}
-            </p>
-            <p className="mt-1 text-[11px] text-encre-500">
+            </b>
+            <span className="text-[11.5px] text-v3-muted">
               {data.pageViews > 0 ? "visites" : "lien de relecture"}
-            </p>
-          </div>
+            </span>
+          </Link>
         </div>
       )}
 
-      {/* Offer card */}
-      <div className="mx-4 mt-3 rounded-carte bg-champagne-500/5 px-4 py-4 ring-1 ring-champagne-500/20">
-        <div className="flex items-start justify-between">
-          <h2 className="font-titre text-[18px] font-semibold">Votre offre</h2>
-          <span className="text-[14px] font-bold text-encre-700">
-            {isPremium ? "Premium" : "Standard"} · {price} F
+      {/* Shortcuts */}
+      <div className="mt-5 flex items-center justify-between">
+        <h2 className="text-[18px] font-bold tracking-tight">Raccourcis</h2>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-v3-muted">
+          <span className="grid size-[18px] place-items-center rounded-pilule bg-v3-gold text-v3-ink">
+            <Sparkles size={10} strokeWidth={2.4} />
           </span>
-        </div>
-        {data && data.premiumFeatures.length > 0 && !isPremium && (
-          <>
-            <p className="mt-2 text-[13px] text-encre-500">
-              Votre brouillon utilise {data.premiumFeatures.length} élément{data.premiumFeatures.length > 1 ? "s" : ""} Premium. En Standard, {data.premiumFeatures.length > 1 ? "ils" : "il"} seront retirés à la publication.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {data.premiumFeatures.map((f) => (
-                <span key={f} className="rounded-pilule border border-champagne-500/30 bg-champagne-500/10 px-2.5 py-1 text-[12px] font-bold text-champagne-700">
-                  {f}
+          Premium · {price} F
+        </span>
+      </div>
+      <div className="-mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1.5 scrollbar-none" style={{ scrollSnapType: "x mandatory", scrollPadding: "0 20px" }}>
+        {shortcuts.map((s) => (
+          <Link
+            key={s.label}
+            to={s.to}
+            params={{ id }}
+            className="flex w-[72px] shrink-0 snap-start flex-col items-center gap-2 text-center"
+          >
+            <span className="relative grid size-[60px] place-items-center rounded-pilule border border-v3-border bg-white">
+              <s.Icon className="size-[22px]" strokeWidth={1.8} />
+              {s.premium && (
+                <span className="absolute -bottom-1 -right-1 grid size-[22px] place-items-center rounded-pilule border-2 border-v3-bg bg-v3-gold text-v3-ink">
+                  <Sparkles size={11} strokeWidth={2.4} />
                 </span>
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <p className="text-[13px] text-encre-500">
-                Premium : <strong className="text-encre-900">{isMariage ? "14 900" : "6 900"} F</strong>
-                , soit {isMariage ? "5 000" : "3 000"} F de plus
-              </p>
-              <button
-                type="button"
-                className="rounded-bouton border border-encre-200 bg-white px-3 py-2 text-[13px] font-bold text-encre-900 transition hover:bg-encre-50"
-              >
-                Comparer les offres
-              </button>
-            </div>
-          </>
-        )}
+              )}
+            </span>
+            <span className="text-[12px] font-semibold">{s.label}</span>
+          </Link>
+        ))}
       </div>
 
-      {/* Checklist */}
-      {data && (
-        <div className="mx-4 mt-3 flex flex-col gap-2">
-          {data.checklistSteps.map((step) => (
-            <div key={step.key} className="flex items-center gap-3 px-1 py-1.5">
-              {step.done ? (
-                <CheckCircle2 className="size-5 shrink-0 text-green-500" />
-              ) : (
-                <Circle className="size-5 shrink-0 text-encre-300" />
-              )}
-              <span className={`text-[14px] ${step.done ? "text-encre-400 line-through" : "font-bold"}`}>
-                {step.label}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Publish CTA */}
-      {!event.isPublished && (
-        <div className="mx-4 mt-4">
-          <button
-            type="button"
-            className="flex h-[52px] w-full items-center justify-center rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition hover:bg-framboise-600"
-          >
-            Publier ma page
-          </button>
-        </div>
+      {/* Preparation checklist */}
+      {checklistSteps.length > 0 && (
+        <>
+          <div className="mt-6 flex items-center justify-between">
+            <h2 className="text-[18px] font-bold tracking-tight">Votre préparation</h2>
+            <span className="text-[13px] font-semibold text-v3-muted">{doneCount} sur {checklistSteps.length}</span>
+          </div>
+          <div className="mt-2.5 rounded-feuille border border-v3-border bg-white px-4">
+            {checklistSteps.map((step, i) => (
+              <div
+                key={step.key}
+                className={`flex items-center gap-3 py-3.5 ${i > 0 ? "border-t border-[#F1ECE8]" : ""}`}
+              >
+                <span className={`grid size-7 shrink-0 place-items-center rounded-pilule ${
+                  step.done ? "bg-v3-ink text-white" : "border-2 border-dashed border-v3-border-soft"
+                }`}>
+                  {step.done && <Check size={14} strokeWidth={3} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15px]">{step.label}</b>
+                  {(step as any).subtitle && (
+                    <span className="text-[12.5px] text-v3-muted">{(step as any).subtitle}</span>
+                  )}
+                </span>
+                <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-v3-hover" />
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

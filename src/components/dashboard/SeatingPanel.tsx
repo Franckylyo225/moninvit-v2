@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -40,9 +40,9 @@ export function SeatingPanel({ eventId }: Props) {
     setLoading(false);
   }, [eventId]);
 
-  useState(() => {
+  useEffect(() => {
     reload();
-  });
+  }, [reload]);
 
   const totalPlaces = useMemo(() => tables.reduce((s, t) => s + t.capacity, 0), [tables]);
   const totalPlaced = useMemo(() => tables.reduce((s, t) => s + t.guests.length, 0), [tables]);

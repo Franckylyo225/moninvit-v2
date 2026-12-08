@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, Circle } from "lucide-react";
 import {
@@ -24,6 +24,12 @@ function DashboardHome() {
   const navigate = useNavigate();
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
   const { allGuests, loading: guestsLoading } = useAllGuests();
+
+  useEffect(() => {
+    if (eventId) {
+      navigate({ to: "/app/e/$id/accueil", params: { id: eventId }, replace: true });
+    }
+  }, [eventId, navigate]);
 
   const isPast = isPastEvent(couple.eventDate);
   const isPublished = !!couple.isPublished;

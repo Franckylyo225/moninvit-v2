@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import {
   Search,
   Plus,
@@ -12,8 +12,9 @@ import {
   Upload,
   MessageCircle,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import {
   getEventGuests,
   deleteGuest,
@@ -37,15 +38,15 @@ function guestRsvpStatus(guest: Guest, rsvps: RsvpRow[]): RsvpStatus {
   return "declined";
 }
 
-function statusMeta(s: RsvpStatus) {
-  switch (s) {
-    case "confirmed":
-      return { label: "Confirmé", color: "bg-green-100 text-green-700", Icon: CheckCircle2 };
-    case "declined":
-      return { label: "Décliné", color: "bg-red-100 text-red-700", Icon: XCircle };
-    case "pending":
-      return { label: "En attente", color: "bg-amber-100 text-amber-700", Icon: Clock };
-  }
+const AVATAR_COLORS = [
+  "#E82050", "#3E66B0", "#C98A1B", "#8A4A6A", "#1F8A55", "#6B625E", "#A3163A",
+  "#2D7A9C", "#7C5BBF", "#D4722A",
+];
+
+function avatarColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 const GUEST_TYPES: Record<string, string> = {
@@ -69,6 +70,7 @@ function InvitesPage() {
   const [rsvps, setRsvps] = useState<RsvpRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState<RsvpStatus | "all">("all");
   const [sheet, setSheet] = useState<"add" | "import" | null>(null);
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
@@ -86,8 +88,7 @@ function InvitesPage() {
     setLoading(false);
   }, [event.id]);
 
-  // Load on mount
-  useState(() => { loadGuests(); });
+  useEffect(() => { loadGuests(); }, [loadGuests]);
 
   const filtered = useMemo(() => {
     let list = guests;
@@ -129,10 +130,6 @@ function InvitesPage() {
     await loadGuests();
   };
 
-  const tier = event.tier || "standard";
-  const guestCap = tier === "standard" ? 100 : null;
-  const showCapGauge = guestCap && stats.total >= 50;
-
   const toggleSelect = (guestId: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -148,46 +145,129 @@ function InvitesPage() {
 
   const clearSelection = () => setSelectedIds(new Set());
 
+  const totalBar = stats.confirmed + stats.pending + stats.declined || 1;
+
   return (
-    <div className="pb-24">
-      {/* Tab toggle: Liste / Plan de table */}
-      <div className="flex border-b border-encre-100">
-        <div className="flex-1 border-b-2 border-framboise-500 py-3 text-center text-[14px] font-bold text-framboise-500">
-          Liste des invités
-        </div>
-        <Link
-          to={"/app/e/$id/plan-de-table" as const}
-          params={{ id }}
-          className="flex-1 py-3 text-center text-[14px] font-bold text-encre-400 transition hover:text-encre-700"
+    <div className="px-5 pt-11">
+      {/* V3 Header */}
+      <div className="flex h-16 items-center gap-3">
+        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Invités</h1>
+        <button
+          type="button"
+          onClick={() => setShowSearch(!showSearch)}
+          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
+          aria-label="Rechercher"
         >
-          Plan de table
-        </Link>
+          <Search size={20} strokeWidth={1.8} />
+        </button>
+        <button
+          type="button"
+          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
+          aria-label="Filtrer"
+        >
+          <SlidersHorizontal size={20} strokeWidth={1.8} />
+        </button>
       </div>
 
-      {/* Standard cap gauge */}
-      {showCapGauge && (
-        <div className="mx-4 mt-3 flex items-center gap-3 rounded-carte bg-white px-4 py-3 ring-1 ring-encre-100">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between text-[13px]">
-              <span className="font-bold">{stats.total} sur {guestCap} invités</span>
-              <span className="font-bold text-encre-500">Plafond Standard</span>
-            </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-encre-100">
-              <div
-                className={`h-full rounded-full transition-all ${stats.total >= guestCap! ? "bg-framboise-500" : "bg-green-500"}`}
-                style={{ width: `${Math.min(100, (stats.total / guestCap!) * 100)}%` }}
-              />
-            </div>
-          </div>
+      {/* Search bar (expandable) */}
+      {showSearch && (
+        <div className="relative mt-1 mb-3">
+          <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-v3-muted" />
+          <input
+            type="text"
+            placeholder="Rechercher un invité..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoFocus
+            className="h-[50px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white pl-10 pr-4 font-site text-[15px] font-semibold text-v3-ink outline-none focus:border-v3-ink"
+          />
         </div>
       )}
 
+      {/* Summary card */}
+      <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
+        <div className="flex items-baseline gap-2">
+          <b className="text-[40px] leading-none tracking-tighter">{stats.totalHeads}</b>
+          <span className="text-[14px] text-v3-muted">
+            personnes attendues · {stats.total} invités
+          </span>
+        </div>
+        {/* Stacked bar */}
+        <div className="mt-3.5 flex h-2.5 gap-[3px] overflow-hidden rounded-[10px]">
+          {stats.confirmed > 0 && (
+            <span
+              className="rounded-[10px] bg-v3-ink"
+              style={{ width: `${(stats.confirmed / totalBar) * 100}%` }}
+            />
+          )}
+          {stats.pending > 0 && (
+            <span
+              className="rounded-[10px] bg-[#E9B44C]"
+              style={{ width: `${(stats.pending / totalBar) * 100}%` }}
+            />
+          )}
+          {stats.declined > 0 && (
+            <span
+              className="rounded-[10px] bg-v3-border-soft"
+              style={{ width: `${(stats.declined / totalBar) * 100}%` }}
+            />
+          )}
+        </div>
+        {/* Legend */}
+        <div className="mt-2.5 flex gap-4 text-[12.5px] font-semibold">
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block size-2 rounded-pilule bg-v3-ink" />
+            {stats.confirmed} viennent
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block size-2 rounded-pilule bg-[#E9B44C]" />
+            {stats.pending} en attente
+          </span>
+          <span className="flex items-center gap-1.5 text-v3-muted">
+            <i className="inline-block size-2 rounded-pilule bg-v3-border-soft" />
+            {stats.declined} non
+          </span>
+        </div>
+        {/* Relance CTA */}
+        {stats.pending > 0 && (
+          <button
+            type="button"
+            className="mt-4 flex h-[46px] w-full items-center justify-center gap-2.5 rounded-pilule bg-v3-ink text-[14.5px] font-bold text-white"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.4-2-1.4-2.4-2.4l1-1-1-2z" fill="currentColor" stroke="none" /></svg>
+            Relancer les {stats.pending} en attente
+          </button>
+        )}
+      </div>
+
+      {/* Filter chips */}
+      <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1.5 scrollbar-none">
+        {([
+          { key: "all" as const, label: "Tous" },
+          { key: "confirmed" as const, label: "Viennent" },
+          { key: "pending" as const, label: "En attente" },
+        ] as const).map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            onClick={() => setStatusFilter(s.key)}
+            className={`inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-pilule px-4 text-[14px] font-semibold transition ${
+              statusFilter === s.key
+                ? "border border-v3-ink bg-v3-ink text-white"
+                : "border border-v3-border-soft bg-white"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
       {/* Selection bar */}
-      {isSelectMode ? (
-        <div className="flex items-center justify-between px-4 pt-3">
+      {isSelectMode && (
+        <div className="mt-3 flex items-center justify-between">
           <span className="text-[14px] font-bold">{selectedIds.size} sélectionné{selectedIds.size > 1 ? "s" : ""}</span>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={selectAll} className="text-[13px] font-bold text-encre-500">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={selectAll} className="text-[13px] font-bold text-v3-muted">
               Tout sélectionner
             </button>
             <button type="button" onClick={clearSelection} className="text-[13px] font-bold text-framboise-500">
@@ -195,85 +275,25 @@ function InvitesPage() {
             </button>
           </div>
         </div>
-      ) : (
-        <>
-          {/* Header */}
-          <div className="px-4 pt-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="font-titre text-[24px] font-semibold">Mes invités</h1>
-                <p className="text-[13px] text-encre-500">
-                  {stats.total} invité{stats.total > 1 ? "s" : ""} ·{" "}
-                  {stats.totalHeads} personne{stats.totalHeads > 1 ? "s" : ""} attendue{stats.totalHeads > 1 ? "s" : ""}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSheet("import")}
-                className="flex items-center gap-1.5 rounded-bouton border border-encre-200 px-3 py-2 text-[13px] font-bold text-encre-700"
-              >
-                <Upload className="size-4" /> Importer
-              </button>
-            </div>
-          </div>
-        </>
       )}
 
-      {/* Stats badges */}
-      <div className="mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {([
-          { key: "all" as const, label: "Tous", count: stats.total, color: "bg-encre-100 text-encre-700" },
-          { key: "confirmed" as const, label: "Confirmés", count: stats.confirmed, color: "bg-green-100 text-green-700" },
-          { key: "pending" as const, label: "En attente", count: stats.pending, color: "bg-amber-100 text-amber-700" },
-          { key: "declined" as const, label: "Déclinés", count: stats.declined, color: "bg-red-100 text-red-700" },
-        ] as const).map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => setStatusFilter(s.key)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${
-              statusFilter === s.key
-                ? `${s.color} ring-2 ring-offset-1 ring-encre-300`
-                : "bg-encre-50 text-encre-500"
-            }`}
-          >
-            {s.label}
-            <span className="tabular-nums">{s.count}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div className="mt-3 px-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-encre-400" />
-          <input
-            type="text"
-            placeholder="Rechercher un invité..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-10 w-full rounded-champ border border-encre-200 bg-white pl-9 pr-3 text-[14px] outline-none transition focus:border-encre-900 focus:ring-2 focus:ring-framboise-500/15"
-          />
-        </div>
-      </div>
-
       {/* Guest list */}
-      <div className="mt-4 flex flex-col gap-1.5 px-4">
+      <div className="mt-2">
         {loading && (
           <div className="flex flex-col gap-2">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 animate-pulse rounded-carte bg-encre-100" />
+              <div key={i} className="h-16 animate-pulse rounded-feuille bg-v3-border" />
             ))}
           </div>
         )}
 
         {!loading && filtered.length === 0 && (
-          <div className="rounded-carte bg-white px-4 py-10 text-center ring-1 ring-encre-100">
-            <Users className="mx-auto size-10 text-encre-300" />
+          <div className="rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
+            <Users className="mx-auto size-10 text-v3-border-soft" />
             <p className="mt-3 text-[15px] font-bold">
               {guests.length === 0 ? "Aucun invité" : "Aucun résultat"}
             </p>
-            <p className="mt-1 text-[13px] text-encre-500">
+            <p className="mt-1 text-[13px] text-v3-muted">
               {guests.length === 0
                 ? "Ajoutez vos premiers invités pour commencer."
                 : "Essayez un autre terme de recherche."}
@@ -284,7 +304,6 @@ function InvitesPage() {
         {!loading &&
           filtered.map((g) => {
             const status = guestRsvpStatus(g, rsvps);
-            const meta = statusMeta(status);
             const initials = g.name
               .split(" ")
               .map((w) => w[0])
@@ -292,6 +311,13 @@ function InvitesPage() {
               .slice(0, 2)
               .toUpperCase();
             const isSelected = selectedIds.has(g.id);
+            const bgColor = avatarColor(g.name);
+
+            const statusPill = status === "confirmed"
+              ? { label: "Vient", bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" }
+              : status === "pending"
+                ? { label: "En attente", bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" }
+                : { label: "Ne vient pas", bg: "bg-[#F3EEEA]", text: "text-v3-muted" };
 
             return (
               <button
@@ -302,13 +328,11 @@ function InvitesPage() {
                   else setDetailGuest(g);
                 }}
                 onContextMenu={(e) => { e.preventDefault(); toggleSelect(g.id); }}
-                className={`flex items-center gap-3 rounded-carte bg-white px-4 py-3 text-left ring-1 transition hover:ring-encre-200 active:scale-[0.99] ${
-                  isSelected ? "ring-framboise-500 bg-framboise-500/5" : "ring-encre-100"
-                }`}
+                className="flex w-full items-center gap-3 border-b border-[#ECE6E1] py-3 text-left"
               >
                 {isSelectMode ? (
-                  <div className={`grid size-10 shrink-0 place-items-center rounded-full border-2 transition ${
-                    isSelected ? "border-framboise-500 bg-framboise-500" : "border-encre-200 bg-white"
+                  <div className={`grid size-11 shrink-0 place-items-center rounded-pilule border-2 transition ${
+                    isSelected ? "border-framboise-500 bg-framboise-500" : "border-v3-border-soft bg-white"
                   }`}>
                     {isSelected && (
                       <svg className="size-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -317,67 +341,44 @@ function InvitesPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="grid size-10 shrink-0 place-items-center rounded-full bg-encre-100 text-[12px] font-bold text-encre-600">
+                  <span
+                    className="grid size-11 shrink-0 place-items-center rounded-pilule text-[14px] font-bold text-white"
+                    style={{ backgroundColor: bgColor }}
+                  >
                     {initials}
-                  </div>
+                  </span>
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-bold">{g.name}</p>
-                  <p className="truncate text-[12px] text-encre-500">
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15px]">{g.name}</b>
+                  <span className="text-[12.5px] text-v3-muted">
                     {g.groupName || GUEST_TYPES[g.guestType] || "Invité"}
-                    {g.allowedPlusOnes > 0 && <span> · +{g.allowedPlusOnes}</span>}
-                    {g.ceremonyIds.length > 0 && (
-                      <span> · invité le {new Date(g.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</span>
-                    )}
-                  </p>
-                </div>
-                <span className={`flex shrink-0 items-center gap-1 rounded-pilule px-2 py-0.5 text-[11px] font-bold ${meta.color}`}>
-                  {meta.label}
+                    {g.allowedPlusOnes > 0 && ` · ${1 + g.allowedPlusOnes} pers.`}
+                  </span>
+                </span>
+                <span className={`inline-flex h-[26px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold ${statusPill.bg} ${statusPill.text}`}>
+                  {statusPill.label}
                 </span>
               </button>
             );
           })}
       </div>
 
-      {/* Bottom actions */}
-      <div className="fixed inset-x-0 bottom-16 z-20 px-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="mx-auto max-w-xl">
-          {isSelectMode ? (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="flex h-[48px] flex-1 items-center justify-center gap-2 rounded-bouton bg-framboise-500 text-[14px] font-extrabold text-white transition hover:bg-framboise-600"
-              >
-                <MessageCircle className="size-4" />
-                Relancer les {selectedIds.size}
-              </button>
-              <button
-                type="button"
-                className="flex h-[48px] items-center justify-center gap-2 rounded-bouton border border-encre-200 bg-white px-4 text-[14px] font-bold transition hover:bg-encre-50"
-              >
-                Groupe
-              </button>
-              <button
-                type="button"
-                className="flex h-[48px] items-center justify-center rounded-bouton border border-encre-200 bg-white px-3 transition hover:bg-encre-50"
-              >
-                ···
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSheet("add")}
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition hover:bg-framboise-600"
-            >
-              <Plus className="size-5" />
-              Ajouter un invité
-            </button>
-          )}
-        </div>
-      </div>
+      {/* FAB */}
+      <button
+        type="button"
+        onClick={() => setSheet("add")}
+        className="fixed z-20 grid size-[58px] place-items-center rounded-pilule bg-framboise-500 text-white"
+        style={{
+          right: 20,
+          bottom: 104,
+          boxShadow: "0 14px 30px rgba(232,32,80,.35)",
+        }}
+        aria-label="Ajouter des invités"
+      >
+        <Plus size={26} strokeWidth={2.4} />
+      </button>
 
-      {/* Guest detail sheet (C6) */}
+      {/* Guest detail sheet */}
       {detailGuest && (
         <GuestDetailSheet
           guest={detailGuest}

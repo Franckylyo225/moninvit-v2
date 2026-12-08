@@ -39,13 +39,13 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Thème & couleurs">
       {/* Tabs */}
-      <div className="mb-4 inline-flex rounded-full border border-encre-100 bg-encre-100/40 p-1 text-xs">
+      <div className="mb-4 inline-flex rounded-full border border-v3-border-soft bg-v3-border-soft/40 p-1 text-xs">
         <button
           type="button"
           onClick={() => setTab("theme")}
           className={cn(
             "rounded-full px-4 py-1.5 font-mono uppercase tracking-widest transition",
-            tab === "theme" ? "bg-encre-900 text-white" : "opacity-60",
+            tab === "theme" ? "bg-v3-ink text-white" : "opacity-60",
           )}
         >
           Mise en page
@@ -55,7 +55,7 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
           onClick={() => setTab("colors")}
           className={cn(
             "rounded-full px-4 py-1.5 font-mono uppercase tracking-widest transition",
-            tab === "colors" ? "bg-encre-900 text-white" : "opacity-60",
+            tab === "colors" ? "bg-v3-ink text-white" : "opacity-60",
           )}
         >
           Couleurs
@@ -65,7 +65,7 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
           onClick={() => setTab("typography")}
           className={cn(
             "rounded-full px-4 py-1.5 font-mono uppercase tracking-widest transition",
-            tab === "typography" ? "bg-encre-900 text-white" : "opacity-60",
+            tab === "typography" ? "bg-v3-ink text-white" : "opacity-60",
           )}
         >
           Polices
@@ -87,8 +87,8 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
                     className={cn(
                       "shrink-0 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition",
                       active
-                        ? "border-foreground bg-encre-900 text-white"
-                        : "border-encre-100 bg-white opacity-70",
+                        ? "border-foreground bg-v3-ink text-white"
+                        : "border-v3-border-soft bg-white opacity-70",
                     )}
                   >
                     {f.label}
@@ -110,12 +110,12 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
                   onClick={() => selectTheme(slug)}
                   className={cn(
                     "group relative flex flex-col overflow-hidden rounded-2xl border-2 text-left transition",
-                    active ? "shadow-md" : "border-encre-100 hover:border-encre-900/30",
+                    active ? "shadow-md" : "border-v3-border-soft hover:border-v3-ink/30",
                   )}
                   style={active ? { borderColor: t.defaultAccent } : undefined}
                 >
                   <ThemeThumbnail theme={slug} />
-                  <div className="flex flex-col gap-0.5 border-t border-encre-100 bg-white px-2 py-1.5">
+                  <div className="flex flex-col gap-0.5 border-t border-v3-border-soft bg-white px-2 py-1.5">
                     <div className="flex items-center justify-between gap-1">
                       <span className="truncate text-[10px] font-medium">{t.name}</span>
                       {active && (
@@ -127,7 +127,7 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
                         </span>
                       )}
                     </div>
-                    <span className="truncate text-[8px] font-mono uppercase tracking-widest opacity-50">
+                    <span className="truncate text-[11px] font-semibold text-v3-muted">
                       {t.mood}
                     </span>
                   </div>

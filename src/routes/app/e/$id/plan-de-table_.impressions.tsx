@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ChevronLeft, Download, List, LayoutGrid, CreditCard, QrCode } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import { getSeatingPrintData } from "@/lib/event.functions";
 
 export const Route = createFileRoute("/app/e/$id/plan-de-table_/impressions")({
@@ -37,13 +37,13 @@ function ImpressionsPage() {
   const [showPersonCount, setShowPersonCount] = useState(true);
   const printRef = useRef<HTMLDivElement>(null);
 
-  useState(() => {
+  useEffect(() => {
     (async () => {
       const res = await getSeatingPrintData({ data: { eventId: id } });
       setData(res as PrintData | null);
       setLoading(false);
     })();
-  });
+  }, [id]);
 
   const handlePrint = () => {
     if (!printRef.current) return;
@@ -96,7 +96,7 @@ function ImpressionsPage() {
   if (!data) {
     return (
       <div className="px-4 pt-4 text-center">
-        <p className="text-[14px] text-encre-500">Aucune donnée de plan de table disponible.</p>
+        <p className="text-[14px] text-v3-muted">Aucune donnée de plan de table disponible.</p>
       </div>
     );
   }
@@ -119,22 +119,22 @@ function ImpressionsPage() {
   return (
     <div className="pb-24">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-encre-100 px-4 py-3">
+      <div className="flex items-center gap-3 border-b border-v3-border px-4 py-3">
         <Link
           to={"/app/e/$id/plan-de-table" as const}
           params={{ id }}
-          className="grid size-9 place-items-center rounded-full text-encre-500 hover:bg-encre-50"
+          className="grid size-9 place-items-center rounded-full text-v3-muted hover:bg-v3-bg"
         >
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Jour J</p>
-          <h1 className="font-titre text-[20px] font-semibold">Impressions pour l'accueil</h1>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-v3-muted">Jour J</p>
+          <h1 className="text-[20px] font-bold tracking-tight">Impressions pour l'accueil</h1>
         </div>
         <button
           type="button"
           onClick={handlePrint}
-          className="flex items-center gap-2 rounded-bouton bg-framboise-500 px-4 py-2.5 text-[13px] font-extrabold text-white transition hover:bg-framboise-600"
+          className="flex items-center gap-2 rounded-pilule bg-framboise-500 px-4 py-2.5 text-[13px] font-extrabold text-white transition"
         >
           <Download className="size-4" />
           Télécharger le PDF
@@ -142,7 +142,7 @@ function ImpressionsPage() {
       </div>
 
       <div className="px-4 pt-4">
-        <p className="text-[14px] text-encre-500">
+        <p className="text-[14px] text-v3-muted">
           Générées depuis votre plan de table, aux couleurs de votre thème.
         </p>
 
@@ -153,29 +153,29 @@ function ImpressionsPage() {
               key={pt.key}
               type="button"
               onClick={() => setPrintType(pt.key)}
-              className={`flex items-center gap-3 rounded-carte border-2 px-4 py-3 text-left transition ${
+              className={`flex items-center gap-3 rounded-feuille border-2 px-4 py-3 text-left transition ${
                 printType === pt.key
                   ? "border-framboise-500 bg-framboise-500/5"
-                  : "border-encre-100 bg-white hover:border-encre-200"
+                  : "border-v3-border bg-white hover:border-v3-border-soft"
               }`}
             >
-              <pt.icon className={`size-5 ${printType === pt.key ? "text-framboise-500" : "text-encre-400"}`} />
+              <pt.icon className={`size-5 ${printType === pt.key ? "text-framboise-500" : "text-v3-muted-light"}`} />
               <div className="min-w-0 flex-1">
                 <p className="text-[14px] font-bold">{pt.label}</p>
-                <p className="text-[12px] text-encre-500">{pt.desc}</p>
+                <p className="text-[12px] text-v3-muted">{pt.desc}</p>
               </div>
             </button>
           ))}
         </div>
 
         {/* Options */}
-        <div className="mt-4 rounded-carte border border-encre-100 bg-white px-4 py-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Options</p>
+        <div className="mt-4 rounded-feuille border border-v3-border bg-white px-4 py-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-v3-muted">Options</p>
           <div className="mt-2 flex items-center justify-between">
             <span className="text-[14px] font-bold">Afficher le nombre de personnes</span>
             <div
               className={`relative h-6 w-11 cursor-pointer rounded-pilule transition ${
-                showPersonCount ? "bg-framboise-500" : "bg-encre-200"
+                showPersonCount ? "bg-framboise-500" : "bg-v3-border-soft"
               }`}
               onClick={() => setShowPersonCount(!showPersonCount)}
             >
@@ -189,7 +189,7 @@ function ImpressionsPage() {
         </div>
 
         {/* Preview */}
-        <div className="mt-4 overflow-hidden rounded-carte border border-encre-200 bg-white shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-feuille border border-v3-border-soft bg-white shadow-sm">
           <div className="max-h-[50dvh] overflow-y-auto p-4" ref={printRef}>
             {printType === "alphabetical" && (
               <AlphabeticalPreview data={data} eventDate={eventDate} showPersonCount={showPersonCount} />
@@ -206,7 +206,7 @@ function ImpressionsPage() {
           </div>
         </div>
 
-        <p className="mt-3 rounded-champ bg-encre-50 px-4 py-2.5 text-[12px] text-encre-500">
+        <p className="mt-3 rounded-[16px] bg-v3-bg px-4 py-2.5 text-[12px] text-v3-muted">
           Le PDF se met à jour tant que le plan change. Imprimez la veille de l'événement.
         </p>
       </div>

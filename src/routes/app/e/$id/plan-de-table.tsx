@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import { Plus, Search, ChevronRight, Lock, Sparkles, LayoutList, LayoutGrid, Printer, UserCheck, Clock } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useState, useMemo, useEffect, useCallback } from "react";
+import { Plus, Search, ChevronRight, ChevronLeft, Lock, Sparkles, LayoutGrid, Printer, UserCheck, Clock } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import {
   getSeatingTables,
   createSeatingTable,
@@ -26,29 +26,28 @@ function PlanDeTable() {
   const [unplaced, setUnplaced] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "plan">("list");
+  const [viewMode, setViewMode] = useState<"list" | "plan">("plan");
   const [editTable, setEditTable] = useState<SeatingTableWithGuests | null>(null);
   const [showAuto, setShowAuto] = useState(false);
   const [creating, setCreating] = useState(false);
   const [seatingOpenAt, setSeatingOpenAt] = useState<string>("");
   const [savingOpen, setSavingOpen] = useState(false);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     const data = await getSeatingTables({ data: { eventId: id } });
     if (data) {
       setTables(data.tables);
       setUnplaced(data.unplacedGuests);
     }
     setLoading(false);
-  };
+  }, [id]);
 
-  // Load on mount
-  useState(() => {
+  useEffect(() => {
     reload();
     getSeatingOpenAt({ data: { eventId: id } }).then((r) => {
       if (r?.seatingOpenAt) setSeatingOpenAt(r.seatingOpenAt);
     });
-  });
+  }, [reload, id]);
 
   const totalPlaces = useMemo(() => tables.reduce((s, t) => s + t.capacity, 0), [tables]);
   const totalPlaced = useMemo(() => tables.reduce((s, t) => s + t.guests.length, 0), [tables]);
@@ -95,179 +94,153 @@ function PlanDeTable() {
     );
   }
 
+  const isPremium = event.tier === "premium";
+
   return (
-    <div className="pb-24">
-      {/* Tab toggle: Liste / Plan de table */}
-      <div className="flex border-b border-encre-100">
+    <div className="px-5 pt-2 pb-28">
+      {/* Header */}
+      <div className="flex h-16 items-center gap-3">
         <Link
-          to={"/app/e/$id/invites" as const}
+          to="/app/e/$id/organisation"
           params={{ id }}
-          className="flex-1 py-3 text-center text-[14px] font-bold text-encre-400 transition hover:text-encre-700"
+          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
+          aria-label="Retour à l'organisation"
         >
-          Liste des invités
+          <ChevronLeft size={20} strokeWidth={1.8} />
         </Link>
-        <div className="flex-1 border-b-2 border-framboise-500 py-3 text-center text-[14px] font-bold text-framboise-500">
-          Plan de table
-        </div>
+        <h1 className="flex-1 text-[24px] font-bold tracking-tight">Plan de table</h1>
+        {!isPremium && (
+          <span className="inline-flex h-[26px] items-center gap-1 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
+            <Sparkles size={12} strokeWidth={2.2} />
+            Premium
+          </span>
+        )}
       </div>
 
-      <div className="px-4 pt-4">
-      {/* Stats badges */}
-      <div className="flex gap-2">
-        <StatBadge label="Attendus" value={totalExpected} />
-        <StatBadge label="Placés" value={totalPlaced} variant="default" />
-        <StatBadge label="À placer" value={unplaced.length} variant={unplaced.length > 0 ? "alert" : "default"} />
+      {/* Stats */}
+      <div className="mt-1 grid grid-cols-3 gap-2">
+        <StatTile value={totalPlaced} label={`placés sur ${totalExpected}`} />
+        <StatTile value={tables.length} label={`table${tables.length > 1 ? "s" : ""} · ${totalPlaces} places`} />
+        <StatTile value={unplaced.length} label="à placer" />
       </div>
 
-      {/* Auto distribution CTA */}
-      {unplaced.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowAuto(true)}
-          className="mt-4 flex w-full items-center gap-3 rounded-carte bg-framboise-500 px-4 py-3.5 text-left text-white transition hover:bg-framboise-600"
-        >
-          <Sparkles className="size-5 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-bold">
-              Placer les {unplaced.length} personne{unplaced.length > 1 ? "s" : ""}
-            </p>
-            <p className="text-[12px] text-white/80">Répartition automatique par groupe</p>
-          </div>
-          <ChevronRight className="size-5 shrink-0 text-white/60" />
-        </button>
-      )}
-
-      {/* Table count + view toggle */}
-      <div className="mt-5 flex items-center justify-between">
-        <p className="text-[14px] font-bold text-encre-600">
-          {tables.length} table{tables.length > 1 ? "s" : ""} · {totalPlaces} place{totalPlaces > 1 ? "s" : ""}
-        </p>
-        <div className="flex gap-1 rounded-champ bg-encre-50 p-0.5">
+      {/* View toggle */}
+      <div className="mt-3.5 flex gap-1 rounded-pilule bg-[#ECE6E1] p-1" role="tablist">
+        {([
+          { key: "plan" as const, label: "Plan de salle" },
+          { key: "list" as const, label: "Liste" },
+        ]).map((v) => (
           <button
+            key={v.key}
             type="button"
-            onClick={() => setViewMode("list")}
-            className={`flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[12px] font-bold transition ${
-              viewMode === "list" ? "bg-white text-encre-900 shadow-sm" : "text-encre-500"
+            role="tab"
+            aria-selected={viewMode === v.key}
+            onClick={() => setViewMode(v.key)}
+            className={`flex h-10 flex-1 items-center justify-center rounded-pilule text-[14px] font-semibold transition ${
+              viewMode === v.key ? "bg-v3-ink text-white" : "text-v3-ink"
             }`}
           >
-            <LayoutList className="size-3.5" /> Liste
+            {v.label}
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("plan")}
-            className={`flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[12px] font-bold transition ${
-              viewMode === "plan" ? "bg-white text-encre-900 shadow-sm" : "text-encre-500"
-            }`}
-          >
-            <LayoutGrid className="size-3.5" /> Plan
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* Table cards (list view) */}
-      {viewMode === "list" ? (
+      {tables.length === 0 ? (
+        <div className="mt-3 rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
+          <p className="text-[15px] font-bold">Aucune table</p>
+          <p className="mt-1 text-[13px] text-v3-muted">Commencez par « Ajouter une table » ci-dessous.</p>
+        </div>
+      ) : viewMode === "list" ? (
         <div className="mt-3 flex flex-col gap-2">
           {tables.map((t) => {
             const occ = t.guests.length;
-            const pct = t.capacity > 0 ? Math.min((occ / t.capacity) * 100, 100) : 0;
             const isComplete = occ === t.capacity;
             const isOver = occ > t.capacity;
             const remaining = t.capacity - occ;
-
+            const pct = t.capacity > 0 ? Math.min((occ / t.capacity) * 100, 100) : 0;
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setEditTable(t)}
-                className="flex items-center gap-3 rounded-carte border border-encre-100 bg-white px-4 py-3 text-left transition hover:border-encre-200 hover:shadow-sm active:scale-[0.99]"
+                className="flex items-center gap-3 rounded-feuille border border-v3-border bg-white px-4 py-3 text-left transition active:scale-[0.99]"
               >
-                {/* Number badge */}
-                <div
-                  className={`grid size-10 shrink-0 place-items-center rounded-full text-[14px] font-bold ${
-                    t.number === 0
-                      ? "bg-champagne-500/15 text-champagne-700"
-                      : "bg-encre-100 text-encre-700"
+                <span
+                  className={`grid size-11 shrink-0 place-items-center rounded-pilule text-[14px] font-extrabold ${
+                    isComplete || isOver ? "bg-v3-ink text-white" : "border-[1.5px] border-v3-ink bg-white"
                   }`}
                 >
-                  {t.number === 0 ? "H" : t.number}
-                </div>
-
-                {/* Info */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-[15px] font-bold">{t.name || `Table ${t.number}`}</span>
-                    {t.isLocked && <Lock className="size-3 text-encre-400" />}
-                  </div>
-                  {/* Fill bar */}
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-encre-100">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        isOver ? "bg-red-500" : isComplete ? "bg-green-500" : "bg-framboise-500"
-                      }`}
-                      style={{ width: `${Math.min(pct, 100)}%` }}
-                    />
-                  </div>
-                  <p className="mt-1 truncate text-[12px] text-encre-500">
-                    {t.guests
-                      .slice(0, 3)
-                      .map((g) => g.name.split(" ")[0])
-                      .join(", ")}
-                    {t.guests.length > 3 ? "..." : ""}
-                  </p>
-                </div>
-
-                {/* Count */}
-                <div className="shrink-0 text-right">
-                  <span className="text-[14px] font-bold tabular-nums">
-                    {occ}/{t.capacity}
+                  {t.number === 0 ? "H" : `T${t.number}`}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <b className="truncate text-[15px]">{t.name || (t.number === 0 ? "Table d'honneur" : `Table ${t.number}`)}</b>
+                    {t.isLocked && <Lock className="size-3 text-v3-muted" />}
                   </span>
-                  <p
-                    className={`text-[11px] font-bold ${
-                      isOver
-                        ? "text-red-500"
-                        : isComplete
-                          ? "text-green-600"
-                          : "text-encre-400"
-                    }`}
-                  >
-                    {isOver
-                      ? `${occ - t.capacity} de trop`
-                      : isComplete
-                        ? "Complète"
-                        : `${remaining} place${remaining > 1 ? "s" : ""}`}
-                  </p>
-                </div>
+                  <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-pilule bg-v3-border">
+                    <span
+                      className={`block h-full rounded-pilule ${isOver ? "bg-framboise-700" : "bg-v3-ink"}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </span>
+                  <span className="mt-1 block truncate text-[12.5px] text-v3-muted">
+                    {occ === 0
+                      ? "Personne pour l'instant"
+                      : t.guests.slice(0, 3).map((g) => g.name.split(" ")[0]).join(", ") + (occ > 3 ? "..." : "")}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <b className="block text-[14px] tabular-nums">{occ}/{t.capacity}</b>
+                  <span className={`text-[11.5px] font-bold ${isOver ? "text-framboise-700" : isComplete ? "text-[#1F8A55]" : "text-v3-muted"}`}>
+                    {isOver ? `${occ - t.capacity} de trop` : isComplete ? "Complète" : `${remaining} libre${remaining > 1 ? "s" : ""}`}
+                  </span>
+                </span>
               </button>
             );
           })}
         </div>
       ) : (
-        /* Plan view — visual floor plan */
         <FloorPlanView tables={tables} onSelectTable={setEditTable} />
       )}
 
-      {/* Unplaced guests section */}
+      {/* Actions */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleCreateTable}
+          disabled={creating}
+          className="flex h-[50px] items-center justify-center gap-2 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[14.5px] font-bold disabled:opacity-50"
+        >
+          <Plus size={16} strokeWidth={2.2} />
+          {creating ? "Ajout..." : "Ajouter une table"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowAuto(true)}
+          disabled={unplaced.length === 0}
+          className="flex h-[50px] items-center justify-center rounded-pilule bg-v3-ink text-[14.5px] font-bold text-white disabled:opacity-40"
+        >
+          Répartition auto
+        </button>
+      </div>
+
+      {/* Unplaced guests */}
       {unplaced.length > 0 && (
         <div className="mt-6">
-          <div className="flex items-center justify-between">
-            <p className="text-[14px] font-bold text-encre-700">
-              À placer <span className="text-framboise-500">{unplaced.length}</span>
-            </p>
-          </div>
-
-          {/* Search */}
-          <div className="relative mt-2">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-encre-400" />
+          <h2 className="text-[18px] font-bold tracking-tight">
+            À placer <span className="text-v3-muted">· {unplaced.length}</span>
+          </h2>
+          <div className="relative mt-2.5">
+            <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-v3-muted" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher"
-              className="h-[40px] w-full rounded-champ border border-encre-200 bg-white pl-9 pr-3 text-[13px] outline-none transition placeholder:text-encre-400 focus:border-encre-900 focus:ring-2 focus:ring-framboise-500/15"
+              placeholder="Rechercher un invité"
+              className="h-[50px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white pl-10 pr-4 text-[16px] font-semibold outline-none placeholder:text-v3-hover focus:border-v3-ink"
             />
           </div>
-
-          <div className="mt-2 flex flex-col gap-1">
+          <div className="mt-2 rounded-feuille border border-v3-border bg-white px-4">
             {filteredUnplaced.map((g) => (
               <UnplacedGuestRow
                 key={g.id}
@@ -276,119 +249,100 @@ function PlanDeTable() {
                 onAssign={(tableId) => handleQuickAssign(g.id, tableId)}
               />
             ))}
+            {filteredUnplaced.length === 0 && (
+              <p className="py-4 text-center text-[13px] text-v3-muted">Aucun invité ne correspond.</p>
+            )}
           </div>
         </div>
       )}
 
-      {/* Jour J section */}
+      {/* Jour J */}
       {tables.length > 0 && (
         <div className="mt-6">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Jour J</p>
-          <div className="mt-2 flex flex-col gap-2">
-            {/* Impressions */}
+          <h2 className="text-[18px] font-bold tracking-tight">Le jour J</h2>
+          <div className="mt-2.5 overflow-hidden rounded-feuille border border-v3-border bg-white">
             <Link
               to={"/app/e/$id/plan-de-table/impressions" as const}
               params={{ id }}
-              className="flex items-center gap-3 rounded-carte border border-encre-100 bg-white px-4 py-3 transition hover:border-encre-200 hover:shadow-sm"
+              className="flex min-h-[64px] items-center gap-3 px-4 py-3"
             >
-              <Printer className="size-5 text-framboise-500" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold">Impressions</p>
-                <p className="text-[12px] text-encre-500">
-                  Liste alphabétique, cartons de table, affiche QR
-                </p>
-              </div>
-              <ChevronRight className="size-4 text-encre-300" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-pilule bg-v3-bg">
+                <Printer size={18} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px]">Impressions</b>
+                <span className="text-[12.5px] text-v3-muted">Liste alphabétique, cartons de table, affiche QR</span>
+              </span>
+              <ChevronRight size={18} className="text-v3-hover" />
             </Link>
-
-            {/* Trouver ma table */}
-            {event.slug && (
-              <div className="rounded-carte border border-encre-100 bg-white px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <LayoutGrid className="size-5 shrink-0 text-framboise-500" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-bold">Trouver ma table</p>
-                    <p className="text-[12px] text-encre-500">
-                      Vos invités scannent l'affiche et tapent leur nom.
-                    </p>
-                    <p className="mt-0.5 text-[12px] font-bold text-framboise-500">
-                      moninvit.com/table/{event.slug}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 border-t border-encre-50 pt-3">
-                  <label className="flex items-center gap-2 text-[12px] font-bold text-encre-600">
-                    <Clock className="size-4" />
-                    Ouverture programmée
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <input
-                      type="datetime-local"
-                      value={seatingOpenAt ? new Date(new Date(seatingOpenAt).getTime() - new Date(seatingOpenAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setSeatingOpenAt(val ? new Date(val).toISOString() : "");
-                      }}
-                      className="flex-1 rounded-champ border border-encre-200 px-3 py-2 text-[13px] text-encre-900 focus:border-framboise-400 focus:outline-none focus:ring-2 focus:ring-framboise-500/20"
-                    />
-                    <button
-                      type="button"
-                      disabled={savingOpen}
-                      onClick={async () => {
-                        setSavingOpen(true);
-                        await updateSeatingOpenAt({ data: { eventId: id, seatingOpenAt: seatingOpenAt || null } });
-                        setSavingOpen(false);
-                      }}
-                      className="rounded-bouton bg-encre-800 px-3 py-2 text-[12px] font-bold text-white transition hover:bg-encre-900 disabled:opacity-50"
-                    >
-                      {savingOpen ? "…" : "Enregistrer"}
-                    </button>
-                  </div>
-                  {seatingOpenAt && (
-                    <p className="mt-1.5 text-[11px] text-encre-400">
-                      La page sera accessible à partir du {new Date(seatingOpenAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à {new Date(seatingOpenAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.
-                    </p>
-                  )}
-                  {!seatingOpenAt && (
-                    <p className="mt-1.5 text-[11px] text-encre-400">
-                      Sans date, la page est accessible dès que l'événement est publié.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Mode accueil */}
             <Link
               to={"/app/e/$id/plan-de-table/accueil" as const}
               params={{ id }}
-              className="flex items-center gap-3 rounded-carte border border-encre-100 bg-white px-4 py-3 transition hover:border-encre-200 hover:shadow-sm"
+              className="flex min-h-[64px] items-center gap-3 border-t border-[#F1ECE8] px-4 py-3"
             >
-              <UserCheck className="size-5 text-framboise-500" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold">Mode accueil</p>
-                <p className="text-[12px] text-encre-500">
-                  Pointage des arrivées en temps réel
-                </p>
-              </div>
-              <ChevronRight className="size-4 text-encre-300" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-pilule bg-v3-bg">
+                <UserCheck size={18} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px]">Mode accueil</b>
+                <span className="text-[12.5px] text-v3-muted">Pointage des arrivées en temps réel</span>
+              </span>
+              <ChevronRight size={18} className="text-v3-hover" />
             </Link>
           </div>
+
+          {event.slug && (
+            <div className="mt-2.5 rounded-feuille border border-v3-border bg-white p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-pilule bg-v3-bg">
+                  <LayoutGrid size={18} strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[15px]">Trouver ma table</b>
+                  <span className="block text-[12.5px] text-v3-muted">
+                    Vos invités scannent l'affiche et tapent leur nom.
+                  </span>
+                  <span className="mt-0.5 block truncate text-[13px] font-bold">moninvit.com/table/{event.slug}</span>
+                </span>
+              </div>
+              <label htmlFor="seating-open" className="mt-4 flex items-center gap-1.5 text-[13px] font-bold text-[#4A423E]">
+                <Clock size={15} strokeWidth={1.8} />
+                Ouverture programmée
+              </label>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  id="seating-open"
+                  type="datetime-local"
+                  value={seatingOpenAt ? new Date(new Date(seatingOpenAt).getTime() - new Date(seatingOpenAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSeatingOpenAt(val ? new Date(val).toISOString() : "");
+                  }}
+                  className="h-[50px] min-w-0 flex-1 rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-3.5 text-[15px] font-semibold outline-none focus:border-v3-ink"
+                />
+                <button
+                  type="button"
+                  disabled={savingOpen}
+                  onClick={async () => {
+                    setSavingOpen(true);
+                    await updateSeatingOpenAt({ data: { eventId: id, seatingOpenAt: seatingOpenAt || null } });
+                    setSavingOpen(false);
+                  }}
+                  className="flex h-[50px] shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white disabled:opacity-50"
+                >
+                  {savingOpen ? "..." : "Enregistrer"}
+                </button>
+              </div>
+              <p className="mt-2 text-[12px] text-v3-muted">
+                {seatingOpenAt
+                  ? `La page sera accessible à partir du ${new Date(seatingOpenAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à ${new Date(seatingOpenAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.`
+                  : "Sans date, la page est accessible dès que l'événement est publié."}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
-      {/* FAB + Table */}
-      <button
-        type="button"
-        onClick={handleCreateTable}
-        disabled={creating}
-        className="fixed bottom-20 right-4 z-20 flex items-center gap-2 rounded-pilule bg-framboise-500 px-5 py-3 text-[14px] font-extrabold text-white shadow-lg transition hover:bg-framboise-600 active:scale-95 disabled:opacity-50"
-      >
-        <Plus className="size-5" />
-        Table
-      </button>
-
-      {/* Sheets */}
       {editTable && (
         <TableSheet
           table={editTable}
@@ -414,39 +368,21 @@ function PlanDeTable() {
           }}
         />
       )}
-      </div>
     </div>
   );
 }
 
-function StatBadge({
-  label,
-  value,
-  variant = "default",
-}: {
-  label: string;
-  value: number;
-  variant?: "default" | "alert";
-}) {
+function StatTile({ value, label }: { value: number; label: string }) {
   return (
-    <div
-      className={`flex-1 rounded-champ border px-3 py-2 ${
-        variant === "alert" && value > 0
-          ? "border-red-200 bg-red-50"
-          : "border-encre-100 bg-white"
-      }`}
-    >
-      <p className="text-[11px] text-encre-500">{label}</p>
-      <p
-        className={`text-[20px] font-bold tabular-nums ${
-          variant === "alert" && value > 0 ? "text-red-600" : "text-encre-900"
-        }`}
-      >
-        {value}
-      </p>
+    <div className="rounded-feuille border border-v3-border bg-white px-3 pt-3 pb-2.5">
+      <b className="block text-[22px] leading-[1.1] tracking-tight tabular-nums">{value}</b>
+      <span className="block text-[11.5px] font-semibold leading-tight text-v3-muted">{label}</span>
     </div>
   );
 }
+
+const INK = "#16110F";
+const SEAT_OFF = "#CFC6C0";
 
 function FloorPlanView({
   tables,
@@ -455,144 +391,87 @@ function FloorPlanView({
   tables: SeatingTableWithGuests[];
   onSelectTable: (t: SeatingTableWithGuests) => void;
 }) {
-  const honneur = tables.find((t) => t.number === 0);
-  const numbered = tables.filter((t) => t.number !== 0).sort((a, b) => a.number - b.number);
-  const cols = Math.min(4, Math.ceil(Math.sqrt(numbered.length)));
-
-  function tableColor(t: SeatingTableWithGuests) {
-    const occ = t.guests.length;
-    if (occ > t.capacity) return "bg-red-400";
-    if (occ === t.capacity) return "bg-green-500";
-    if (occ > 0) return "bg-framboise-500";
-    return "bg-encre-200";
-  }
-
-  function seatDots(t: SeatingTableWithGuests) {
-    const dots = [];
-    const total = Math.max(t.capacity, t.guests.length);
-    for (let i = 0; i < total; i++) {
-      const filled = i < t.guests.length;
-      const over = i >= t.capacity;
-      const angle = (i / total) * 2 * Math.PI - Math.PI / 2;
-      const r = 28;
-      const cx = 32 + r * Math.cos(angle);
-      const cy = 32 + r * Math.sin(angle);
-      dots.push(
-        <circle
-          key={i}
-          cx={cx}
-          cy={cy}
-          r={4}
-          className={over ? "fill-red-400" : filled ? "fill-framboise-500" : "fill-encre-200"}
-        />,
-      );
-    }
-    return dots;
-  }
+  const ordered = [...tables].sort((a, b) => a.number - b.number);
+  const COLS = 3;
+  const CELL_W = 105;
+  const CELL_H = 110;
+  const rows = Math.ceil(ordered.length / COLS);
+  const width = COLS * CELL_W;
+  const height = rows * CELL_H;
 
   return (
-    <div className="mt-3 rounded-carte border border-encre-100 bg-encre-50/50 p-4">
-      {/* Legend */}
-      <div className="mb-3 flex items-center gap-4 text-[11px] text-encre-500">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-framboise-500" /> Place prise
+    <div className="mt-3 rounded-feuille border border-v3-border bg-white px-3 pt-2.5 pb-2">
+      <div className="flex gap-3 text-[11px] font-semibold text-v3-muted">
+        <span className="flex items-center gap-1">
+          <i className="inline-block size-2 rounded-pilule bg-v3-ink" />
+          Complète
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-green-500" /> Complète
+        <span className="flex items-center gap-1">
+          <i className="inline-block size-2 rounded-pilule border-[1.5px] border-v3-ink" />
+          Places libres
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-encre-200" /> Libre
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-red-400" /> Déborde
+        <span className="flex items-center gap-1">
+          <i className="inline-block size-2 rounded-pilule bg-framboise-700" />
+          Déborde
         </span>
       </div>
-
-      {/* Honneur table */}
-      {honneur && (
-        <button
-          type="button"
-          onClick={() => onSelectTable(honneur)}
-          className="mx-auto mb-4 flex items-center justify-center gap-2 rounded-champ border-2 border-encre-300 bg-white px-6 py-3 transition hover:shadow-sm"
-        >
-          <span className="text-[14px] font-bold">Table d'honneur</span>
-          <span className="text-[12px] tabular-nums text-encre-500">
-            {honneur.guests.length}/{honneur.capacity}
-          </span>
-        </button>
-      )}
-
-      {/* Piste label */}
-      <div className="mx-auto mb-4 w-fit rounded-champ bg-encre-100 px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-encre-400">
-        Piste de danse
-      </div>
-
-      {/* Table grid with seat dots */}
-      <div
-        className="mx-auto grid gap-4"
-        style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, maxWidth: `${cols * 100}px` }}
+      <svg
+        role="img"
+        aria-label={`Plan de salle : ${tables.length} tables`}
+        viewBox={`0 0 ${width} ${height}`}
+        className="mt-2 w-full"
       >
-        {numbered.map((t) => {
+        {ordered.map((t, i) => {
+          const cx = (i % COLS) * CELL_W + CELL_W / 2;
+          const cy = Math.floor(i / COLS) * CELL_H + CELL_H / 2;
           const occ = t.guests.length;
-          const isComplete = occ === t.capacity;
           const isOver = occ > t.capacity;
-
+          const isFull = occ >= t.capacity && t.capacity > 0;
+          const seats = Math.max(t.capacity, occ);
+          const honneur = t.number === 0;
+          const r = honneur ? 34 : 30;
+          const fill = isOver ? "#A3163A" : isFull ? INK : "#FFFFFF";
+          const text = isOver || isFull ? "#FFFFFF" : INK;
           return (
-            <button
+            <g
               key={t.id}
-              type="button"
+              role="button"
+              tabIndex={0}
+              aria-label={`${t.name || `Table ${t.number}`}, ${occ} sur ${t.capacity}`}
               onClick={() => onSelectTable(t)}
-              className="group flex flex-col items-center gap-1 transition"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") onSelectTable(t);
+              }}
+              className="cursor-pointer outline-none"
             >
-              <svg viewBox="0 0 64 64" className="size-16">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="20"
-                  className={`${tableColor(t)} transition group-hover:opacity-80`}
-                  opacity="0.15"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="20"
-                  fill="none"
-                  strokeWidth="2"
-                  className={`${isOver ? "stroke-red-400" : isComplete ? "stroke-green-500" : occ > 0 ? "stroke-framboise-400" : "stroke-encre-200"}`}
-                />
-                {seatDots(t)}
-                <text
-                  x="32"
-                  y="30"
-                  textAnchor="middle"
-                  className="fill-encre-900 text-[13px] font-bold"
-                  style={{ fontFamily: "system-ui" }}
-                >
-                  {t.number}
-                </text>
-                <text
-                  x="32"
-                  y="42"
-                  textAnchor="middle"
-                  className="fill-encre-500 text-[9px]"
-                  style={{ fontFamily: "system-ui" }}
-                >
-                  {occ}/{t.capacity}
-                </text>
-              </svg>
-              <span className="max-w-full truncate text-[10px] font-bold text-encre-600">
-                {t.name || `Table ${t.number}`}
-              </span>
-            </button>
+              <circle cx={cx} cy={cy} r={r + 14} fill="transparent" />
+              {Array.from({ length: seats }).map((_, k) => {
+                const a = (k / seats) * 2 * Math.PI - Math.PI / 2;
+                const filled = k < occ;
+                return (
+                  <circle
+                    key={k}
+                    cx={cx + (r + 9) * Math.cos(a)}
+                    cy={cy + (r + 9) * Math.sin(a)}
+                    r={5}
+                    fill={filled ? (k >= t.capacity ? "#A3163A" : INK) : "#FFFFFF"}
+                    stroke={filled ? (k >= t.capacity ? "#A3163A" : INK) : SEAT_OFF}
+                    strokeWidth={1.5}
+                  />
+                );
+              })}
+              <circle cx={cx} cy={cy} r={r} fill={fill} stroke={isOver ? "#A3163A" : INK} strokeWidth={1.5} />
+              <text x={cx} y={cy - 1} textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight={700} fontSize={honneur ? 12 : 13} fill={text}>
+                {honneur ? "Honneur" : `T${t.number}`}
+              </text>
+              <text x={cx} y={cy + 13} textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight={600} fontSize={9.5} fill={text} opacity={0.8}>
+                {occ}/{t.capacity}
+              </text>
+            </g>
           );
         })}
-      </div>
-
-      {/* Entrance marker */}
-      <div className="mt-4 flex items-center justify-end gap-1 text-[10px] text-encre-400">
-        <span className="size-1.5 rounded-full bg-encre-400" />
-        Entrée
-      </div>
+      </svg>
+      <p className="mt-1 text-center text-[11.5px] text-v3-muted">Touchez une table pour la modifier</p>
     </div>
   );
 }
@@ -611,33 +490,34 @@ function UnplacedGuestRow({
   const availableTables = tables.filter((t) => t.guests.length < t.capacity);
 
   return (
-    <div className="rounded-champ border border-encre-100 bg-white px-3 py-2">
+    <div className="border-b border-[#F1ECE8] py-2.5 last:border-b-0">
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold">{guest.name}</p>
-          <p className="text-[11px] text-encre-500">{guest.groupName || "Sans groupe"}</p>
-        </div>
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[14.5px]">{guest.name}</b>
+          <span className="text-[12px] text-v3-muted">{guest.groupName || "Sans groupe"}</span>
+        </span>
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="rounded-bouton border border-encre-200 px-2.5 py-1.5 text-[12px] font-bold text-encre-600 transition hover:bg-encre-50"
+          aria-expanded={expanded}
+          className="flex h-10 shrink-0 items-center rounded-pilule border border-v3-border-soft bg-white px-4 text-[13.5px] font-semibold"
         >
           Placer
         </button>
       </div>
       {expanded && (
-        <div className="mt-2 flex flex-wrap gap-1 border-t border-encre-50 pt-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {availableTables.length === 0 ? (
-            <p className="text-[12px] text-encre-400">Aucune table avec des places libres</p>
+            <p className="text-[12.5px] text-v3-muted">Aucune table avec des places libres.</p>
           ) : (
             availableTables.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => onAssign(t.id)}
-                className="rounded-pilule bg-encre-50 px-2.5 py-1 text-[12px] font-bold text-encre-700 transition hover:bg-framboise-500/10 hover:text-framboise-600"
+                className="flex h-9 items-center rounded-pilule bg-v3-bg px-3 text-[12.5px] font-semibold"
               >
-                {t.number} — {t.name || `Table ${t.number}`} ({t.guests.length}/{t.capacity})
+                {t.number === 0 ? "Honneur" : `T${t.number}`} · {t.name || `Table ${t.number}`} ({t.guests.length}/{t.capacity})
               </button>
             ))
           )}

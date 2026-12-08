@@ -22,16 +22,16 @@ import { useGaPageView } from "../hooks/use-ga-page-view";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.3em] text-primary">404</p>
-        <h1 className="mt-4 font-serif text-4xl italic text-foreground">Page introuvable</h1>
-        <p className="mt-3 text-sm text-muted-foreground">
+    <div className="flex min-h-screen items-center justify-center bg-v3-bg px-5 font-site text-v3-ink">
+      <div className="max-w-sm text-center">
+        <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-v3-muted-light">404</span>
+        <h1 className="mt-3 font-titre text-[28px] font-semibold">Page introuvable</h1>
+        <p className="mt-2 text-[14px] text-v3-muted">
           Cette page n'existe pas ou a été déplacée.
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-xs font-medium uppercase tracking-widest text-primary-foreground transition hover:opacity-90"
+          className="mt-6 inline-flex h-12 items-center justify-center rounded-pilule bg-framboise-500 px-6 text-[15px] font-bold text-white"
         >
           Retour à l'accueil
         </Link>
@@ -50,25 +50,26 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="font-serif text-2xl italic text-foreground">Un petit imprévu…</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+    <div className="flex min-h-screen items-center justify-center bg-v3-bg px-5 font-site text-v3-ink">
+      <div className="max-w-sm text-center">
+        <h1 className="font-titre text-[24px] font-semibold">Un petit imprévu</h1>
+        <p className="mt-2 text-[14px] text-v3-muted">
           Quelque chose n'a pas fonctionné. Réessayez ou revenez à l'accueil.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-xs font-medium uppercase tracking-widest text-primary-foreground transition hover:opacity-90"
+            className="flex h-12 items-center justify-center rounded-pilule bg-framboise-500 px-6 text-[15px] font-bold text-white"
           >
             Réessayer
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-full border border-border bg-background px-6 py-3 text-xs font-medium uppercase tracking-widest text-foreground transition hover:bg-accent/20"
+            className="flex h-12 items-center justify-center rounded-pilule border-[1.5px] border-v3-border-soft bg-white px-6 text-[15px] font-bold"
           >
             Accueil
           </a>

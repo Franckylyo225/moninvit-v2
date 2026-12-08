@@ -177,10 +177,10 @@ export function HeroPhotoSheet({
             <img
               src={currentUrl}
               alt=""
-              className="aspect-[2/3] w-full rounded-2xl object-cover"
+              className="aspect-[2/3] w-full rounded-[20px] object-cover"
             />
           ) : (
-            <div className="grid aspect-[2/3] w-full place-items-center rounded-2xl border-2 border-dashed border-encre-100 bg-encre-100/40 font-mono text-[10px] uppercase tracking-widest opacity-50">
+            <div className="grid aspect-[2/3] w-full place-items-center rounded-[20px] border-2 border-dashed border-v3-border-soft bg-v3-border-soft/40 text-[13px] font-bold text-[#4A423E]">
               Aucune photo
             </div>
           )}
@@ -204,9 +204,9 @@ export function HeroPhotoSheet({
           <button
             type="button"
             onClick={() => cameraInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-2xl border border-encre-100 bg-white p-4 text-left transition active:scale-[0.98]"
+            className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98]"
           >
-            <span className="grid size-10 place-items-center rounded-xl bg-framboise-500/10 text-framboise-500">
+            <span className="grid size-10 place-items-center rounded-[16px] bg-framboise-500/10 text-framboise-500">
               <Camera className="size-5" />
             </span>
             <div>
@@ -218,9 +218,9 @@ export function HeroPhotoSheet({
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-2xl border border-encre-100 bg-white p-4 text-left transition active:scale-[0.98]"
+            className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98]"
           >
-            <span className="grid size-10 place-items-center rounded-xl bg-framboise-500/10 text-framboise-500">
+            <span className="grid size-10 place-items-center rounded-[16px] bg-framboise-500/10 text-framboise-500">
               <ImageIcon className="size-5" />
             </span>
             <div>
@@ -236,9 +236,9 @@ export function HeroPhotoSheet({
                 await onRemove();
                 onOpenChange(false);
               }}
-              className="flex w-full items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-left text-red-500 transition active:scale-[0.98]"
+              className="flex w-full items-center gap-3 rounded-[20px] border border-red-500/20 bg-red-500/5 p-4 text-left text-red-500 transition active:scale-[0.98]"
             >
-              <span className="grid size-10 place-items-center rounded-xl bg-red-500/10">
+              <span className="grid size-10 place-items-center rounded-[16px] bg-red-500/10">
                 <Trash2 className="size-5" />
               </span>
               <div>
@@ -258,7 +258,7 @@ export function HeroPhotoSheet({
 
       {step === "crop" && imageSrc && (
         <div className="space-y-3">
-          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm overflow-hidden rounded-2xl bg-black">
+          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm overflow-hidden rounded-[20px] bg-black">
             <Cropper
               image={imageSrc}
               crop={crop}
@@ -273,7 +273,7 @@ export function HeroPhotoSheet({
           </div>
 
           <div>
-            <label className="mb-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest opacity-60">
+            <label className="mb-1 flex items-center justify-between text-[13px] font-bold text-[#4A423E]">
               <span>Zoom</span>
               <span>{zoom.toFixed(1)}×</span>
             </label>
@@ -292,7 +292,7 @@ export function HeroPhotoSheet({
             <button
               type="button"
               onClick={() => setRotation((r) => (r + 90) % 360)}
-              className="flex items-center gap-1.5 rounded-xl border border-encre-100 bg-white px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
+              className="flex items-center gap-1.5 rounded-[16px] border border-v3-border-soft bg-white px-3 py-2 text-[13px] transition active:scale-[0.97] font-bold"
             >
               <RotateCw className="size-3.5" />
               Pivoter
@@ -300,14 +300,14 @@ export function HeroPhotoSheet({
             <button
               type="button"
               onClick={reset}
-              className="rounded-xl border border-encre-100 bg-white px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
+              className="rounded-[16px] border border-v3-border-soft bg-white px-3 py-2 text-[13px] transition active:scale-[0.97] font-bold"
             >
               Recommencer
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="ml-auto rounded-xl bg-encre-900 px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-white transition active:scale-[0.97]"
+              className="ml-auto rounded-[16px] bg-v3-ink px-4 py-2 text-[13px] text-white transition active:scale-[0.97] font-bold"
             >
               Confirmer
             </button>
@@ -324,7 +324,7 @@ export function HeroPhotoSheet({
       {step === "uploading" && (
         <div className="grid place-items-center gap-3 py-16">
           <Loader2 className="size-8 animate-spin opacity-50" />
-          <p className="font-mono text-[10px] uppercase tracking-widest opacity-60">
+          <p className="text-[13px] font-bold text-[#4A423E]">
             Envoi de la photo…
           </p>
         </div>

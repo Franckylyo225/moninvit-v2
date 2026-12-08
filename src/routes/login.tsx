@@ -1,10 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnWeddings } from "@/lib/dashboard.functions";
 import { FIRST_ONBOARDING_STEP, onboardingResumePath } from "@/lib/onboarding-steps";
-import { Logo } from "@/components/site/SiteChrome";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -17,7 +16,16 @@ export const Route = createFileRoute("/login")({
 });
 
 const inputClass =
-  "h-[50px] w-full rounded-champ border-[1.5px] border-encre-200 bg-white px-3.5 font-ui text-[16px] text-encre-900 outline-none transition placeholder:text-encre-400 focus:border-encre-900 focus:ring-[3px] focus:ring-framboise-500/15";
+  "h-[58px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4.5 font-site text-[17px] font-semibold text-v3-ink outline-none transition placeholder:text-v3-tab-off focus:border-v3-ink";
+
+const GoogleIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+  </svg>
+);
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -75,38 +83,39 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-greige font-ui text-encre-900" style={{ maxWidth: 480, margin: "0 auto" }}>
-      <header className="flex h-14 items-center px-4">
-        <Link to="/">
-          <Logo variant="framboise" />
+    <div className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink" style={{ maxWidth: 480, margin: "0 auto" }}>
+      <header className="flex h-16 items-center px-5">
+        <Link to="/" className="flex size-11 items-center justify-center rounded-pilule" aria-label="Retour">
+          <ArrowLeft size={20} strokeWidth={1.8} />
         </Link>
       </header>
 
-      <div className="flex flex-1 flex-col px-4 pb-7">
-        <div className="mt-7">
-          <p className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-encre-500">
-            Espace organisateurs
+      <div className="flex flex-1 flex-col px-5 pb-8">
+        <div className="mt-4">
+          <h1 className="text-[30px] font-bold leading-[1.08] tracking-tight">Bon retour</h1>
+          <p className="mt-2 text-[15.5px] text-v3-muted">
+            Connectez-vous pour retrouver vos événements.
           </p>
-          <h1 className="mt-2 font-titre text-[28px] font-semibold leading-[1.2]">Bon retour</h1>
         </div>
 
-        <div className="mt-6 flex flex-col gap-4">
+        <div className="mt-8 flex flex-col gap-4">
           <button
             type="button"
-            className="flex h-[50px] items-center justify-center rounded-bouton border-[1.5px] border-encre-200 bg-white text-[15px] font-bold text-encre-900 transition hover:bg-encre-100/50"
+            className="flex h-14 items-center justify-center gap-2.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold transition hover:bg-v3-border/50"
           >
+            <GoogleIcon />
             Continuer avec Google
           </button>
 
-          <div className="flex items-center gap-3 text-[13px] text-encre-500">
-            <span className="h-px flex-1 bg-encre-200" />
+          <div className="flex items-center gap-3 text-[13px] font-semibold text-v3-muted">
+            <span className="h-px flex-1 bg-v3-border-soft" />
             ou
-            <span className="h-px flex-1 bg-encre-200" />
+            <span className="h-px flex-1 bg-v3-border-soft" />
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[13px] font-bold text-encre-700">E-mail</label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="email" className="text-[13px] font-bold text-[#4A423E]">E-mail</label>
               <input
                 id="email"
                 type="email"
@@ -119,8 +128,8 @@ function LoginPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pw" className="text-[13px] font-bold text-encre-700">Mot de passe</label>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="pw" className="text-[13px] font-bold text-[#4A423E]">Mot de passe</label>
               <input
                 id="pw"
                 type="password"
@@ -142,7 +151,7 @@ function LoginPage() {
 
             <Link
               to="/forgot-password"
-              className="self-start text-[14px] font-bold text-framboise-600 hover:underline"
+              className="self-start text-[14px] font-bold text-v3-ink underline underline-offset-[3px]"
             >
               Mot de passe oublié ?
             </Link>
@@ -150,16 +159,16 @@ function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-[52px] items-center justify-center rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition hover:bg-framboise-600 disabled:opacity-60"
+              className="flex h-14 items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white transition hover:opacity-90 disabled:opacity-60"
             >
               {loading ? "Connexion..." : "Se connecter"}
             </button>
           </form>
         </div>
 
-        <div className="mt-auto pt-10 text-center text-[14px] text-encre-500">
+        <div className="mt-auto pt-10 text-center text-[14.5px] text-v3-muted">
           Pas encore de compte ?{" "}
-          <Link to="/signup" className="font-extrabold text-framboise-600 hover:underline">Créer un compte</Link>
+          <Link to="/signup" className="font-bold text-v3-ink underline underline-offset-[3px]">Créer un compte</Link>
         </div>
       </div>
     </div>

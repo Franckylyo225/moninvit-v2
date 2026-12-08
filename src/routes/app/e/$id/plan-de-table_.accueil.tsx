@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Search, Check, UserPlus, LayoutGrid, QrCode } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import { getAccueilData, checkInGuest } from "@/lib/event.functions";
 
 export const Route = createFileRoute("/app/e/$id/plan-de-table_/accueil")({
@@ -38,7 +38,7 @@ function ModeAccueil() {
     setLoading(false);
   }, [id]);
 
-  useState(() => { reload(); });
+  useEffect(() => { reload(); }, [reload]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return guests;
@@ -70,14 +70,14 @@ function ModeAccueil() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#161012]">
+      <div className="flex min-h-dvh items-center justify-center bg-v3-ink">
         <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-[#161012] font-ui text-white">
+    <div className="min-h-dvh bg-v3-ink font-site text-white">
       {/* Header */}
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-center justify-between">
@@ -104,7 +104,7 @@ function ModeAccueil() {
           {/* Progress bar */}
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-green-500 transition-all duration-500"
+              className="h-full rounded-full bg-[#E6F6EC]0 transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -118,7 +118,7 @@ function ModeAccueil() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un invité..."
-            className="h-[48px] w-full rounded-carte border border-white/10 bg-white/5 pl-10 pr-4 text-[15px] text-white outline-none transition placeholder:text-white/40 focus:border-framboise-500 focus:ring-2 focus:ring-framboise-500/20"
+            className="h-[48px] w-full rounded-feuille border border-white/10 bg-white/5 pl-10 pr-4 text-[15px] text-white outline-none transition placeholder:text-white/40 focus:border-framboise-500"
             autoFocus
           />
           {query && (
@@ -134,7 +134,7 @@ function ModeAccueil() {
         {filtered.map((g) => (
           <div
             key={g.id}
-            className={`flex items-center gap-3 rounded-carte px-4 py-3 transition ${
+            className={`flex items-center gap-3 rounded-feuille px-4 py-3 transition ${
               g.arrived ? "bg-white/5" : "bg-white/[0.02]"
             }`}
           >
@@ -163,10 +163,10 @@ function ModeAccueil() {
             <button
               type="button"
               onClick={() => handleCheckIn(g.id, !g.arrived)}
-              className={`shrink-0 rounded-bouton px-4 py-2 text-[13px] font-bold transition ${
+              className={`shrink-0 rounded-pilule px-4 py-2 text-[13px] font-bold transition ${
                 g.arrived
                   ? "bg-green-600/20 text-green-400"
-                  : "bg-green-600 text-white hover:bg-green-500"
+                  : "bg-green-600 text-white hover:bg-[#E6F6EC]0"
               }`}
             >
               {g.arrived ? (
@@ -189,21 +189,21 @@ function ModeAccueil() {
 
       {/* Bottom bar */}
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#161012]/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-v3-ink/95 backdrop-blur"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="mx-auto flex h-16 max-w-xl items-center justify-center gap-3 px-4">
           <button
             type="button"
             onClick={() => window.history.back()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-bouton border border-white/20 py-3 text-[14px] font-bold text-white"
+            className="flex flex-1 items-center justify-center gap-2 rounded-pilule border border-white/20 py-3 text-[14px] font-bold text-white"
           >
             <LayoutGrid className="size-4" />
             Plan de salle
           </button>
           <button
             type="button"
-            className="flex flex-1 items-center justify-center gap-2 rounded-bouton border border-white/20 py-3 text-[14px] font-bold text-white"
+            className="flex flex-1 items-center justify-center gap-2 rounded-pilule border border-white/20 py-3 text-[14px] font-bold text-white"
           >
             <UserPlus className="size-4" />
             Invité imprévu
@@ -212,7 +212,7 @@ function ModeAccueil() {
 
         {/* Shared access info */}
         <div className="mx-auto max-w-xl px-4 pb-3">
-          <div className="rounded-champ bg-white/5 px-3 py-2.5 text-center text-[12px] text-white/50">
+          <div className="rounded-[16px] bg-white/5 px-3 py-2.5 text-center text-[12px] text-white/50">
             Accès partagé avec <strong className="text-white/70">vos hôtesses</strong> via un lien d'accueil. Elles voient les noms et les tables, pas vos statistiques ni vos paiements.
           </div>
         </div>

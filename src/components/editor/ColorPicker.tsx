@@ -81,7 +81,7 @@ export function ColorPicker({
   return (
     <div className="space-y-5">
       <div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+        <p className="text-[13px] font-bold text-[#4A423E]">
           {label} ({selectedColors.length}/{max})
         </p>
         <div className="mt-3 flex min-h-11 flex-wrap items-center gap-2">
@@ -95,7 +95,7 @@ export function ColorPicker({
                 size="icon"
                 onClick={() => toggle(hex)}
                 aria-label={`Retirer ${name}`}
-                className="relative size-11 shrink-0 rounded-full p-0 shadow-sm ring-1 ring-encre-900/10 hover:bg-transparent"
+                className="relative size-11 shrink-0 rounded-full p-0 shadow-sm ring-1 ring-v3-ink/10 hover:bg-transparent"
                 style={{ backgroundColor: hex }}
               >
                 <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-dress-picker-ink text-white ring-1 ring-white">
@@ -105,17 +105,17 @@ export function ColorPicker({
             );
           })}
           {selectedColors.length === 0 ? (
-            <span className="text-[11px] text-encre-500">Aucune teinte sélectionnée</span>
+            <span className="text-[11px] text-v3-muted">Aucune teinte sélectionnée</span>
           ) : null}
         </div>
       </div>
 
       <fieldset>
-        <legend className="text-sm font-semibold text-encre-900">Choisir une couleur</legend>
+        <legend className="text-sm font-semibold text-v3-ink">Choisir une couleur</legend>
         <p
           className={cn(
             "mt-1 min-h-8 text-[11px] leading-4",
-            atLimit ? "text-dress-picker-accent" : "text-encre-500",
+            atLimit ? "text-dress-picker-accent" : "text-v3-muted",
           )}
           aria-live="polite"
         >
@@ -140,7 +140,7 @@ export function ColorPicker({
                 aria-label={`${name}, ${selected ? "sélectionnée" : "non sélectionnée"}`}
                 onClick={() => toggle(hex)}
                 className={cn(
-                  "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-encre-900/10 transition hover:scale-105 hover:bg-transparent active:scale-95 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-32",
+                  "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-v3-ink/10 transition hover:scale-105 hover:bg-transparent active:scale-95 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-32",
                   selected && "ring-[3px] ring-dress-picker-ink ring-offset-2 ring-offset-white",
                 )}
                 style={{ backgroundColor: hex }}
@@ -176,7 +176,7 @@ export function ColorPicker({
         </div>
       </fieldset>
 
-      <div className="border-t border-encre-100 pt-4">
+      <div className="border-t border-v3-border-soft pt-4">
         <Button
           type="button"
           variant="outline"

@@ -98,12 +98,15 @@ import { Route as ApiPublicHooksRsvpMilestoneRouteImport } from './routes/api/pu
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
 import { Route as AppEIdIndexRouteImport } from './routes/app/e/$id/index'
 import { Route as AppEIdAccueilRouteImport } from './routes/app/e/$id/accueil'
+import { Route as AppEIdBudgetRouteImport } from './routes/app/e/$id/budget'
 import { Route as AppEIdEditionRouteImport } from './routes/app/e/$id/edition'
 import { Route as AppEIdInvitesRouteImport } from './routes/app/e/$id/invites'
 import { Route as AppEIdLivreOrRouteImport } from './routes/app/e/$id/livre-or'
+import { Route as AppEIdOrganisationRouteImport } from './routes/app/e/$id/organisation'
 import { Route as AppEIdPageRouteImport } from './routes/app/e/$id/page'
 import { Route as AppEIdPartageRouteImport } from './routes/app/e/$id/partage'
 import { Route as AppEIdPlanDeTableRouteImport } from './routes/app/e/$id/plan-de-table'
+import { Route as AppEIdPlanningRouteImport } from './routes/app/e/$id/planning'
 import { Route as AppEIdProgrammeRouteImport } from './routes/app/e/$id/programme'
 import { Route as AppEIdStatistiquesRouteImport } from './routes/app/e/$id/statistiques'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -562,6 +565,11 @@ const AppEIdAccueilRoute = AppEIdAccueilRouteImport.update({
   path: '/accueil',
   getParentRoute: () => AppEIdRoute,
 } as any)
+const AppEIdBudgetRoute = AppEIdBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const AppEIdEditionRoute = AppEIdEditionRouteImport.update({
   id: '/edition',
   path: '/edition',
@@ -577,6 +585,11 @@ const AppEIdLivreOrRoute = AppEIdLivreOrRouteImport.update({
   path: '/livre-or',
   getParentRoute: () => AppEIdRoute,
 } as any)
+const AppEIdOrganisationRoute = AppEIdOrganisationRouteImport.update({
+  id: '/organisation',
+  path: '/organisation',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const AppEIdPageRoute = AppEIdPageRouteImport.update({
   id: '/page',
   path: '/page',
@@ -590,6 +603,11 @@ const AppEIdPartageRoute = AppEIdPartageRouteImport.update({
 const AppEIdPlanDeTableRoute = AppEIdPlanDeTableRouteImport.update({
   id: '/plan-de-table',
   path: '/plan-de-table',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdPlanningRoute = AppEIdPlanningRouteImport.update({
+  id: '/planning',
+  path: '/planning',
   getParentRoute: () => AppEIdRoute,
 } as any)
 const AppEIdProgrammeRoute = AppEIdProgrammeRouteImport.update({
@@ -720,12 +738,15 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
   '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/planning': typeof AppEIdPlanningRoute
   '/app/e/$id/programme': typeof AppEIdProgrammeRoute
   '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -821,12 +842,15 @@ export interface FileRoutesByTo {
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
   '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/planning': typeof AppEIdPlanningRoute
   '/app/e/$id/programme': typeof AppEIdProgrammeRoute
   '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -926,12 +950,15 @@ export interface FileRoutesById {
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
   '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/planning': typeof AppEIdPlanningRoute
   '/app/e/$id/programme': typeof AppEIdProgrammeRoute
   '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -1032,12 +1059,15 @@ export interface FileRouteTypes {
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
+    | '/app/e/$id/budget'
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
     | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/planning'
     | '/app/e/$id/programme'
     | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
@@ -1133,12 +1163,15 @@ export interface FileRouteTypes {
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
+    | '/app/e/$id/budget'
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
     | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/planning'
     | '/app/e/$id/programme'
     | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
@@ -1237,12 +1270,15 @@ export interface FileRouteTypes {
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
+    | '/app/e/$id/budget'
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
     | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/planning'
     | '/app/e/$id/programme'
     | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
@@ -1939,6 +1975,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEIdAccueilRouteImport
       parentRoute: typeof AppEIdRoute
     }
+    '/app/e/$id/budget': {
+      id: '/app/e/$id/budget'
+      path: '/budget'
+      fullPath: '/app/e/$id/budget'
+      preLoaderRoute: typeof AppEIdBudgetRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/app/e/$id/edition': {
       id: '/app/e/$id/edition'
       path: '/edition'
@@ -1960,6 +2003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEIdLivreOrRouteImport
       parentRoute: typeof AppEIdRoute
     }
+    '/app/e/$id/organisation': {
+      id: '/app/e/$id/organisation'
+      path: '/organisation'
+      fullPath: '/app/e/$id/organisation'
+      preLoaderRoute: typeof AppEIdOrganisationRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/app/e/$id/page': {
       id: '/app/e/$id/page'
       path: '/page'
@@ -1979,6 +2029,13 @@ declare module '@tanstack/react-router' {
       path: '/plan-de-table'
       fullPath: '/app/e/$id/plan-de-table'
       preLoaderRoute: typeof AppEIdPlanDeTableRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/planning': {
+      id: '/app/e/$id/planning'
+      path: '/planning'
+      fullPath: '/app/e/$id/planning'
+      preLoaderRoute: typeof AppEIdPlanningRouteImport
       parentRoute: typeof AppEIdRoute
     }
     '/app/e/$id/programme': {
@@ -2146,12 +2203,15 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
 
 interface AppEIdRouteChildren {
   AppEIdAccueilRoute: typeof AppEIdAccueilRoute
+  AppEIdBudgetRoute: typeof AppEIdBudgetRoute
   AppEIdEditionRoute: typeof AppEIdEditionRoute
   AppEIdInvitesRoute: typeof AppEIdInvitesRoute
   AppEIdLivreOrRoute: typeof AppEIdLivreOrRoute
+  AppEIdOrganisationRoute: typeof AppEIdOrganisationRoute
   AppEIdPageRoute: typeof AppEIdPageRoute
   AppEIdPartageRoute: typeof AppEIdPartageRoute
   AppEIdPlanDeTableRoute: typeof AppEIdPlanDeTableRoute
+  AppEIdPlanningRoute: typeof AppEIdPlanningRoute
   AppEIdProgrammeRoute: typeof AppEIdProgrammeRoute
   AppEIdStatistiquesRoute: typeof AppEIdStatistiquesRoute
   AppEIdIndexRoute: typeof AppEIdIndexRoute
@@ -2161,12 +2221,15 @@ interface AppEIdRouteChildren {
 
 const AppEIdRouteChildren: AppEIdRouteChildren = {
   AppEIdAccueilRoute: AppEIdAccueilRoute,
+  AppEIdBudgetRoute: AppEIdBudgetRoute,
   AppEIdEditionRoute: AppEIdEditionRoute,
   AppEIdInvitesRoute: AppEIdInvitesRoute,
   AppEIdLivreOrRoute: AppEIdLivreOrRoute,
+  AppEIdOrganisationRoute: AppEIdOrganisationRoute,
   AppEIdPageRoute: AppEIdPageRoute,
   AppEIdPartageRoute: AppEIdPartageRoute,
   AppEIdPlanDeTableRoute: AppEIdPlanDeTableRoute,
+  AppEIdPlanningRoute: AppEIdPlanningRoute,
   AppEIdProgrammeRoute: AppEIdProgrammeRoute,
   AppEIdStatistiquesRoute: AppEIdStatistiquesRoute,
   AppEIdIndexRoute: AppEIdIndexRoute,

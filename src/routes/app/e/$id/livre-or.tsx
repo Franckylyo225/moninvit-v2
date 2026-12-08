@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useCallback, useMemo } from "react";
-import { ChevronLeft, Download } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { Download } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import { getGuestbookMessages, toggleGuestbookApproval } from "@/lib/event.functions";
 import type { GuestbookMessage } from "@/lib/event.functions";
 
@@ -28,7 +28,7 @@ function LivreOrPage() {
     setLoading(false);
   }, [id]);
 
-  useState(() => { load(); });
+  useEffect(() => { load(); }, [load]);
 
   const newCount = useMemo(() => {
     const twoDaysAgo = Date.now() - 2 * 86_400_000;
@@ -72,31 +72,24 @@ function LivreOrPage() {
   }
 
   return (
-    <div className="pb-24">
+    <div className="px-5 pt-11 pb-28">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-encre-100 px-4 py-3">
-        <Link
-          to="/app/e/$id/accueil"
-          params={{ id }}
-          className="grid size-9 place-items-center rounded-full text-encre-500 hover:bg-encre-50"
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
+      <div className="flex h-16 items-center gap-3">
         <div className="flex-1">
           {!isPremium && (
-            <span className="rounded-pilule bg-champagne-500/10 px-2.5 py-0.5 text-[10px] font-bold text-champagne-700">
+            <span className="rounded-pilule bg-v3-gold/15 px-2.5 py-0.5 text-[10px] font-bold text-[#9A6512]">
               Premium
             </span>
           )}
-          <h1 className="font-titre text-[24px] font-semibold">Livre d'or</h1>
-          <p className="text-[13px] text-encre-500">
-            {messages.length} message{messages.length > 1 ? "s" : ""}. Vous seuls les lisez.
-          </p>
+          <h1 className="text-[28px] font-bold tracking-tight">Livre d'or</h1>
         </div>
       </div>
+      <p className="text-[13px] text-v3-muted">
+        {messages.length} message{messages.length > 1 ? "s" : ""}. Vous seuls les lisez.
+      </p>
 
-      {/* Filter tabs */}
-      <div className="flex gap-2 px-4 pt-3">
+      {/* Filter chips */}
+      <div className="mt-3 flex gap-2">
         {([
           { key: "all" as const, label: "Tous", count: messages.length },
           { key: "new" as const, label: "Nouveaux", count: newCount },
@@ -106,10 +99,10 @@ function LivreOrPage() {
             key={t.key}
             type="button"
             onClick={() => setFilter(t.key)}
-            className={`rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${
+            className={`inline-flex h-[38px] items-center rounded-pilule px-4 text-[14px] font-semibold transition ${
               filter === t.key
-                ? "bg-encre-900 text-white"
-                : "bg-encre-50 text-encre-500 hover:bg-encre-100"
+                ? "border border-v3-ink bg-v3-ink text-white"
+                : "border border-v3-border-soft bg-white"
             }`}
           >
             {t.label} · {t.count}
@@ -118,11 +111,11 @@ function LivreOrPage() {
       </div>
 
       {/* Messages */}
-      <div className="mt-4 flex flex-col gap-3 px-4">
+      <div className="mt-4 flex flex-col gap-3">
         {filtered.length === 0 && (
-          <div className="rounded-carte bg-white px-4 py-10 text-center ring-1 ring-encre-100">
+          <div className="rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
             <p className="text-[15px] font-bold">Aucun message</p>
-            <p className="mt-1 text-[13px] text-encre-500">
+            <p className="mt-1 text-[13px] text-v3-muted">
               {filter === "hidden" ? "Aucun message masqué." : "Les messages de vos invités apparaîtront ici."}
             </p>
           </div>
@@ -131,7 +124,7 @@ function LivreOrPage() {
         {filtered.map((m) => (
           <div
             key={m.id}
-            className={`rounded-carte bg-white px-4 py-4 ring-1 ring-encre-100 ${!m.isApproved ? "opacity-60" : ""}`}
+            className={`rounded-feuille border border-v3-border bg-white px-4 py-4 ${!m.isApproved ? "opacity-60" : ""}`}
           >
             <p className="font-titre text-[15px] leading-relaxed italic">
               « {m.message} »
@@ -139,13 +132,13 @@ function LivreOrPage() {
             <div className="mt-3 flex items-center justify-between">
               <p className="text-[13px]">
                 <strong>{m.authorName}</strong>
-                {m.authorRelation && <span className="text-encre-500"> · {m.authorRelation}</span>}
-                <span className="text-encre-400"> · {formatDate(m.createdAt)}</span>
+                {m.authorRelation && <span className="text-v3-muted"> · {m.authorRelation}</span>}
+                <span className="text-v3-hover"> · {formatDate(m.createdAt)}</span>
               </p>
               <button
                 type="button"
                 onClick={() => handleToggle(m.id, m.isApproved)}
-                className="rounded-bouton border border-encre-200 px-3 py-1.5 text-[12px] font-bold transition hover:bg-encre-50"
+                className="rounded-pilule border border-v3-border-soft px-3 py-1.5 text-[12px] font-bold transition hover:bg-v3-border/40"
               >
                 {m.isApproved ? "Masquer" : "Afficher"}
               </button>
@@ -156,17 +149,15 @@ function LivreOrPage() {
 
       {/* Print button */}
       {messages.length > 0 && (
-        <div className="fixed inset-x-0 bottom-16 z-20 px-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-          <div className="mx-auto max-w-xl">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="flex h-[48px] w-full items-center justify-center gap-2 rounded-bouton border border-encre-200 bg-white text-[14px] font-bold transition hover:bg-encre-50"
-            >
-              <Download className="size-4" />
-              Imprimer le livre d'or en PDF
-            </button>
-          </div>
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold"
+          >
+            <Download size={18} />
+            Imprimer le livre d'or en PDF
+          </button>
         </div>
       )}
     </div>

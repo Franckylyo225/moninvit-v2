@@ -1,170 +1,254 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pencil, Eye, Send, Sparkles } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Check, Eye, Loader2, Pencil, Share2, X, AlertCircle } from "lucide-react";
+import { useWedding } from "@/lib/wedding-store";
+import { AutosaveProvider, useAutosaveContext } from "@/lib/autosave-context";
+import { componentForTheme } from "@/components/invitation-templates";
+import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
+import { PreviewEditor } from "@/components/editor/PreviewEditor";
+import { ThemeRoot, useResolvedTheme } from "@/components/theme/ThemeRoot";
+import { ParticleCanvas } from "@/components/particles/ParticleCanvas";
+import type {
+  ParticleColorMode,
+  ParticleIntensity,
+  ParticleSize,
+  ParticleSlug,
+} from "@/lib/particles/types";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/e/$id/page")({
-  head: () => ({ meta: [{ title: "Ma page — MonInvit" }] }),
+  validateSearch: (search: Record<string, unknown>): { edit?: true; sheet?: string } => ({
+    edit: search.edit === true || search.edit === "true" || search.edit === 1 ? true : undefined,
+    sheet: typeof search.sheet === "string" ? search.sheet : undefined,
+  }),
+  head: () => ({ meta: [{ title: "Ma page — MonInvit" }, { name: "robots", content: "noindex" }] }),
   component: MaPage,
 });
 
 function MaPage() {
-  const { event, ceremonies } = useEditorEvent();
   const { id } = Route.useParams();
+  const { eventId, loading, switchActiveWedding } = useWedding();
 
-  const title = event.partner1Name && event.partner2Name
-    ? `${event.partner1Name} & ${event.partner2Name}`
-    : event.partner1Name || "Mon événement";
+  // The editor writes through the wedding store, which edits its active event.
+  useEffect(() => {
+    if (!loading && eventId !== id) void switchActiveWedding(id);
+  }, [loading, eventId, id, switchActiveWedding]);
 
-  const isMariage = event.family === "mariage";
-  const isPremium = event.tier === "premium";
-
-  const eventDate = event.eventDate
-    ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "";
-
-  const daysUntil = event.eventDate
-    ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))
-    : null;
-
-  const premiumSections = [
-    event.storyEnabled && "Notre histoire",
-    event.galleryEnabled && "Galerie",
-    event.dressCodeEnabled && "Dress code",
-    event.hasGuestbook && "Livre d'or",
-    event.hasOpeningEffect && "Page d'ouverture",
-    event.musicEnabled && "Musique",
-  ].filter(Boolean);
+  if (eventId !== id) {
+    return (
+      <div className="px-5 pt-4">
+        <div className="h-8 w-40 animate-pulse rounded-pilule bg-v3-border" />
+        <div className="mt-4 h-[520px] animate-pulse rounded-[30px] bg-v3-border" />
+      </div>
+    );
+  }
 
   return (
-    <div className="pb-24">
-      {/* Invitation preview */}
-      <div className="mx-4 mt-4 overflow-hidden rounded-feuille bg-rose-poudre shadow-sm">
-        {/* Theme band placeholder */}
-        <div className="h-2 bg-champagne-500/40" />
+    <AutosaveProvider>
+      <PageEditor />
+    </AutosaveProvider>
+  );
+}
 
-        <div className="flex flex-col items-center px-6 py-8 text-center">
-          <p className="font-marque text-[10px] font-bold uppercase tracking-[0.08em] text-encre-500">
-            {isMariage ? "Le mariage de" : event.family === "entreprise" ? "Événement" : "Invitation"}
-          </p>
-          <h2 className="mt-2 font-titre text-[32px] font-semibold leading-[1.1]">{title}</h2>
+function PageEditor() {
+  const { id } = Route.useParams();
+  const { edit, sheet } = Route.useSearch();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const { couple, ceremonies, eventId } = useWedding();
+  const { status } = useAutosaveContext();
+  const resolved = useResolvedTheme(couple);
+  const [visitorView, setVisitorView] = useState(false);
 
-          {/* Divider ornament */}
-          <div className="mt-3 flex items-center gap-2">
-            <span className="h-px w-6 bg-encre-300" />
-            <span className="size-1.5 rotate-45 bg-champagne-500" />
-            <span className="h-px w-6 bg-encre-300" />
+  const mode: "preview" | "edit" = edit ? "edit" : "preview";
+  const coupleTheme = { ...couple, accent: resolved.accent };
+  const Template = componentForTheme(coupleTheme.theme);
+  const title =
+    couple.partner1Name && couple.partner2Name
+      ? `${couple.partner1Name} & ${couple.partner2Name}`
+      : couple.partner1Name || "Ma page";
+
+  const setEdit = (on: boolean) => {
+    navigate({ to: "/app/e/$id/page", params: { id }, search: on ? { edit: true } : {}, replace: true });
+    // The layout reads the event from its own loader: refresh it after editing.
+    if (!on) void router.invalidate();
+  };
+
+  const invitation = (
+    <>
+      <Template
+        couple={coupleTheme}
+        ceremonies={ceremonies}
+        rsvpSlot={
+          <TemplateRsvpForm
+            theme={coupleTheme.theme}
+            eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
+            ceremonies={ceremonies}
+          />
+        }
+      />
+      {coupleTheme.particleEffectSlug ? (
+        <ParticleCanvas
+          config={{
+            slug: coupleTheme.particleEffectSlug as ParticleSlug,
+            intensity: (coupleTheme.particleIntensity ?? "normal") as ParticleIntensity,
+            speed: coupleTheme.particleSpeed ?? 1,
+            size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
+            colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
+            accentColor: resolved.accent,
+          }}
+          burstOnMount={coupleTheme.particleTriggerOpen ? 24 : 0}
+          loop={!!coupleTheme.particleTriggerLoop}
+        />
+      ) : null}
+    </>
+  );
+
+  if (visitorView) {
+    return (
+      <ThemeRoot couple={couple} className="fixed inset-0 z-[60] overflow-y-auto">
+        {invitation}
+        <button
+          type="button"
+          onClick={() => setVisitorView(false)}
+          aria-label="Fermer l'aperçu"
+          className="fixed right-4 z-[70] inline-flex h-11 items-center gap-1.5 rounded-pilule bg-v3-ink/85 px-4 font-site text-[13px] font-bold text-white backdrop-blur"
+          style={{ top: "max(1rem, env(safe-area-inset-top))" }}
+        >
+          <X size={16} strokeWidth={2.2} />
+          Fermer
+        </button>
+      </ThemeRoot>
+    );
+  }
+
+  return (
+    <div className={cn("px-3", mode === "edit" ? "pb-[200px]" : "pb-[120px]")}>
+      {mode === "edit" ? (
+        <div className="sticky top-0 z-30 -mx-3 bg-v3-bg px-5" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+          <div className="flex h-16 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEdit(false)}
+              className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
+              aria-label="Quitter l'éditeur"
+            >
+              <X size={20} strokeWidth={1.8} />
+            </button>
+            <span className="min-w-0 flex-1 text-center">
+              <b className="block truncate text-[15px]">{title}</b>
+              <SaveStatus status={status} />
+            </span>
+            <button
+              type="button"
+              onClick={() => setEdit(false)}
+              className="flex h-11 shrink-0 items-center rounded-pilule bg-v3-ink px-[18px] text-[14px] font-bold text-white"
+            >
+              Terminer
+            </button>
           </div>
-
-          {eventDate && <p className="mt-3 text-[15px] font-bold">{eventDate}</p>}
-          {event.city && (
-            <p className="text-[12px] uppercase tracking-wider text-encre-500">
-              {event.city}
-            </p>
-          )}
-
-          {/* Hero photo placeholder */}
-          <div className="mt-5 flex h-[140px] w-full max-w-[280px] items-center justify-center rounded-carte bg-champagne-500/15">
-            {event.heroImageUrl ? (
-              <img
-                src={event.heroImageUrl}
-                alt=""
-                className="size-full rounded-carte object-cover"
-              />
-            ) : (
-              <span className="font-marque text-[10px] font-bold uppercase tracking-[0.08em] text-encre-400">
-                Votre photo de couple
-              </span>
-            )}
-          </div>
-
-          {/* Countdown */}
-          {daysUntil !== null && event.countdownEnabled && (
-            <div className="mt-5 flex gap-3">
-              {[
-                { n: daysUntil, l: "jours" },
-                { n: Math.floor((Date.now() / 3_600_000) % 24), l: "heures" },
-                { n: Math.floor((Date.now() / 60_000) % 60), l: "min" },
-              ].map((u) => (
-                <div
-                  key={u.l}
-                  className="flex flex-col items-center rounded-champ border border-encre-200 bg-white px-3 py-2"
-                >
-                  <span className="text-[20px] font-bold tabular-nums">{u.n}</span>
-                  <span className="text-[10px] uppercase text-encre-500">{u.l}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Story section preview */}
-          {event.storyEnabled && (
-            <p className="mt-5 font-titre text-[20px] font-semibold">
-              {event.storyTitle || "Notre histoire"}
-            </p>
-          )}
-
-          {/* Programme preview */}
-          {ceremonies.length > 0 && (
-            <div className="mt-5 w-full text-left">
-              <p className="text-center font-titre text-[18px] font-semibold">Programme</p>
-              <div className="mt-3 flex flex-col gap-2">
-                {ceremonies.slice(0, 3).map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between border-b border-encre-100 pb-2"
-                  >
-                    <span className="text-[14px]">
-                      {c.name} · <span className="text-encre-500">{c.venue || "Lieu"}</span>
-                    </span>
-                    <span className="text-[14px] font-bold">{c.timeStart || ""}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-      </div>
-
-      {/* Premium trial badge */}
-      {!isPremium && premiumSections.length > 0 && (
-        <div className="mx-4 mt-3 flex items-start gap-3 rounded-carte bg-champagne-500/10 px-4 py-3">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-champagne-500" />
-          <div className="text-[13px] leading-relaxed text-encre-700">
-            <strong>{premiumSections.length} section{premiumSections.length > 1 ? "s" : ""} Premium en essai</strong>
-            <span className="text-encre-500"> · visible{premiumSections.length > 1 ? "s" : ""} dans l'aperçu</span>
-          </div>
+      ) : (
+        <div className="flex h-16 items-center gap-3 px-2">
+          <h1 className="flex-1 text-[28px] font-bold tracking-tight">Ma page</h1>
+          <span
+            className={cn(
+              "inline-flex h-[26px] items-center gap-1.5 rounded-pilule px-2.5 text-[12px] font-bold",
+              couple.isPublished ? "bg-[#E6F6EC] text-[#1F8A55]" : "bg-v3-border text-v3-muted",
+            )}
+          >
+            {couple.isPublished && <i className="inline-block size-[7px] rounded-pilule bg-[#1F8A55]" />}
+            {couple.isPublished ? "En ligne" : "Brouillon"}
+          </span>
         </div>
       )}
 
-      {/* Action dock */}
-      <div className="fixed inset-x-0 bottom-16 z-20 px-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="mx-auto flex max-w-xl items-center gap-2.5 rounded-feuille bg-white px-3 py-2.5 shadow-lg ring-1 ring-encre-100">
-          <Link
-            to="/app/e/$id/edition"
-            params={{ id }}
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-bouton bg-framboise-500 text-[14px] font-extrabold text-white transition hover:bg-framboise-600"
-          >
-            <Pencil className="size-4" /> Modifier
-          </Link>
-          <button
-            type="button"
-            className="flex h-11 items-center justify-center gap-2 rounded-bouton border-[1.5px] border-encre-200 bg-white px-4 text-[14px] font-bold text-encre-900 transition hover:bg-encre-50"
-          >
-            <Eye className="size-4" /> Faire relire
-          </button>
-          <button
-            type="button"
-            className="flex h-11 items-center justify-center gap-2 rounded-bouton border-[1.5px] border-encre-200 bg-white px-4 text-[14px] font-bold text-encre-900 transition hover:bg-encre-50"
-          >
-            Publier
-          </button>
-        </div>
+      <div
+        className="mt-1 overflow-hidden rounded-[30px]"
+        style={{ boxShadow: "0 0 0 1px #EEE8E3, 0 20px 40px rgba(22,17,15,.08)" }}
+      >
+        <ThemeRoot
+          couple={couple}
+          className={cn(mode === "edit" && "[&_[data-editable]]:preview-editable")}
+        >
+          {invitation}
+        </ThemeRoot>
       </div>
+
+      {mode === "edit" ? (
+        <PreviewEditor mode="edit" initialSheet={sheet} hideSaveIndicator />
+      ) : (
+        <div
+          className="fixed z-30 flex items-center gap-1.5 rounded-pilule border border-v3-border bg-white p-1.5"
+          style={{
+            left: 16,
+            right: 16,
+            bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 76px)",
+            maxWidth: 480,
+            marginInline: "auto",
+            boxShadow: "0 14px 34px rgba(22,17,15,.14)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setVisitorView(true)}
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-pilule text-[14px] font-bold"
+          >
+            <Eye size={17} strokeWidth={1.9} />
+            Aperçu
+          </button>
+          <button
+            type="button"
+            onClick={() => setEdit(true)}
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-pilule bg-v3-ink text-[14px] font-bold text-white"
+          >
+            <Pencil size={16} strokeWidth={1.9} />
+            Modifier
+          </button>
+          {couple.isPublished ? (
+            <Link
+              to="/app/e/$id/partage"
+              params={{ id }}
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white"
+            >
+              <Share2 size={16} strokeWidth={1.9} />
+              Partager
+            </Link>
+          ) : (
+            <Link
+              to="/publish"
+              className="flex h-11 flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[14px] font-bold text-white"
+            >
+              Publier
+            </Link>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function SaveStatus({ status }: { status: ReturnType<typeof useAutosaveContext>["status"] }) {
+  if (status === "saving") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-v3-muted">
+        <Loader2 size={12} className="animate-spin" />
+        Enregistrement
+      </span>
+    );
+  }
+  if (status === "error") {
+    return (
+      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-framboise-700">
+        <AlertCircle size={12} />
+        Échec de l'enregistrement
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#1F8A55]">
+      <Check size={12} strokeWidth={3} />
+      Enregistré
+    </span>
   );
 }

@@ -1,0 +1,242 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { BookOpen, Calendar, CalendarCheck, Clock, MessageCircle, QrCode, Share2, Users, Wallet } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
+import { useOrganisation } from "@/lib/use-organisation";
+import { autoTasks, daysBetween, planningProgress, summarizeBudget, todayIso } from "@/lib/organisation";
+import { ErrorState, GoldDot, LoadingState } from "@/components/organisation/ui";
+
+export const Route = createFileRoute("/app/e/$id/organisation")({
+  head: () => ({ meta: [{ title: "Organisation — MonInvit" }] }),
+  component: OrganisationPage,
+});
+
+const SeatingIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" />
+  </svg>
+);
+
+type CardRoute =
+  | "/app/e/$id/invites"
+  | "/app/e/$id/programme"
+  | "/app/e/$id/partage"
+  | "/app/e/$id/plan-de-table"
+  | "/app/e/$id/livre-or"
+  | "/app/e/$id/budget"
+  | "/app/e/$id/planning";
+
+function formatTime(t: string | null): string {
+  if (!t) return "";
+  const [h, m] = t.split(":");
+  return m && m !== "00" ? `${Number(h)} h ${m}` : `${Number(h)} h`;
+}
+
+function OrganisationPage() {
+  const { id } = Route.useParams();
+  const { event, ceremonies } = useEditorEvent();
+  const org = useOrganisation(id, event.family);
+
+  if (org.status === "loading") return <LoadingState />;
+
+  const today = todayIso();
+  const stats = org.stats;
+  const isPremium = event.tier === "premium";
+  const price = event.family === "mariage" ? "29 900" : "6 900";
+  const daysLeft = event.eventDate ? daysBetween(today, event.eventDate) : null;
+
+  const guestCount = stats?.guestCount ?? 0;
+  const auto = autoTasks(event.eventDate, {
+    isPublished: event.isPublished,
+    ceremonyCount: ceremonies.length,
+    guestCount,
+    pendingCount: stats?.pendingCount ?? 0,
+    tableCount: stats?.tableCount ?? 0,
+    unplacedCount: guestCount - (stats?.placedCount ?? 0),
+  });
+  const progress = planningProgress(org.planning.tasks, auto);
+  const budget = summarizeBudget(org.budget);
+
+  // Prochaine échéance : la tâche non faite la plus proche, MonInvit ou saisie.
+  const next = [
+    ...auto.filter((t) => !t.done).map((t) => ({ title: t.title, due: t.dueDate, auto: t })),
+    ...org.planning.tasks.filter((t) => !t.done).map((t) => ({ title: t.title, due: t.dueDate, auto: null })),
+  ].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"))[0];
+
+  const nextCeremony =
+    [...ceremonies]
+      .filter((c) => !c.date || c.date >= today)
+      .sort((a, b) => `${a.date ?? "9999"}${a.timeStart ?? ""}`.localeCompare(`${b.date ?? "9999"}${b.timeStart ?? ""}`))[0] ??
+    null;
+
+  const placedPct = guestCount > 0 ? Math.round(((stats?.placedCount ?? 0) / guestCount) * 100) : 0;
+  const dots = 8;
+  const filledDots = Math.round((placedPct / 100) * dots);
+
+  return (
+    <div className="px-5 pt-2">
+      <div className="flex h-16 items-center gap-3">
+        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Organisation</h1>
+        {daysLeft !== null && daysLeft >= 0 && (
+          <span className="inline-flex h-[30px] items-center rounded-pilule bg-v3-ink px-3 text-[13px] font-bold text-white">
+            {daysLeft === 0 ? "Jour J" : `J-${daysLeft}`}
+          </span>
+        )}
+      </div>
+
+      {org.status === "error" ? (
+        <ErrorState onRetry={org.reload} />
+      ) : (
+        <>
+          {/* Avancement global */}
+          <section className="mt-1 rounded-[26px] bg-v3-ink p-4.5 text-white">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[13px] font-semibold opacity-75">Avancement global</span>
+              <b className="text-[22px]">{progress.pct} %</b>
+            </div>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-[8px] bg-white/15">
+              <div className="h-full bg-framboise-500" style={{ width: `${progress.pct}%` }} />
+            </div>
+            {next && (
+              <div className="mt-3.5 flex items-center gap-2.5 border-t border-white/12 pt-3">
+                <Clock size={18} strokeWidth={1.8} className="shrink-0 text-v3-gold" />
+                <span className="min-w-0 flex-1 text-[13px]">
+                  <b>Prochaine échéance</b> · {next.title}
+                </span>
+                <Link
+                  to={next.auto ? autoRoute(next.auto.target) : "/app/e/$id/planning"}
+                  params={{ id }}
+                  className="-my-2 inline-flex h-11 shrink-0 items-center text-[13px] font-bold underline underline-offset-[3px]"
+                >
+                  Faire
+                </Link>
+              </div>
+            )}
+          </section>
+
+          {/* L'essentiel */}
+          <h2 className="mt-5.5 mb-2.5 text-[17px] font-bold">L'essentiel</h2>
+          <div className="grid grid-cols-2 gap-2.5">
+            <HubCard id={id} to="/app/e/$id/invites" icon={<Users size={20} strokeWidth={1.8} />} title="Invités"
+              value={String(stats?.confirmedCount ?? 0)} caption={`confirmés sur ${guestCount}`}>
+              <Bar pct={guestCount > 0 ? ((stats?.confirmedCount ?? 0) / guestCount) * 100 : 0} color="#16110F" />
+            </HubCard>
+            <HubCard id={id} to="/app/e/$id/programme" icon={<Calendar size={20} strokeWidth={1.8} />} title="Programme"
+              value={String(ceremonies.length)} caption={ceremonies.length > 1 ? "étapes" : "étape"}>
+              <span className="mt-1.5 truncate text-[12px] text-v3-muted">
+                {nextCeremony
+                  ? `Prochaine : ${nextCeremony.label || nextCeremony.name}${nextCeremony.timeStart ? `, ${formatTime(nextCeremony.timeStart)}` : ""}`
+                  : "Ajoutez vos étapes"}
+              </span>
+            </HubCard>
+            <HubCard id={id} to="/app/e/$id/partage" wide icon={<Share2 size={20} strokeWidth={1.8} />} title="Partage et QR code"
+              value={event.isPublished ? "En ligne" : "Brouillon"}
+              caption={event.slug ? `moninvit.com/e/${event.slug}` : "Publiez pour obtenir le lien"}>
+              <span className="mt-2.5 flex gap-1.5">
+                <span className="inline-flex h-[26px] items-center gap-1 rounded-pilule bg-[#E6F6EC] px-2.5 text-[12px] font-bold text-[#1F8A55]">
+                  <MessageCircle size={13} strokeWidth={2} />WhatsApp
+                </span>
+                <span className="inline-flex h-[26px] items-center gap-1 rounded-pilule bg-[#F1ECE8] px-2.5 text-[12px] font-bold text-[#4A423E]">
+                  <QrCode size={13} strokeWidth={2} />QR code
+                </span>
+              </span>
+            </HubCard>
+          </div>
+
+          {/* Premium */}
+          <div className="mt-5.5 mb-2.5 flex items-center gap-2">
+            <h2 className="flex-1 text-[17px] font-bold">Premium</h2>
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-v3-muted">
+              <GoldDot />
+              {isPremium ? "Inclus dans votre offre" : `Inclus à ${price} F`}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 pb-4">
+            <HubCard id={id} to="/app/e/$id/plan-de-table" premium icon={<SeatingIcon />} title="Plan de table"
+              value={String(stats?.placedCount ?? 0)} caption={`placés sur ${guestCount}`}>
+              <span className="mt-2.5 flex gap-1" aria-hidden="true">
+                {Array.from({ length: dots }, (_, i) => (
+                  <i
+                    key={i}
+                    className={`size-3.5 rounded-pilule ${i < filledDots ? "bg-v3-ink" : "border-[1.5px] border-[#CFC6C0]"}`}
+                  />
+                ))}
+              </span>
+            </HubCard>
+            <HubCard id={id} to="/app/e/$id/livre-or" premium icon={<BookOpen size={20} strokeWidth={1.8} />} title="Livre d'or"
+              value={String(stats?.guestbookCount ?? 0)} caption={(stats?.guestbookCount ?? 0) > 1 ? "messages reçus" : "message reçu"}>
+              {stats?.latestGuestbook && (
+                <span className="mt-1.5 line-clamp-2 text-[12px] text-v3-muted">« {stats.latestGuestbook} »</span>
+              )}
+            </HubCard>
+            <HubCard id={id} to="/app/e/$id/budget" premium icon={<Wallet size={20} strokeWidth={1.8} />} title="Budget"
+              value={budget.planned > 0 ? `${budget.pct} %` : "—"} caption={budget.planned > 0 ? "dépensé" : "à définir"}>
+              <Bar pct={budget.pct} color="#E82050" />
+            </HubCard>
+            <HubCard id={id} to="/app/e/$id/planning" premium icon={<CalendarCheck size={20} strokeWidth={1.8} />} title="Planning"
+              value={String(progress.done)} caption={`tâche${progress.done > 1 ? "s" : ""} sur ${progress.total}`}>
+              <Bar pct={progress.pct} color="#E82050" />
+            </HubCard>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function autoRoute(target: string): CardRoute {
+  return `/app/e/$id/${target}` as CardRoute;
+}
+
+function Bar({ pct, color }: { pct: number; color: string }) {
+  return (
+    <span className="mt-2 block h-1.5 overflow-hidden rounded-[6px] bg-[#F1ECE8]">
+      <span className="block h-full" style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color }} />
+    </span>
+  );
+}
+
+function HubCard({
+  id,
+  to,
+  icon,
+  title,
+  value,
+  caption,
+  premium,
+  wide,
+  children,
+}: {
+  id: string;
+  to: CardRoute;
+  icon: ReactNode;
+  title: string;
+  value: string;
+  caption: string;
+  premium?: boolean;
+  wide?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      params={{ id }}
+      className={`flex min-h-[150px] min-w-0 flex-col gap-0.5 rounded-feuille border border-v3-border bg-white p-4 ${wide ? "col-span-2" : ""}`}
+    >
+      <span className="flex items-center gap-1.5">
+        <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-v3-bg">{icon}</span>
+        {premium && (
+          <span className="ml-auto">
+            <GoldDot />
+          </span>
+        )}
+      </span>
+      <b className="mt-2.5 text-[15px]">{title}</b>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+        <b className="text-[24px] leading-[1.15] tracking-[-0.02em]">{value}</b>
+        <span className="min-w-0 break-words text-[12px] font-semibold text-v3-muted">{caption}</span>
+      </span>
+      {children}
+    </Link>
+  );
+}

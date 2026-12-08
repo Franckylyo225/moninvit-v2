@@ -1,7 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Clock, MapPin, GripVertical, Plus } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { Clock, MapPin, Plus, Eye } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import type { EditorCeremony } from "@/lib/event.functions";
 
 export const Route = createFileRoute("/app/e/$id/programme")({
@@ -9,14 +9,14 @@ export const Route = createFileRoute("/app/e/$id/programme")({
   component: ProgrammePage,
 });
 
-const CEREMONY_TYPES: Record<string, { label: string; color: string }> = {
-  civil: { label: "Civil", color: "bg-blue-100 text-blue-700" },
-  religieux: { label: "Religieux", color: "bg-purple-100 text-purple-700" },
-  reception: { label: "Réception", color: "bg-rose-100 text-rose-700" },
-  dot: { label: "Dot", color: "bg-amber-100 text-amber-700" },
-  conference: { label: "Conférence", color: "bg-cyan-100 text-cyan-700" },
-  cocktail: { label: "Cocktail", color: "bg-pink-100 text-pink-700" },
-  autre: { label: "Autre", color: "bg-encre-100 text-encre-600" },
+const CEREMONY_TYPES: Record<string, { label: string; bg: string; text: string }> = {
+  civil: { label: "Civil", bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" },
+  religieux: { label: "Religieux", bg: "bg-[#EEF1FB]", text: "text-[#3E66B0]" },
+  reception: { label: "Réception", bg: "bg-[#FDF0F3]", text: "text-[#A3163A]" },
+  dot: { label: "Dot", bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" },
+  conference: { label: "Conférence", bg: "bg-[#E8F6F8]", text: "text-[#1A7A8A]" },
+  cocktail: { label: "Cocktail", bg: "bg-[#FDF0F3]", text: "text-[#A3163A]" },
+  autre: { label: "Autre", bg: "bg-v3-border", text: "text-v3-muted" },
 };
 
 function ProgrammePage() {
@@ -26,50 +26,42 @@ function ProgrammePage() {
   const isMariage = event.family === "mariage";
   const isEntreprise = event.family === "entreprise";
 
-  const title = event.partner1Name && event.partner2Name
-    ? `${event.partner1Name} & ${event.partner2Name}`
-    : event.partner1Name || "Mon événement";
-
-  const eventDate = event.eventDate
-    ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "";
-
   return (
-    <div className="pb-24">
+    <div className="px-5 pt-11 pb-28">
       {/* Header */}
-      <div className="px-4 pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-titre text-[24px] font-semibold">Programme</h1>
-            <p className="text-[13px] text-encre-500">
-              {ceremonies.length} {isMariage ? "cérémonie" : "étape"}{ceremonies.length > 1 ? "s" : ""}.
-              Glissez pour changer l'ordre : c'est celui de la page.
-            </p>
-          </div>
-          <Link
-            to="/app/e/$id/page"
-            params={{ id }}
-            className="text-[14px] font-bold text-framboise-500"
-          >
-            Voir sur ma page
-          </Link>
-        </div>
+      <div className="flex h-16 items-center gap-3">
+        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Programme</h1>
+        <button
+          type="button"
+          className="inline-flex h-10 items-center gap-1.5 rounded-pilule border border-v3-border-soft bg-white px-4 text-[14px] font-semibold"
+        >
+          <Eye size={16} strokeWidth={1.8} />
+          Aperçu
+        </button>
       </div>
+      <p className="mb-4 text-[14px] font-medium text-v3-muted">
+        {ceremonies.length} {isMariage ? "cérémonie" : "étape"}
+        {ceremonies.length > 1 ? "s" : ""}, dans l'ordre de votre page.
+        Maintenez pour réorganiser.
+      </p>
 
-      {/* Ceremony cards */}
-      <div className="mt-5 flex flex-col gap-3 px-4">
+      {/* Timeline */}
+      <div className="relative flex flex-col gap-3">
+        {ceremonies.length > 1 && (
+          <span
+            aria-hidden="true"
+            className="absolute left-[21px] top-[30px] w-0.5 bg-v3-border-soft"
+            style={{ bottom: 60 }}
+          />
+        )}
+
         {ceremonies.map((c) => (
           <CeremonyCard key={c.id} ceremony={c} isMariage={isMariage} />
         ))}
 
         {ceremonies.length === 0 && (
-          <div className="rounded-carte bg-white px-4 py-10 text-center ring-1 ring-encre-100">
-            <p className="text-[14px] text-encre-500">
+          <div className="ml-14 rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
+            <p className="text-[14px] text-v3-muted">
               {isMariage
                 ? "Ajoutez votre première cérémonie : civil, religieux, réception..."
                 : isEntreprise
@@ -78,22 +70,15 @@ function ProgrammePage() {
             </p>
           </div>
         )}
-      </div>
 
-      {/* Add ceremony button */}
-      <div className="fixed inset-x-0 bottom-16 z-20 px-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        <div className="mx-auto max-w-xl">
-          <button
-            type="button"
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition hover:bg-framboise-600"
-          >
-            <Plus className="size-5" />
-            Ajouter une{" "}
-            <span className="underline decoration-framboise-300 underline-offset-2">
-              {isMariage ? "cérémonie" : isEntreprise ? "session" : "étape"}
-            </span>
-          </button>
-        </div>
+        {/* Add ceremony — dashed */}
+        <button
+          type="button"
+          className="ml-14 flex h-14 items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-v3-hover bg-transparent text-[15px] font-bold"
+        >
+          <Plus size={18} strokeWidth={2.2} />
+          Ajouter une {isMariage ? "cérémonie" : isEntreprise ? "session" : "étape"}
+        </button>
       </div>
     </div>
   );
@@ -110,38 +95,47 @@ function CeremonyCard({ ceremony, isMariage }: { ceremony: EditorCeremony; isMar
     : "";
 
   return (
-    <div className="rounded-carte bg-white px-4 py-4 ring-1 ring-encre-100 transition hover:ring-encre-200">
-      <div className="flex items-start gap-3">
-        {/* Drag handle */}
-        <div className="mt-1 cursor-grab text-encre-300">
-          <GripVertical className="size-5" />
-        </div>
+    <div className="relative flex items-start gap-3">
+      {/* Timeline dot */}
+      <span className="flex w-11 shrink-0 flex-col items-center pt-3.5">
+        <span
+          className="size-3.5 rounded-pilule bg-v3-ink"
+          style={{ border: "3px solid #F6F3EF", boxShadow: "0 0 0 2px #16110F" }}
+        />
+      </span>
 
-        <div className="flex-1">
-          {/* Type chip */}
-          <span className={`inline-block rounded-pilule px-2 py-0.5 text-[11px] font-bold ${typeInfo.color}`}>
+      {/* Card */}
+      <div className="min-w-0 flex-1 overflow-hidden rounded-feuille border border-v3-border bg-white">
+        {/* Photo header placeholder */}
+        <div className="relative h-24 bg-v3-border">
+          <span className={`absolute left-3 top-3 inline-flex h-[26px] items-center rounded-pilule px-2.5 text-[12px] font-bold ${typeInfo.bg} ${typeInfo.text}`}>
             {ceremony.label || typeInfo.label}
           </span>
+          {/* Drag handle */}
+          <span className="absolute right-2.5 top-2.5 text-white/80" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+            </svg>
+          </span>
+        </div>
 
-          {/* Name */}
-          <h3 className="mt-1.5 text-[16px] font-bold">{ceremony.name}</h3>
-
-          {/* Date and time */}
-          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px] text-encre-500">
+        <div className="px-3.5 py-3 pb-3.5">
+          <b className="text-[16px]">{ceremony.name}</b>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12.5px] font-semibold text-v3-muted">
             {(dateStr || ceremony.timeStart) && (
-              <span className="flex items-center gap-1">
-                <Clock className="size-3.5" />
+              <span className="flex items-center gap-1.5">
+                <Clock size={14} strokeWidth={1.8} />
                 {dateStr}
                 {ceremony.timeStart && ` · ${ceremony.timeStart.replace(":", " h ")}`}
               </span>
             )}
-            {ceremony.venue && (
-              <span className="flex items-center gap-1">
-                <MapPin className="size-3.5" />
-                {ceremony.venue}
-              </span>
-            )}
           </div>
+          {ceremony.venue && (
+            <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-v3-muted">
+              <MapPin size={14} strokeWidth={1.8} />
+              {ceremony.venue}
+            </div>
+          )}
         </div>
       </div>
     </div>

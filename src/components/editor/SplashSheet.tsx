@@ -162,7 +162,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
           <p className="text-[12px] opacity-70">
             L'écran affiché avant votre invitation. Vos invités tapent pour l'ouvrir.
           </p>
-          <p className="flex items-start gap-2 rounded-xl border border-encre-100 bg-encre-100/50 px-3 py-2.5 text-[11px] leading-snug opacity-80">
+          <p className="flex items-start gap-2 rounded-[16px] border border-v3-border-soft bg-v3-border-soft/50 px-3 py-2.5 text-[11px] leading-snug opacity-80">
             <Info className="mt-px size-3.5 shrink-0" />
             <span>
               Chaque invité la voit une fois par visite : en rechargeant la page, elle ne réapparaît
@@ -170,7 +170,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             </span>
           </p>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
+          <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
             <div>
               <p className="text-sm font-medium">Afficher la page d'ouverture</p>
               <p className="text-[11px] opacity-60">Sinon, l'invitation s'affiche directement.</p>
@@ -182,7 +182,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
               onClick={() => patchOpening({ enabled: !enabled })}
               className={
                 "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                (enabled ? "bg-framboise-500" : "bg-encre-200")
+                (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
               }
             >
               <span
@@ -201,7 +201,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
           >
             {/* Étape 1 — modèle */}
             <div>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
                 Modèle
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -222,7 +222,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                         "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-white p-1.5 pb-2 shadow-none transition " +
                         (active
                           ? "border-framboise-500 ring-2 ring-framboise-500/15"
-                          : "border-encre-100 hover:border-framboise-500/50")
+                          : "border-v3-border-soft hover:border-framboise-500/50")
                       }
                     >
                       <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
@@ -253,7 +253,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
 
             {/* Étape 2 — effet d'ouverture */}
             <div>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
                 Effet d'ouverture
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -265,8 +265,8 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     className={
                       "rounded-xl border px-2 py-2 text-[11px] transition " +
                       (effect === e.id
-                        ? "border-encre-900 bg-encre-900 text-white"
-                        : "border-encre-100 bg-white hover:border-encre-900/40")
+                        ? "border-v3-ink bg-v3-ink text-white"
+                        : "border-v3-border-soft bg-white hover:border-v3-ink/40")
                     }
                   >
                     {e.label}
@@ -278,7 +278,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             {/* Couleur du modèle (modèles à fond coloré) */}
             {has("color") && (
               <div>
-                <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
                   Couleur du modèle
                 </p>
                 <div className="flex items-center gap-3">
@@ -289,7 +289,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     style={{ backgroundColor: modelColor }}
                     aria-label="Choisir la couleur du modèle"
                   />
-                  <span className="font-mono text-[12px] uppercase opacity-70">{modelColor}</span>
+                  <span className="text-[13px] font-bold text-[#4A423E]">{modelColor}</span>
                 </div>
                 {editingModelColor && (
                   <HexEditor
@@ -304,7 +304,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             {has("quote") || has("textTone") ? (
               <div className="space-y-4">
                 <div>
-                  <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                  <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
                     Lisibilité du texte
                   </p>
                   <div className="grid grid-cols-3 gap-2">
@@ -322,8 +322,8 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                         className={
                           "rounded-xl border px-3 py-2 text-[12px] transition " +
                           ((couple.openingPageConfig?.textTone ?? "auto") === tone.id
-                            ? "border-encre-900 bg-encre-900 text-white"
-                            : "border-encre-100 bg-white hover:border-encre-900/40")
+                            ? "border-v3-ink bg-v3-ink text-white"
+                            : "border-v3-border-soft bg-white hover:border-v3-ink/40")
                         }
                       >
                         {tone.label}
@@ -333,7 +333,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                 </div>
 
                 <div>
-                  <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                  <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                     Citation facultative
                   </label>
                   <textarea
@@ -342,7 +342,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     rows={3}
                     placeholder="Notre plus belle histoire commence ici…"
                     onChange={(event) => patchOpening({ quote: event.target.value })}
-                    className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+                    className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
                   />
                   <p className="mt-1 text-right text-[10px] opacity-50">
                     {(couple.openingPageConfig?.quote ?? "").length}/140
@@ -354,7 +354,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             {/* Background mode */}
             {has("backgroundMode") ? (
               <div>
-                <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
                   Arrière-plan
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -372,8 +372,8 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                       className={
                         "rounded-xl border px-3 py-2 text-[12px] transition " +
                         (bgMode === o.id
-                          ? "border-encre-900 bg-encre-900 text-white"
-                          : "border-encre-100 bg-white hover:border-encre-900/40")
+                          ? "border-v3-ink bg-v3-ink text-white"
+                          : "border-v3-border-soft bg-white hover:border-v3-ink/40")
                       }
                     >
                       {o.label}
@@ -393,7 +393,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     style={{ backgroundColor: bgColor }}
                     aria-label="Choisir la couleur de fond"
                   />
-                  <span className="font-mono text-[12px] uppercase opacity-70">{bgColor}</span>
+                  <span className="text-[13px] font-bold text-[#4A423E]">{bgColor}</span>
                 </div>
                 {editingColor && (
                   <HexEditor
@@ -408,7 +408,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             {has("photo") && (!has("backgroundMode") || bgMode === "image") && (
               <div className="space-y-3">
                 {couple.splashBgImageUrl ? (
-                  <div className="relative overflow-hidden rounded-xl border border-encre-100">
+                  <div className="relative overflow-hidden rounded-[16px] border border-v3-border-soft">
                     <img
                       src={couple.splashBgImageUrl}
                       alt="Fond de la page d'ouverture"
@@ -434,7 +434,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     type="button"
                     disabled={uploading}
                     onClick={() => galleryInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-4 py-3 text-[12px] disabled:opacity-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3 text-[12px] disabled:opacity-50"
                   >
                     {uploading ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -447,7 +447,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     type="button"
                     disabled={uploading}
                     onClick={() => cameraInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-4 py-3 text-[12px] disabled:opacity-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3 text-[12px] disabled:opacity-50"
                   >
                     <Camera className="size-4" />
                     Photo
@@ -474,7 +474,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             {/* Texts */}
             {has("kicker") ? (
               <div>
-                <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                   Petite phrase
                 </label>
                 <input
@@ -486,7 +486,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     setKicker(e.target.value);
                     patchOpening({ kicker: e.target.value });
                   }}
-                  className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+                  className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
                   {KICKER_SUGGESTIONS.map((s) => (
@@ -497,7 +497,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                         setKicker(s);
                         patchOpening({ kicker: s });
                       }}
-                      className="rounded-full border border-encre-100 bg-encre-100 px-3 py-1.5 text-[11px] transition hover:bg-encre-900 hover:text-white"
+                      className="rounded-full border border-v3-border-soft bg-v3-border-soft px-3 py-1.5 text-[11px] transition hover:bg-v3-ink hover:text-white"
                     >
                       {s}
                     </button>
@@ -508,7 +508,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
 
             {has("tapLabel") && effect === "tap" ? (
               <div>
-                <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+                <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                   Texte du bouton d'ouverture
                 </label>
                 <input
@@ -520,12 +520,12 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                     setTapLabel(e.target.value);
                     patchOpening({ tapLabel: e.target.value });
                   }}
-                  className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+                  className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
                 />
               </div>
             ) : null}
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
+            <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium">Afficher la date et la ville</p>
                 <p className="text-[11px] opacity-60">Sous vos prénoms.</p>
@@ -537,7 +537,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                 onClick={() => patchOpening({ showDate: !showDate })}
                 className={
                   "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                  (showDate ? "bg-framboise-500" : "bg-encre-200")
+                  (showDate ? "bg-framboise-500" : "bg-v3-border-soft")
                 }
               >
                 <span
@@ -552,7 +552,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
             <Button
               type="button"
               onClick={() => openPreview()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-encre-900 px-4 py-3 text-[12px] text-white"
+              className="flex w-full items-center justify-center gap-2 rounded-[16px] bg-v3-ink px-4 py-3 text-[12px] text-white"
             >
               <Eye className="size-4" />
               Voir l'aperçu
@@ -560,7 +560,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
           </div>
 
           {error && (
-            <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px]">
+            <p className="rounded-[16px] border border-red-500/30 bg-red-500/10 p-3 text-[12px]">
               {error}
             </p>
           )}
@@ -598,7 +598,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                   type="button"
                   variant="secondary"
                   onClick={() => setPreviewKey((k) => k + 1)}
-                  className="h-10 gap-1.5 rounded-full bg-white/85 px-4 text-[12px] text-encre-900 shadow-lg backdrop-blur-sm transition active:scale-95"
+                  className="h-10 gap-1.5 rounded-full bg-white/85 px-4 text-[12px] text-v3-ink shadow-lg backdrop-blur-sm transition active:scale-95"
                 >
                   <RotateCcw className="size-4" />
                   Revoir
@@ -609,7 +609,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                   size="icon"
                   onClick={() => setPreview(false)}
                   aria-label="Fermer l'aperçu"
-                  className="size-10 rounded-full bg-white/85 text-encre-900 shadow-lg backdrop-blur-sm transition active:scale-95"
+                  className="size-10 rounded-full bg-white/85 text-v3-ink shadow-lg backdrop-blur-sm transition active:scale-95"
                 >
                   <X className="size-5" />
                 </Button>

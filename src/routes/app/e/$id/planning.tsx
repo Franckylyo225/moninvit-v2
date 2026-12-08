@@ -1,0 +1,516 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Check, Info, ListChecks, Plus, Sparkles } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
+import { useOrganisation } from "@/lib/use-organisation";
+import {
+  TASK_CATEGORIES,
+  addDays,
+  autoTasks,
+  daysBetween,
+  newId,
+  planningProgress,
+  suggestedTasks,
+  todayIso,
+} from "@/lib/organisation";
+import type { AutoTask, AutoTaskTarget, PlanningData, PlanningTask, TaskAssignee } from "@/lib/organisation";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import {
+  ChoiceChips,
+  Dock,
+  DockButton,
+  ErrorState,
+  Field,
+  LoadingState,
+  SaveErrorBanner,
+  SubPageHeader,
+  inputClass,
+} from "@/components/organisation/ui";
+
+export const Route = createFileRoute("/app/e/$id/planning")({
+  head: () => ({ meta: [{ title: "Planning — MonInvit" }] }),
+  component: PlanningPage,
+});
+
+type Filter = "toutes" | "moi" | "partenaire" | "moninvit";
+
+/** Ligne affichée : tâche saisie ou tâche « MonInvit » calculée. */
+type Row =
+  | { kind: "user"; task: PlanningTask }
+  | { kind: "auto"; task: AutoTask };
+
+const TARGET_ROUTES: Record<AutoTaskTarget, "/app/e/$id/programme" | "/app/e/$id/invites" | "/app/e/$id/partage" | "/app/e/$id/plan-de-table"> = {
+  programme: "/app/e/$id/programme",
+  invites: "/app/e/$id/invites",
+  partage: "/app/e/$id/partage",
+  "plan-de-table": "/app/e/$id/plan-de-table",
+};
+
+function initialsOf(name: string | null | undefined): string {
+  return (name ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+function PlanningPage() {
+  const { id } = Route.useParams();
+  const { event, ceremonies } = useEditorEvent();
+  const org = useOrganisation(id, event.family);
+  const [filter, setFilter] = useState<Filter>("toutes");
+  const [sheet, setSheet] = useState<{ taskId?: string } | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [nonce, setNonce] = useState(0);
+
+  if (org.status === "loading") return <LoadingState />;
+
+  const isPremium = event.tier === "premium";
+  const today = todayIso();
+  const planning = org.planning;
+  const stats = org.stats;
+  const auto = autoTasks(event.eventDate, {
+    isPublished: event.isPublished,
+    ceremonyCount: ceremonies.length,
+    guestCount: stats?.guestCount ?? 0,
+    pendingCount: stats?.pendingCount ?? 0,
+    tableCount: stats?.tableCount ?? 0,
+    unplacedCount: (stats?.guestCount ?? 0) - (stats?.placedCount ?? 0),
+  });
+  const progress = planningProgress(planning.tasks, auto);
+  const daysLeft = event.eventDate ? daysBetween(today, event.eventDate) : null;
+  const lateCount =
+    planning.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length +
+    auto.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
+
+  const hasPartner = event.family === "mariage" && !!event.partner2Name;
+  const people = {
+    moi: { initials: initialsOf(event.partner1Name) || "M", bg: "#E82050" },
+    partenaire: { initials: initialsOf(event.partner2Name) || "P", bg: "#3E66B0" },
+  };
+
+  const rows: Row[] = [
+    ...(filter === "toutes" || filter === "moninvit" ? auto.map((t) => ({ kind: "auto" as const, task: t })) : []),
+    ...(filter === "moninvit"
+      ? []
+      : planning.tasks
+          .filter((t) => filter === "toutes" || t.assignee === filter)
+          .map((t) => ({ kind: "user" as const, task: t }))),
+  ];
+  const groups = groupRows(rows, today, event.eventDate);
+
+  const openSheet = (taskId?: string) => {
+    setSheet({ taskId });
+    setSheetOpen(true);
+    setNonce((n) => n + 1);
+  };
+
+  const toggle = (taskId: string) =>
+    org.setPlanning({
+      tasks: planning.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)),
+    });
+
+  const status =
+    daysLeft === null
+      ? "Ajoutez la date de l'événement pour dater les tâches."
+      : `${daysLeft > 0 ? `Jour J dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""}.` : daysLeft === 0 ? "C'est le jour J." : "L'événement est passé."} ${
+          lateCount > 0 ? `${lateCount} tâche${lateCount > 1 ? "s" : ""} en retard.` : "Vous êtes dans les temps."
+        }`;
+
+  return (
+    <div className="px-5 pt-2 pb-24">
+      <SubPageHeader id={id} title="Planning" premium={!isPremium} />
+
+      {org.status === "error" ? (
+        <ErrorState onRetry={org.reload} />
+      ) : (
+        <>
+          <SaveErrorBanner show={org.saveError} />
+
+          {/* Progression */}
+          <section className="mt-1.5 flex items-center gap-4 rounded-feuille border border-v3-border bg-white p-4.5">
+            <ProgressRing pct={progress.pct} />
+            <div className="min-w-0 flex-1">
+              <b className="text-[17px]">
+                {progress.done} tâche{progress.done > 1 ? "s" : ""} sur {progress.total}
+              </b>
+              <p className="mt-1 text-[13px] text-v3-muted">{status}</p>
+            </div>
+          </section>
+
+          {/* Filtres */}
+          <div className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 scrollbar-none" role="tablist" aria-label="Filtrer les tâches">
+            {(
+              [
+                { key: "toutes", label: "Toutes" },
+                { key: "moi", label: "Moi" },
+                ...(hasPartner ? [{ key: "partenaire", label: event.partner2Name }] : []),
+                { key: "moninvit", label: "MonInvit" },
+              ] as Array<{ key: Filter; label: string }>
+            ).map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                role="tab"
+                aria-selected={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={`h-11 shrink-0 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
+                  filter === f.key ? "border-v3-ink bg-v3-ink text-white" : "border-v3-border-soft bg-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Liste conseillée */}
+          {planning.tasks.length === 0 && filter !== "moninvit" && (
+            <div className="mt-4 rounded-feuille border border-v3-border bg-white p-4">
+              <span className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-v3-bg">
+                  <ListChecks size={20} strokeWidth={1.8} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-[14.5px]">Partir d'une liste conseillée</b>
+                  <span className="text-[12.5px] text-v3-muted">
+                    Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout modifier.
+                  </span>
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => org.setPlanning({ tasks: suggestedTasks(event.family, event.eventDate) })}
+                className="mt-3 flex h-11 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[14.5px] font-bold"
+              >
+                Ajouter la liste conseillée
+              </button>
+            </div>
+          )}
+
+          {groups.length === 0 && filter !== "toutes" && (
+            <p className="mt-6 text-center text-[13.5px] text-v3-muted">Aucune tâche pour ce filtre.</p>
+          )}
+
+          {groups.map((g) => (
+            <section key={g.key}>
+              <h2 className={`mt-5 mb-1 text-[16px] font-bold ${g.key === "late" ? "text-framboise-700" : ""}`}>{g.label}</h2>
+              <div className="rounded-feuille border border-v3-border bg-white px-3.5">
+                {g.rows.map((r, i) =>
+                  r.kind === "user" ? (
+                    <UserTaskRow
+                      key={r.task.id}
+                      task={r.task}
+                      first={i === 0}
+                      today={today}
+                      person={r.task.assignee ? people[r.task.assignee] : null}
+                      onToggle={() => toggle(r.task.id)}
+                      onOpen={() => openSheet(r.task.id)}
+                    />
+                  ) : (
+                    <AutoTaskRow key={r.task.id} id={id} task={r.task} first={i === 0} today={today} />
+                  ),
+                )}
+              </div>
+            </section>
+          ))}
+
+          <p className="mt-3.5 flex items-center gap-1.5 text-[12.5px] text-v3-muted">
+            <Info size={14} strokeWidth={1.8} className="shrink-0" />
+            Les tâches « MonInvit » se cochent seules quand l'action est faite dans l'app.
+          </p>
+
+          <Dock>
+            <DockButton onClick={() => openSheet()}>
+              <Plus size={20} strokeWidth={2} />
+              Ajouter une tâche
+            </DockButton>
+          </Dock>
+
+          <TaskSheet
+            key={`t-${nonce}`}
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            planning={planning}
+            task={sheet?.taskId ? planning.tasks.find((t) => t.id === sheet.taskId) : undefined}
+            partnerName={hasPartner ? event.partner2Name : null}
+            onSave={org.setPlanning}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Regroupement par échéance
+// ---------------------------------------------------------------------------
+
+function longDate(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+
+function groupRows(rows: Row[], today: string, eventDate: string | null) {
+  const buckets = new Map<string, { key: string; label: string; order: number; rows: Row[] }>();
+  const put = (key: string, label: string, order: number, r: Row) => {
+    if (!buckets.has(key)) buckets.set(key, { key, label, order, rows: [] });
+    buckets.get(key)!.rows.push(r);
+  };
+  const j30 = eventDate ? addDays(eventDate, -30) : null;
+  const j7 = eventDate ? addDays(eventDate, -7) : null;
+
+  for (const r of rows) {
+    const due = r.task.dueDate;
+    if (!due) put("nodate", "Sans date", 90, r);
+    else if (due < today) {
+      if (r.task.done) put("done", "Terminées", 99, r);
+      else put("late", "En retard", 0, r);
+    } else if (daysBetween(today, due) <= 7) put("week", "Cette semaine", 1, r);
+    else if (j30 && j7) {
+      if (due <= j30) put("j30", `Avant le ${longDate(j30)} · J-30`, 2, r);
+      else if (due <= j7) put("j7", `Avant le ${longDate(j7)} · J-7`, 3, r);
+      else put("last", "Dernière ligne droite · J-7", 4, r);
+    } else put("later", "Plus tard", 5, r);
+  }
+
+  return [...buckets.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((b) => ({
+      ...b,
+      rows: b.rows.sort((x, y) => (x.task.dueDate ?? "").localeCompare(y.task.dueDate ?? "")),
+    }));
+}
+
+function dateLabel(iso: string | null, today: string): string {
+  if (!iso) return "Sans date";
+  const d = daysBetween(today, iso);
+  if (d === 0) return "Aujourd'hui";
+  if (d === 1) return "Demain";
+  const label = new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+    weekday: Math.abs(d) <= 7 ? "short" : undefined,
+    day: "numeric",
+    month: "short",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+// ---------------------------------------------------------------------------
+// Lignes
+// ---------------------------------------------------------------------------
+
+function CheckCircle({ done }: { done: boolean }) {
+  return (
+    <span
+      className={`grid size-[26px] place-items-center rounded-pilule border-2 transition ${
+        done ? "border-v3-ink bg-v3-ink text-white" : "border-[#CFC6C0] bg-white text-transparent"
+      }`}
+    >
+      <Check size={14} strokeWidth={3} />
+    </span>
+  );
+}
+
+function UserTaskRow({
+  task,
+  first,
+  today,
+  person,
+  onToggle,
+  onOpen,
+}: {
+  task: PlanningTask;
+  first: boolean;
+  today: string;
+  person: { initials: string; bg: string } | null;
+  onToggle: () => void;
+  onOpen: () => void;
+}) {
+  const late = !task.done && !!task.dueDate && task.dueDate < today;
+  return (
+    <div className={`flex items-start gap-1.5 py-1.5 ${first ? "" : "border-t border-[#F1ECE8]"}`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={task.done}
+        aria-label={`${task.done ? "Marquer comme à faire" : "Marquer comme fait"} : ${task.title}`}
+        className="-ml-2 grid size-11 shrink-0 place-items-center"
+      >
+        <CheckCircle done={task.done} />
+      </button>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left">
+        <span className="min-w-0 flex-1">
+          <b className={`block text-[14.5px] ${task.done ? "text-v3-muted line-through" : ""}`}>{task.title}</b>
+          <span className="mt-1.5 flex items-center gap-2">
+            <span className={`text-[12px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}>
+              {dateLabel(task.dueDate, today)}
+            </span>
+            {task.category && (
+              <span className="inline-flex h-[22px] items-center rounded-pilule bg-[#F1ECE8] px-2 text-[11.5px] font-bold text-v3-muted">
+                {task.category}
+              </span>
+            )}
+          </span>
+        </span>
+        {person && (
+          <span
+            className="grid size-[26px] shrink-0 place-items-center rounded-pilule text-[10px] font-bold text-white"
+            style={{ background: person.bg }}
+            aria-label={`Confiée à ${person.initials}`}
+          >
+            {person.initials}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function AutoTaskRow({ id, task, first, today }: { id: string; task: AutoTask; first: boolean; today: string }) {
+  const late = !task.done && !!task.dueDate && task.dueDate < today;
+  return (
+    <Link
+      to={TARGET_ROUTES[task.target]}
+      params={{ id }}
+      className={`flex items-start gap-1.5 py-1.5 ${first ? "" : "border-t border-[#F1ECE8]"}`}
+      aria-label={`${task.title}${task.done ? ", fait" : ", à faire"}. Ouvrir.`}
+    >
+      <span className="-ml-2 grid size-11 shrink-0 place-items-center">
+        <CheckCircle done={task.done} />
+      </span>
+      <span className="flex min-w-0 flex-1 items-start gap-2 py-2">
+        <span className="min-w-0 flex-1">
+          <b className={`block text-[14.5px] ${task.done ? "text-v3-muted line-through" : ""}`}>{task.title}</b>
+          <span className="mt-1.5 flex items-center gap-2">
+            <span className={`text-[12px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}>
+              {dateLabel(task.dueDate, today)}
+            </span>
+            <span className="inline-flex h-[22px] items-center rounded-pilule bg-[#FDF0F3] px-2 text-[11.5px] font-bold text-framboise-700">
+              MonInvit
+            </span>
+          </span>
+        </span>
+        <span className="grid size-[26px] shrink-0 place-items-center rounded-pilule bg-[#F1ECE8] text-v3-muted" aria-hidden="true">
+          <Sparkles size={13} strokeWidth={2} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function ProgressRing({ pct }: { pct: number }) {
+  const r = 32;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative size-[76px] shrink-0">
+      <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+        <circle cx="38" cy="38" r={r} fill="none" stroke="#F1ECE8" strokeWidth="8" />
+        <circle
+          cx="38"
+          cy="38"
+          r={r}
+          fill="none"
+          stroke="#E82050"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - Math.min(100, pct) / 100)}
+          transform="rotate(-90 38 38)"
+        />
+      </svg>
+      <b className="absolute inset-0 grid place-items-center text-[17px]">{pct} %</b>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Feuille tâche
+// ---------------------------------------------------------------------------
+
+function TaskSheet({
+  open,
+  onClose,
+  planning,
+  task,
+  partnerName,
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  planning: PlanningData;
+  task?: PlanningTask;
+  partnerName: string | null;
+  onSave: (p: PlanningData) => void;
+}) {
+  const [title, setTitle] = useState(task?.title ?? "");
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
+  const [category, setCategory] = useState(task?.category ?? "Autre");
+  const [assignee, setAssignee] = useState<TaskAssignee>(task?.assignee ?? "moi");
+  const valid = title.trim().length > 0;
+
+  const save = () => {
+    if (!valid) return;
+    const next: PlanningTask = {
+      id: task?.id ?? newId("t"),
+      title: title.trim(),
+      dueDate: dueDate || null,
+      category,
+      assignee,
+      done: task?.done ?? false,
+    };
+    onSave({
+      tasks: task ? planning.tasks.map((t) => (t.id === task.id ? next : t)) : [...planning.tasks, next],
+    });
+  };
+
+  return (
+    <BottomSheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={task ? "Modifier la tâche" : "Nouvelle tâche"}
+      actionLabel="Enregistrer"
+      actionDisabled={!valid}
+      onAction={save}
+    >
+      <Field label="Tâche">
+        <input
+          className={inputClass}
+          value={title}
+          maxLength={120}
+          placeholder="Confirmer le menu avec le traiteur"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Field>
+      <Field label="Échéance">
+        <input type="date" className={inputClass} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+      </Field>
+      <ChoiceChips
+        label="Qui s'en occupe"
+        value={assignee}
+        onChange={setAssignee}
+        options={[
+          { value: "moi" as TaskAssignee, label: "Moi" },
+          ...(partnerName ? [{ value: "partenaire" as TaskAssignee, label: partnerName }] : []),
+          { value: null as TaskAssignee, label: "Personne" },
+        ]}
+      />
+      <ChoiceChips
+        label="Catégorie"
+        value={category}
+        onChange={setCategory}
+        options={TASK_CATEGORIES.map((c) => ({ value: c, label: c }))}
+      />
+      {task && (
+        <button
+          type="button"
+          onClick={() => {
+            onSave({ tasks: planning.tasks.filter((t) => t.id !== task.id) });
+            onClose();
+          }}
+          className="mt-5 flex h-12 w-full items-center justify-center text-[14.5px] font-bold text-framboise-700"
+        >
+          Supprimer cette tâche
+        </button>
+      )}
+    </BottomSheet>
+  );
+}

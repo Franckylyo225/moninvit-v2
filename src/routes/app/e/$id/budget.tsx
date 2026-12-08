@@ -1,0 +1,515 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { AlertCircle, ChevronRight, HandCoins, Plus } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
+import { useOrganisation } from "@/lib/use-organisation";
+import {
+  BUDGET_COLORS,
+  daysBetween,
+  formatFcfa,
+  formatShortDate,
+  newId,
+  summarizeBudget,
+  todayIso,
+} from "@/lib/organisation";
+import type { BudgetData, BudgetExpense } from "@/lib/organisation";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import {
+  ChoiceChips,
+  Dock,
+  DockButton,
+  ErrorState,
+  Field,
+  LoadingState,
+  SaveErrorBanner,
+  SubPageHeader,
+  inputClass,
+} from "@/components/organisation/ui";
+
+export const Route = createFileRoute("/app/e/$id/budget")({
+  head: () => ({ meta: [{ title: "Budget — MonInvit" }] }),
+  component: BudgetPage,
+});
+
+type Sheet =
+  | { kind: "expense"; expenseId?: string; categoryId?: string }
+  | { kind: "category"; categoryId?: string };
+
+function BudgetPage() {
+  const { id } = Route.useParams();
+  const { event } = useEditorEvent();
+  const org = useOrganisation(id, event.family);
+  const [sheet, setSheetState] = useState<Sheet | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [nonce, setNonce] = useState(0);
+  const setSheet = (next: Sheet | null) => {
+    if (!next) return setSheetOpen(false);
+    setSheetState(next);
+    setSheetOpen(true);
+    setNonce((n) => n + 1);
+  };
+
+  if (org.status === "loading") return <LoadingState />;
+
+  const isPremium = event.tier === "premium";
+  const budget = org.budget;
+  const s = summarizeBudget(budget);
+  const guestCount = org.stats?.guestCount ?? 0;
+  const today = todayIso();
+
+  return (
+    <div className="px-5 pt-2 pb-24">
+      <SubPageHeader id={id} title="Budget" premium={!isPremium} />
+
+      {org.status === "error" ? (
+        <ErrorState onRetry={org.reload} />
+      ) : (
+        <>
+          <SaveErrorBanner show={org.saveError} />
+
+          {/* Synthèse */}
+          <section className="mt-1.5 rounded-[28px] bg-v3-ink p-5 text-white">
+            <span className="text-[12.5px] font-semibold opacity-70">
+              {s.planned > 0 ? `Dépensé sur ${formatFcfa(s.planned)}` : "Aucun budget prévu pour l'instant"}
+            </span>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <b className="text-[36px] leading-none tracking-[-0.03em]">{formatFcfa(s.spent)}</b>
+              {s.planned > 0 && (
+                <span className={`text-[13px] font-bold ${s.pct > 100 ? "text-[#FF9DB4]" : "text-[#7EE0A6]"}`}>
+                  {s.pct} %
+                </span>
+              )}
+            </div>
+            <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-[10px] bg-white/14" aria-hidden="true">
+              {s.planned > 0 &&
+                s.byCategory
+                  .filter((c) => c.spent > 0)
+                  .map((c) => (
+                    <span
+                      key={c.id}
+                      style={{
+                        width: `${Math.min(100, (c.spent / s.planned) * 100)}%`,
+                        background: c.color === "#16110F" ? "#FFFFFF" : c.color,
+                      }}
+                    />
+                  ))}
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className="rounded-[16px] bg-white/8 p-3">
+                <span className="text-[11.5px] opacity-70">Reste à payer</span>
+                <b className="mt-0.5 block text-[17px]">{formatFcfa(s.remaining)}</b>
+              </div>
+              <div className="rounded-[16px] bg-white/8 p-3">
+                <span className="text-[11.5px] opacity-70">Par invité</span>
+                <b className="mt-0.5 block text-[17px]">
+                  {s.planned > 0 && guestCount > 0 ? formatFcfa(s.planned / guestCount) : "—"}
+                </b>
+              </div>
+            </div>
+          </section>
+
+          {/* Prochaine échéance */}
+          {s.nextDue && (
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "expense", expenseId: s.nextDue!.id })}
+              className="mt-3 flex w-full items-center gap-3 rounded-feuille border border-[#F8D3DD] bg-[#FFF6F8] px-4 py-3.5 text-left"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-framboise-500 text-white">
+                <AlertCircle size={20} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[14.5px]">
+                  {s.nextDue.label} · {formatFcfa(s.nextDue.amount)}
+                </b>
+                <span className="text-[12.5px] text-v3-muted">{dueLabel(s.nextDue, today)}</span>
+              </span>
+              <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-v3-hover" />
+            </button>
+          )}
+
+          {/* Par poste */}
+          <div className="mt-5.5 mb-1 flex items-center justify-between">
+            <h2 className="text-[18px] font-bold tracking-tight">Par poste</h2>
+            <span className="text-[13px] font-semibold text-v3-muted">
+              {budget.categories.length} poste{budget.categories.length > 1 ? "s" : ""}
+            </span>
+          </div>
+          {s.planned === 0 && (
+            <p className="mb-2 text-[13px] text-v3-muted">Touchez un poste pour fixer son montant prévu.</p>
+          )}
+          <div className="rounded-feuille border border-v3-border bg-white px-4 pt-0.5 pb-1">
+            {s.byCategory.map((c, i) => {
+              const over = c.planned > 0 && c.spent > c.planned;
+              const width = c.planned > 0 ? Math.min(100, (c.spent / c.planned) * 100) : 0;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setSheet({ kind: "category", categoryId: c.id })}
+                  className={`block w-full py-3 text-left ${i > 0 ? "border-t border-[#F1ECE8]" : ""}`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <i className="size-2.5 shrink-0 rounded-[4px]" style={{ background: c.color }} />
+                    <b className="min-w-0 flex-1 truncate text-[14.5px]">{c.label}</b>
+                    <span className={`text-[13px] font-bold ${over ? "text-framboise-700" : ""}`}>{formatFcfa(c.spent)}</span>
+                    <span className="text-[12px] text-v3-muted">
+                      / {c.planned > 0 ? formatFcfa(c.planned) : "à fixer"}
+                    </span>
+                  </span>
+                  <span className="mt-2 ml-5 block h-1.5 overflow-hidden rounded-[6px] bg-[#F1ECE8]">
+                    <span
+                      className="block h-full"
+                      style={{ width: `${width}%`, background: over ? "#A3163A" : c.color }}
+                    />
+                  </span>
+                  {c.due > 0 && (
+                    <span className="mt-1.5 ml-5 block text-[12px] font-semibold text-v3-muted">
+                      {formatFcfa(c.due)} à régler
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "category" })}
+              className="flex h-12 w-full items-center gap-2.5 border-t border-[#F1ECE8] text-[14.5px] font-bold"
+            >
+              <Plus size={18} strokeWidth={2} />
+              Ajouter un poste
+            </button>
+          </div>
+
+          {/* Cagnotte */}
+          <div className="mt-3 flex items-center gap-3 rounded-feuille border border-v3-border bg-white px-4 py-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#E6F6EC] text-[#1F8A55]">
+              <HandCoins size={20} strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[14.5px]">Cagnotte des invités</b>
+              <span className="text-[12.5px] text-v3-muted">Les dons reçus s'ajouteront ici automatiquement</span>
+            </span>
+            <span className="inline-flex h-[22px] shrink-0 items-center rounded-pilule bg-[#F1ECE8] px-2 text-[11px] font-bold text-v3-muted">
+              Bientôt
+            </span>
+          </div>
+
+          <Dock>
+            <DockButton onClick={() => setSheet({ kind: "expense" })}>
+              <Plus size={20} strokeWidth={2} />
+              Ajouter une dépense
+            </DockButton>
+          </Dock>
+
+          <ExpenseSheet
+            key={`e-${sheet?.kind === "expense" ? nonce : "idle"}`}
+            open={sheetOpen && sheet?.kind === "expense"}
+            onClose={() => setSheet(null)}
+            budget={budget}
+            expense={sheet?.kind === "expense" && sheet.expenseId ? budget.expenses.find((e) => e.id === sheet.expenseId) : undefined}
+            defaultCategoryId={sheet?.kind === "expense" ? sheet.categoryId : undefined}
+            onSave={org.setBudget}
+          />
+          <CategorySheet
+            key={`c-${sheet?.kind === "category" ? nonce : "idle"}`}
+            open={sheetOpen && sheet?.kind === "category"}
+            onClose={() => setSheet(null)}
+            budget={budget}
+            categoryId={sheet?.kind === "category" ? sheet.categoryId : undefined}
+            onSave={org.setBudget}
+            onOpenExpense={(expenseId, categoryId) => setSheet({ kind: "expense", expenseId, categoryId })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function dueLabel(e: BudgetExpense, today: string): string {
+  if (!e.dueDate) return "À régler · sans échéance";
+  const d = daysBetween(today, e.dueDate);
+  const date = formatShortDate(e.dueDate);
+  if (d < 0) return `À régler depuis le ${date} · en retard de ${-d} jour${d < -1 ? "s" : ""}`;
+  if (d === 0) return "À régler aujourd'hui";
+  return `À régler avant le ${date} · dans ${d} jour${d > 1 ? "s" : ""}`;
+}
+
+// ---------------------------------------------------------------------------
+// Saisie des montants
+// ---------------------------------------------------------------------------
+
+function parseAmount(text: string): number {
+  const digits = text.replace(/\D/g, "");
+  return digits ? Math.min(Number(digits), 10_000_000_000) : 0;
+}
+
+function AmountInput({ value, onChange, placeholder }: { value: number; onChange: (n: number) => void; placeholder?: string }) {
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        className={`${inputClass} pr-10`}
+        placeholder={placeholder ?? "0"}
+        value={value > 0 ? value.toLocaleString("fr-FR").replace(/ | /g, " ") : ""}
+        onChange={(e) => onChange(parseAmount(e.target.value))}
+      />
+      <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[15px] font-bold text-v3-muted">F</span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Dépense
+// ---------------------------------------------------------------------------
+
+function ExpenseSheet({
+  open,
+  onClose,
+  budget,
+  expense,
+  defaultCategoryId,
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  budget: BudgetData;
+  expense?: BudgetExpense;
+  defaultCategoryId?: string;
+  onSave: (b: BudgetData) => void;
+}) {
+  const [label, setLabel] = useState(expense?.label ?? "");
+  const [amount, setAmount] = useState(expense?.amount ?? 0);
+  const [categoryId, setCategoryId] = useState(
+    expense?.categoryId ?? defaultCategoryId ?? budget.categories[0]?.id ?? "",
+  );
+  const [paid, setPaid] = useState(expense?.paid ?? true);
+  const [dueDate, setDueDate] = useState(expense?.dueDate ?? "");
+
+  const valid = label.trim().length > 0 && amount > 0 && budget.categories.some((c) => c.id === categoryId);
+
+  const save = () => {
+    if (!valid) return;
+    const next: BudgetExpense = {
+      id: expense?.id ?? newId("e"),
+      categoryId,
+      label: label.trim(),
+      amount,
+      paid,
+      dueDate: paid ? null : dueDate || null,
+    };
+    onSave({
+      ...budget,
+      expenses: expense
+        ? budget.expenses.map((e) => (e.id === expense.id ? next : e))
+        : [...budget.expenses, next],
+    });
+  };
+
+  const remove = () => {
+    if (!expense) return;
+    onSave({ ...budget, expenses: budget.expenses.filter((e) => e.id !== expense.id) });
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={expense ? "Modifier la dépense" : "Nouvelle dépense"}
+      actionLabel="Enregistrer"
+      actionDisabled={!valid}
+      onAction={save}
+    >
+      <Field label="Libellé">
+        <input
+          className={inputClass}
+          value={label}
+          maxLength={80}
+          placeholder="Acompte traiteur"
+          onChange={(e) => setLabel(e.target.value)}
+        />
+      </Field>
+      <Field label="Montant">
+        <AmountInput value={amount} onChange={setAmount} />
+      </Field>
+      <ChoiceChips
+        label="Poste"
+        value={categoryId}
+        onChange={setCategoryId}
+        options={budget.categories.map((c) => ({ value: c.id, label: c.label }))}
+      />
+      <ChoiceChips
+        label="Statut"
+        value={paid ? "paye" : "a-regler"}
+        onChange={(v) => setPaid(v === "paye")}
+        options={[
+          { value: "paye", label: "Payé" },
+          { value: "a-regler", label: "À régler" },
+        ]}
+      />
+      {!paid && (
+        <Field label="À régler avant le">
+          <input type="date" className={inputClass} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+        </Field>
+      )}
+      {!paid && expense && (
+        <button
+          type="button"
+          onClick={() => {
+            onSave({
+              ...budget,
+              expenses: budget.expenses.map((e) => (e.id === expense.id ? { ...e, paid: true, dueDate: null } : e)),
+            });
+            onClose();
+          }}
+          className="mt-5 flex h-12 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[15px] font-bold"
+        >
+          Marquer comme payé
+        </button>
+      )}
+      {expense && (
+        <button
+          type="button"
+          onClick={remove}
+          className="mt-3 flex h-12 w-full items-center justify-center text-[14.5px] font-bold text-framboise-700"
+        >
+          Supprimer cette dépense
+        </button>
+      )}
+    </BottomSheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Poste
+// ---------------------------------------------------------------------------
+
+function CategorySheet({
+  open,
+  onClose,
+  budget,
+  categoryId,
+  onSave,
+  onOpenExpense,
+}: {
+  open: boolean;
+  onClose: () => void;
+  budget: BudgetData;
+  categoryId?: string;
+  onSave: (b: BudgetData) => void;
+  onOpenExpense: (expenseId: string | undefined, categoryId: string) => void;
+}) {
+  const category = categoryId ? budget.categories.find((c) => c.id === categoryId) : undefined;
+  const [label, setLabel] = useState(category?.label ?? "");
+  const [planned, setPlanned] = useState(category?.planned ?? 0);
+  const expenses = category ? budget.expenses.filter((e) => e.categoryId === category.id) : [];
+  const valid = label.trim().length > 0;
+
+  const withDraft = (): BudgetData => {
+    if (!valid) return budget;
+    if (category) {
+      return {
+        ...budget,
+        categories: budget.categories.map((c) => (c.id === category.id ? { ...c, label: label.trim(), planned } : c)),
+      };
+    }
+    const used = new Set(budget.categories.map((c) => c.color));
+    const color = BUDGET_COLORS.find((c) => !used.has(c)) ?? BUDGET_COLORS[budget.categories.length % BUDGET_COLORS.length];
+    return {
+      ...budget,
+      categories: [...budget.categories, { id: newId("c"), label: label.trim(), planned, color }],
+    };
+  };
+
+  const remove = () => {
+    if (!category) return;
+    if (
+      expenses.length > 0 &&
+      !window.confirm(`Supprimer « ${category.label} » et ses ${expenses.length} dépense${expenses.length > 1 ? "s" : ""} ?`)
+    )
+      return;
+    onSave({
+      categories: budget.categories.filter((c) => c.id !== category.id),
+      expenses: budget.expenses.filter((e) => e.categoryId !== category.id),
+    });
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={category ? category.label : "Nouveau poste"}
+      actionLabel="Enregistrer"
+      actionDisabled={!valid}
+      onAction={() => onSave(withDraft())}
+    >
+      <Field label="Nom du poste">
+        <input
+          className={inputClass}
+          value={label}
+          maxLength={60}
+          placeholder="Transport des invités"
+          onChange={(e) => setLabel(e.target.value)}
+        />
+      </Field>
+      <Field label="Montant prévu">
+        <AmountInput value={planned} onChange={setPlanned} />
+      </Field>
+
+      {category && (
+        <>
+          <h3 className="mt-6 mb-1 text-[15px] font-bold">Dépenses de ce poste</h3>
+          {expenses.length === 0 ? (
+            <p className="text-[13.5px] text-v3-muted">Aucune dépense pour l'instant.</p>
+          ) : (
+            <div className="rounded-[18px] border border-v3-border px-3.5">
+              {expenses.map((e, i) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => {
+                    if (valid) onSave(withDraft());
+                    onOpenExpense(e.id, category.id);
+                  }}
+                  className={`flex min-h-[52px] w-full items-center gap-3 text-left ${i > 0 ? "border-t border-[#F1ECE8]" : ""}`}
+                >
+                  <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{e.label}</span>
+                  <span
+                    className={`inline-flex h-[22px] items-center rounded-pilule px-2 text-[11px] font-bold ${
+                      e.paid ? "bg-[#E6F6EC] text-[#1F8A55]" : "bg-[#FFF4E0] text-[#9A6512]"
+                    }`}
+                  >
+                    {e.paid ? "Payé" : "À régler"}
+                  </span>
+                  <b className="text-[14px]">{formatFcfa(e.amount)}</b>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (valid) onSave(withDraft());
+              onOpenExpense(undefined, category.id);
+            }}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-pilule border-[1.5px] border-v3-border-soft text-[14.5px] font-bold"
+          >
+            <Plus size={18} strokeWidth={2} />
+            Ajouter une dépense à ce poste
+          </button>
+          <button
+            type="button"
+            onClick={remove}
+            className="mt-2 flex h-12 w-full items-center justify-center text-[14.5px] font-bold text-framboise-700"
+          >
+            Supprimer ce poste
+          </button>
+        </>
+      )}
+    </BottomSheet>
+  );
+}

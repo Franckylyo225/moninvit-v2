@@ -11,6 +11,8 @@ interface BottomSheetProps {
   children: ReactNode;
   actionLabel?: string;
   onAction?: () => void;
+  /** Grise le bouton d'action (formulaire incomplet). */
+  actionDisabled?: boolean;
 }
 
 export function BottomSheet({
@@ -21,6 +23,7 @@ export function BottomSheet({
   children,
   actionLabel = "Terminer",
   onAction,
+  actionDisabled = false,
 }: BottomSheetProps) {
   const vv = useVisualViewport();
 
@@ -33,12 +36,12 @@ export function BottomSheet({
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-v3-ink/45" />
         <Drawer.Content
           style={keyboardStyle}
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-border bg-background outline-none",
+            "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-[30px] bg-white font-site text-v3-ink shadow-[0_-18px_40px_rgba(22,17,15,.12)] outline-none",
           )}
         >
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
@@ -47,23 +50,19 @@ export function BottomSheet({
           ) : null}
 
           <div className="flex items-center justify-center pt-3">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+            <div className="h-[5px] w-10 rounded-[5px] bg-[#E0D8D2]" />
           </div>
 
-          <header className="flex items-center justify-between px-5 pb-3 pt-4">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.3em] opacity-50">
-                Modifier
-              </p>
-              <h2 className="font-serif text-xl">{title}</h2>
-            </div>
+          <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-3">
+            <h2 className="min-w-0 font-site text-[20px] font-bold leading-tight tracking-tight">{title}</h2>
             <button
               type="button"
+              disabled={actionDisabled}
               onClick={() => {
                 onAction?.();
                 onOpenChange(false);
               }}
-              className="rounded-full bg-foreground px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-background transition hover:opacity-90"
+              className="flex h-10 shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
             >
               {actionLabel}
             </button>

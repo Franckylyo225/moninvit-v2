@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useCallback } from "react";
-import { Copy, Check, QrCode, ExternalLink } from "lucide-react";
-import { useEditorEvent } from "../$id";
+import { useState, useCallback, useEffect } from "react";
+import { Copy, Check, QrCode, Eye } from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
 import { getSharingData } from "@/lib/event.functions";
 
 export const Route = createFileRoute("/app/e/$id/partage")({
   head: () => ({ meta: [{ title: "Partage — MonInvit" }] }),
   component: PartagePage,
 });
-
-type TemplateTab = "invitation" | "relance" | "rappel";
 
 function PartagePage() {
   const { event } = useEditorEvent();
@@ -26,7 +24,6 @@ function PartagePage() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [tpl, setTpl] = useState<TemplateTab>("invitation");
 
   const load = useCallback(async () => {
     const res = await getSharingData({ data: { eventId: id } });
@@ -34,7 +31,7 @@ function PartagePage() {
     setLoading(false);
   }, [id]);
 
-  useState(() => { load(); });
+  useEffect(() => { load(); }, [load]);
 
   const isMariage = event.family === "mariage";
   const title = event.partner1Name && event.partner2Name
@@ -44,8 +41,6 @@ function PartagePage() {
   const slug = sharing?.slug || "votre-evenement";
   const publicUrl = `moninvit.com/e/${slug}`;
   const fullUrl = `https://${publicUrl}`;
-
-  const eventDate = sharing?.eventDate || "";
 
   const handleCopy = async () => {
     try {
@@ -57,14 +52,6 @@ function PartagePage() {
 
   const whatsappLink = `https://wa.me/?text=${encodeURIComponent(`${title} vous invite. Répondez ici : ${fullUrl}`)}`;
 
-  const templates: Record<TemplateTab, string> = {
-    invitation: isMariage
-      ? `Bonjour {prénom}, nous avons la joie de vous inviter à notre mariage le ${eventDate}. Toutes les informations, et votre réponse, ici : ${fullUrl}`
-      : `Bonjour {prénom}, vous êtes invité(e) à ${title} le ${eventDate}. Répondez ici : ${fullUrl}`,
-    relance: `Bonsoir {prénom}, ${title} ${isMariage ? "seraient heureux de vous compter parmi eux" : "compte sur votre présence"} le ${eventDate}. Merci de répondre avant le — : ${fullUrl}`,
-    rappel: `Bonjour {prénom}, plus que quelques jours avant ${isMariage ? "le mariage" : "l'événement"}. On se retrouve le ${eventDate}. Votre page : ${fullUrl}`,
-  };
-
   if (loading) {
     return (
       <div className="flex min-h-[60dvh] items-center justify-center">
@@ -74,124 +61,107 @@ function PartagePage() {
   }
 
   return (
-    <div className="pb-24">
-      <div className="px-4 pt-4">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">
-          {title.toUpperCase()} · {sharing?.isPublished ? `En ligne jusqu'au —` : "Brouillon"}
-        </p>
-        <h1 className="font-titre text-[24px] font-semibold">Partage</h1>
+    <div className="px-5 pt-11 pb-28">
+      {/* Header */}
+      <div className="flex h-16 items-center gap-3">
+        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Partager</h1>
+        <span className={`inline-flex h-[26px] items-center gap-1.5 rounded-pilule px-2.5 text-[12px] font-bold ${
+          sharing?.isPublished
+            ? "bg-[#E6F6EC] text-[#1F8A55]"
+            : "bg-v3-border text-v3-muted"
+        }`}>
+          {sharing?.isPublished && (
+            <i className="inline-block size-[7px] rounded-pilule bg-[#1F8A55]" />
+          )}
+          {sharing?.isPublished ? "En ligne" : "Brouillon"}
+        </span>
       </div>
 
-      {/* Public link */}
-      <div className="mx-4 mt-4 rounded-carte bg-white px-4 py-4 ring-1 ring-encre-100">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Lien public</p>
-        <p className="mt-1.5 text-[16px] font-bold">{publicUrl}</p>
-        <div className="mt-3 flex gap-2">
+      {/* Link card */}
+      <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-[18px]">
+        <span className="text-[12.5px] font-semibold text-v3-muted">Votre lien</span>
+        <div className="mt-1.5 flex items-center gap-2.5">
+          <b className="min-w-0 flex-1 truncate text-[18px] tracking-tight">{publicUrl}</b>
           <button
             type="button"
             onClick={handleCopy}
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-bouton bg-framboise-500 text-[14px] font-extrabold text-white transition hover:bg-framboise-600"
+            className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
+            aria-label="Copier le lien"
           >
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied ? "Copié" : "Copier le lien"}
+            {copied ? <Check size={19} strokeWidth={1.8} /> : <Copy size={19} strokeWidth={1.8} />}
           </button>
-          <a
-            href={whatsappLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-bouton bg-[#25D366] text-[14px] font-extrabold text-white transition hover:bg-[#20BD5A]"
-          >
-            WhatsApp
-          </a>
         </div>
-      </div>
 
-      {/* QR Code */}
-      <div className="mx-4 mt-3 flex items-center gap-4 rounded-carte bg-white px-4 py-4 ring-1 ring-encre-100">
-        <div className="grid size-16 shrink-0 place-items-center rounded-champ border border-encre-200">
-          <QrCode className="size-10 text-encre-400" />
-        </div>
-        <div className="flex-1">
-          <p className="text-[14px] font-bold">QR de l'invitation</p>
-          <p className="text-[12px] text-encre-500">À imprimer sur les cartes papier, pour les invités qui préfèrent.</p>
-          <button type="button" className="mt-1 text-[13px] font-bold text-framboise-500">
-            Télécharger en PDF
-          </button>
+        {/* WhatsApp button */}
+        <a
+          href={whatsappLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule text-[16px] font-bold text-white"
+          style={{ background: "#1FAF5A" }}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z" />
+            <path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.4-2-1.4-2.4-2.4l1-1-1-2z" fill="currentColor" stroke="none" />
+          </svg>
+          Envoyer sur WhatsApp
+        </a>
+
+        {/* Share grid */}
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
+          {["Facebook", "SMS", "Plus"].map((label) => (
+            <button
+              key={label}
+              type="button"
+              className="flex h-11 items-center justify-center rounded-pilule border border-v3-border-soft bg-white text-[14px] font-semibold"
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* WhatsApp preview */}
-      <div className="mx-4 mt-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-titre text-[18px] font-semibold">Aperçu dans WhatsApp</h2>
-          <button type="button" className="text-[13px] font-bold text-framboise-500">Changer</button>
-        </div>
-        <div className="mt-3 overflow-hidden rounded-carte bg-[#ECE5DD] shadow-sm">
-          <div className="mx-auto max-w-[280px] px-3 py-4">
-            <div className="overflow-hidden rounded-lg bg-white shadow-sm">
-              <div className="h-[120px] bg-champagne-500/20">
-                <div className="flex h-full flex-col items-center justify-center text-center">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-encre-500">
-                    {isMariage ? "Le mariage de" : "Invitation"}
-                  </p>
-                  <p className="mt-1 font-titre text-[18px] font-semibold">{title}</p>
-                  <p className="mt-0.5 text-[11px] font-bold">
-                    {event.eventDate ? new Date(event.eventDate).toLocaleDateString("fr-FR", { day: "numeric", month: "numeric", year: "numeric" }) : ""}
-                  </p>
-                </div>
-              </div>
-              <div className="px-3 py-2">
-                <p className="text-[12px] font-bold">{isMariage ? `Mariage d'${title}` : title} · MonInvit</p>
-                <p className="text-[11px] text-encre-500">
-                  Invitation {isMariage ? `au mariage du` : `du`} {eventDate}.
-                </p>
-                <p className="text-[10px] text-[#06C]">moninvit.com</p>
-              </div>
-            </div>
+      <h2 className="mt-5 text-[18px] font-bold tracking-tight">
+        Ce que vos invités verront
+      </h2>
+      <div className="mt-2.5 overflow-hidden rounded-[22px] p-3.5" style={{ background: "#E9E2D7" }}>
+        <div className="ml-auto max-w-[88%] overflow-hidden rounded-[16px_4px_16px_16px] bg-white shadow-sm">
+          <div className="h-[130px] bg-v3-border" />
+          <div className="px-3 py-2.5" style={{ background: "#F1F8EE" }}>
+            <b className="block text-[13.5px]">
+              {isMariage ? `${title} se marient` : title}
+            </b>
+            <span className="text-[12px]" style={{ color: "#5A6B57" }}>
+              {event.eventDate
+                ? new Date(event.eventDate).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+                : ""}
+              {" · Confirmez votre présence"}
+            </span>
+            <span className="mt-0.5 block text-[11.5px]" style={{ color: "#7A8A77" }}>moninvit.com</span>
+          </div>
+          <div className="px-3 py-2 text-[13.5px]">
+            Notre invitation est en ligne, on compte sur vous
+            <span className="mt-0.5 block text-right text-[10.5px]" style={{ color: "#7A8A77" }}>19:42 ✓✓</span>
           </div>
         </div>
       </div>
 
-      {/* Message templates */}
-      <div className="mx-4 mt-4">
-        <h2 className="font-titre text-[18px] font-semibold">Modèles de message</h2>
-        <div className="mt-2 flex gap-2">
-          {(["invitation", "relance", "rappel"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTpl(t)}
-              className={`rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${
-                tpl === t
-                  ? "bg-encre-900 text-white"
-                  : "bg-encre-50 text-encre-500 hover:bg-encre-100"
-              }`}
-            >
-              {t === "invitation" ? "Invitation" : t === "relance" ? "Relance" : "Rappel J-3"}
-            </button>
-          ))}
+      {/* QR code card */}
+      <div className="mt-3.5 flex items-center gap-4 rounded-feuille border border-v3-border bg-white p-4">
+        <div className="grid size-[126px] shrink-0 place-items-center rounded-[14px] border border-v3-border p-2">
+          <QrCode className="size-20 text-v3-ink" />
         </div>
-        <div className="mt-3 rounded-carte bg-[#DCF8C6] px-4 py-3 text-[13px] leading-relaxed text-encre-900">
-          {templates[tpl]}
-        </div>
-        <p className="mt-1.5 text-[12px] text-encre-500">
-          Le prénom est inséré automatiquement.
-        </p>
-      </div>
-
-      {/* Proof-reading link */}
-      <div className="mx-4 mt-4 rounded-carte bg-white px-4 py-3 ring-1 ring-encre-100">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[14px] font-bold">Lien de relecture</p>
-            <p className="text-[12px] text-encre-500">Pour montrer une modification avant qu'elle soit en ligne</p>
-          </div>
+        <div className="min-w-0 flex-1">
+          <b className="text-[16px]">QR code</b>
+          <p className="mt-1 text-[13px] text-v3-muted">
+            Pour les faire-part papier ou l'accueil le jour J.
+          </p>
           <button
             type="button"
-            onClick={handleCopy}
-            className="text-[13px] font-bold text-framboise-500"
+            className="mt-3 inline-flex h-10 items-center rounded-pilule border border-v3-border-soft bg-white px-4 text-[14px] font-semibold"
           >
-            Copier
+            Télécharger
           </button>
         </div>
       </div>

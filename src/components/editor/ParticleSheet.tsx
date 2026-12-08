@@ -95,8 +95,8 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
             className={
               "mt-3 w-full rounded-2xl border px-4 py-3 text-sm transition active:scale-[0.98] " +
               (config.slug === null
-                ? "border-encre-900 bg-encre-900 text-white"
-                : "border-encre-100 bg-white hover:border-encre-900/40")
+                ? "border-v3-ink bg-v3-ink text-white"
+                : "border-v3-border-soft bg-white hover:border-v3-ink/40")
             }
           >
             Aucun effet
@@ -116,7 +116,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
                     onClick={() => onPatch({ particleIntensity: o.v })}
                   >
                     <div className="text-sm">{o.label}</div>
-                    <div className="mt-0.5 font-mono text-[9px] opacity-60">
+                    <div className="mt-0.5 text-[11px] font-semibold text-v3-muted">
                       {o.count} particules
                     </div>
                   </ChipButton>
@@ -128,7 +128,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <Label>Vitesse de chute</Label>
-                <span className="font-mono text-[10px] opacity-70">
+                <span className="text-[13px] font-bold text-[#4A423E]">
                   ×{config.speed.toFixed(1)}
                 </span>
               </div>
@@ -142,7 +142,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
                     <div className="text-sm">
                       {s === 0.5 ? "Lente" : s === 1 ? "Normale" : "Rapide"}
                     </div>
-                    <div className="mt-0.5 font-mono text-[9px] opacity-60">×{s}</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-v3-muted">×{s}</div>
                   </ChipButton>
                 ))}
               </div>
@@ -177,7 +177,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
                     className={
                       "grid size-10 place-items-center rounded-full ring-1 ring-black/10 transition active:scale-90 " +
                       (config.colorMode === c.v
-                        ? "ring-2 ring-encre-900 ring-offset-2 ring-offset-white"
+                        ? "ring-2 ring-v3-ink ring-offset-2 ring-offset-white"
                         : "hover:scale-105")
                     }
                     style={
@@ -191,7 +191,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
                   />
                 ))}
               </div>
-              <div className="mt-2 grid grid-cols-6 gap-2 text-center font-mono text-[9px] uppercase tracking-widest opacity-60">
+              <div className="mt-2 grid grid-cols-6 gap-2 text-center text-[11px] font-semibold text-v3-muted">
                 {COLOR_OPTIONS.map((c) => (
                   <span key={c.v}>{c.label}</span>
                 ))}
@@ -236,7 +236,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <label className="block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+    <label className="block text-[13px] font-bold text-[#4A423E]">
       {children}
     </label>
   );
@@ -258,8 +258,8 @@ function ChipButton({
       className={
         "rounded-xl border px-3 py-2 text-center transition active:scale-[0.97] " +
         (active
-          ? "border-encre-900 bg-encre-900 text-white"
-          : "border-encre-100 bg-white hover:border-encre-900/40")
+          ? "border-v3-ink bg-v3-ink text-white"
+          : "border-v3-border-soft bg-white hover:border-v3-ink/40")
       }
     >
       {children}
@@ -283,7 +283,7 @@ function ToggleRow({
   return (
     <label
       className={
-        "flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3 " +
+        "flex items-center justify-between gap-3 rounded-xl border border-v3-border-soft bg-white px-4 py-3 " +
         (disabled ? "opacity-40" : "")
       }
     >
@@ -299,7 +299,7 @@ function ToggleRow({
         onClick={() => onChange(!checked)}
         className={
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-          (checked ? "bg-framboise-500" : "bg-encre-200")
+          (checked ? "bg-framboise-500" : "bg-v3-border-soft")
         }
       >
         <span
@@ -343,7 +343,7 @@ function LivePreview({ config }: { config: ParticleConfig }) {
   return (
     <div>
       <Label>Aperçu</Label>
-      <div className="mt-2 overflow-hidden rounded-2xl border border-encre-100 bg-encre-100/40">
+      <div className="mt-2 overflow-hidden rounded-[20px] border border-v3-border-soft bg-v3-border-soft/40">
         <canvas ref={canvasRef} aria-hidden="true" />
       </div>
     </div>

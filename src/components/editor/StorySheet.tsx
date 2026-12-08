@@ -181,7 +181,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
           Racontez votre histoire étape par étape : une année, un titre, quelques mots et une photo.
         </p>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">Visible par vos invités sur votre page.</p>
@@ -193,7 +193,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             onClick={() => persist({ storyEnabled: !enabled })}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-encre-200")
+              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
             }
           >
             <span
@@ -219,7 +219,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                 setTitleDraft(e.target.value);
                 persist({ storyTitle: e.target.value });
               }}
-              className="w-full rounded-xl border border-encre-100 bg-white px-3 py-2.5 text-base"
+              className="w-full rounded-[16px] border border-v3-border-soft bg-white px-3 py-2.5 text-base"
             />
           </div>
 
@@ -235,7 +235,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                     "rounded-xl border p-2 text-left transition " +
                     (layout === l.id
                       ? "border-framboise-500 bg-framboise-500/5"
-                      : "border-encre-100 bg-white")
+                      : "border-v3-border-soft bg-white")
                   }
                 >
                   <LayoutIcon id={l.id} />
@@ -255,11 +255,11 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                   onClick={() => persist({ storyPhotoShape: s.id })}
                   className={
                     "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
-                    (shape === s.id ? "border-framboise-500 bg-framboise-500/5" : "border-encre-100 bg-white")
+                    (shape === s.id ? "border-framboise-500 bg-framboise-500/5" : "border-v3-border-soft bg-white")
                   }
                 >
                   <span
-                    className="block bg-encre-900/25"
+                    className="block bg-v3-ink/25"
                     style={
                       s.id === "rounded"
                         ? { width: 18, height: 24, borderRadius: 999 }
@@ -287,7 +287,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             </div>
 
             {steps.length === 0 && (
-              <p className="rounded-xl border border-dashed border-encre-100 p-4 text-center text-[12px] opacity-60">
+              <p className="rounded-[16px] border border-dashed border-v3-border-soft p-4 text-center text-[12px] opacity-60">
                 Aucune étape pour l'instant.
               </p>
             )}
@@ -295,7 +295,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             {steps.map((step, i) => (
               <div
                 key={step.id}
-                className="space-y-2 rounded-xl border border-encre-100 bg-encre-100/30 p-3"
+                className="space-y-2 rounded-[16px] border border-v3-border-soft bg-v3-border-soft/30 p-3"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium opacity-60">Étape {i + 1}</span>
@@ -333,7 +333,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                   <button
                     type="button"
                     onClick={() => pickPhoto(step.id)}
-                    className="relative flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-encre-100 bg-white"
+                    className="relative flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-v3-border-soft bg-white"
                   >
                     {busyId === step.id ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -349,13 +349,13 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                       defaultValue={step.year ?? ""}
                       placeholder="Année (ex : 2018)"
                       onChange={(e) => updateStep(step.id, { year: e.target.value })}
-                      className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
+                      className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
                     />
                     <input
                       defaultValue={step.title ?? ""}
                       placeholder="Titre *"
                       onChange={(e) => updateStep(step.id, { title: e.target.value })}
-                      className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
+                      className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
                     />
                   </div>
                 </div>
@@ -365,7 +365,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                   placeholder="Description (optionnel)"
                   rows={2}
                   onChange={(e) => updateStep(step.id, { text: e.target.value })}
-                  className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
+                  className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
                 />
 
                 {step.photoUrl && (
@@ -403,26 +403,26 @@ function LayoutIcon({ id }: { id: StoryLayout }) {
   if (id === "center") {
     return (
       <span className="flex h-8 w-full items-center justify-center gap-1">
-        <span className="h-1.5 w-4 rounded-full bg-encre-900/25" />
-        <span className="h-6 w-px bg-encre-900/40" />
-        <span className="h-1.5 w-4 rounded-full bg-encre-900/15" />
+        <span className="h-1.5 w-4 rounded-full bg-v3-ink/25" />
+        <span className="h-6 w-px bg-v3-ink/40" />
+        <span className="h-1.5 w-4 rounded-full bg-v3-ink/15" />
       </span>
     );
   }
   if (id === "cards") {
     return (
       <span className="flex h-8 w-full flex-col justify-center gap-1">
-        <span className="h-2.5 w-full rounded bg-encre-900/20" />
-        <span className="h-2.5 w-full rounded bg-encre-900/20" />
+        <span className="h-2.5 w-full rounded bg-v3-ink/20" />
+        <span className="h-2.5 w-full rounded bg-v3-ink/20" />
       </span>
     );
   }
   return (
     <span className="flex h-8 w-full items-center gap-1.5">
-      <span className="h-6 w-px bg-encre-900/40" />
+      <span className="h-6 w-px bg-v3-ink/40" />
       <span className="flex flex-1 flex-col gap-1">
-        <span className="h-1.5 w-full rounded-full bg-encre-900/25" />
-        <span className="h-1.5 w-3/4 rounded-full bg-encre-900/15" />
+        <span className="h-1.5 w-full rounded-full bg-v3-ink/25" />
+        <span className="h-1.5 w-3/4 rounded-full bg-v3-ink/15" />
       </span>
     </span>
   );

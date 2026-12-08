@@ -77,39 +77,39 @@ function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-greige font-ui text-encre-900" style={{ maxWidth: 480, margin: "0 auto" }}>
-      <header className="flex h-14 items-center px-4">
+    <div className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink" style={{ maxWidth: 480, margin: "0 auto" }}>
+      <header className="flex h-14 items-center px-5">
         <Link to="/">
           <Logo variant="framboise" />
         </Link>
       </header>
 
-      <div className="flex flex-1 flex-col px-4 pb-7">
+      <div className="flex flex-1 flex-col px-5 pb-7">
         <div className="mt-7">
-          <h1 className="font-titre text-[28px] font-semibold leading-[1.2]">Créez votre compte</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-encre-500">
+          <h1 className="text-[28px] font-bold leading-[1.2] tracking-tight">Créez votre compte</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-v3-muted">
             Créez votre page, payez à la publication. À partir de 3 900 F, sans abonnement.
           </p>
         </div>
 
         <div className="mt-6 flex flex-col gap-4">
-          {/* Google — wired but button only, no action yet */}
+          {/* Google */}
           <button
             type="button"
-            className="flex h-[50px] items-center justify-center rounded-bouton border-[1.5px] border-encre-200 bg-white text-[15px] font-bold text-encre-900 transition hover:bg-encre-100/50"
+            className="flex h-[52px] items-center justify-center rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[15px] font-bold transition hover:bg-v3-border/40"
           >
             Continuer avec Google
           </button>
 
-          <div className="flex items-center gap-3 text-[13px] text-encre-500">
-            <span className="h-px flex-1 bg-encre-200" />
+          <div className="flex items-center gap-3 text-[13px] text-v3-muted">
+            <span className="h-px flex-1 bg-v3-border-soft" />
             ou avec votre e-mail
-            <span className="h-px flex-1 bg-encre-200" />
+            <span className="h-px flex-1 bg-v3-border-soft" />
           </div>
 
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[13px] font-bold text-encre-700">E-mail</label>
+              <label htmlFor="email" className="text-[13px] font-bold text-v3-muted">E-mail</label>
               <input
                 id="email"
                 type="email"
@@ -130,7 +130,7 @@ function SignupPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="pw" className="text-[13px] font-bold text-encre-700">Mot de passe</label>
+              <label htmlFor="pw" className="text-[13px] font-bold text-v3-muted">Mot de passe</label>
               <div className="relative">
                 <input
                   id="pw"
@@ -148,12 +148,12 @@ function SignupPage() {
                   type="button"
                   aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   onClick={() => setShowPw((v) => !v)}
-                  className="absolute right-1 top-1 flex size-[44px] items-center justify-center text-encre-500"
+                  className="absolute right-1 top-1 flex size-[44px] items-center justify-center text-v3-muted"
                 >
                   {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                 </button>
               </div>
-              <span className="text-[12.5px] text-encre-500">8 caractères minimum.</span>
+              <span className="text-[12.5px] text-v3-muted">8 caractères minimum.</span>
             </div>
 
             {error && <p className="text-[13px] text-erreur">{error}</p>}
@@ -161,12 +161,12 @@ function SignupPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-[52px] items-center justify-center rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition hover:bg-framboise-600 disabled:opacity-60"
+              className="flex h-14 items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition hover:bg-framboise-600 disabled:opacity-60"
             >
               {loading ? "Création..." : "Créer mon compte"}
             </button>
 
-            <p className="text-[12.5px] leading-[1.45] text-encre-500">
+            <p className="text-[12.5px] leading-[1.45] text-v3-muted">
               En créant un compte, vous acceptez les{" "}
               <Link to="/conditions-generales-de-vente" className="font-bold text-framboise-600 hover:underline">conditions d'utilisation</Link>
               {" "}et la{" "}
@@ -175,7 +175,7 @@ function SignupPage() {
           </form>
         </div>
 
-        <div className="mt-auto pt-10 text-center text-[14px] text-encre-500">
+        <div className="mt-auto pt-10 text-center text-[14px] text-v3-muted">
           Déjà un compte ?{" "}
           <Link to="/login" className="font-extrabold text-framboise-600 hover:underline">Se connecter</Link>
         </div>
@@ -185,4 +185,4 @@ function SignupPage() {
 }
 
 const inputClass =
-  "h-[50px] w-full rounded-champ border-[1.5px] border-encre-200 bg-white px-3.5 font-ui text-[16px] text-encre-900 outline-none transition placeholder:text-encre-400 focus:border-encre-900 focus:ring-[3px] focus:ring-framboise-500/15";
+  "h-[52px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 font-site text-[16px] font-semibold text-v3-ink outline-none transition placeholder:text-v3-hover focus:border-v3-ink focus:ring-[3px] focus:ring-framboise-500/15";

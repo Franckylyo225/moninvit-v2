@@ -168,7 +168,7 @@ export function PhotoGridSheet({
       <div className="space-y-5">
         {intro && <p className="text-[12px] opacity-70">{intro}</p>}
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">
@@ -182,7 +182,7 @@ export function PhotoGridSheet({
             onClick={() => onEnabledChange(!enabled)}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-encre-200")
+              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
             }
           >
             <span
@@ -202,7 +202,7 @@ export function PhotoGridSheet({
         >
           {titleField && (
             <div>
-              <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                 {titleField.label}
               </label>
               <input
@@ -213,14 +213,14 @@ export function PhotoGridSheet({
                   setTitleDraft(e.target.value);
                   titleField.onChange(e.target.value);
                 }}
-                className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+                className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
               />
             </div>
           )}
 
           {bodyField && (
             <div>
-              <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                 {bodyField.label}
               </label>
               <textarea
@@ -231,14 +231,14 @@ export function PhotoGridSheet({
                   setBodyDraft(e.target.value);
                   bodyField.onChange(e.target.value);
                 }}
-                className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+                className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
               />
             </div>
           )}
 
           {displayField && (
             <div>
-              <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
                 Type d'affichage
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -265,7 +265,7 @@ export function PhotoGridSheet({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+              <label className="text-[13px] font-bold text-[#4A423E]">
                 Photos ({images.length}/{maxImages})
               </label>
             </div>
@@ -274,7 +274,7 @@ export function PhotoGridSheet({
               {images.map((src, i) => (
                 <div
                   key={i}
-                  className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-encre-100"
+                  className="relative aspect-square overflow-hidden rounded-[16px] ring-1 ring-v3-border-soft"
                 >
                   <img src={src} alt="" className="size-full object-cover" />
                   <button
@@ -293,7 +293,7 @@ export function PhotoGridSheet({
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
                   disabled={uploading}
-                  className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-encre-100 text-encre-500 transition hover:border-encre-900/40 hover:text-encre-900 disabled:opacity-50"
+                  className="grid aspect-square place-items-center rounded-[16px] border-2 border-dashed border-v3-border-soft text-v3-muted transition hover:border-v3-ink/40 hover:text-v3-ink disabled:opacity-50"
                 >
                   {uploading ? (
                     <Loader2 className="size-5 animate-spin" />
@@ -328,7 +328,7 @@ export function PhotoGridSheet({
                 type="button"
                 disabled={uploading}
                 onClick={() => cameraInputRef.current?.click()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-[16px] border border-v3-border-soft bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
               >
                 <Camera className="size-4" />
                 Prendre une photo
@@ -337,7 +337,7 @@ export function PhotoGridSheet({
                 type="button"
                 disabled={uploading}
                 onClick={() => galleryInputRef.current?.click()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-[16px] border border-v3-border-soft bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
               >
                 <ImageIcon className="size-4" />
                 Depuis mes photos
@@ -346,7 +346,7 @@ export function PhotoGridSheet({
           )}
 
           {error && (
-            <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px] text-red-500">
+            <p className="rounded-[16px] border border-red-500/30 bg-red-500/10 p-3 text-[12px] text-red-500">
               {error}
             </p>
           )}
@@ -383,14 +383,14 @@ function DisplayOption({
       className={
         "flex flex-col overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] " +
         (active
-          ? "border-encre-900 shadow-sm"
-          : "border-encre-100 hover:border-encre-900/40")
+          ? "border-v3-ink shadow-sm"
+          : "border-v3-border-soft hover:border-v3-ink/40")
       }
     >
-      <div className="grid h-16 w-full place-items-center bg-encre-100/40 px-2">
+      <div className="grid h-16 w-full place-items-center bg-v3-border-soft/40 px-2">
         {preview}
       </div>
-      <div className="border-t border-encre-100 bg-white px-3 py-2">
+      <div className="border-t border-v3-border-soft bg-white px-3 py-2">
         <p className="text-[12px] font-medium">{title}</p>
         <p className="text-[10px] opacity-60">{subtitle}</p>
       </div>
@@ -404,7 +404,7 @@ function GridPreview() {
       {Array.from({ length: 6 }).map((_, i) => (
         <span
           key={i}
-          className="aspect-square rounded-[3px] bg-encre-900/60"
+          className="aspect-square rounded-[3px] bg-v3-ink/60"
         />
       ))}
     </div>
@@ -418,7 +418,7 @@ function MarqueePreview() {
         {[0, 1, 2, 3].map((i) => (
           <span
             key={"a" + i}
-            className="h-4 w-6 rounded-[4px] bg-encre-900/60"
+            className="h-4 w-6 rounded-[4px] bg-v3-ink/60"
             style={{ opacity: 1 - i * 0.15 }}
           />
         ))}
@@ -427,7 +427,7 @@ function MarqueePreview() {
         {[0, 1, 2, 3].map((i) => (
           <span
             key={"b" + i}
-            className="h-4 w-6 rounded-[4px] bg-encre-900/60"
+            className="h-4 w-6 rounded-[4px] bg-v3-ink/60"
             style={{ opacity: 0.4 + i * 0.15 }}
           />
         ))}

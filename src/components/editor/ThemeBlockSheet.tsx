@@ -51,7 +51,7 @@ export function ThemeBlockSheet({
       <div className="space-y-5">
         {intro && <p className="text-[12px] opacity-70">{intro}</p>}
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">
@@ -65,7 +65,7 @@ export function ThemeBlockSheet({
             onClick={() => onEnabledChange(!enabled)}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-encre-200")
+              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
             }
           >
             <span
@@ -84,7 +84,7 @@ export function ThemeBlockSheet({
           }
         >
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+            <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
               {titleField.label}
             </label>
             <input
@@ -95,12 +95,12 @@ export function ThemeBlockSheet({
                 setTitleDraft(e.target.value);
                 titleField.onChange(e.target.value);
               }}
-              className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+              className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
             />
           </div>
 
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+            <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
               {bodyField.label}
             </label>
             <textarea
@@ -111,12 +111,12 @@ export function ThemeBlockSheet({
                 setBodyDraft(e.target.value);
                 bodyField.onChange(e.target.value);
               }}
-              className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+              className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
             />
           </div>
 
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
+            <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
               {referenceField.label}
             </label>
             <input
@@ -127,7 +127,7 @@ export function ThemeBlockSheet({
                 setRefDraft(e.target.value);
                 referenceField.onChange(e.target.value);
               }}
-              className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
+              className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
             />
           </div>
 

@@ -51,15 +51,15 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-v3-ink/45" onClick={onClose}>
       <div
-        className="w-full max-w-xl animate-[slideUp_0.25s_ease-out] rounded-t-feuille bg-white pb-safe"
+        className="w-full max-w-xl animate-[slideUp_0.25s_ease-out] rounded-t-[30px] bg-white pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-encre-100 px-4 py-3">
-          <h2 className="font-titre text-[18px] font-semibold">Table {table.number}</h2>
-          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full text-encre-500 hover:bg-encre-50">
+        <div className="flex items-center justify-between border-b border-v3-border px-4 py-3">
+          <h2 className="text-[20px] font-bold tracking-tight">Table {table.number}</h2>
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full text-v3-muted hover:bg-v3-bg">
             <X className="size-5" />
           </button>
         </div>
@@ -68,25 +68,25 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
           <div className="flex flex-col gap-4">
             {/* Name */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-bold text-encre-700">Nom de la table</label>
+              <label className="text-[13px] font-bold text-[#4A423E]">Nom de la table</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex: Les Baobabs"
-                className="h-[44px] w-full rounded-champ border border-encre-200 bg-white px-3 font-ui text-[14px] text-encre-900 outline-none transition placeholder:text-encre-400 focus:border-encre-900 focus:ring-2 focus:ring-framboise-500/15"
+                className="h-[44px] w-full rounded-[18px] border border-v3-border-soft bg-white px-3 font-site text-[14px] text-v3-ink outline-none transition placeholder:text-v3-muted-light focus:border-v3-ink"
               />
             </div>
 
             {/* Capacity + Shape */}
             <div className="flex items-start gap-6">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-bold text-encre-700">Places</label>
+                <label className="text-[13px] font-bold text-[#4A423E]">Places</label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setCapacity(Math.max(1, capacity - 1))}
-                    className="grid size-10 place-items-center rounded-champ border border-encre-200 text-[16px] font-bold"
+                    className="grid size-10 place-items-center rounded-[16px] border border-v3-border-soft text-[16px] font-bold"
                   >
                     −
                   </button>
@@ -94,7 +94,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                   <button
                     type="button"
                     onClick={() => setCapacity(capacity + 1)}
-                    className="grid size-10 place-items-center rounded-champ border border-encre-200 text-[16px] font-bold"
+                    className="grid size-10 place-items-center rounded-[16px] border border-v3-border-soft text-[16px] font-bold"
                   >
                     +
                   </button>
@@ -102,17 +102,17 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-bold text-encre-700">Forme</label>
+                <label className="text-[13px] font-bold text-[#4A423E]">Forme</label>
                 <div className="flex gap-2">
                   {(["ronde", "rectangle"] as const).map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => setShape(s)}
-                      className={`rounded-champ border-2 px-4 py-2 text-[14px] font-bold capitalize transition ${
+                      className={`rounded-pilule border-2 px-4 py-2 text-[14px] font-bold capitalize transition ${
                         shape === s
                           ? "border-framboise-500 bg-framboise-500/5 text-framboise-600"
-                          : "border-encre-200 text-encre-500"
+                          : "border-v3-border-soft text-v3-muted"
                       }`}
                     >
                       {s === "ronde" ? "Ronde" : "Rectangle"}
@@ -124,25 +124,25 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
 
             {/* Overflow warning */}
             {overflow && (
-              <div className="rounded-champ bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">
+              <div className="rounded-[16px] bg-[#FDF0F3] px-4 py-3 text-[13px] font-bold text-framboise-700">
                 {occupancy} personnes pour {capacity} places. Ajoutez une place ou déplacez une réponse vers une autre table.
               </div>
             )}
 
             {/* Guests at this table */}
             <div>
-              <p className="text-[12px] font-bold uppercase tracking-wider text-encre-500">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-v3-muted">
                 Invités à cette table · {occupancy} réponse{occupancy > 1 ? "s" : ""}
               </p>
               {table.guests.length === 0 ? (
-                <p className="mt-2 text-[13px] text-encre-400">Aucun invité à cette table</p>
+                <p className="mt-2 text-[13px] text-v3-muted-light">Aucun invité à cette table</p>
               ) : (
                 <div className="mt-2 flex flex-col gap-1">
                   {table.guests.map((g) => (
-                    <div key={g.id} className="flex items-center gap-3 rounded-champ border border-encre-100 px-3 py-2">
+                    <div key={g.id} className="flex items-center gap-3 rounded-[18px] border border-v3-border px-3 py-2">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-bold">{g.name}</p>
-                        <p className="truncate text-[11px] text-encre-500">
+                        <p className="truncate text-[11px] text-v3-muted">
                           {g.groupName || "Sans groupe"}
                         </p>
                       </div>
@@ -157,7 +157,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                                 key={t.id}
                                 type="button"
                                 onClick={() => handleMoveGuest(g.id, t.id)}
-                                className="rounded-pilule bg-encre-100 px-2 py-1 text-[11px] font-bold text-encre-700 hover:bg-encre-200"
+                                className="rounded-pilule bg-v3-border px-2 py-1 text-[11px] font-bold text-[#4A423E] hover:bg-v3-border-soft"
                               >
                                 {t.number}
                               </button>
@@ -165,7 +165,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                           <button
                             type="button"
                             onClick={() => setMoveGuestId(null)}
-                            className="text-[11px] font-bold text-encre-400"
+                            className="text-[11px] font-bold text-v3-muted-light"
                           >
                             Annuler
                           </button>
@@ -175,14 +175,14 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                           <button
                             type="button"
                             onClick={() => setMoveGuestId(g.id)}
-                            className="rounded-bouton border border-encre-200 px-2.5 py-1 text-[12px] font-bold text-encre-600"
+                            className="rounded-pilule border border-v3-border-soft px-2.5 py-1 text-[12px] font-bold text-v3-muted"
                           >
                             Déplacer
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRemoveGuest(g.id)}
-                            className="grid size-7 place-items-center rounded-full text-encre-400 hover:text-red-500"
+                            className="grid size-7 place-items-center rounded-full text-v3-muted-light hover:text-framboise-700"
                           >
                             <X className="size-3.5" />
                           </button>
@@ -195,14 +195,14 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
             </div>
 
             {/* Lock toggle */}
-            <label className="flex cursor-pointer items-center justify-between rounded-champ border border-encre-100 px-4 py-3">
+            <label className="flex cursor-pointer items-center justify-between rounded-[16px] border border-v3-border px-4 py-3">
               <div>
                 <p className="text-[14px] font-bold">Verrouiller la table</p>
-                <p className="text-[12px] text-encre-500">La répartition automatique n'y touchera pas</p>
+                <p className="text-[12px] text-v3-muted">La répartition automatique n'y touchera pas</p>
               </div>
               <div
                 className={`relative h-6 w-11 rounded-pilule transition ${
-                  isLocked ? "bg-framboise-500" : "bg-encre-200"
+                  isLocked ? "bg-framboise-500" : "bg-v3-border-soft"
                 }`}
                 onClick={() => setIsLocked(!isLocked)}
               >
@@ -217,12 +217,12 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center gap-2 border-t border-encre-100 px-4 py-3">
+        <div className="flex items-center gap-2 border-t border-v3-border px-4 py-3">
           {confirmDelete ? (
             <button
               type="button"
               onClick={handleDelete}
-              className="flex items-center gap-1.5 rounded-bouton border border-red-300 bg-red-50 px-3 py-2 text-[13px] font-bold text-red-600"
+              className="flex items-center gap-1.5 rounded-pilule border border-red-300 bg-[#FDF0F3] px-3 py-2 text-[13px] font-bold text-framboise-700"
             >
               Confirmer la suppression
             </button>
@@ -230,7 +230,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="flex items-center gap-1.5 text-[13px] font-bold text-red-500"
+              className="flex items-center gap-1.5 text-[13px] font-bold text-framboise-700"
             >
               <Trash2 className="size-4" />
               Supprimer
@@ -240,7 +240,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-bouton border border-encre-200 px-4 py-2.5 text-[14px] font-bold text-encre-700"
+            className="rounded-pilule border border-v3-border-soft px-4 py-2.5 text-[14px] font-bold text-[#4A423E]"
           >
             Annuler
           </button>
@@ -248,7 +248,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="rounded-bouton bg-framboise-500 px-5 py-2.5 text-[14px] font-extrabold text-white transition hover:bg-framboise-600 disabled:opacity-50"
+            className="rounded-pilule bg-framboise-500 px-5 py-2.5 text-[14px] font-extrabold text-white transition disabled:opacity-50"
           >
             {saving ? "..." : "Enregistrer"}
           </button>

@@ -8,24 +8,24 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
     saving: {
       icon: <Loader2 className="size-3.5 animate-spin" />,
       label: "Enregistrement…",
-      cls: "bg-encre-900 text-white",
+      cls: "bg-v3-ink text-white",
     },
     saved: {
       icon: <Check className="size-3.5" />,
       label: "Enregistré",
-      cls: "bg-emerald-600 text-white",
+      cls: "bg-[#1F8A55] text-white",
     },
     error: {
       icon: <AlertCircle className="size-3.5" />,
-      label: "Erreur — réessayez",
-      cls: "bg-red-500 text-white",
+      label: "Échec, réessayez",
+      cls: "bg-framboise-700 text-white",
     },
   }[status];
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--page-dock-h,0px)+1rem)] z-40 flex justify-center px-4">
       <div
-        className={`animate-fade-in inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] shadow-lg ${config.cls}`}
+        className={`animate-fade-in inline-flex items-center gap-2 h-8 rounded-pilule px-3.5 font-site text-[12.5px] font-bold shadow-lg ${config.cls}`}
       >
         {config.icon}
         {config.label}
