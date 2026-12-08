@@ -26,14 +26,14 @@ export function NoirMinimalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         </p>
         <div className="mt-12 border-y border-[#f5f3ee]/15 py-16">
           <h1 className="text-center text-6xl font-medium leading-[0.9] tracking-tight sm:text-8xl">
-            <span className="block">{couple.brideName}</span>
+            <span className="block">{couple.partner1Name}</span>
             <span className="my-2 block font-serif text-4xl italic text-[#f5f3ee]/50 sm:text-5xl">
               &
             </span>
-            <span className="block">{couple.groomName}</span>
+            <span className="block">{couple.partner2Name}</span>
           </h1>
           <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.4em] text-[#f5f3ee]/60">
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span> · {couple.city}
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span> · {couple.city}
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export function NoirMinimalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -82,7 +82,7 @@ export function NoirMinimalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         <TemplateBottomSections couple={couple} ceremonies={published} accent="#f5f3ee" />
 
         <footer className="mt-16 border-t border-[#f5f3ee]/15 pt-8 text-center font-mono text-[10px] uppercase tracking-[0.4em] text-[#f5f3ee]/40">
-          {couple.hashtag ?? formatFrenchDate(couple.weddingDate)}
+          {couple.hashtag ?? formatFrenchDate(couple.eventDate)}
         </footer>
       </article>
     </main>

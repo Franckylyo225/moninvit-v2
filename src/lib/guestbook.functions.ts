@@ -1,24 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
 import { requireAuth as requireSupabaseAuth } from "@/lib/auth-middleware";
 
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
-const SUPABASE_PUBLISHABLE_KEY =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? "";
-
-function getPublicSupabase() {
-  const url = process.env.SUPABASE_URL || SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new Error("Supabase env missing.");
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
-}
-
 const submitSchema = z.object({
-  weddingId: z.string().uuid(),
+  eventId: z.string().uuid(),
   authorName: z.string().trim().min(1).max(80),
   message: z.string().trim().min(1).max(600),
 });
@@ -26,33 +11,35 @@ const submitSchema = z.object({
 export const submitGuestbookMessage = createServerFn({ method: "POST" })
   .inputValidator((input) => submitSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = getPublicSupabase();
-    const { error } = await supabase.from("guestbook_messages").insert({
-      wedding_id: data.weddingId,
-      author_name: data.authorName,
-      message: data.message,
-    } as never);
-    if (error) throw new Error(error.message);
+    const { addGuestbookMessage } = await import("@/lib/public-wedding.server");
+    const status = await addGuestbookMessage(data);
+    if (status !== "ok") {
+      // Le livre d'or fermé ou l'événement dépublié ne sont pas des pannes :
+      // ce sont des refus, et l'interface doit pouvoir les dire.
+      throw new Error(
+        status === "closed"
+          ? "Le livre d'or n'est pas ouvert pour cet événement."
+          : status === "not_found"
+            ? "Cette page d'invitation n'est plus disponible."
+            : "Merci d'indiquer votre nom et votre message.",
+      );
+    }
     return { ok: true };
   });
 
-const listPublicSchema = z.object({ weddingId: z.string().uuid() });
+const listPublicSchema = z.object({ eventId: z.string().uuid() });
 
 export const listPublicGuestbook = createServerFn({ method: "GET" })
   .inputValidator((input) => listPublicSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = getPublicSupabase();
-    const { data: rows, error } = await supabase
-      .from("guestbook_messages")
-      .select("id, author_name, message, created_at")
-      .eq("wedding_id", data.weddingId)
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (error) throw new Error(error.message);
-    return { messages: rows ?? [] };
+    // Lecture publique, sur Neon : messages approuvés d'un mariage publié dont
+    // le livre d'or est activé.
+    const { readPublicGuestbook } = await import("@/lib/public-wedding.server");
+    const messages = await readPublicGuestbook(data.eventId);
+    return { messages };
   });
 
-const ownerListSchema = z.object({ weddingId: z.string().uuid() });
+const ownerListSchema = z.object({ eventId: z.string().uuid() });
 
 export interface OwnerGuestbookMessage {
   id: string;
@@ -67,31 +54,13 @@ export const listOwnGuestbook = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => ownerListSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const query = (columns: string) =>
-      context.supabase
-        .from("guestbook_messages")
-        .select(columns)
-        .eq("wedding_id", data.weddingId)
-        .order("created_at", { ascending: false });
-
-    const withFavorite = await query(
-      "id, author_name, author_relation, is_favorite, message, created_at",
-    );
-    if (!withFavorite.error) {
-      return {
-        messages: (withFavorite.data ?? []) as unknown as OwnerGuestbookMessage[],
-        favoritesEnabled: true,
-      };
-    }
-    // The is_favorite column ships with a migration: until it is applied, keep the page working without hearts.
-    if (!/is_favorite/.test(withFavorite.error.message))
-      throw new Error(withFavorite.error.message);
-    const legacy = await query("id, author_name, author_relation, message, created_at");
-    if (legacy.error) throw new Error(legacy.error.message);
-    return {
-      messages: (legacy.data ?? []) as unknown as OwnerGuestbookMessage[],
-      favoritesEnabled: false,
-    };
+    const { readOwnGuestbook } = await import("@/lib/dashboard.server");
+    const messages = await readOwnGuestbook(context.userId, data.eventId);
+    // `favoritesEnabled` disait si la colonne `is_favorite` existait déjà. Sur
+    // Neon elle existe, et le repli qui gardait la page vivante pendant la
+    // migration Supabase n'a plus d'objet — la réponse reste de même forme pour
+    // ne rien casser côté page.
+    return { messages: messages as unknown as OwnerGuestbookMessage[], favoritesEnabled: true };
   });
 
 const favoriteSchema = z.object({ id: z.string().uuid(), isFavorite: z.boolean() });
@@ -100,12 +69,28 @@ export const setGuestbookFavorite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => favoriteSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("guestbook_messages")
-      .update({ is_favorite: data.isFavorite })
-      .eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { setOwnGuestbookFavorite } = await import("@/lib/dashboard-write.server");
+    // L'appartenance est vérifiée dans la requête : un identifiant de message
+    // ne suffit pas, il doit relever d'un mariage de cet utilisateur. La RLS
+    // s'en chargeait, il n'y en a plus.
+    return setOwnGuestbookFavorite(context.userId, data.id, data.isFavorite);
+  });
+
+const approvedSchema = z.object({ id: z.string().uuid(), isApproved: z.boolean() });
+
+/**
+ * Approuve ou désapprouve un message du livre d'or.
+ *
+ * Nouveau : la colonne `is_approved` existait et la lecture publique la
+ * respectait déjà, mais rien dans l'application ne permettait d'y toucher.
+ * Reste à l'exposer dans l'interface de modération.
+ */
+export const setGuestbookApproved = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => approvedSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { setOwnGuestbookApproved } = await import("@/lib/dashboard-write.server");
+    return setOwnGuestbookApproved(context.userId, data.id, data.isApproved);
   });
 
 const deleteSchema = z.object({ id: z.string().uuid() });
@@ -114,7 +99,6 @@ export const deleteGuestbookMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => deleteSchema.parse(input))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("guestbook_messages").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { deleteOwnGuestbookMessage } = await import("@/lib/dashboard-write.server");
+    return deleteOwnGuestbookMessage(context.userId, data.id);
   });

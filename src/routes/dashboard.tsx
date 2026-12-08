@@ -115,16 +115,16 @@ function DashboardLayout() {
 
   const title = TITLES[pathname] ?? (pathname.startsWith("/dashboard/ceremonies/") ? "Étape" : "");
 
-  const initial = (couple.brideName || account.email || "?").trim()[0]?.toUpperCase() ?? "?";
+  const initial = (couple.partner1Name || account.email || "?").trim()[0]?.toUpperCase() ?? "?";
   const coupleInitials =
-    [couple.brideName, couple.groomName]
+    [couple.partner1Name, couple.partner2Name]
       .filter(Boolean)
       .map((n) => n.trim()[0]?.toUpperCase())
       .join("") || initial;
   const coupleLabel =
-    couple.brideName && couple.groomName
-      ? `${couple.brideName} & ${couple.groomName}`
-      : couple.brideName || account.email || "Mon compte";
+    couple.partner1Name && couple.partner2Name
+      ? `${couple.partner1Name} & ${couple.partner2Name}`
+      : couple.partner1Name || account.email || "Mon compte";
 
   const { pct } = configProgress({ couple, ceremonies });
   const hasNotifications = pct < 100 || !couple.isPublished;
@@ -197,11 +197,12 @@ function DashboardChrome({
 
   return (
     <div
-      className="min-h-screen bg-background"
+      className="min-h-screen bg-greige font-ui"
       style={actionBarNode ? ({ "--page-dock-h": PAGE_DOCK_HEIGHT } as CSSProperties) : undefined}
     >
       <AppHeader
-        title={title}
+        title={coupleLabel || title}
+        subtitle={title || undefined}
         initial={initial}
         onOpenDrawer={() => setDrawerOpen(true)}
         hasNotifications={hasNotifications}
@@ -228,7 +229,7 @@ function DashboardChrome({
       {actionBarNode}
 
       {showNav && <Fab />}
-      {showNav && <BottomNav isPublished={isPublished} />}
+      {showNav && <BottomNav />}
       {!editing && !immersive && showInstallPrompt ? (
         <Suspense fallback={null}>
           <InstallPrompt />
@@ -248,10 +249,9 @@ function DashboardChrome({
   );
 }
 
-/** Mirrors AppHeader: avatar circle, centered title, notification bell. */
 function HeaderSkeleton() {
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-border/70 bg-background/95">
+    <header className="sticky top-0 z-30 h-14 border-b border-encre-100 bg-greige/95">
       <div className="mx-auto flex h-full max-w-xl items-center justify-between gap-3 px-3 sm:px-5">
         <Skeleton className="size-10 shrink-0 rounded-full" />
         <Skeleton className="h-3 w-28" />
@@ -261,15 +261,14 @@ function HeaderSkeleton() {
   );
 }
 
-/** Mirrors StatusPanel: centered names + date, then a 3-column stat row. */
 function StatusPanelSkeleton() {
   return (
-    <section className="rounded-xl border border-border bg-gradient-to-b from-secondary/50 to-card px-3 pb-4 pt-5">
+    <section className="rounded-carte border border-encre-100 bg-gradient-to-b from-rose-poudre/50 to-white px-3 pb-4 pt-5">
       <div className="flex flex-col items-center gap-1.5">
         <Skeleton className="h-[26px] w-44" />
         <Skeleton className="h-3 w-28" />
       </div>
-      <div className="mt-4 grid grid-cols-3 divide-x divide-border/70 border-t border-border/70 pt-4">
+      <div className="mt-4 grid grid-cols-3 divide-x divide-encre-100 border-t border-encre-100 pt-4">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex min-w-0 flex-col items-center px-1.5">
             <div className="flex h-12 w-full flex-col items-center justify-center">
@@ -283,10 +282,9 @@ function StatusPanelSkeleton() {
   );
 }
 
-/** Mirrors an "À compléter" row: icon badge, two text lines, status pill, chevron. */
 function TodoRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5">
+    <div className="flex items-center gap-3 rounded-carte border border-encre-100 bg-white p-3.5">
       <Skeleton className="size-10 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <Skeleton className="h-3.5 w-32" />
@@ -297,17 +295,15 @@ function TodoRowSkeleton() {
   );
 }
 
-/** Mirrors the "Publier et partager" CTA block. */
 function PublishCtaSkeleton() {
-  return <Skeleton className="h-[76px] w-full rounded-2xl" />;
+  return <Skeleton className="h-[76px] w-full rounded-carte" />;
 }
 
-/** Mirrors BottomNav: 4 tabs (Accueil, Programme, Invités, Ma page). */
 function BottomNavSkeleton() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/95">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-encre-100 bg-greige/95">
       <div className="mx-auto flex h-16 max-w-xl items-stretch justify-around px-1">
-        {Array.from({ length: 4 }).map((_, i) => (
+        {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex flex-1 flex-col items-center justify-center gap-1">
             <Skeleton className="size-[22px] rounded-full" />
             <Skeleton className="h-2 w-8 rounded-full" />
@@ -318,10 +314,9 @@ function BottomNavSkeleton() {
   );
 }
 
-/** Full dashboard-home loading state, matching the current chrome + StatusPanel architecture. */
 function DashboardSkeleton() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-greige font-ui">
       <HeaderSkeleton />
 
       <main className="mx-auto max-w-xl space-y-6 px-4 pb-24 pt-6">

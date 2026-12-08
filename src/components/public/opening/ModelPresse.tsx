@@ -2,8 +2,8 @@ import { OpeningHint } from "./OpeningHint";
 import type { OpeningModelProps } from "./types";
 
 export function ModelPresse({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   photoUrl,
@@ -18,10 +18,10 @@ export function ModelPresse({
       style={{ fontFamily: fontBody }}
     >
       <p className="text-center text-[11px] font-semibold uppercase tracking-[0.42em] sm:text-[13px]">
-        {brideName}
+        {partner1Name}
       </p>
       <p className="mt-1 text-center text-[11px] font-semibold uppercase tracking-[0.42em] sm:text-[13px]">
-        {groomName}
+        {partner2Name}
       </p>
 
       <div className="relative mt-7 w-[68vw] max-w-[300px] overflow-hidden bg-[#efeae4]">

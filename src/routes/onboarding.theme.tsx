@@ -454,9 +454,9 @@ type PreviewCouple = ReturnType<typeof usePreviewCouple>;
  */
 function usePreviewCouple(couple: ReturnType<typeof useWedding>["couple"], themeSlug: ThemeId) {
   const {
-    brideName,
-    groomName,
-    weddingDate,
+    partner1Name,
+    partner2Name,
+    eventDate,
     city,
     customFontTitle,
     customFontBody,
@@ -468,9 +468,9 @@ function usePreviewCouple(couple: ReturnType<typeof useWedding>["couple"], theme
     const fallback = placeholderNamesFor(eventType);
     return {
       ...emptyPreviewCouple(),
-      brideName: brideName || fallback.brideName,
-      groomName: groomName || fallback.groomName,
-      weddingDate: weddingDate || "2027-02-14",
+      partner1Name: partner1Name || fallback.partner1Name,
+      partner2Name: partner2Name || fallback.partner2Name,
+      eventDate: eventDate || "2027-02-14",
       city: city || "Abidjan",
       // Without a photo the preview reads poorer than its own thumbnails; this
       // is the same demo pool the thumbnail generator already uses.
@@ -480,9 +480,9 @@ function usePreviewCouple(couple: ReturnType<typeof useWedding>["couple"], theme
       customFontBody,
     };
   }, [
-    brideName,
-    groomName,
-    weddingDate,
+    partner1Name,
+    partner2Name,
+    eventDate,
     city,
     customFontTitle,
     customFontBody,
@@ -494,9 +494,9 @@ function usePreviewCouple(couple: ReturnType<typeof useWedding>["couple"], theme
 
 function emptyPreviewCouple() {
   return {
-    brideName: "",
-    groomName: "",
-    weddingDate: "",
+    partner1Name: "",
+    partner2Name: "",
+    eventDate: "",
     rsvpDeadline: undefined,
     city: "Abidjan",
     introMessage:

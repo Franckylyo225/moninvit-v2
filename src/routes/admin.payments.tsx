@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { listPayments } from "@/lib/admin.functions";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/payments")({
   component: AdminPayments,
@@ -12,19 +12,19 @@ export const Route = createFileRoute("/admin/payments")({
 
 type Row = Awaited<ReturnType<typeof listPayments>>[number];
 
-function formatXof(n: number) {
-  return n.toLocaleString("fr-FR") + " XOF";
+function formatF(n: number) {
+  return n.toLocaleString("fr-FR") + " F";
 }
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
-  pending: { label: "En attente", className: "bg-amber-100 text-amber-800" },
-  success: { label: "Payé", className: "bg-emerald-100 text-emerald-800" },
-  failed: { label: "Échoué", className: "bg-red-100 text-red-800" },
-  abandoned: { label: "Annulé", className: "bg-muted text-muted-foreground" },
+  pending: { label: "En attente", className: "bg-champagne-500/10 text-champagne-700" },
+  success: { label: "Payé", className: "bg-green-100 text-green-700" },
+  failed: { label: "Échoué", className: "bg-framboise-500/10 text-framboise-500" },
+  abandoned: { label: "Annulé", className: "bg-encre-100 text-encre-400" },
 };
 
 function statusMeta(s: string) {
-  return STATUS_META[s] ?? { label: s, className: "bg-muted text-muted-foreground" };
+  return STATUS_META[s] ?? { label: s, className: "bg-encre-100 text-encre-400" };
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -32,29 +32,9 @@ const TYPE_LABEL: Record<string, string> = {
   addon_guestbook: "Livre d'or",
 };
 
-type PeriodKey = "all" | "week" | "month" | "year" | "custom";
+type PeriodKey = "all" | "week" | "month" | "year";
 
 const DAY_MS = 24 * 3600 * 1000;
-
-const PERIODS: { key: PeriodKey; label: string }[] = [
-  { key: "all", label: "Tout" },
-  { key: "week", label: "Semaine" },
-  { key: "month", label: "Mois" },
-  { key: "year", label: "Année" },
-  { key: "custom", label: "Personnalisé" },
-];
-
-function periodBounds(key: PeriodKey, customFrom: string, customTo: string) {
-  if (key === "all") return { from: null as Date | null, to: null as Date | null };
-  const now = Date.now();
-  if (key === "week") return { from: new Date(now - 7 * DAY_MS), to: new Date(now) };
-  if (key === "month") return { from: new Date(now - 30 * DAY_MS), to: new Date(now) };
-  if (key === "year") return { from: new Date(now - 365 * DAY_MS), to: new Date(now) };
-  return {
-    from: customFrom ? new Date(customFrom + "T00:00:00") : new Date(now - 30 * DAY_MS),
-    to: customTo ? new Date(customTo + "T23:59:59.999") : new Date(now),
-  };
-}
 
 const FILTERS = [
   { key: "all", label: "Tous" },
@@ -68,8 +48,6 @@ function AdminPayments() {
   const fetchPayments = useServerFn(listPayments);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const [period, setPeriod] = useState<PeriodKey>("all");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
   const { data, isLoading } = useQuery({
     queryKey: ["admin", "payments"],
     queryFn: () => fetchPayments(),
@@ -77,23 +55,19 @@ function AdminPayments() {
 
   const periodData = useMemo(() => {
     if (!data) return data;
-    const { from, to } = periodBounds(period, customFrom, customTo);
-    if (!from || !to) return data;
-    return data.filter((p) => {
-      if (!p.created_at) return false;
-      const t = new Date(p.created_at).getTime();
-      return t >= from.getTime() && t <= to.getTime();
-    });
-  }, [data, period, customFrom, customTo]);
+    if (period === "all") return data;
+    const now = Date.now();
+    const days = period === "week" ? 7 : period === "month" ? 30 : 365;
+    const from = now - days * DAY_MS;
+    return data.filter((p) => p.created_at && new Date(p.created_at).getTime() >= from);
+  }, [data, period]);
 
   const totals = useMemo(() => {
     const base = { total: 0, count: 0, pending: 0, failed: 0 };
     if (!periodData) return base;
     for (const p of periodData) {
-      if (p.status === "success") {
-        base.total += p.amount_xof;
-        base.count += 1;
-      } else if (p.status === "pending") base.pending += 1;
+      if (p.status === "success") { base.total += p.amount_xof; base.count += 1; }
+      else if (p.status === "pending") base.pending += 1;
       else base.failed += 1;
     }
     return base;
@@ -112,37 +86,39 @@ function AdminPayments() {
       sortValue: (p) => p.created_at ?? "",
       csvValue: (p) => p.created_at ?? "",
       render: (p) => (
-        <span className="text-[12px] text-muted-foreground">
+        <span className="text-[12px] text-encre-500">
           {p.created_at ? new Date(p.created_at).toLocaleString("fr-FR") : "—"}
         </span>
       ),
     },
     {
       key: "reference",
-      label: "Référence Paystack",
+      label: "Réf. Paystack",
       sortValue: (p) => p.reference,
       csvValue: (p) => p.reference,
-      render: (p) => (
-        <span className="font-mono text-[11px]">{p.reference}</span>
-      ),
+      render: (p) => <span className="font-mono text-[11px] text-encre-600">{p.reference}</span>,
+    },
+    {
+      key: "couple",
+      label: "Événement",
+      sortValue: (p) => p.couple,
+      render: (p) => <span className="font-bold">{p.couple}</span>,
     },
     {
       key: "type",
       label: "Type",
       sortValue: (p) => p.payment_type,
       csvValue: (p) => p.payment_type,
-      render: (p) => (
-        <span className="text-[12px]">{TYPE_LABEL[p.payment_type] ?? p.payment_type}</span>
-      ),
+      render: (p) => <span className="text-[12px]">{TYPE_LABEL[p.payment_type] ?? p.payment_type}</span>,
     },
-    { key: "couple", label: "Couple", sortValue: (p) => p.couple, render: (p) => p.couple },
     {
-      key: "client",
-      label: "Client",
-      sortValue: (p) => p.owner_email ?? "",
-      csvValue: (p) => p.owner_email ?? "",
+      key: "method",
+      label: "Méthode",
+      sortValue: (p) => p.method ?? "",
       render: (p) => (
-        <span className="text-[12px] text-muted-foreground">{p.owner_email ?? "—"}</span>
+        <span className="rounded-pilule bg-encre-100 px-2 py-0.5 text-[10px] font-bold text-encre-600">
+          {p.method ?? "—"}
+        </span>
       ),
     },
     {
@@ -153,12 +129,7 @@ function AdminPayments() {
       render: (p) => {
         const m = statusMeta(p.status);
         return (
-          <span
-            className={cn(
-              "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
-              m.className,
-            )}
-          >
+          <span className={`rounded-pilule px-2 py-0.5 text-[10px] font-bold ${m.className}`}>
             {m.label}
           </span>
         );
@@ -170,98 +141,67 @@ function AdminPayments() {
       align: "right",
       sortValue: (p) => p.amount_xof,
       csvValue: (p) => p.amount_xof,
-      render: (p) => <span className="font-medium">{formatXof(p.amount_xof)}</span>,
+      render: (p) => <span className="font-bold tabular-nums">{formatF(p.amount_xof)}</span>,
     },
   ];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="font-serif text-2xl">Paiements</h1>
-        <p className="text-sm text-muted-foreground">
-          Historique complet des transactions Paystack (mode test inclus)
-        </p>
+    <div className="space-y-4 text-encre-900">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-titre text-[24px] font-semibold">Paiements</h1>
+          <p className="mt-1 text-[13px] text-encre-500">
+            Historique complet des transactions Paystack
+          </p>
+        </div>
+        <button className="inline-flex items-center gap-2 rounded-bouton border border-encre-200 bg-white px-4 py-2.5 text-[13px] font-bold text-encre-600 transition hover:bg-encre-50">
+          <RefreshCw size={14} /> Réconciliation Paystack
+        </button>
       </div>
 
+      {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            Revenu encaissé
+        {[
+          { label: "Revenu encaissé", value: formatF(totals.total), color: "text-green-700" },
+          { label: "Payés", value: String(totals.count), color: "text-encre-900" },
+          { label: "En attente", value: String(totals.pending), color: "text-champagne-700" },
+          { label: "Échoués / annulés", value: String(totals.failed), color: "text-framboise-500" },
+        ].map((s) => (
+          <div key={s.label} className="rounded-carte bg-white p-4 ring-1 ring-encre-100">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-encre-400">{s.label}</div>
+            <div className={`text-[22px] font-bold ${s.color}`}>{s.value}</div>
           </div>
-          <div className="text-xl font-semibold">{formatXof(totals.total)}</div>
-        </div>
-        <div className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Payés</div>
-          <div className="text-xl font-semibold">{totals.count}</div>
-        </div>
-        <div className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            En attente
-          </div>
-          <div className="text-xl font-semibold">{totals.pending}</div>
-        </div>
-        <div className="rounded-2xl border border-border/60 bg-white p-4 shadow-sm">
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            Échoués / annulés
-          </div>
-          <div className="text-xl font-semibold">{totals.failed}</div>
-        </div>
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-          Période
-        </span>
-        {PERIODS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            onClick={() => setPeriod(p.key)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-[12px] transition",
-              period === p.key
-                ? "border-foreground bg-foreground text-background"
-                : "border-border/60 bg-white text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
-        {period === "custom" && (
-          <span className="flex items-center gap-2">
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="rounded-full border border-border/60 bg-white px-3 py-1 text-[12px]"
-            />
-            <span className="text-[12px] text-muted-foreground">→</span>
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="rounded-full border border-border/60 bg-white px-3 py-1 text-[12px]"
-            />
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => setFilter(f.key)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-[12px] transition",
-              filter === f.key
-                ? "border-foreground bg-foreground text-background"
-                : "border-border/60 bg-white text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
+      {/* Period + Status filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex overflow-hidden rounded-bouton border border-encre-200 bg-white text-[12px] font-bold">
+          {(["all", "week", "month", "year"] as PeriodKey[]).map((k) => (
+            <button
+              key={k}
+              onClick={() => setPeriod(k)}
+              className={"px-3 py-1.5 transition " + (period === k ? "bg-encre-900 text-white" : "text-encre-500 hover:bg-encre-50")}
+            >
+              {k === "all" ? "Tout" : k === "week" ? "7 j" : k === "month" ? "30 j" : "1 an"}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${
+                filter === f.key
+                  ? "bg-encre-900 text-white"
+                  : "bg-white text-encre-500 ring-1 ring-encre-200 hover:bg-encre-50"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <DataTable
@@ -269,7 +209,7 @@ function AdminPayments() {
         columns={columns}
         isLoading={isLoading}
         searchable={(p) =>
-          `${p.reference} ${p.couple} ${p.owner_email ?? ""} ${p.slug ?? ""} ${p.status}`
+          `${p.reference} ${p.couple} ${p.owner_email ?? ""} ${p.slug ?? ""} ${p.status} ${p.method ?? ""}`
         }
         rowKey={(p) => p.id}
         filename="paiements.csv"

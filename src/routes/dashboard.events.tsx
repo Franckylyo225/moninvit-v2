@@ -35,8 +35,8 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
 function EventsPage() {
   const navigate = useNavigate();
   const {
-    weddings,
-    activeWeddingId,
+    events,
+    activeEventId,
     account,
     loading,
     switchActiveWedding,
@@ -60,13 +60,13 @@ function EventsPage() {
   const { upcoming, past } = useMemo(() => {
     const up: WeddingSummary[] = [];
     const pa: WeddingSummary[] = [];
-    for (const w of weddings) {
-      if (isPastEvent(w.weddingDate)) pa.push(w);
+    for (const w of events) {
+      if (isPastEvent(w.eventDate)) pa.push(w);
       else up.push(w);
     }
-    pa.sort((a, b) => (b.weddingDate ?? "").localeCompare(a.weddingDate ?? ""));
+    pa.sort((a, b) => (b.eventDate ?? "").localeCompare(a.eventDate ?? ""));
     return { upcoming: up, past: pa };
-  }, [weddings]);
+  }, [events]);
 
   const visiblePast = showAllPast ? past : past.slice(0, 5);
 
@@ -74,14 +74,14 @@ function EventsPage() {
     return (
       <div className="space-y-6 pt-2">
         <PageHeader title="Mes événements" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-20 w-full rounded-carte" />
+        <Skeleton className="h-20 w-full rounded-carte" />
       </div>
     );
   }
 
   const handleOpen = async (id: string) => {
-    if (id !== activeWeddingId) await switchActiveWedding(id);
+    if (id !== activeEventId) await switchActiveWedding(id);
     navigate({ to: "/dashboard" });
   };
 
@@ -97,13 +97,13 @@ function EventsPage() {
     <div className="space-y-6 pt-2">
       <PageHeader
         title="Mes événements"
-        subtitle={`${weddings.length} événement${weddings.length > 1 ? "s" : ""}`}
+        subtitle={`${events.length} événement${events.length > 1 ? "s" : ""}`}
         actions={
           <button
             type="button"
             onClick={handleCreate}
             disabled={creating}
-            className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            className="bg-framboise-500 text-white inline-flex items-center gap-1.5 rounded-bouton px-4 py-2.5 text-sm font-semibold"
           >
             <Plus size={16} strokeWidth={2} />
             {creating ? "Création…" : "Nouvel événement"}
@@ -117,7 +117,7 @@ function EventsPage() {
             <EventCard
               key={w.id}
               w={w}
-              isActive={w.id === activeWeddingId}
+              isActive={w.id === activeEventId}
               onOpen={() => handleOpen(w.id)}
               onDelete={w.isPublished ? undefined : () => setPendingDelete(w)}
             />
@@ -134,7 +134,7 @@ function EventsPage() {
                 <EventCard
                   w={w}
                   past
-                  isActive={w.id === activeWeddingId}
+                  isActive={w.id === activeEventId}
                   onOpen={() => handleOpen(w.id)}
                   onDelete={w.isPublished ? undefined : () => setPendingDelete(w)}
                 />
@@ -145,7 +145,7 @@ function EventsPage() {
             <button
               type="button"
               onClick={() => setShowAllPast((v) => !v)}
-              className="mt-3 w-full rounded-xl border border-dashed border-border px-3 py-2.5 text-[13px] text-muted-foreground transition hover:bg-secondary/40"
+              className="mt-3 w-full rounded-bouton border border-dashed border-encre-100 px-3 py-2.5 text-[13px] text-encre-500 transition hover:bg-encre-50"
             >
               {showAllPast ? "Réduire" : `Voir tous les événements passés (${past.length})`}
             </button>
@@ -175,7 +175,7 @@ function EventsPage() {
                 void handleDelete();
               }}
               disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-500 text-white hover:bg-red-600"
             >
               {deleting ? "Suppression…" : "Supprimer"}
             </AlertDialogAction>
@@ -215,38 +215,38 @@ function EventCard({
   onDelete?: () => void;
 }) {
   const label =
-    w.brideName || w.groomName
-      ? `${w.brideName || "…"} & ${w.groomName || "…"}`
+    w.partner1Name || w.partner2Name
+      ? `${w.partner1Name || "…"} & ${w.partner2Name || "…"}`
       : "Nouvel événement";
   const type = EVENT_TYPE_LABELS[w.eventType] ?? "Événement";
   const status = past
     ? w.isPublished
-      ? { label: "Terminé", cls: "bg-muted text-muted-foreground" }
+      ? { label: "Terminé", cls: "bg-encre-100 text-encre-500" }
       : { label: "Non publié", cls: "bg-amber-50 text-amber-700" }
     : w.isPublished
       ? { label: "En ligne", cls: "bg-champagne-light text-champagne-deep" }
-      : { label: "Brouillon", cls: "bg-secondary text-primary" };
+      : { label: "Brouillon", cls: "bg-rose-poudre text-framboise-500" };
 
   return (
     <div
       className={
-        "flex w-full items-center gap-2 rounded-2xl border bg-card pr-1.5 transition " +
-        (isActive ? "border-primary/50 ring-1 ring-primary/20" : "border-border") +
+        "flex w-full items-center gap-2 rounded-carte border bg-white pr-1.5 transition " +
+        (isActive ? "border-framboise-500/50 ring-1 ring-framboise-500/20" : "border-encre-100") +
         (past ? " opacity-70" : "")
       }
     >
       <button
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-3.5 text-left transition hover:bg-secondary/30"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-carte p-3.5 text-left transition hover:bg-encre-50"
       >
         <IconBadge>
           <CalendarHeart className="size-[18px]" strokeWidth={1.75} />
         </IconBadge>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold">{label}</p>
-          <p className="truncate text-[12px] text-muted-foreground">
+          <p className="truncate text-[12px] text-encre-500">
             {type}
-            {w.weddingDate ? ` · ${formatShortDate(w.weddingDate)}` : ""}
+            {w.eventDate ? ` · ${formatShortDate(w.eventDate)}` : ""}
           </p>
         </div>
         <span
@@ -254,14 +254,14 @@ function EventCard({
         >
           {status.label}
         </span>
-        <ChevronRight size={14} className="shrink-0 text-muted-foreground" />
+        <ChevronRight size={14} className="shrink-0 text-encre-500" />
       </button>
       {onDelete ? (
         <button
           type="button"
           onClick={onDelete}
           aria-label="Supprimer ce brouillon"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+          className="grid size-9 shrink-0 place-items-center rounded-full text-encre-500 transition hover:bg-red-50 hover:text-red-600"
         >
           <Trash size={15} strokeWidth={1.75} />
         </button>

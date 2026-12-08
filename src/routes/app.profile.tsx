@@ -1,24 +1,24 @@
-import { PageHeader } from "@/components/dashboard/premium";
-import { Skeleton } from "@/components/ui/skeleton";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { getOwnProfile, saveOwnProfile } from "@/lib/dashboard.functions";
 import {
   ArrowLeft,
   User as UserIcon,
   Mail,
+  Phone,
   Lock,
-  MonitorSmartphone,
   Bell,
-  Languages,
+  CreditCard,
+  HelpCircle,
+  Download,
   LogOut,
-  Trash,
+  Trash2,
   ChevronRight,
   Eye,
   EyeOff,
-  LogIn,
   X,
 } from "lucide-react";
 
@@ -33,18 +33,11 @@ type ProfileRow = {
   id: string;
   email: string | null;
   user_first_name: string | null;
+  user_last_name: string | null;
   display_name: string | null;
   email_notifications: boolean | null;
   deletion_requested_at: string | null;
 };
-
-function maskEmail(email: string | null | undefined): string {
-  if (!email) return "—";
-  const [local, domain] = email.split("@");
-  if (!domain) return email;
-  if (local.length <= 2) return `${local[0]}***@${domain}`;
-  return `${local[0]}${"*".repeat(Math.max(1, local.length - 2))}${local[local.length - 1]}@${domain}`;
-}
 
 function ProfilePage() {
   const navigate = useNavigate();
@@ -52,9 +45,8 @@ function ProfilePage() {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [avatarBroken, setAvatarBroken] = useState(false);
-
   const [openSheet, setOpenSheet] = useState<
-    null | "firstName" | "email" | "password" | "sessions" | "logout" | "delete"
+    null | "firstName" | "phone" | "email" | "password" | "logout" | "delete"
   >(null);
 
   useEffect(() => {
@@ -65,21 +57,15 @@ function ProfilePage() {
         return;
       }
       setUser(data.user);
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("id,email,user_first_name,display_name,email_notifications,deletion_requested_at")
-        .eq("id", data.user.id)
-        .maybeSingle();
-      setProfile((prof as ProfileRow) ?? null);
+      const { profile: prof } = await getOwnProfile();
+      setProfile((prof as ProfileRow | null) ?? null);
       setLoading(false);
     })();
   }, [navigate]);
 
   const isGoogle = useMemo(() => {
     const idents = user?.identities ?? [];
-    const hasGoogle = idents.some((i) => i.provider === "google");
-    const hasEmail = idents.some((i) => i.provider === "email");
-    return hasGoogle && !hasEmail;
+    return idents.some((i) => i.provider === "google") && !idents.some((i) => i.provider === "email");
   }, [user]);
 
   const googleAvatar = useMemo(() => {
@@ -91,9 +77,7 @@ function ProfilePage() {
   const firstName =
     profile?.user_first_name ||
     profile?.display_name ||
-    (user?.user_metadata as { full_name?: string; name?: string } | undefined)?.full_name?.split(
-      " ",
-    )[0] ||
+    (user?.user_metadata as { full_name?: string } | undefined)?.full_name?.split(" ")[0] ||
     (user?.email ? user.email.split("@")[0] : "");
 
   const initial = (firstName || user?.email || "?").trim()[0]?.toUpperCase() ?? "?";
@@ -104,49 +88,46 @@ function ProfilePage() {
     return new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   }, [user]);
 
-  const emailConfirmed = !!user?.email_confirmed_at;
-
   const updateProfile = async (patch: Partial<ProfileRow>) => {
     if (!user) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update(patch as never)
-      .eq("id", user.id);
-    if (error) throw error;
+    const res = await saveOwnProfile({ data: { patch: patch as Record<string, unknown> } });
+    if (!res.ok) throw new Error("Enregistrement impossible.");
     setProfile((p) => (p ? { ...p, ...patch } : p));
   };
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-xl space-y-6 px-4 py-10">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
+      <div className="min-h-dvh bg-greige font-ui">
+        <div className="mx-auto max-w-md space-y-4 px-4 py-16">
+          <div className="h-8 w-32 animate-pulse rounded-champ bg-encre-100" />
+          <div className="h-24 w-full animate-pulse rounded-carte bg-encre-100" />
+          <div className="h-40 w-full animate-pulse rounded-carte bg-encre-100" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-greige font-ui text-encre-900">
       {/* Header */}
-      <header className="sticky top-0 z-30 h-14 border-b border-border/70 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-full max-w-xl items-center gap-3 px-3 sm:px-5">
+      <header className="sticky top-0 z-30 border-b border-encre-100 bg-greige/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
           <button
             onClick={() => navigate({ to: "/dashboard" })}
-            className="flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] text-muted-foreground transition hover:text-foreground active:scale-95"
+            className="flex items-center gap-1.5 text-[13px] text-encre-500 transition hover:text-encre-900"
           >
             <ArrowLeft size={16} strokeWidth={1.75} />
-            <span>Retour</span>
+            Retour
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 pb-10 pt-6">
-        <PageHeader title="Mon profil" />
+      <main className="mx-auto max-w-md px-4 pb-10 pt-6">
+        <h1 className="font-titre text-[24px] font-semibold">Mon profil</h1>
 
         {/* Avatar + identity */}
-        <section className="mb-7 mt-6 flex items-center gap-4 rounded-2xl border border-border bg-gradient-to-b from-secondary/50 to-card p-4">
-          <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-secondary to-card p-0.5 shadow-[0_0_0_4px] shadow-primary/10 ring-1 ring-primary/30">
+        <section className="mt-5 flex items-center gap-4 rounded-carte bg-white p-4 ring-1 ring-encre-100">
+          <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-framboise-500/10 ring-2 ring-framboise-500/20">
             {googleAvatar && !avatarBroken ? (
               <img
                 src={googleAvatar}
@@ -156,180 +137,92 @@ function ProfilePage() {
                 onError={() => setAvatarBroken(true)}
               />
             ) : (
-              <span className="font-produit text-2xl font-bold text-primary">{initial}</span>
+              <span className="font-titre text-[22px] font-semibold text-framboise-500">{initial}</span>
             )}
           </div>
           <div className="min-w-0">
-            <p className="truncate font-produit text-xl font-bold text-foreground">
-              {firstName || "—"}
-            </p>
-            {memberSince ? (
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
-                Membre depuis {memberSince}
-              </p>
-            ) : null}
+            <p className="truncate font-titre text-[20px] font-semibold">{firstName || "—"}</p>
+            <p className="text-[12px] text-encre-500">{user?.email}</p>
+            {memberSince && (
+              <p className="mt-0.5 text-[11px] text-encre-400">Membre depuis {memberSince}</p>
+            )}
           </div>
         </section>
 
-        {/* Personal info */}
+        {/* Informations personnelles */}
         <SectionLabel>Informations personnelles</SectionLabel>
         <Card>
           <Row
-            icon={<UserIcon size={14} strokeWidth={1.75} />}
-            label="Prénom"
+            icon={<UserIcon size={16} strokeWidth={1.75} />}
+            label="Nom affiché"
             value={firstName || "Ajouter"}
-            action={
-              <button
-                onClick={() => setOpenSheet("firstName")}
-                className="text-[13px] font-medium text-primary hover:underline"
-              >
-                Modifier
-              </button>
-            }
+            onTap={() => setOpenSheet("firstName")}
           />
           <Divider />
           <Row
-            icon={<Mail size={14} strokeWidth={1.75} />}
+            icon={<Mail size={16} strokeWidth={1.75} />}
             label="Email"
             value={user?.email ?? "—"}
-            action={
-              isGoogle ? (
-                <Badge tone="neutral">Via Google</Badge>
-              ) : emailConfirmed ? (
-                <Badge tone="success">Vérifié</Badge>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Badge tone="warning">Non vérifié</Badge>
-                  <button
-                    onClick={async () => {
-                      if (!user?.email) return;
-                      const { error } = await supabase.auth.resend({
-                        type: "signup",
-                        email: user.email,
-                      });
-                      if (error) toast.error(error.message);
-                      else toast.success("Email de vérification renvoyé");
-                    }}
-                    className="text-[13px] font-medium text-primary hover:underline"
-                  >
-                    Renvoyer
-                  </button>
-                </div>
-              )
-            }
-          />
-        </Card>
-
-        {/* Security */}
-        <SectionLabel className="mt-6">Sécurité et connexion</SectionLabel>
-        <Card>
-          {isGoogle ? (
-            <Row
-              icon={<LogIn size={14} strokeWidth={1.75} />}
-              label="Connexion via Google"
-              value={user?.email ?? ""}
-            />
-          ) : (
-            <>
-              <Row
-                icon={<Mail size={14} strokeWidth={1.75} />}
-                label="Email de connexion"
-                value={maskEmail(user?.email)}
-                action={
-                  <button
-                    onClick={() => setOpenSheet("email")}
-                    className="text-[13px] font-medium text-primary hover:underline"
-                  >
-                    Modifier
-                  </button>
-                }
-              />
-              <Divider />
-              <Row
-                icon={<Lock size={14} strokeWidth={1.75} />}
-                label="Mot de passe"
-                value="••••••••"
-                action={
-                  <button
-                    onClick={() => setOpenSheet("password")}
-                    className="text-[13px] font-medium text-primary hover:underline"
-                  >
-                    Modifier
-                  </button>
-                }
-              />
-              <Divider />
-            </>
-          )}
-          <Row
-            icon={<MonitorSmartphone size={14} strokeWidth={1.75} />}
-            label="Sessions actives"
-            value="Cet appareil"
-            action={
-              <button
-                onClick={() => setOpenSheet("sessions")}
-                className="grid size-6 place-items-center text-muted-foreground"
-              >
-                <ChevronRight size={14} />
-              </button>
-            }
-          />
-        </Card>
-
-        {/* Preferences */}
-        <SectionLabel className="mt-6">Préférences</SectionLabel>
-        <Card>
-          <Row
-            icon={<Bell size={14} strokeWidth={1.75} />}
-            label="Notifications par email"
-            description="Nouvelles confirmations RSVP"
-            action={
-              <Toggle
-                on={profile?.email_notifications ?? true}
-                onChange={async (on) => {
-                  try {
-                    await updateProfile({ email_notifications: on });
-                  } catch (e) {
-                    toast.error((e as Error).message);
-                  }
-                }}
-              />
-            }
+            badge={isGoogle ? "Google" : undefined}
+            onTap={isGoogle ? undefined : () => setOpenSheet("email")}
           />
           <Divider />
           <Row
-            icon={<Languages size={14} strokeWidth={1.75} />}
-            label="Langue"
-            value="Français"
-            action={<ChevronRight size={14} className="text-muted-foreground" />}
+            icon={<Phone size={16} strokeWidth={1.75} />}
+            label="Téléphone WhatsApp"
+            value="Ajouter"
+            onTap={() => setOpenSheet("phone")}
           />
         </Card>
 
-        {/* Danger zone */}
-        <SectionLabel className="mt-6">Zone de danger</SectionLabel>
-        <div className="overflow-hidden rounded-xl border border-destructive/40">
+        {/* Sécurité */}
+        {!isGoogle && (
+          <>
+            <SectionLabel>Sécurité</SectionLabel>
+            <Card>
+              <Row
+                icon={<Lock size={16} strokeWidth={1.75} />}
+                label="Mot de passe"
+                value="••••••••"
+                onTap={() => setOpenSheet("password")}
+              />
+            </Card>
+          </>
+        )}
+
+        {/* Liens rapides */}
+        <SectionLabel>Réglages</SectionLabel>
+        <Card>
+          <NavRow icon={<CreditCard size={16} strokeWidth={1.75} />} label="Facturation" to="/app/facturation" />
+          <Divider />
+          <NavRow icon={<Bell size={16} strokeWidth={1.75} />} label="Notifications" to="/app/notifications-prefs" />
+          <Divider />
+          <NavRow icon={<HelpCircle size={16} strokeWidth={1.75} />} label="Aide et support" to="/app/help" />
+          <Divider />
+          <NavRow icon={<Download size={16} strokeWidth={1.75} />} label="Installer l'application" to="/app/installer" />
+        </Card>
+
+        {/* Zone de danger */}
+        <SectionLabel>Zone de danger</SectionLabel>
+        <div className="overflow-hidden rounded-carte ring-1 ring-red-200">
           <DangerRow
-            icon={<LogOut size={14} strokeWidth={1.75} />}
+            icon={<LogOut size={16} strokeWidth={1.75} />}
             title="Se déconnecter"
-            description="Fermer la session sur cet appareil"
             onClick={() => setOpenSheet("logout")}
           />
-          <div className="border-t border-destructive/25" />
+          <div className="border-t border-red-100" />
           <DangerRow
-            icon={<Trash size={14} strokeWidth={1.75} />}
+            icon={<Trash2 size={16} strokeWidth={1.75} />}
             title="Supprimer mon compte"
-            description="Suppression définitive sous 30 jours"
             onClick={() => setOpenSheet("delete")}
           />
         </div>
 
-        <p className="mt-8 pb-4 text-center text-[10px] text-muted-foreground">
-          MonInvit.com · v1.0.0
-        </p>
+        <p className="mt-8 pb-4 text-center text-[10px] text-encre-400">MonInvit.com · v2.0</p>
       </main>
 
       {/* Sheets */}
-      {openSheet === "firstName" && user && (
+      {openSheet === "firstName" && (
         <FirstNameSheet
           initial={firstName}
           onClose={() => setOpenSheet(null)}
@@ -340,21 +233,11 @@ function ProfilePage() {
           }}
         />
       )}
+      {openSheet === "phone" && <PhoneSheet onClose={() => setOpenSheet(null)} />}
       {openSheet === "email" && user && (
         <EmailSheet onClose={() => setOpenSheet(null)} currentEmail={user.email ?? ""} />
       )}
       {openSheet === "password" && <PasswordSheet onClose={() => setOpenSheet(null)} />}
-      {openSheet === "sessions" && (
-        <SessionsSheet
-          onClose={() => setOpenSheet(null)}
-          onSignOutOthers={async () => {
-            const { error } = await supabase.auth.signOut({ scope: "others" });
-            if (error) toast.error(error.message);
-            else toast.success("Autres appareils déconnectés");
-            setOpenSheet(null);
-          }}
-        />
-      )}
       {openSheet === "logout" && (
         <ConfirmSheet
           title="Voulez-vous vous déconnecter ?"
@@ -389,121 +272,88 @@ function ProfilePage() {
 
 /* ---------- primitives ---------- */
 
-function SectionLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`mb-2.5 px-1 text-[15px] font-semibold ${className}`}>{children}</p>;
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <p className="mb-2 mt-6 px-1 text-[11px] font-bold uppercase tracking-wider text-encre-400">{children}</p>;
 }
 
 function Card({ children }: { children: ReactNode }) {
-  return <div className="overflow-hidden rounded-2xl border border-border bg-card">{children}</div>;
+  return <div className="overflow-hidden rounded-carte bg-white ring-1 ring-encre-100">{children}</div>;
 }
 
 function Divider() {
-  return <div className="mx-4 border-t border-border/60" />;
+  return <div className="mx-4 border-t border-encre-100/60" />;
 }
 
 function Row({
   icon,
   label,
   value,
-  description,
-  action,
+  badge,
+  onTap,
 }: {
   icon: ReactNode;
   label: string;
   value?: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3 px-4 py-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-primary">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[12px] text-muted-foreground">{label}</p>
-        {value ? <p className="truncate text-[14px] font-medium text-foreground">{value}</p> : null}
-        {description ? <p className="text-[12px] text-muted-foreground">{description}</p> : null}
-      </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
-    </div>
-  );
-}
-
-function DangerRow({
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  onClick: () => void;
+  badge?: string;
+  onTap?: () => void;
 }) {
   return (
     <button
-      onClick={onClick}
-      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-destructive/5"
+      type="button"
+      onClick={onTap}
+      disabled={!onTap}
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-encre-50 disabled:hover:bg-transparent"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-encre-50 text-encre-600">
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold text-destructive">{title}</p>
-        <p className="text-[12px] text-muted-foreground">{description}</p>
+        <p className="text-[11px] text-encre-400">{label}</p>
+        {value && <p className="truncate text-[14px] font-bold">{value}</p>}
       </div>
-      <ChevronRight size={14} className="text-destructive/70" />
+      {badge && (
+        <span className="rounded-pilule bg-encre-100 px-2 py-0.5 text-[10px] font-bold text-encre-500">
+          {badge}
+        </span>
+      )}
+      {onTap && <ChevronRight size={14} className="shrink-0 text-encre-400" />}
     </button>
   );
 }
 
-function Badge({
-  tone,
-  children,
-}: {
-  tone: "success" | "warning" | "neutral";
-  children: ReactNode;
-}) {
-  const styles: Record<string, string> = {
-    success: "bg-champagne-light text-champagne-deep",
-    warning: "bg-amber-100 text-amber-800",
-    neutral: "bg-secondary text-muted-foreground",
-  };
+function NavRow({ icon, label, to }: { icon: ReactNode; label: string; to: string }) {
   return (
-    <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${styles[tone]}`}>
-      {children}
-    </span>
+    <Link
+      to={to}
+      className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-encre-50"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-encre-50 text-encre-600">
+        {icon}
+      </span>
+      <span className="flex-1 text-[14px] font-bold">{label}</span>
+      <ChevronRight size={14} className="text-encre-400" />
+    </Link>
   );
 }
 
-function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+function DangerRow({ icon, title, onClick }: { icon: ReactNode; title: string; onClick: () => void }) {
   return (
     <button
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className={`relative h-6 w-10 rounded-full transition ${on ? "bg-primary" : "bg-border"}`}
+      onClick={onClick}
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-red-50"
     >
-      <span
-        className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition ${
-          on ? "left-[18px]" : "left-0.5"
-        }`}
-      />
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-red-50 text-red-600">
+        {icon}
+      </span>
+      <span className="flex-1 text-[14px] font-bold text-red-600">{title}</span>
+      <ChevronRight size={14} className="text-red-400" />
     </button>
   );
 }
 
 /* ---------- sheets ---------- */
 
-function Sheet({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -515,15 +365,12 @@ function Sheet({
     };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center font-ui">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full max-w-xl rounded-t-3xl bg-background p-5 pb-8 shadow-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-produit text-lg font-bold">{title}</h2>
-          <button
-            onClick={onClose}
-            className="grid size-8 place-items-center rounded-full text-muted-foreground"
-          >
+      <div className="relative w-full max-w-md rounded-t-feuille bg-greige p-5 pb-8 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-titre text-[18px] font-semibold">{title}</h2>
+          <button onClick={onClose} className="grid size-8 place-items-center rounded-full hover:bg-encre-100">
             <X size={18} />
           </button>
         </div>
@@ -537,72 +384,40 @@ function InputBase(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`w-full rounded-lg border border-border bg-card px-3 py-2.5 text-[13px] outline-none focus:border-[#c17c74] ${props.className ?? ""}`}
+      className={`w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-[14px] outline-none focus:border-framboise-500 focus:ring-2 focus:ring-framboise-500/20 ${props.className ?? ""}`}
     />
   );
 }
 
 function Label({ children }: { children: ReactNode }) {
-  return <label className="mb-1 block text-[11px] text-muted-foreground">{children}</label>;
+  return <label className="mb-1 block text-[12px] font-bold text-encre-500">{children}</label>;
 }
 
-function PrimaryButton({
-  children,
-  disabled,
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+function PrimaryButton({ children, disabled, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...rest}
       disabled={disabled}
-      className="w-full btn-accent-gradient rounded-xl px-4 py-3 text-sm font-semibold"
+      className="h-[48px] w-full rounded-bouton bg-framboise-500 text-[15px] font-extrabold text-white transition hover:bg-framboise-600 disabled:opacity-50"
     >
       {children}
     </button>
   );
 }
 
-function PasswordField({
-  value,
-  onChange,
-  placeholder,
-  autoFocus,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  autoFocus?: boolean;
-}) {
+function PasswordField({ value, onChange, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <InputBase
-        type={show ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-      />
-      <button
-        type="button"
-        onClick={() => setShow((s) => !s)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 grid size-8 place-items-center text-muted-foreground"
-      >
+      <InputBase type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} />
+      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 grid size-8 place-items-center text-encre-400">
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
     </div>
   );
 }
 
-function FirstNameSheet({
-  initial,
-  onSave,
-  onClose,
-}: {
-  initial: string;
-  onSave: (v: string) => Promise<void>;
-  onClose: () => void;
-}) {
+function FirstNameSheet({ initial, onSave, onClose }: { initial: string; onSave: (v: string) => Promise<void>; onClose: () => void }) {
   const [v, setV] = useState(initial);
   const [saving, setSaving] = useState(false);
   return (
@@ -614,16 +429,30 @@ function FirstNameSheet({
           disabled={saving || !v.trim()}
           onClick={async () => {
             setSaving(true);
-            try {
-              await onSave(v.trim());
-            } finally {
-              setSaving(false);
-            }
+            try { await onSave(v.trim()); } finally { setSaving(false); }
           }}
         >
           {saving ? "Enregistrement…" : "Enregistrer"}
         </PrimaryButton>
       </div>
+    </Sheet>
+  );
+}
+
+function PhoneSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet title="Téléphone WhatsApp" onClose={onClose}>
+      <p className="text-[13px] text-encre-500">
+        Votre numéro WhatsApp sera utilisé pour les relances d'invités et les notifications.
+      </p>
+      <div className="mt-3">
+        <Label>Numéro avec indicatif</Label>
+        <InputBase type="tel" placeholder="+225 07 00 00 00" autoFocus />
+      </div>
+      <div className="mt-4">
+        <PrimaryButton>Enregistrer</PrimaryButton>
+      </div>
+      <p className="mt-2 text-center text-[11px] text-encre-400">Fonctionnalité disponible prochainement.</p>
     </Sheet>
   );
 }
@@ -636,22 +465,11 @@ function EmailSheet({ onClose, currentEmail }: { onClose: () => void; currentEma
 
   const submit = async () => {
     setSaving(true);
-    // Re-authenticate to confirm identity
-    const { error: reErr } = await supabase.auth.signInWithPassword({
-      email: currentEmail,
-      password: pw,
-    });
-    if (reErr) {
-      setSaving(false);
-      toast.error("Mot de passe incorrect");
-      return;
-    }
+    const { error: reErr } = await supabase.auth.signInWithPassword({ email: currentEmail, password: pw });
+    if (reErr) { setSaving(false); toast.error("Mot de passe incorrect"); return; }
     const { error } = await supabase.auth.updateUser({ email: newEmail });
     setSaving(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
+    if (error) { toast.error(error.message); return; }
     setSent(true);
   };
 
@@ -659,22 +477,14 @@ function EmailSheet({ onClose, currentEmail }: { onClose: () => void; currentEma
     <Sheet title="Modifier l'email" onClose={onClose}>
       {sent ? (
         <div className="space-y-4">
-          <p className="text-[13px] text-foreground">
-            Un lien de confirmation a été envoyé à votre nouvel email.
-          </p>
+          <p className="text-[13px]">Un lien de confirmation a été envoyé à votre nouvel email.</p>
           <PrimaryButton onClick={onClose}>Fermer</PrimaryButton>
         </div>
       ) : (
         <div className="space-y-3">
           <div>
             <Label>Nouvel email</Label>
-            <InputBase
-              type="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="vous@exemple.com"
-              autoFocus
-            />
+            <InputBase type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="vous@exemple.com" autoFocus />
           </div>
           <div>
             <Label>Mot de passe actuel</Label>
@@ -685,6 +495,65 @@ function EmailSheet({ onClose, currentEmail }: { onClose: () => void; currentEma
           </PrimaryButton>
         </div>
       )}
+    </Sheet>
+  );
+}
+
+function PasswordSheet({ onClose }: { onClose: () => void }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    if (next.length < 8) { toast.error("Au moins 8 caractères"); return; }
+    if (next !== confirm) { toast.error("Les mots de passe ne correspondent pas"); return; }
+    setSaving(true);
+    const { data: userRes } = await supabase.auth.getUser();
+    const email = userRes.user?.email;
+    if (email) {
+      const { error: reErr } = await supabase.auth.signInWithPassword({ email, password: current });
+      if (reErr) { setSaving(false); toast.error("Mot de passe actuel incorrect"); return; }
+    }
+    const { error } = await supabase.auth.updateUser({ password: next });
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Mot de passe mis à jour");
+    onClose();
+  };
+
+  const { score, label: strengthLabel } = passwordStrength(next);
+  const colors = ["bg-encre-200", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-green-600"];
+
+  return (
+    <Sheet title="Modifier le mot de passe" onClose={onClose}>
+      <div className="space-y-3">
+        <div>
+          <Label>Mot de passe actuel</Label>
+          <PasswordField value={current} onChange={setCurrent} autoFocus />
+        </div>
+        <div>
+          <Label>Nouveau mot de passe</Label>
+          <PasswordField value={next} onChange={setNext} />
+          {next && (
+            <div className="mt-2">
+              <div className="flex gap-1">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className={`h-1 flex-1 rounded-full ${i <= score ? colors[score] : "bg-encre-200"}`} />
+                ))}
+              </div>
+              {strengthLabel && <p className="mt-1 text-[10px] text-encre-400">{strengthLabel}</p>}
+            </div>
+          )}
+        </div>
+        <div>
+          <Label>Confirmer</Label>
+          <PasswordField value={confirm} onChange={setConfirm} />
+        </div>
+        <PrimaryButton disabled={saving || !current || !next || !confirm} onClick={submit}>
+          {saving ? "Enregistrement…" : "Enregistrer"}
+        </PrimaryButton>
+      </div>
     </Sheet>
   );
 }
@@ -701,143 +570,18 @@ function passwordStrength(pw: string): { score: 0 | 1 | 2 | 3 | 4; label: string
   return { score: 1, label: "Faible" };
 }
 
-function StrengthBar({ pw }: { pw: string }) {
-  const { score, label } = passwordStrength(pw);
-  const colors = ["bg-border", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-emerald-600"];
-  return (
-    <div className="mt-2">
-      <div className="flex gap-1">
-        {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className={`h-1 flex-1 rounded-full ${i <= score ? colors[score] : "bg-border"}`}
-          />
-        ))}
-      </div>
-      {label ? <p className="mt-1 text-[10px] text-muted-foreground">{label}</p> : null}
-    </div>
-  );
-}
-
-function PasswordSheet({ onClose }: { onClose: () => void }) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const submit = async () => {
-    if (next.length < 8) {
-      toast.error("Le nouveau mot de passe doit contenir au moins 8 caractères");
-      return;
-    }
-    if (next !== confirm) {
-      toast.error("Les mots de passe ne correspondent pas");
-      return;
-    }
-    setSaving(true);
-    const { data: userRes } = await supabase.auth.getUser();
-    const email = userRes.user?.email;
-    if (email) {
-      const { error: reErr } = await supabase.auth.signInWithPassword({
-        email,
-        password: current,
-      });
-      if (reErr) {
-        setSaving(false);
-        toast.error("Mot de passe actuel incorrect");
-        return;
-      }
-    }
-    const { error } = await supabase.auth.updateUser({ password: next });
-    setSaving(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Mot de passe mis à jour");
-    onClose();
-  };
-
-  return (
-    <Sheet title="Modifier le mot de passe" onClose={onClose}>
-      <div className="space-y-3">
-        <div>
-          <Label>Mot de passe actuel</Label>
-          <PasswordField value={current} onChange={setCurrent} autoFocus />
-        </div>
-        <div>
-          <Label>Nouveau mot de passe</Label>
-          <PasswordField value={next} onChange={setNext} />
-          <StrengthBar pw={next} />
-        </div>
-        <div>
-          <Label>Confirmer le nouveau mot de passe</Label>
-          <PasswordField value={confirm} onChange={setConfirm} />
-        </div>
-        <PrimaryButton disabled={saving || !current || !next || !confirm} onClick={submit}>
-          {saving ? "Enregistrement…" : "Enregistrer"}
-        </PrimaryButton>
-      </div>
-    </Sheet>
-  );
-}
-
-function SessionsSheet({
-  onClose,
-  onSignOutOthers,
-}: {
-  onClose: () => void;
-  onSignOutOthers: () => Promise<void>;
-}) {
-  return (
-    <Sheet title="Sessions actives" onClose={onClose}>
-      <div className="space-y-3">
-        <div className="rounded-xl border border-border bg-card p-3">
-          <p className="text-[12px] font-medium text-foreground">Cet appareil</p>
-          <p className="text-[10px] text-muted-foreground">Session active</p>
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          Pour votre sécurité, vous pouvez déconnecter toutes les autres sessions.
-        </p>
-        <button
-          onClick={onSignOutOthers}
-          className="w-full rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground transition active:bg-secondary"
-        >
-          Déconnecter tous les autres appareils
-        </button>
-      </div>
-    </Sheet>
-  );
-}
-
-function ConfirmSheet({
-  title,
-  confirmLabel,
-  onClose,
-  onConfirm,
-}: {
-  title: string;
-  confirmLabel: string;
-  onClose: () => void;
-  onConfirm: () => void | Promise<void>;
-}) {
+function ConfirmSheet({ title, confirmLabel, onClose, onConfirm }: { title: string; confirmLabel: string; onClose: () => void; onConfirm: () => void | Promise<void> }) {
   const [busy, setBusy] = useState(false);
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="flex gap-3">
-        <button
-          onClick={onClose}
-          className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-medium"
-        >
+        <button onClick={onClose} className="h-[48px] flex-1 rounded-bouton border border-encre-200 bg-white text-[14px] font-bold">
           Annuler
         </button>
         <button
           disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            await onConfirm();
-          }}
-          className="flex-1 rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground disabled:opacity-50"
+          onClick={async () => { setBusy(true); await onConfirm(); }}
+          className="h-[48px] flex-1 rounded-bouton bg-red-600 text-[14px] font-bold text-white disabled:opacity-50"
         >
           {confirmLabel}
         </button>
@@ -846,105 +590,70 @@ function ConfirmSheet({
   );
 }
 
-function DeleteAccountSheet({
-  isGoogle,
-  email,
-  onClose,
-  onConfirmed,
-}: {
-  isGoogle: boolean;
-  email: string;
-  onClose: () => void;
-  onConfirmed: () => Promise<void>;
-}) {
+function DeleteAccountSheet({ isGoogle, email, onClose, onConfirmed }: { isGoogle: boolean; email: string; onClose: () => void; onConfirmed: () => Promise<void> }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [pw, setPw] = useState("");
+  const [confirmWord, setConfirmWord] = useState("");
   const [busy, setBusy] = useState(false);
 
   return (
-    <Sheet
-      title={step === 1 ? "Supprimer votre compte ?" : "Confirmez votre identité"}
-      onClose={onClose}
-    >
+    <Sheet title={step === 1 ? "Supprimer votre compte ?" : "Confirmation de suppression"} onClose={onClose}>
       {step === 1 ? (
         <div className="space-y-4">
-          <div className="text-[13px] leading-relaxed text-foreground/90">
+          <div className="text-[13px] leading-relaxed">
             <p>Cette action supprimera définitivement :</p>
-            <ul className="mt-2 space-y-1 text-[12px] text-muted-foreground">
+            <ul className="mt-2 space-y-1 text-[12px] text-encre-500">
               <li>· Votre compte et vos données</li>
               <li>· Toutes vos pages d'invitation</li>
               <li>· Vos listes d'invités et confirmations</li>
               <li>· Votre livre d'or</li>
             </ul>
-            <p className="mt-3 text-[12px] text-muted-foreground">
+            <p className="mt-3 text-[12px] text-encre-400">
               Vos pages publiées restent accessibles 30 jours, puis sont supprimées.
             </p>
           </div>
           <div className="flex gap-3">
-            <button
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-medium"
-            >
+            <button onClick={onClose} className="h-[48px] flex-1 rounded-bouton border border-encre-200 bg-white text-[14px] font-bold">
               Annuler
             </button>
-            <button
-              onClick={() => setStep(2)}
-              className="flex-1 rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground"
-            >
+            <button onClick={() => setStep(2)} className="h-[48px] flex-1 rounded-bouton bg-red-600 text-[14px] font-bold text-white">
               Continuer
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          {isGoogle ? (
-            <>
-              <p className="text-[12px] text-muted-foreground">
-                Confirmez avec votre compte Google pour supprimer définitivement votre compte.
-              </p>
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  await onConfirmed();
-                }}
-                className="w-full rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground disabled:opacity-50"
-              >
-                Confirmer avec Google
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-[12px] text-muted-foreground">
-                Entrez votre mot de passe pour confirmer.
-              </p>
-              <PasswordField value={pw} onChange={setPw} autoFocus placeholder="Mot de passe" />
-              <button
-                disabled={busy || !pw}
-                onClick={async () => {
-                  setBusy(true);
-                  const { error } = await supabase.auth.signInWithPassword({
-                    email,
-                    password: pw,
-                  });
-                  if (error) {
-                    setBusy(false);
-                    toast.error("Mot de passe incorrect");
-                    return;
-                  }
-                  await onConfirmed();
-                }}
-                className="w-full rounded-[10px] bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground disabled:opacity-50"
-              >
-                {busy ? "Suppression…" : "Supprimer définitivement mon compte"}
-              </button>
-            </>
+          {!isGoogle && (
+            <div>
+              <Label>Mot de passe actuel</Label>
+              <PasswordField value={pw} onChange={setPw} autoFocus placeholder="Votre mot de passe" />
+            </div>
           )}
+          <div>
+            <Label>Tapez SUPPRIMER pour confirmer</Label>
+            <InputBase
+              value={confirmWord}
+              onChange={(e) => setConfirmWord(e.target.value)}
+              placeholder="SUPPRIMER"
+            />
+          </div>
+          <button
+            disabled={busy || confirmWord !== "SUPPRIMER" || (!isGoogle && !pw)}
+            onClick={async () => {
+              if (!isGoogle) {
+                setBusy(true);
+                const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
+                if (error) { setBusy(false); toast.error("Mot de passe incorrect"); return; }
+              }
+              setBusy(true);
+              await onConfirmed();
+            }}
+            className="h-[48px] w-full rounded-bouton bg-red-600 text-[14px] font-bold text-white disabled:opacity-50"
+          >
+            {busy ? "Suppression…" : "Supprimer définitivement mon compte"}
+          </button>
         </div>
       )}
     </Sheet>
   );
 }
-
-// Silence unused import (Link kept intentionally for future links out)
-void Link;

@@ -45,11 +45,11 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
             className="text-center leading-[0.95]"
             style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)' }}
           >
-            <span className="block text-4xl italic">{couple.brideName}</span>
+            <span className="block text-4xl italic">{couple.partner1Name}</span>
             <span className="my-1 block text-xl italic" style={{ color: accent }}>
               &amp;
             </span>
-            <span className="block text-4xl italic">{couple.groomName}</span>
+            <span className="block text-4xl italic">{couple.partner2Name}</span>
           </h1>
           <OliveBranch accent={accent} flip />
         </div>
@@ -58,7 +58,7 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
           className="mt-6 text-center italic"
           style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)' }}
         >
-          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
         </p>
         <p className="mt-1 text-center text-[10px] uppercase tracking-[0.3em] opacity-70">
           {couple.city}
@@ -79,7 +79,7 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -136,7 +136,7 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
           <OliveBranch accent={accent} />
           <p className="mt-3 text-[10px] uppercase tracking-[0.4em] opacity-60">
             {couple.hashtag ??
-              `${couple.brideName} & ${couple.groomName}`}
+              `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

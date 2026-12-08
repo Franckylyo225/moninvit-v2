@@ -95,27 +95,27 @@ export function ColorPicker({
                 size="icon"
                 onClick={() => toggle(hex)}
                 aria-label={`Retirer ${name}`}
-                className="relative size-11 shrink-0 rounded-full p-0 shadow-sm ring-1 ring-foreground/10 hover:bg-transparent"
+                className="relative size-11 shrink-0 rounded-full p-0 shadow-sm ring-1 ring-encre-900/10 hover:bg-transparent"
                 style={{ backgroundColor: hex }}
               >
-                <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-dress-picker-ink text-background ring-1 ring-background">
+                <span className="pointer-events-none absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-dress-picker-ink text-white ring-1 ring-white">
                   <X className="size-2.5" strokeWidth={3} aria-hidden="true" />
                 </span>
               </Button>
             );
           })}
           {selectedColors.length === 0 ? (
-            <span className="text-[11px] text-muted-foreground">Aucune teinte sélectionnée</span>
+            <span className="text-[11px] text-encre-500">Aucune teinte sélectionnée</span>
           ) : null}
         </div>
       </div>
 
       <fieldset>
-        <legend className="text-sm font-semibold text-foreground">Choisir une couleur</legend>
+        <legend className="text-sm font-semibold text-encre-900">Choisir une couleur</legend>
         <p
           className={cn(
             "mt-1 min-h-8 text-[11px] leading-4",
-            atLimit ? "text-dress-picker-accent" : "text-muted-foreground",
+            atLimit ? "text-dress-picker-accent" : "text-encre-500",
           )}
           aria-live="polite"
         >
@@ -140,15 +140,15 @@ export function ColorPicker({
                 aria-label={`${name}, ${selected ? "sélectionnée" : "non sélectionnée"}`}
                 onClick={() => toggle(hex)}
                 className={cn(
-                  "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-foreground/10 transition hover:scale-105 hover:bg-transparent active:scale-95 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-32",
-                  selected && "ring-[3px] ring-dress-picker-ink ring-offset-2 ring-offset-background",
+                  "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-encre-900/10 transition hover:scale-105 hover:bg-transparent active:scale-95 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-32",
+                  selected && "ring-[3px] ring-dress-picker-ink ring-offset-2 ring-offset-white",
                 )}
                 style={{ backgroundColor: hex }}
               >
                 {selected ? (
-                  <span className="absolute inset-[3px] grid place-items-center rounded-full border-2 border-background">
+                  <span className="absolute inset-[3px] grid place-items-center rounded-full border-2 border-white">
                     <Check
-                      className={cn("size-5", hasDarkContrast(hex) ? "text-background" : "text-dress-picker-ink")}
+                      className={cn("size-5", hasDarkContrast(hex) ? "text-white" : "text-dress-picker-ink")}
                       strokeWidth={3}
                       aria-hidden="true"
                     />
@@ -176,7 +176,7 @@ export function ColorPicker({
         </div>
       </fieldset>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-encre-100 pt-4">
         <Button
           type="button"
           variant="outline"
@@ -184,7 +184,7 @@ export function ColorPicker({
           disabled={selectedColors.length === 0}
           aria-disabled={selectedColors.length === 0}
           className={cn(
-            "w-full rounded-xl bg-background disabled:pointer-events-auto",
+            "w-full rounded-xl bg-white disabled:pointer-events-auto",
             selectedColors.length === 0
               ? "cursor-not-allowed border-dress-picker-disabled-border text-dress-picker-disabled-text opacity-100"
               : "border-dress-picker-border text-dress-picker-accent hover:bg-rose-poudre hover:text-dress-picker-accent",

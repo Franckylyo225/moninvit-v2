@@ -12,54 +12,87 @@ export const Route = createFileRoute("/admin/weddings")({
 
 type Row = Awaited<ReturnType<typeof listAllWeddings>>[number];
 
+const FAMILY_LABEL: Record<string, string> = {
+  mariage: "Mariage",
+  anniversaire: "Anniversaire",
+  baptême: "Baptême",
+  entreprise: "Entreprise",
+  inauguration: "Inauguration",
+  hommage: "Hommage",
+  autres: "Autres",
+};
+
 function AdminWeddings() {
   const fetchWeddings = useServerFn(listAllWeddings);
   const [filter, setFilter] = useState<"all" | "published" | "draft">("all");
+  const [familyFilter, setFamilyFilter] = useState<string>("all");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "weddings"],
+    queryKey: ["admin", "events"],
     queryFn: () => fetchWeddings(),
   });
 
   const filtered = useMemo(() => {
     if (!data) return [];
-    if (filter === "all") return data;
-    return data.filter((w) => (filter === "published" ? w.is_published : !w.is_published));
-  }, [data, filter]);
+    let rows = data;
+    if (filter === "published") rows = rows.filter((w) => w.is_published);
+    if (filter === "draft") rows = rows.filter((w) => !w.is_published);
+    if (familyFilter !== "all") rows = rows.filter((w) => w.event_type === familyFilter);
+    return rows;
+  }, [data, filter, familyFilter]);
+
+  const families = useMemo(() => {
+    if (!data) return [];
+    const set = new Set(data.map((w) => w.event_type).filter(Boolean));
+    return Array.from(set).sort();
+  }, [data]);
 
   const columns: Column<Row>[] = [
     {
       key: "couple",
-      label: "Couple",
-      sortValue: (w) => `${w.bride_name} ${w.groom_name}`,
-      csvValue: (w) => `${w.bride_name} & ${w.groom_name}`,
+      label: "Événement",
+      sortValue: (w) => `${w.partner1_name} ${w.partner2_name}`,
+      csvValue: (w) => `${w.partner1_name} & ${w.partner2_name}`,
       render: (w) => (
         <div>
-          <p className="font-medium">{w.bride_name} & {w.groom_name}</p>
-          <p className="text-[11px] text-muted-foreground">{w.city ?? "—"}</p>
+          <p className="font-bold text-encre-900">{w.partner1_name} & {w.partner2_name}</p>
+          <p className="text-[11px] text-encre-400">{w.city ?? "—"}</p>
         </div>
       ),
     },
     {
+      key: "family",
+      label: "Famille",
+      sortValue: (w) => w.event_type ?? "",
+      csvValue: (w) => w.event_type ?? "",
+      render: (w) => (
+        <span className="text-[12px] capitalize">{FAMILY_LABEL[w.event_type ?? ""] ?? w.event_type ?? "—"}</span>
+      ),
+    },
+    {
       key: "owner",
-      label: "Propriétaire",
+      label: "Organisateur",
       sortValue: (w) => w.owner_email ?? "",
       csvValue: (w) => w.owner_email ?? "",
-      render: (w) => <span className="text-[12px] text-muted-foreground">{w.owner_email ?? "—"}</span>,
+      render: (w) => <span className="text-[12px] text-encre-500">{w.owner_email ?? "—"}</span>,
     },
-    { key: "type", label: "Type", sortValue: (w) => w.event_type ?? "", render: (w) => <span className="text-[12px] capitalize">{w.event_type}</span> },
-    { key: "theme", label: "Thème", sortValue: (w) => (w as any).theme ?? "", render: (w) => <span className="text-[12px] capitalize text-muted-foreground">{((w as any).theme ?? "—").toString().replace(/-/g, " ")}</span> },
     {
       key: "date",
       label: "Date",
-      sortValue: (w) => w.wedding_date ?? "",
+      sortValue: (w) => w.event_date ?? "",
       render: (w) => (
-        <span className="text-[12px] text-muted-foreground">
-          {w.wedding_date ? new Date(w.wedding_date).toLocaleDateString("fr-FR") : "—"}
+        <span className="text-[12px] text-encre-500">
+          {w.event_date ? new Date(w.event_date).toLocaleDateString("fr-FR") : "—"}
         </span>
       ),
     },
-    { key: "rsvp", label: "RSVP", sortValue: (w) => w.rsvp_count, align: "right", render: (w) => w.rsvp_count },
+    {
+      key: "rsvp",
+      label: "Invités",
+      sortValue: (w) => w.rsvp_count,
+      align: "right",
+      render: (w) => <span className="tabular-nums">{w.rsvp_count}</span>,
+    },
     {
       key: "status",
       label: "Statut",
@@ -67,10 +100,9 @@ function AdminWeddings() {
       csvValue: (w) => (w.is_published ? "publié" : "brouillon"),
       render: (w) => (
         <span
-          className={
-            "rounded-full px-2 py-0.5 text-[11px] " +
-            (w.is_published ? "bg-emerald-100 text-emerald-700" : "bg-neutral-100 text-neutral-600")
-          }
+          className={`rounded-pilule px-2 py-0.5 text-[10px] font-bold ${
+            w.is_published ? "bg-green-100 text-green-700" : "bg-encre-100 text-encre-500"
+          }`}
         >
           {w.is_published ? "Publié" : "Brouillon"}
         </span>
@@ -86,7 +118,7 @@ function AdminWeddings() {
             href={`/e/${w.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-white px-2 py-1 text-[11px] hover:bg-secondary"
+            className="inline-flex items-center gap-1 rounded-champ border border-encre-200 bg-white px-2 py-1 text-[11px] font-bold text-encre-600 transition hover:bg-encre-50"
           >
             <ExternalLink size={11} /> Voir
           </a>
@@ -95,33 +127,47 @@ function AdminWeddings() {
   ];
 
   const filters = (
-    <div className="flex overflow-hidden rounded-full border border-border/60 bg-white text-[12px]">
-      {(["all", "published", "draft"] as const).map((k) => (
-        <button
-          key={k}
-          onClick={() => setFilter(k)}
-          className={
-            "px-3 py-1.5 " +
-            (filter === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary")
-          }
+    <div className="flex flex-wrap gap-2">
+      <div className="flex overflow-hidden rounded-bouton border border-encre-200 bg-white text-[12px] font-bold">
+        {(["all", "published", "draft"] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setFilter(k)}
+            className={
+              "px-3 py-1.5 transition " +
+              (filter === k ? "bg-encre-900 text-white" : "text-encre-500 hover:bg-encre-50")
+            }
+          >
+            {k === "all" ? "Tous" : k === "published" ? "Publiés" : "Brouillons"}
+          </button>
+        ))}
+      </div>
+      {families.length > 1 && (
+        <select
+          value={familyFilter}
+          onChange={(e) => setFamilyFilter(e.target.value)}
+          className="rounded-bouton border border-encre-200 bg-white px-3 py-1.5 text-[12px] font-bold text-encre-600"
         >
-          {k === "all" ? "Tous" : k === "published" ? "Publiés" : "Brouillons"}
-        </button>
-      ))}
+          <option value="all">Toutes familles</option>
+          {families.map((f) => (
+            <option key={f} value={f!}>{FAMILY_LABEL[f ?? ""] ?? f}</option>
+          ))}
+        </select>
+      )}
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 text-encre-900">
       <div>
-        <h1 className="font-serif text-2xl">Événements</h1>
-        <p className="text-sm text-muted-foreground">{data?.length ?? 0} au total</p>
+        <h1 className="font-titre text-[24px] font-semibold">Événements</h1>
+        <p className="mt-1 text-[13px] text-encre-500">{data?.length ?? 0} au total</p>
       </div>
       <DataTable
         data={filtered}
         columns={columns}
         isLoading={isLoading}
-        searchable={(w) => `${w.bride_name} ${w.groom_name} ${w.slug ?? ""} ${w.owner_email ?? ""} ${w.city ?? ""}`}
+        searchable={(w) => `${w.partner1_name} ${w.partner2_name} ${w.slug ?? ""} ${w.owner_email ?? ""} ${w.city ?? ""} ${w.event_type ?? ""}`}
         rowKey={(w) => w.id}
         filters={filters}
         filename="evenements.csv"

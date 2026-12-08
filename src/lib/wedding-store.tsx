@@ -10,6 +10,22 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  createOwnCeremonyFn,
+  createOwnGuestsFn,
+  createOwnWeddingFn,
+  deleteOwnCeremonyFn,
+  deleteOwnGuestFn,
+  deleteOwnWeddingFn,
+  duplicateOwnWeddingFn,
+  ensureFirstWedding,
+  getOwnWedding,
+  getOwnWeddings,
+  saveOwnCeremony,
+  saveOwnGuest,
+  saveOwnWedding,
+  setActiveWeddingFn,
+} from "@/lib/dashboard.functions";
 import type { GuestType } from "./guest-meta";
 import { normalizeEventType } from "./ceremony-meta";
 import { isPaletteId, type PaletteId } from "./wedding-palette";
@@ -176,9 +192,9 @@ export interface Guest {
 }
 
 export interface Couple {
-  brideName: string;
-  groomName: string;
-  weddingDate: string;
+  partner1Name: string;
+  partner2Name: string;
+  eventDate: string;
   rsvpDeadline?: string;
   rsvpEnabled?: boolean;
   rsvpEverEnabled?: boolean;
@@ -317,23 +333,23 @@ export interface Account {
 
 export interface WeddingSummary {
   id: string;
-  brideName: string;
-  groomName: string;
-  weddingDate: string | null;
+  partner1Name: string;
+  partner2Name: string;
+  eventDate: string | null;
   eventType: EventType;
   isPublished: boolean;
   slug: string | null;
 }
 
 interface WeddingState {
-  weddingId: string | null;
+  eventId: string | null;
   loading: boolean;
   account: Account;
   couple: Couple;
   ceremonies: Ceremony[];
   guests: Guest[];
-  weddings: WeddingSummary[];
-  activeWeddingId: string | null;
+  events: WeddingSummary[];
+  activeEventId: string | null;
   switchActiveWedding: (id: string) => Promise<void>;
   createNewWedding: () => Promise<string | null>;
   deleteWedding: (id: string) => Promise<boolean>;
@@ -375,9 +391,9 @@ const uid = () =>
     : Math.random().toString(36).slice(2);
 
 const defaultCouple = (): Couple => ({
-  brideName: "Aïcha",
-  groomName: "Loïc",
-  weddingDate: "2027-02-14",
+  partner1Name: "Aïcha",
+  partner2Name: "Loïc",
+  eventDate: "2027-02-14",
   city: "Abidjan",
   introMessage:
     "Sous le soleil d'Abidjan, nous scellons notre promesse. Nous vous invitons à célébrer cette union entourés de chaleur et de lumière.",
@@ -407,14 +423,14 @@ const defaultAccount = (): Account => ({
 });
 
 const emptyCouple = (): Couple => ({
-  // Deliberately blank. This object seeds the `weddings` row of a brand-new
+  // Deliberately blank. This object seeds the `events` row of a brand-new
   // account (see the bootstrap in loadWedding and createNewWedding), so any
   // name put here is written to the database and ends up on a published
   // invitation. The demo names belong to `defaultCouple`, the signed-out
   // showcase, and to the onboarding placeholders — never to real rows.
-  brideName: "",
-  groomName: "",
-  weddingDate: "",
+  partner1Name: "",
+  partner2Name: "",
+  eventDate: "",
   city: "Abidjan",
   introMessage: "",
   templateId: "terracotta",
@@ -492,9 +508,9 @@ const demoCeremonies = (): Ceremony[] => [
 // ---------- DB row mappers ----------
 type WeddingRow = {
   id: string;
-  bride_name: string;
-  groom_name: string;
-  wedding_date: string | null;
+  partner1_name: string;
+  partner2_name: string;
+  event_date: string | null;
   rsvp_deadline: string | null;
   rsvp_enabled?: boolean | null;
   rsvp_ever_enabled?: boolean | null;
@@ -567,9 +583,9 @@ type WeddingRow = {
 
 function rowToCouple(w: WeddingRow): Couple {
   return {
-    brideName: w.bride_name ?? "",
-    groomName: w.groom_name ?? "",
-    weddingDate: w.wedding_date ?? "",
+    partner1Name: w.partner1_name ?? "",
+    partner2Name: w.partner2_name ?? "",
+    eventDate: w.event_date ?? "",
     rsvpDeadline: w.rsvp_deadline ?? undefined,
     rsvpEnabled: w.rsvp_enabled ?? false,
     rsvpEverEnabled: w.rsvp_ever_enabled ?? false,
@@ -706,9 +722,9 @@ function rowToCouple(w: WeddingRow): Couple {
 
 function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
   const r: Record<string, unknown> = {};
-  if (p.brideName !== undefined) r.bride_name = p.brideName;
-  if (p.groomName !== undefined) r.groom_name = p.groomName;
-  if (p.weddingDate !== undefined) r.wedding_date = p.weddingDate || null;
+  if (p.partner1Name !== undefined) r.partner1_name = p.partner1Name;
+  if (p.partner2Name !== undefined) r.partner2_name = p.partner2Name;
+  if (p.eventDate !== undefined) r.event_date = p.eventDate || null;
   if (p.rsvpDeadline !== undefined) r.rsvp_deadline = p.rsvpDeadline || null;
   if (p.rsvpEnabled !== undefined) r.rsvp_enabled = !!p.rsvpEnabled;
   if (p.rsvpEverEnabled !== undefined) r.rsvp_ever_enabled = !!p.rsvpEverEnabled;
@@ -928,9 +944,9 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [weddingId, setWeddingId] = useState<string | null>(null);
-  const [activeWeddingId, setActiveWeddingId] = useState<string | null>(null);
-  const [weddings, setWeddings] = useState<WeddingSummary[]>([]);
+  const [eventId, setWeddingId] = useState<string | null>(null);
+  const [activeEventId, setActiveWeddingId] = useState<string | null>(null);
+  const [events, setWeddings] = useState<WeddingSummary[]>([]);
 
   const [account, setAccount] = useState<Account>(defaultAccount);
   const [couple, setCouple] = useState<Couple>(defaultCouple);
@@ -961,15 +977,15 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
 
   const summarizeWedding = (w: WeddingRow): WeddingSummary => ({
     id: w.id,
-    brideName: w.bride_name ?? "",
-    groomName: w.groom_name ?? "",
-    weddingDate: w.wedding_date ?? null,
+    partner1Name: w.partner1_name ?? "",
+    partner2Name: w.partner2_name ?? "",
+    eventDate: w.event_date ?? null,
     eventType: (w.event_type as EventType) ?? "mariage",
     isPublished: !!w.is_published,
     slug: w.slug ?? null,
   });
 
-  // Resolve session → list of weddings + active id (once per user)
+  // Resolve session → list of events + active id (once per user)
   useEffect(() => {
     if (!authReady) return;
     if (!session) {
@@ -992,46 +1008,52 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     (async () => {
       const userId = session.user.id;
 
-      const [{ data: profile }, { data: list }] = await Promise.all([
-        supabase.from("profiles").select("active_wedding_id").eq("id", userId).maybeSingle(),
-        supabase
-          .from("weddings")
-          .select("*")
-          .eq("owner_id", userId)
-          .order("created_at", { ascending: false }),
-      ]);
+      // Lecture servie par Neon. Le filtrage sur le propriétaire est fait côté
+      // serveur à partir du jeton, pas d'après l'`userId` que porte la session
+      // du navigateur : c'est ce qui remplace la RLS.
+      const {
+        events: list,
+        activeEventId: resolvedActive,
+        storedActiveWeddingId,
+      } = await getOwnWeddings();
 
-      let rows = (list ?? []) as WeddingRow[];
+      let rows = list as unknown as WeddingRow[];
 
       if (rows.length === 0) {
-        // Bootstrap: create empty wedding for a brand-new account
-        const empty = emptyCouple();
-        const insertRow = { owner_id: userId, ...coupleToRow(empty) };
-        const { data: created, error } = await supabase
-          .from("weddings")
-          .insert(insertRow as never)
-          .select("*")
-          .single();
-        if (error || !created) {
-          console.error("createWedding", error);
+        // Amorçage d'un compte neuf. Créé sur Neon, comme la liste est lue sur
+        // Neon : créer ailleurs reviendrait à ne jamais retrouver le mariage,
+        // et à en ajouter un à chaque chargement.
+        try {
+          const amorce = await ensureFirstWedding({
+            data: { defaults: coupleToRow(emptyCouple()) as Record<string, unknown> },
+          });
+          rows = amorce.events as unknown as WeddingRow[];
+        } catch (e) {
+          console.error("createWedding", e);
           setLoading(false);
           return;
         }
-        rows = [created as WeddingRow];
+        if (rows.length === 0) {
+          setLoading(false);
+          return;
+        }
       }
 
       setWeddings(rows.map(summarizeWedding));
       weddingRows.current = new Map(rows.map((row) => [row.id, row]));
 
-      const profileActive =
-        (profile as { active_wedding_id?: string | null } | null)?.active_wedding_id ?? null;
+      // `resolvedActive` ne vaut que pour la liste rendue par le serveur : si un
+      // mariage vient d'être créé juste au-dessus, c'est lui l'actif.
+      const profileActive = storedActiveWeddingId;
       const active =
-        profileActive && rows.some((r) => r.id === profileActive) ? profileActive : rows[0].id;
+        profileActive && rows.some((r) => r.id === profileActive)
+          ? profileActive
+          : resolvedActive && rows.some((r) => r.id === resolvedActive)
+            ? resolvedActive
+            : rows[0].id;
 
       if (active !== profileActive) {
-        await supabase
-          .from("profiles")
-          .upsert({ id: userId, active_wedding_id: active } as never, { onConflict: "id" });
+        await setActiveWeddingFn({ data: { eventId: active } });
       }
       setActiveWeddingId(active);
     })();
@@ -1039,22 +1061,23 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
 
   // Load the active wedding + its ceremonies/guests
   useEffect(() => {
-    if (!session || !activeWeddingId) return;
-    if (loadedWeddingId.current === activeWeddingId) return;
-    loadedWeddingId.current = activeWeddingId;
+    if (!session || !activeEventId) return;
+    if (loadedWeddingId.current === activeEventId) return;
+    loadedWeddingId.current = activeEventId;
     setLoading(true);
 
     (async () => {
-      const cachedWedding = weddingRows.current.get(activeWeddingId);
-      const { data: fetchedWedding } = cachedWedding
-        ? { data: cachedWedding }
-        : await supabase.from("weddings").select("*").eq("id", activeWeddingId).maybeSingle();
-      const w = fetchedWedding;
-      if (!w) {
+      // Un seul aller-retour pour le mariage, ses cérémonies, ses invités et sa
+      // frise — là où il en fallait trois, plus un quatrième hors cache. Le
+      // serveur vérifie au passage que ce mariage est bien à l'utilisateur ;
+      // `detail` vaut `null` sinon, sans distinguer « pas à vous » de
+      // « inconnu ».
+      const { detail } = await getOwnWedding({ data: { eventId: activeEventId } });
+      if (!detail) {
         setLoading(false);
         return;
       }
-      const wRow = w as WeddingRow;
+      const wRow = detail.wedding as unknown as WeddingRow;
       setWeddingId(wRow.id);
       setCouple(rowToCouple(wRow));
       setAccount({
@@ -1063,15 +1086,9 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
         onboardingStep: (wRow.onboarding_step as Account["onboardingStep"]) ?? 0,
       });
 
-      const [{ data: cs }, { data: gs }, { data: st }] = await Promise.all([
-        supabase.from("ceremonies").select("*").eq("wedding_id", wRow.id).order("sort_order"),
-        supabase.from("guests").select("*").eq("wedding_id", wRow.id).order("created_at"),
-        supabase
-          .from("wedding_story_steps")
-          .select("id, year, title, text, photo_url, sort_order")
-          .eq("wedding_id", wRow.id)
-          .order("sort_order"),
-      ]);
+      const cs = detail.ceremonies;
+      const gs = detail.guests;
+      const st = detail.storySteps;
       setCouple((c) => ({
         ...c,
         storySteps: (st ?? []).map((row) => ({
@@ -1086,7 +1103,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       setGuests((gs ?? []).map((g) => rowToGuest(g as GuestRow)));
       setLoading(false);
     })();
-  }, [session, activeWeddingId]);
+  }, [session, activeEventId]);
 
   // Apply data-theme
   useEffect(() => {
@@ -1101,33 +1118,34 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   const setOnboardingStep = useCallback<WeddingState["setOnboardingStep"]>(
     async (n) => {
       setAccount((a) => ({ ...a, onboardingStep: n }));
-      if (weddingId) {
-        await supabase
-          .from("weddings")
-          .update({ onboarding_step: n } as never)
-          .eq("id", weddingId);
+      if (eventId) {
+        await saveOwnWedding({ data: { eventId, patch: { onboarding_step: n } } });
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const updateCouple = useCallback<WeddingState["updateCouple"]>(
     async (patch) => {
       setCouple((c) => ({ ...c, ...patch }));
       const row = coupleToRow(patch);
-      if (weddingId && Object.keys(row).length > 0) {
+      if (eventId && Object.keys(row).length > 0) {
         const save = coupleSaveQueue.current.then(async () => {
-          const { error } = await supabase
-            .from("weddings")
-            .update(row as never)
-            .eq("id", weddingId);
-          if (error) console.error("updateCouple", error);
+          // La file garde l'ordre des enregistrements : deux frappes successives
+          // ne doivent pas arriver à l'envers.
+          try {
+            await saveOwnWedding({
+              data: { eventId, patch: row as Record<string, unknown> },
+            });
+          } catch (e) {
+            console.error("updateCouple", e);
+          }
         });
         coupleSaveQueue.current = save.catch(() => undefined);
         await save;
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const addCeremony = useCallback<WeddingState["addCeremony"]>(
@@ -1136,19 +1154,23 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       const publicSlug = slugify(c.name) || id.slice(0, 6);
       const created: Ceremony = { ...c, id, publicSlug };
       setCeremonies((prev) => [...prev, created].sort(compareCeremonies));
-      if (weddingId) {
+      if (eventId) {
         const row = {
           id,
-          wedding_id: weddingId,
           ...ceremonyToRow(created),
           sort_order: ceremonies.length,
         };
-        const { error } = await supabase.from("ceremonies").insert(row as never);
-        if (error) console.error("addCeremony", error);
+        try {
+          await createOwnCeremonyFn({
+            data: { eventId, row: row as Record<string, unknown> },
+          });
+        } catch (e) {
+          console.error("addCeremony", e);
+        }
       }
       return created;
     },
-    [weddingId, ceremonies.length],
+    [eventId, ceremonies.length],
   );
 
   const updateCeremony = useCallback<WeddingState["updateCeremony"]>(
@@ -1156,15 +1178,17 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       setCeremonies((prev) =>
         prev.map((c) => (c.id === id ? { ...c, ...patch } : c)).sort(compareCeremonies),
       );
-      if (weddingId) {
-        const { error } = await supabase
-          .from("ceremonies")
-          .update(ceremonyToRow(patch) as never)
-          .eq("id", id);
-        if (error) console.error("updateCeremony", error);
+      if (eventId) {
+        try {
+          await saveOwnCeremony({
+            data: { ceremonyId: id, patch: ceremonyToRow(patch) as Record<string, unknown> },
+          });
+        } catch (e) {
+          console.error("updateCeremony", e);
+        }
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const removeCeremony = useCallback<WeddingState["removeCeremony"]>(
@@ -1180,24 +1204,19 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
           rsvps: g.rsvps.filter((r) => r.ceremonyId !== id),
         })),
       );
-      if (weddingId) {
-        const { error } = await supabase.from("ceremonies").delete().eq("id", id);
-        if (error) console.error("removeCeremony", error);
-        // Keep the guests table in sync so a deleted step doesn't come back after a reload.
-        await Promise.all(
-          affected.map((g) =>
-            supabase
-              .from("guests")
-              .update({
-                ceremony_ids: g.ceremonyIds.filter((cid) => cid !== id),
-                rsvps: g.rsvps.filter((r) => r.ceremonyId !== id) as unknown as never,
-              } as never)
-              .eq("id", g.id),
-          ),
-        );
+      if (eventId) {
+        // Le nettoyage des fiches invités — `ceremony_ids` et `rsvps`, qui
+        // dupliquent l'information — est désormais fait en base, dans la même
+        // transaction que la suppression, et non plus invité par invité depuis
+        // le navigateur.
+        try {
+          await deleteOwnCeremonyFn({ data: { ceremonyId: id } });
+        } catch (e) {
+          console.error("removeCeremony", e);
+        }
       }
     },
-    [weddingId, guests],
+    [eventId, guests],
   );
 
   const addGuest = useCallback<WeddingState["addGuest"]>(
@@ -1212,15 +1231,17 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
         }));
       const created: Guest = { ...g, id, rsvps };
       setGuests((prev) => [created, ...prev]);
-      if (weddingId) {
-        const row = { id, wedding_id: weddingId, ...guestToRow(created) };
-        const { data, error } = await supabase
-          .from("guests")
-          .insert(row as never)
-          .select("invite_token")
-          .single();
-        if (error) console.error("addGuest", error);
-        const token = (data as { invite_token?: string | null } | null)?.invite_token ?? undefined;
+      if (eventId) {
+        const row = { id, ...guestToRow(created) };
+        let token: string | undefined;
+        try {
+          const res = await createOwnGuestsFn({
+            data: { eventId, rows: [row as Record<string, unknown>] },
+          });
+          token = (res.guests[0]?.invite_token as string | null) ?? undefined;
+        } catch (e) {
+          console.error("addGuest", e);
+        }
         if (token) {
           created.inviteToken = token;
           setGuests((prev) => prev.map((x) => (x.id === id ? { ...x, inviteToken: token } : x)));
@@ -1228,7 +1249,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       }
       return created;
     },
-    [weddingId],
+    [eventId],
   );
 
   const addGuests = useCallback<WeddingState["addGuests"]>(
@@ -1244,28 +1265,27 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
         })),
       }));
       setGuests((prev) => [...created, ...prev]);
-      if (!weddingId) return created.length;
+      if (!eventId) return created.length;
 
       let saved = 0;
       for (let i = 0; i < created.length; i += 100) {
         const chunk = created.slice(i, i + 100);
-        const rows = chunk.map((g) => ({ id: g.id, wedding_id: weddingId, ...guestToRow(g) }));
-        const { data, error } = await supabase
-          .from("guests")
-          .insert(rows as never)
-          .select("id, invite_token");
-        if (error) {
-          console.error("addGuests", error);
+        const rows = chunk.map((g) => ({ id: g.id, ...guestToRow(g) }));
+        let created2: Record<string, unknown>[];
+        try {
+          const res = await createOwnGuestsFn({
+            data: { eventId, rows: rows as Record<string, unknown>[] },
+          });
+          created2 = res.guests as Record<string, unknown>[];
+        } catch (e) {
+          console.error("addGuests", e);
           const failed = new Set(chunk.map((g) => g.id));
           setGuests((prev) => prev.filter((g) => !failed.has(g.id)));
           continue;
         }
         saved += chunk.length;
         const tokens = new Map(
-          ((data ?? []) as { id: string; invite_token: string | null }[]).map((r) => [
-            r.id,
-            r.invite_token,
-          ]),
+          created2.map((r) => [r.id as string, (r.invite_token as string | null) ?? null]),
         );
         setGuests((prev) =>
           prev.map((g) => (tokens.get(g.id) ? { ...g, inviteToken: tokens.get(g.id)! } : g)),
@@ -1273,32 +1293,37 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       }
       return saved;
     },
-    [weddingId],
+    [eventId],
   );
 
   const updateGuest = useCallback<WeddingState["updateGuest"]>(
     async (id, patch) => {
       setGuests((prev) => prev.map((g) => (g.id === id ? { ...g, ...patch } : g)));
-      if (weddingId) {
-        const { error } = await supabase
-          .from("guests")
-          .update(guestToRow(patch) as never)
-          .eq("id", id);
-        if (error) console.error("updateGuest", error);
+      if (eventId) {
+        try {
+          await saveOwnGuest({
+            data: { guestId: id, patch: guestToRow(patch) as Record<string, unknown> },
+          });
+        } catch (e) {
+          console.error("updateGuest", e);
+        }
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const removeGuest = useCallback<WeddingState["removeGuest"]>(
     async (id) => {
       setGuests((prev) => prev.filter((g) => g.id !== id));
-      if (weddingId) {
-        const { error } = await supabase.from("guests").delete().eq("id", id);
-        if (error) console.error("removeGuest", error);
+      if (eventId) {
+        try {
+          await deleteOwnGuestFn({ data: { guestId: id } });
+        } catch (e) {
+          console.error("removeGuest", e);
+        }
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const setRsvp = useCallback<WeddingState["setRsvp"]>(
@@ -1318,20 +1343,19 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
           return { ...g, rsvps: nextRsvps };
         }),
       );
-      if (weddingId) {
-        await supabase
-          .from("guests")
-          .update({ rsvps: nextRsvps as unknown as never } as never)
-          .eq("id", guestId);
+      if (eventId) {
+        await saveOwnGuest({
+          data: { guestId, patch: { rsvps: nextRsvps as unknown as Record<string, unknown> } },
+        });
       }
     },
-    [weddingId],
+    [eventId],
   );
 
   const publish = useCallback<WeddingState["publish"]>(
     async (opts) => {
       const baseSlug =
-        opts?.slug || couple.slug || slugify(`${couple.brideName}-et-${couple.groomName}`) || uid();
+        opts?.slug || couple.slug || slugify(`${couple.partner1Name}-et-${couple.partner2Name}`) || uid();
       const patch: Partial<Couple> = {
         slug: baseSlug,
         isPublished: true,
@@ -1340,60 +1364,59 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
         hasEnvelopeAnimation: opts?.envelopeAnimation ?? couple.hasEnvelopeAnimation ?? false,
       };
       setCouple((c) => ({ ...c, ...patch }));
-      if (weddingId) {
-        const { error } = await supabase
-          .from("weddings")
-          .update(coupleToRow(patch) as never)
-          .eq("id", weddingId);
-        if (error) console.error("publish", error);
+      if (eventId) {
+        try {
+          await saveOwnWedding({
+            data: { eventId, patch: coupleToRow(patch) as Record<string, unknown> },
+          });
+        } catch (e) {
+          console.error("publish", e);
+        }
       }
     },
-    [weddingId, couple.slug, couple.brideName, couple.groomName, couple.hasEnvelopeAnimation],
+    [eventId, couple.slug, couple.partner1Name, couple.partner2Name, couple.hasEnvelopeAnimation],
   );
 
   const unpublish = useCallback<WeddingState["unpublish"]>(async () => {
     const patch: Partial<Couple> = { isPublished: false, isLocked: false };
     setCouple((c) => ({ ...c, ...patch }));
-    if (weddingId) {
-      await supabase
-        .from("weddings")
-        .update(coupleToRow(patch) as never)
-        .eq("id", weddingId);
+    if (eventId) {
+      await saveOwnWedding({
+        data: { eventId, patch: coupleToRow(patch) as Record<string, unknown> },
+      });
     }
-  }, [weddingId]);
+  }, [eventId]);
 
   const switchActiveWedding = useCallback<WeddingState["switchActiveWedding"]>(
     async (id) => {
       if (!session) return;
-      if (id === activeWeddingId) return;
-      await supabase
-        .from("profiles")
-        .upsert({ id: session.user.id, active_wedding_id: id } as never, { onConflict: "id" });
+      if (id === activeEventId) return;
+      await setActiveWeddingFn({ data: { eventId: id } });
       loadedWeddingId.current = null;
       setActiveWeddingId(id);
     },
-    [session, activeWeddingId],
+    [session, activeEventId],
   );
 
   const createNewWedding = useCallback<WeddingState["createNewWedding"]>(async () => {
     if (!session) return null;
     const userId = session.user.id;
     const empty = emptyCouple();
-    const insertRow = { owner_id: userId, ...coupleToRow(empty), onboarding_step: 0 };
-    const { data: created, error } = await supabase
-      .from("weddings")
-      .insert(insertRow as never)
-      .select("*")
-      .single();
-    if (error || !created) {
-      console.error("createNewWedding", error);
+    const defaults = { ...coupleToRow(empty), onboarding_step: 0 };
+    let wRow: WeddingRow;
+    try {
+      // La création désigne aussi le nouvel événement comme actif, côté
+      // serveur : deux écritures qui allaient de pair, et qui n'ont plus à
+      // faire deux allers-retours.
+      const res = await createOwnWeddingFn({
+        data: { defaults: defaults as Record<string, unknown> },
+      });
+      wRow = res.wedding as unknown as WeddingRow;
+    } catch (e) {
+      console.error("createNewWedding", e);
       return null;
     }
-    const wRow = created as WeddingRow;
     setWeddings((prev) => [summarizeWedding(wRow), ...prev]);
-    await supabase
-      .from("profiles")
-      .upsert({ id: userId, active_wedding_id: wRow.id } as never, { onConflict: "id" });
     loadedWeddingId.current = null;
     setActiveWeddingId(wRow.id);
     return wRow.id;
@@ -1402,101 +1425,48 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   const deleteWedding = useCallback<WeddingState["deleteWedding"]>(
     async (id) => {
       if (!session) return false;
-      const target = weddings.find((w) => w.id === id);
+      const target = events.find((w) => w.id === id);
       if (target?.isPublished) return false;
-      const { error } = await supabase.from("weddings").delete().eq("id", id);
-      if (error) {
-        console.error("deleteWedding", error);
+      // Le serveur refuse aussi un événement publié : la règle ne vit plus
+      // seulement dans le navigateur.
+      try {
+        const res = await deleteOwnWeddingFn({ data: { eventId: id } });
+        if (!res.ok) return false;
+      } catch (e) {
+        console.error("deleteWedding", e);
         return false;
       }
-      const remaining = weddings.filter((w) => w.id !== id);
+      const remaining = events.filter((w) => w.id !== id);
       setWeddings(remaining);
-      if (activeWeddingId === id) {
+      if (activeEventId === id) {
         const next = remaining[0]?.id ?? null;
-        await supabase
-          .from("profiles")
-          .upsert({ id: session.user.id, active_wedding_id: next } as never, {
-            onConflict: "id",
-          });
+        await setActiveWeddingFn({ data: { eventId: next } });
         loadedWeddingId.current = null;
         setActiveWeddingId(next);
       }
       return true;
     },
-    [session, weddings, activeWeddingId],
+    [session, events, activeEventId],
   );
 
   const duplicateWedding = useCallback<WeddingState["duplicateWedding"]>(
     async (id) => {
       if (!session) return null;
-      const userId = session.user.id;
-      const { data: src } = await supabase.from("weddings").select("*").eq("id", id).maybeSingle();
-      if (!src) return null;
-      const source = src as Record<string, unknown>;
-      const copy: Record<string, unknown> = { ...source };
-      for (const k of [
-        "id",
-        "created_at",
-        "updated_at",
-        "slug",
-        "is_published",
-        "published_at",
-        "is_locked",
-        "paywall_reached_at",
-        "wedding_date",
-      ]) {
-        delete copy[k];
-      }
-      copy["owner_id"] = userId;
-      copy["is_published"] = false;
-      copy["is_locked"] = false;
-      copy["wedding_date"] = null;
-      copy["onboarding_step"] = 4;
-
-      const { data: created, error } = await supabase
-        .from("weddings")
-        .insert(copy as never)
-        .select("*")
-        .single();
-      if (error || !created) {
-        console.error("duplicateWedding", error);
+      // La copie — mariage, cérémonies et frise — est faite côté serveur en une
+      // transaction. Elle lisait auparavant la source depuis le navigateur puis
+      // réinsérait morceau par morceau : une copie à moitié faite restait
+      // possible, et la source n'était pas vérifiée comme étant la sienne.
+      let newRow: WeddingRow;
+      try {
+        const res = await duplicateOwnWeddingFn({ data: { eventId: id } });
+        if (!res.wedding) return null;
+        newRow = res.wedding as unknown as WeddingRow;
+      } catch (e) {
+        console.error("duplicateWedding", e);
         return null;
       }
-      const newRow = created as WeddingRow;
-
-      const [{ data: srcCeremonies }, { data: srcStory }] = await Promise.all([
-        supabase.from("ceremonies").select("*").eq("wedding_id", id).order("sort_order"),
-        supabase.from("wedding_story_steps").select("*").eq("wedding_id", id).order("sort_order"),
-      ]);
-
-      if (srcCeremonies?.length) {
-        const rows = (srcCeremonies as Record<string, unknown>[]).map((c) => {
-          const r: Record<string, unknown> = { ...c };
-          delete r["id"];
-          delete r["created_at"];
-          delete r["public_slug"];
-          r["wedding_id"] = newRow.id;
-          r["date"] = null;
-          return r;
-        });
-        await supabase.from("ceremonies").insert(rows as never);
-      }
-      if (srcStory?.length) {
-        const rows = (srcStory as Record<string, unknown>[]).map((s) => {
-          const r: Record<string, unknown> = { ...s };
-          delete r["id"];
-          delete r["created_at"];
-          delete r["updated_at"];
-          r["wedding_id"] = newRow.id;
-          return r;
-        });
-        await supabase.from("wedding_story_steps").insert(rows as never);
-      }
-
       setWeddings((prev) => [summarizeWedding(newRow), ...prev]);
-      await supabase
-        .from("profiles")
-        .upsert({ id: userId, active_wedding_id: newRow.id } as never, { onConflict: "id" });
+      await setActiveWeddingFn({ data: { eventId: newRow.id } });
       loadedWeddingId.current = null;
       setActiveWeddingId(newRow.id);
       return newRow.id;
@@ -1504,17 +1474,17 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
-  // Keep the weddings summary list in sync when active wedding's key fields change
+  // Keep the events summary list in sync when active wedding's key fields change
   useEffect(() => {
-    if (!weddingId) return;
+    if (!eventId) return;
     setWeddings((prev) =>
       prev.map((w) =>
-        w.id === weddingId
+        w.id === eventId
           ? {
               ...w,
-              brideName: couple.brideName,
-              groomName: couple.groomName,
-              weddingDate: couple.weddingDate || null,
+              partner1Name: couple.partner1Name,
+              partner2Name: couple.partner2Name,
+              eventDate: couple.eventDate || null,
               eventType: couple.eventType ?? "mariage",
               isPublished: couple.isPublished,
               slug: couple.slug ?? null,
@@ -1523,10 +1493,10 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       ),
     );
   }, [
-    weddingId,
-    couple.brideName,
-    couple.groomName,
-    couple.weddingDate,
+    eventId,
+    couple.partner1Name,
+    couple.partner2Name,
+    couple.eventDate,
     couple.eventType,
     couple.isPublished,
     couple.slug,
@@ -1534,14 +1504,14 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WeddingState>(
     () => ({
-      weddingId,
+      eventId,
       loading,
       account,
       couple,
       ceremonies,
       guests,
-      weddings,
-      activeWeddingId,
+      events,
+      activeEventId,
       switchActiveWedding,
       createNewWedding,
       deleteWedding,
@@ -1562,14 +1532,14 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       unpublish,
     }),
     [
-      weddingId,
+      eventId,
       loading,
       account,
       couple,
       ceremonies,
       guests,
-      weddings,
-      activeWeddingId,
+      events,
+      activeEventId,
       switchActiveWedding,
       createNewWedding,
       deleteWedding,
@@ -1677,7 +1647,7 @@ export function guestStats(guests: Guest[], ceremonyId?: string) {
 export function configProgress(state: { couple: Couple; ceremonies: Ceremony[] }) {
   const { couple, ceremonies } = state;
   const flags = {
-    infos: !!couple.brideName && !!couple.groomName && !!couple.weddingDate,
+    infos: !!couple.partner1Name && !!couple.partner2Name && !!couple.eventDate,
     theme: !!couple.theme,
     programme: ceremonies.some((c) => !!c.date),
     page: !!couple.heroImageUrl,

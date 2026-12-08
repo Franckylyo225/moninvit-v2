@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 interface Props {
-  brideName: string;
-  groomName: string;
+  partner1Name: string;
+  partner2Name: string;
   onDone?: () => void;
   duration?: number; // ms
   autoStart?: boolean;
@@ -13,8 +13,8 @@ interface Props {
  * la carte glisse vers le haut, puis l'ensemble s'efface (~3s).
  */
 export function EnvelopeAnimation({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   onDone,
   duration = 3000,
   autoStart = true,
@@ -60,13 +60,13 @@ export function EnvelopeAnimation({
           <g className="card">
             <rect x="30" y="70" width="260" height="130" rx="4" fill="#FAFAF9" stroke="#993556" strokeWidth="1" />
             <text x="160" y="120" textAnchor="middle" fontFamily="Playfair Display, serif" fontStyle="italic" fontSize="22" fill="#993556">
-              {brideName}
+              {partner1Name}
             </text>
             <text x="160" y="145" textAnchor="middle" fontFamily="Playfair Display, serif" fontStyle="italic" fontSize="16" fill="#993556">
               &amp;
             </text>
             <text x="160" y="172" textAnchor="middle" fontFamily="Playfair Display, serif" fontStyle="italic" fontSize="22" fill="#993556">
-              {groomName}
+              {partner2Name}
             </text>
           </g>
           {/* Rabat qui s'ouvre */}

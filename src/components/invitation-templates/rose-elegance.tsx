@@ -47,7 +47,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
           style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
         >
           <span className="block text-[3rem] italic sm:text-[3.5rem]">
-            {couple.brideName}
+            {couple.partner1Name}
           </span>
           <span
             className="my-2 block text-2xl italic"
@@ -56,7 +56,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
             &amp;
           </span>
           <span className="block text-[3rem] italic sm:text-[3.5rem]">
-            {couple.groomName}
+            {couple.partner2Name}
           </span>
         </h1>
 
@@ -72,7 +72,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
           className="mt-5 text-center italic"
           style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
         >
-          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
         </p>
         <p className="mt-1 text-center text-[10px] uppercase tracking-[0.3em] opacity-70">
           {couple.city}
@@ -100,7 +100,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -156,9 +156,9 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
           <p className="mt-4 text-[10px] uppercase tracking-[0.4em] opacity-50">
             {couple.hashtag ?? (
               <>
-                {couple.brideName[0]} & {couple.groomName[0]} —{" "}
+                {couple.partner1Name[0]} & {couple.partner2Name[0]} —{" "}
                 <span style={{ color: "var(--wedding-accent)" }}>
-                  {formatFrenchDate(couple.weddingDate)}
+                  {formatFrenchDate(couple.eventDate)}
                 </span>
               </>
             )}

@@ -39,7 +39,7 @@ const KICKER_SUGGESTIONS = [
 interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  weddingId: string | null;
+  eventId: string | null;
   couple: Couple;
   theme: ResolvedTheme;
   onPatch: (patch: Partial<Couple>) => void;
@@ -52,7 +52,7 @@ function safeUuid(): string {
   return `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 }
 
-export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPatch }: Props) {
+export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatch }: Props) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -101,7 +101,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
   }, [open]);
 
   const handleFile = async (file: File) => {
-    if (!weddingId) {
+    if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une image.");
       return;
     }
@@ -135,7 +135,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
       } catch (compErr) {
         console.warn("[splash] compression failed, uploading original", compErr);
       }
-      const path = `${weddingId}/splash/${safeUuid()}.jpg`;
+      const path = `${eventId}/splash/${safeUuid()}.jpg`;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -162,7 +162,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
           <p className="text-[12px] opacity-70">
             L'écran affiché avant votre invitation. Vos invités tapent pour l'ouvrir.
           </p>
-          <p className="flex items-start gap-2 rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-[11px] leading-snug opacity-80">
+          <p className="flex items-start gap-2 rounded-xl border border-encre-100 bg-encre-100/50 px-3 py-2.5 text-[11px] leading-snug opacity-80">
             <Info className="mt-px size-3.5 shrink-0" />
             <span>
               Chaque invité la voit une fois par visite : en rechargeant la page, elle ne réapparaît
@@ -170,7 +170,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
             </span>
           </p>
 
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
             <div>
               <p className="text-sm font-medium">Afficher la page d'ouverture</p>
               <p className="text-[11px] opacity-60">Sinon, l'invitation s'affiche directement.</p>
@@ -182,12 +182,12 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
               onClick={() => patchOpening({ enabled: !enabled })}
               className={
                 "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                (enabled ? "bg-primary" : "bg-muted")
+                (enabled ? "bg-framboise-500" : "bg-encre-200")
               }
             >
               <span
                 className={
-                  "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                  "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                   (enabled ? "translate-x-5" : "translate-x-0.5")
                 }
               />
@@ -219,21 +219,21 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                       aria-pressed={active}
                       aria-label={`${m.label}${active ? ", sélectionné" : ""}`}
                       className={
-                        "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-background p-1.5 pb-2 shadow-none transition " +
+                        "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-white p-1.5 pb-2 shadow-none transition " +
                         (active
-                          ? "border-primary ring-2 ring-primary/15"
-                          : "border-border hover:border-primary/50")
+                          ? "border-framboise-500 ring-2 ring-framboise-500/15"
+                          : "border-encre-100 hover:border-framboise-500/50")
                       }
                     >
                       <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
                       {active ? (
-                        <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground shadow-sm">
+                        <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-framboise-500 text-white shadow-sm">
                           <Check className="size-3.5" />
                         </span>
                       ) : null}
                       <span
                         className={
-                          active ? "text-xs font-semibold text-primary" : "text-xs font-medium"
+                          active ? "text-xs font-semibold text-framboise-500" : "text-xs font-medium"
                         }
                       >
                         {m.label}
@@ -265,8 +265,8 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     className={
                       "rounded-xl border px-2 py-2 text-[11px] transition " +
                       (effect === e.id
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-background hover:border-foreground/40")
+                        ? "border-encre-900 bg-encre-900 text-white"
+                        : "border-encre-100 bg-white hover:border-encre-900/40")
                     }
                   >
                     {e.label}
@@ -322,8 +322,8 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                         className={
                           "rounded-xl border px-3 py-2 text-[12px] transition " +
                           ((couple.openingPageConfig?.textTone ?? "auto") === tone.id
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-border bg-background hover:border-foreground/40")
+                            ? "border-encre-900 bg-encre-900 text-white"
+                            : "border-encre-100 bg-white hover:border-encre-900/40")
                         }
                       >
                         {tone.label}
@@ -342,7 +342,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     rows={3}
                     placeholder="Notre plus belle histoire commence ici…"
                     onChange={(event) => patchOpening({ quote: event.target.value })}
-                    className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                    className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                   />
                   <p className="mt-1 text-right text-[10px] opacity-50">
                     {(couple.openingPageConfig?.quote ?? "").length}/140
@@ -372,8 +372,8 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                       className={
                         "rounded-xl border px-3 py-2 text-[12px] transition " +
                         (bgMode === o.id
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-background hover:border-foreground/40")
+                          ? "border-encre-900 bg-encre-900 text-white"
+                          : "border-encre-100 bg-white hover:border-encre-900/40")
                       }
                     >
                       {o.label}
@@ -408,7 +408,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
             {has("photo") && (!has("backgroundMode") || bgMode === "image") && (
               <div className="space-y-3">
                 {couple.splashBgImageUrl ? (
-                  <div className="relative overflow-hidden rounded-xl border border-border">
+                  <div className="relative overflow-hidden rounded-xl border border-encre-100">
                     <img
                       src={couple.splashBgImageUrl}
                       alt="Fond de la page d'ouverture"
@@ -417,7 +417,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     <button
                       type="button"
                       onClick={() => patchOpening({ photoUrl: null })}
-                      className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-background/90 shadow"
+                      className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 shadow"
                       aria-label="Retirer l'image"
                     >
                       <Trash2 className="size-4" />
@@ -434,7 +434,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     type="button"
                     disabled={uploading}
                     onClick={() => galleryInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-[12px] disabled:opacity-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-4 py-3 text-[12px] disabled:opacity-50"
                   >
                     {uploading ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -447,7 +447,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     type="button"
                     disabled={uploading}
                     onClick={() => cameraInputRef.current?.click()}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-[12px] disabled:opacity-50"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-4 py-3 text-[12px] disabled:opacity-50"
                   >
                     <Camera className="size-4" />
                     Photo
@@ -486,7 +486,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     setKicker(e.target.value);
                     patchOpening({ kicker: e.target.value });
                   }}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
                   {KICKER_SUGGESTIONS.map((s) => (
@@ -497,7 +497,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                         setKicker(s);
                         patchOpening({ kicker: s });
                       }}
-                      className="rounded-full border border-border bg-muted px-3 py-1.5 text-[11px] transition hover:bg-foreground hover:text-background"
+                      className="rounded-full border border-encre-100 bg-encre-100 px-3 py-1.5 text-[11px] transition hover:bg-encre-900 hover:text-white"
                     >
                       {s}
                     </button>
@@ -520,12 +520,12 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                     setTapLabel(e.target.value);
                     patchOpening({ tapLabel: e.target.value });
                   }}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                  className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                 />
               </div>
             ) : null}
 
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium">Afficher la date et la ville</p>
                 <p className="text-[11px] opacity-60">Sous vos prénoms.</p>
@@ -537,12 +537,12 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                 onClick={() => patchOpening({ showDate: !showDate })}
                 className={
                   "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                  (showDate ? "bg-primary" : "bg-muted")
+                  (showDate ? "bg-framboise-500" : "bg-encre-200")
                 }
               >
                 <span
                   className={
-                    "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                    "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                     (showDate ? "translate-x-5" : "translate-x-0.5")
                   }
                 />
@@ -552,7 +552,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
             <Button
               type="button"
               onClick={() => openPreview()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-foreground px-4 py-3 text-[12px] text-background"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-encre-900 px-4 py-3 text-[12px] text-white"
             >
               <Eye className="size-4" />
               Voir l'aperçu
@@ -560,7 +560,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
           </div>
 
           {error && (
-            <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-[12px]">
+            <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px]">
               {error}
             </p>
           )}
@@ -586,9 +586,9 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                   // la sienne, pour que l'aperçu ne soit jamais vide.
                   photoUrl: previewPhotoFor(previewModel ?? model, couple),
                 }}
-                brideName={couple.brideName}
-                groomName={couple.groomName}
-                weddingDate={couple.weddingDate}
+                partner1Name={couple.partner1Name}
+                partner2Name={couple.partner2Name}
+                eventDate={couple.eventDate}
                 city={couple.city}
                 theme={theme}
                 onDone={() => setPreview(false)}
@@ -598,7 +598,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                   type="button"
                   variant="secondary"
                   onClick={() => setPreviewKey((k) => k + 1)}
-                  className="h-10 gap-1.5 rounded-full bg-background/85 px-4 text-[12px] text-foreground shadow-lg backdrop-blur-sm transition active:scale-95"
+                  className="h-10 gap-1.5 rounded-full bg-white/85 px-4 text-[12px] text-encre-900 shadow-lg backdrop-blur-sm transition active:scale-95"
                 >
                   <RotateCcw className="size-4" />
                   Revoir
@@ -609,7 +609,7 @@ export function SplashSheet({ open, onOpenChange, weddingId, couple, theme, onPa
                   size="icon"
                   onClick={() => setPreview(false)}
                   aria-label="Fermer l'aperçu"
-                  className="size-10 rounded-full bg-background/85 text-foreground shadow-lg backdrop-blur-sm transition active:scale-95"
+                  className="size-10 rounded-full bg-white/85 text-encre-900 shadow-lg backdrop-blur-sm transition active:scale-95"
                 >
                   <X className="size-5" />
                 </Button>

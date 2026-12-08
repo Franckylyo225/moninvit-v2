@@ -8,7 +8,7 @@ import { BASE_PRICE_XOF, GUESTBOOK_ADDON_XOF } from "@/lib/pricing";
 export { BASE_PRICE_XOF, GUESTBOOK_ADDON_XOF };
 
 interface InitInput {
-  weddingId: string;
+  eventId: string;
   paymentType: PaystackPaymentType;
   amountFcfa?: number;
   slug?: string;
@@ -62,10 +62,15 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
 
     let discount = 0;
     let promoCodeApplied: string | null = null;
-    const { normalizePromoCode, loadUsablePromo } = await import("./promo.server");
+    const { normalizePromoCode } = await import("./promo.server");
     const rawCode = normalizePromoCode(data.promoCode ?? "");
     if (rawCode) {
-      const promo = await loadUsablePromo(rawCode, context.supabase);
+      // Le code est lu sur Neon, où `promo_codes` est désormais écrit : lire la
+      // copie Supabase aurait appliqué une remise périmée, et le montant du
+      // paiement en dépend.
+      const { readUsablePromo } = await import("@/lib/admin-content.server");
+      const promo = await readUsablePromo(rawCode);
+      if (!promo) throw new Error("Code promo invalide, expiré ou épuisé.");
       discount = promo.discount_percent;
       promoCodeApplied = promo.code;
       if (discount >= 100) {
@@ -77,23 +82,18 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
 
     const amount = Math.max(100, Math.round(gross * (1 - discount / 100)));
 
-    // L'événement doit appartenir à l'utilisateur (RLS)
-    const { data: wedding, error: wErr } = await context.supabase
-      .from("weddings")
-      .select("id, bride_name, groom_name")
-      .eq("id", data.weddingId)
-      .maybeSingle();
-    if (wErr || !wedding) throw new Error("Événement introuvable.");
+    // L'appartenance est posée dans la requête, et non plus laissée à la RLS.
+    const { readOwnWeddingForPayment } = await import("@/lib/payments.server");
+    const wedding = await readOwnWeddingForPayment(context.userId, data.eventId);
+    if (!wedding) throw new Error("Événement introuvable.");
 
     const email = (context.claims as { email?: string } | null)?.email;
     if (!email) throw new Error("Adresse e-mail introuvable sur votre compte.");
 
-    const reference = generateReference(
-      data.paymentType === "addon_guestbook" ? "GBOOK" : "PUB",
-    );
+    const reference = generateReference(data.paymentType === "addon_guestbook" ? "GBOOK" : "PUB");
 
     const metadata = {
-      wedding_id: data.weddingId,
+      event_id: data.eventId,
       user_id: context.userId,
       payment_type: data.paymentType,
       slug: data.slug ?? null,
@@ -105,22 +105,25 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
         {
           display_name: "Couple",
           variable_name: "couple_names",
-          value: `${wedding.bride_name ?? ""} & ${wedding.groom_name ?? ""}`,
+          value: `${wedding.partner1_name ?? ""} & ${wedding.partner2_name ?? ""}`,
         },
       ],
     };
 
-    const { error: insertError } = await context.supabase.from("payments").insert({
-      user_id: context.userId,
-      wedding_id: data.weddingId,
-      amount_fcfa: amount,
-      currency: "XOF",
-      payment_type: data.paymentType,
-      status: "pending",
-      paystack_reference: reference,
-      metadata,
-    } as never);
-    if (insertError) throw new Error("Impossible de créer le paiement.");
+    try {
+      const { createPendingPayment } = await import("@/lib/payments.server");
+      await createPendingPayment({
+        userId: context.userId,
+        eventId: data.eventId,
+        amountFcfa: amount,
+        paymentType: data.paymentType,
+        reference,
+        metadata,
+      });
+    } catch (e) {
+      console.error("createPendingPayment", e);
+      throw new Error("Impossible de créer le paiement.");
+    }
 
     const res = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
@@ -139,9 +142,11 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
       }),
     });
 
-    const json = (await res.json().catch(() => null)) as
-      | { status?: boolean; message?: string; data?: { authorization_url?: string } }
-      | null;
+    const json = (await res.json().catch(() => null)) as {
+      status?: boolean;
+      message?: string;
+      data?: { authorization_url?: string };
+    } | null;
 
     if (!res.ok || !json?.status || !json.data?.authorization_url) {
       console.error("[paystack] init failed", res.status, json?.message);
@@ -162,11 +167,10 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: StatusInput) => data)
   .handler(async ({ data, context }) => {
-    const { data: row } = await context.supabase
-      .from("payments")
-      .select("status, payment_type, wedding_id, amount_fcfa")
-      .eq("paystack_reference", data.reference)
-      .maybeSingle();
+    // Borné au porteur du paiement : une référence devinée ne renseigne pas
+    // sur le paiement d'un autre.
+    const { readOwnPaymentStatus } = await import("@/lib/payments.server");
+    const row = await readOwnPaymentStatus(context.userId, data.reference);
 
     if (!row) return { found: false as const };
 
@@ -182,14 +186,13 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
             `https://api.paystack.co/transaction/verify/${encodeURIComponent(data.reference)}`,
             { headers: { Authorization: `Bearer ${secretKey}` } },
           );
-          const json = (await res.json().catch(() => null)) as
-            | { status?: boolean; data?: { status?: string; id?: number; channel?: string; metadata?: any } }
-            | null;
+          const json = (await res.json().catch(() => null)) as {
+            status?: boolean;
+            data?: { status?: string; id?: number; channel?: string; metadata?: any };
+          } | null;
           const trx = json?.data;
           if (json?.status && trx?.status === "success") {
-            const { activatePaystackPayment } = await import(
-              "@/lib/paystack-activate.server"
-            );
+            const { activatePaystackPayment } = await import("@/lib/paystack-activate.server");
             await activatePaystackPayment(data.reference, {
               id: trx.id,
               channel: trx.channel ?? null,
@@ -207,58 +210,42 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
     }
 
     let wedding: {
-      brideName: string;
-      groomName: string;
+      partner1Name: string;
+      partner2Name: string;
       slug: string | null;
       hasGuestbook: boolean;
-      weddingDate: string | null;
+      eventDate: string | null;
       theme: string | null;
     } | null = null;
 
-    if (row.wedding_id) {
-      const { data: w } = await context.supabase
-        .from("weddings")
-        .select("bride_name, groom_name, slug, has_guestbook, wedding_date, theme")
-        .eq("id", row.wedding_id)
-        .maybeSingle();
-      if (w) {
-        wedding = {
-          brideName: w.bride_name ?? "",
-          groomName: w.groom_name ?? "",
-          slug: w.slug ?? null,
-          hasGuestbook: !!w.has_guestbook,
-          weddingDate: w.wedding_date ?? null,
-          theme: w.theme ?? null,
-        };
-      }
+    if (row.event_id) {
+      wedding = {
+        partner1Name: row.partner1_name ?? "",
+        partner2Name: row.partner2_name ?? "",
+        slug: row.slug ?? null,
+        hasGuestbook: !!row.has_guestbook,
+        eventDate: row.event_date ?? null,
+        theme: row.theme ?? null,
+      };
     }
 
     return {
       found: true as const,
       status,
       paymentType: row.payment_type as PaystackPaymentType,
-      weddingId: row.wedding_id as string | null,
+      eventId: row.event_id as string | null,
       amountFcfa: (row.amount_fcfa as number | null) ?? null,
       wedding,
     };
-
   });
-
 
 /** Marque le moment où le couple a atteint le paywall (relances email). */
 export const markPaywallReached = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { weddingId: string }) => input)
+  .inputValidator((input: { eventId: string }) => input)
   .handler(async ({ data, context }) => {
-    const { data: row } = await context.supabase
-      .from("weddings")
-      .select("id, paywall_reached_at, is_published")
-      .eq("id", data.weddingId)
-      .maybeSingle();
-    if (!row || row.is_published || row.paywall_reached_at) return { updated: false };
-    await context.supabase
-      .from("weddings")
-      .update({ paywall_reached_at: new Date().toISOString() })
-      .eq("id", data.weddingId);
-    return { updated: true };
+    // Une seule instruction : la condition « pas publié, pas déjà noté » est
+    // dans la clause, donc deux appels simultanés n'écrivent qu'une fois.
+    const { markPaywallReachedFor } = await import("@/lib/payments.server");
+    return markPaywallReachedFor(context.userId, data.eventId);
   });

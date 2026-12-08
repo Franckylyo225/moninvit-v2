@@ -34,12 +34,12 @@ export const Route = createFileRoute('/api/public/hooks/rsvp-milestone')({
 
         const recipientEmail: string | undefined = payload?.owner_email
         const milestone: number | undefined = payload?.milestone
-        const weddingId: string | undefined = payload?.wedding_id
-        if (!recipientEmail || !milestone || !weddingId) {
+        const eventId: string | undefined = payload?.event_id
+        if (!recipientEmail || !milestone || !eventId) {
           return Response.json({ error: 'missing_fields' }, { status: 400 })
         }
 
-        const coupleLabel = [payload?.bride_name, payload?.groom_name]
+        const coupleLabel = [payload?.partner1_name, payload?.partner2_name]
           .filter(Boolean)
           .join(' & ')
 
@@ -50,7 +50,7 @@ export const Route = createFileRoute('/api/public/hooks/rsvp-milestone')({
               coupleLabel,
               slug: payload?.slug ?? '',
             },
-            idempotencyKey: `milestone-${weddingId}-${milestone}`,
+            idempotencyKey: `milestone-${eventId}-${milestone}`,
           })
 
           if (!result.sent) {

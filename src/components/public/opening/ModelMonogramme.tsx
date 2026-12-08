@@ -12,8 +12,8 @@ function initial(name: string): string {
  * et la date empilée en bas à gauche entre deux filets verticaux.
  */
 export function ModelMonogramme({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   numericDate,
   city,
@@ -42,9 +42,9 @@ export function ModelMonogramme({
             className="my-2 text-[clamp(1.4rem,7vw,1.9rem)] leading-none tracking-[0.04em]"
             style={{ fontFamily: fontHeading }}
           >
-            {initial(brideName)}
+            {initial(partner1Name)}
             <span className="mx-1.5 align-middle text-[0.7em] opacity-40">|</span>
-            {initial(groomName)}
+            {initial(partner2Name)}
           </p>
           <span className={rule} />
         </div>

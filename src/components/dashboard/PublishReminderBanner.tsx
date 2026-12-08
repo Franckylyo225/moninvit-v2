@@ -13,19 +13,19 @@ function getUrgencyLevel(daysLeft: number): UrgencyLevel {
 }
 
 interface PublishReminderBannerProps {
-  weddingDate: string;
+  eventDate: string;
   brideFirstName: string;
   groomFirstName: string;
 }
 
 export function PublishReminderBanner({
-  weddingDate,
+  eventDate,
   brideFirstName,
   groomFirstName,
 }: PublishReminderBannerProps) {
   const [dismissed, setDismissed] = useState(false);
 
-  const daysLeft = daysUntil(weddingDate);
+  const daysLeft = daysUntil(eventDate);
   if (daysLeft === null || daysLeft < 0) return null;
 
   const level = getUrgencyLevel(daysLeft);
@@ -80,7 +80,7 @@ export function PublishReminderBanner({
 
   return (
     <section
-      className={`flex flex-col gap-3 rounded-xl px-4 py-3.5 sm:flex-row sm:items-center ${config.bg} ${
+      className={`flex flex-col gap-3 rounded-bouton px-4 py-3.5 sm:flex-row sm:items-center ${config.bg} ${
         config.sticky ? "sticky top-2 z-30 shadow-lg" : ""
       }`}
       role={level === "critical" ? "alert" : "status"}

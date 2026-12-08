@@ -1,0 +1,562 @@
+// Écritures de l'espace connecté, sur Neon via Drizzle.
+//
+// Server-only : lit DATABASE_URL par le client partagé.
+//
+// ------------------------------------------------------------------
+// AUTORISATION — ce qui remplace les policies RLS de Supabase
+//
+// Une écriture est plus dangereuse qu'une lecture : une lecture mal bornée
+// montre les données d'autrui, une écriture mal bornée les détruit. Toutes les
+// fonctions de ce fichier suivent donc la même discipline.
+//
+// 1. `userId` vient du middleware d'authentification. Jamais d'un paramètre.
+//
+// 2. Tout identifiant venu du navigateur — mariage, cérémonie, invité, étape,
+//    message — est considéré comme arbitraire. Aucune écriture ne se contente
+//    de `where id = $1` : la clause porte toujours, en plus, l'appartenance,
+//    sous la forme `event_id in (select id from events where owner_id =
+//    $userId)`. Une seule instruction, donc aucun intervalle entre la
+//    vérification et l'écriture.
+//
+// 3. Chaque écriture rend ce qu'elle a réellement touché (`returning`). Une
+//    mise à jour qui ne touche rien n'est pas un succès silencieux : l'appelant
+//    sait distinguer « fait » de « pas à vous ».
+//
+// 4. Les colonnes modifiables sont filtrées contre le schéma. Un patch venu du
+//    navigateur ne peut pas réécrire `owner_id` ni `id` — sans quoi il
+//    suffirait d'un patch bien choisi pour s'attribuer le mariage d'un autre.
+// ------------------------------------------------------------------
+
+import { and, eq, inArray, isNull, sql, getTableColumns } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { db, schema } from "@/db/index.server";
+import type { Json, Row } from "@/lib/dashboard.server";
+
+const {
+  events,
+  ceremonies,
+  guests,
+  storySteps,
+  guestbookMessages,
+  rsvps,
+  notifications,
+  profiles,
+} = schema;
+
+/** Les mariages de l'utilisateur, comme sous-requête réutilisable. */
+const ownedWeddings = (userId: string) =>
+  db.select({ id: events.id }).from(events).where(eq(events.ownerId, userId));
+
+/**
+ * Traduit un patch nommé comme en base vers les propriétés du schéma Drizzle,
+ * en n'y gardant que des colonnes réelles et modifiables.
+ *
+ * Les colonnes interdites sont celles qui disent *à qui* appartient la ligne et
+ * *quelle* ligne c'est. Les laisser passer donnerait à un patch le pouvoir de
+ * réattribuer un mariage.
+ */
+function sanitizePatch(
+  table: PgTable,
+  patch: Record<string, Json>,
+  interdites: string[] = ["id", "owner_id", "created_at", "updated_at"],
+): Record<string, unknown> {
+  const colonnes = getTableColumns(table) as Record<string, { name: string }>;
+  // Index par nom de colonne en base → nom de propriété Drizzle.
+  const parNomBase = new Map<string, string>();
+  for (const [prop, col] of Object.entries(colonnes)) parNomBase.set(col.name, prop);
+
+  const out: Record<string, unknown> = {};
+  for (const [cle, valeur] of Object.entries(patch)) {
+    if (interdites.includes(cle)) continue;
+    const prop = parNomBase.get(cle);
+    if (!prop) continue; // colonne inconnue : ignorée, pas une erreur
+    out[prop] = valeur;
+  }
+  return out;
+}
+
+/** Ce que rend une écriture : ce qu'elle a touché, et rien d'inventé. */
+export interface WriteResult {
+  ok: boolean;
+  /** Nombre de lignes réellement écrites. 0 veut dire « pas à vous », ou « plus là ». */
+  affected: number;
+}
+
+const resultat = (n: number): WriteResult => ({ ok: n > 0, affected: n });
+
+/* ================================================================ mariages === */
+
+/**
+ * Modifie un mariage de l'utilisateur.
+ *
+ * Sert à tout ce que l'éditeur enregistre : l'autosave des champs du couple,
+ * l'étape d'onboarding, la publication et la dépublication. Le patch est filtré
+ * contre le schéma, donc une colonne inventée est ignorée plutôt que de faire
+ * échouer tout l'enregistrement.
+ */
+export async function updateOwnWedding(
+  userId: string,
+  eventId: string,
+  patch: Record<string, Json>,
+) {
+  const values = sanitizePatch(events, patch);
+  if (!Object.keys(values).length) return resultat(0);
+  // `updated_at` était entretenu par un déclencheur sur Supabase ; il n'existe
+  // pas sur Neon, donc on le pose ici.
+  values.updatedAt = sql`now()`;
+  const rows = await db
+    .update(events)
+    .set(values as never)
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .returning({ id: events.id });
+  return resultat(rows.length);
+}
+
+/** Crée un mariage vide pour l'utilisateur, et le rend actif. */
+export async function createOwnWedding(userId: string, defaults: Record<string, Json>) {
+  const values = sanitizePatch(events, defaults);
+  const [created] = await db
+    .insert(events)
+    .values({ ...values, ownerId: userId } as never)
+    .returning();
+  await setActiveWedding(userId, created.id);
+  return { wedding: toSnake(created) };
+}
+
+/**
+ * Supprime un mariage de l'utilisateur.
+ *
+ * Un mariage publié n'est pas supprimable : la règle existait côté interface,
+ * elle est reposée ici, parce qu'une règle qui ne vit que dans le navigateur
+ * n'en est pas une.
+ */
+export async function deleteOwnWedding(userId: string, eventId: string) {
+  const rows = await db
+    .delete(events)
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(events.ownerId, userId),
+        eq(events.isPublished, false),
+      ),
+    )
+    .returning({ id: events.id });
+  return resultat(rows.length);
+}
+
+/** Désigne le mariage actif de l'utilisateur. */
+export async function setActiveWedding(userId: string, eventId: string | null) {
+  // Un mariage actif qui n'est pas le sien n'a pas de sens : on l'écarte avant
+  // de l'écrire plutôt que d'écrire une incohérence que la lecture corrigera.
+  let cible = eventId;
+  if (cible) {
+    const [owned] = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(eq(events.id, cible), eq(events.ownerId, userId)))
+      .limit(1);
+    if (!owned) cible = null;
+  }
+  await db
+    .insert(profiles)
+    .values({ id: userId, activeEventId: cible } as never)
+    .onConflictDoUpdate({ target: profiles.id, set: { activeEventId: cible } });
+  return { activeEventId: cible };
+}
+
+/** Les colonnes qu'une copie d'événement ne doit pas reprendre. */
+const NON_COPIABLES = [
+  "id",
+  "created_at",
+  "updated_at",
+  "slug",
+  "is_published",
+  "published_at",
+  "is_locked",
+  "paywall_reached_at",
+  "event_date",
+];
+
+/**
+ * Duplique un événement de l'utilisateur, avec ses cérémonies et sa frise.
+ *
+ * Tout se passe dans une transaction : une copie à moitié faite — le mariage
+ * sans ses cérémonies — serait pire que pas de copie du tout.
+ */
+export async function duplicateOwnWedding(userId: string, eventId: string) {
+  return db.transaction(async (tx) => {
+    const [source] = await tx
+      .select()
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .limit(1);
+    if (!source) return { wedding: null };
+
+    const copie: Record<string, unknown> = { ...source };
+    for (const nom of NON_COPIABLES) {
+      delete copie[nom.replace(/_([a-z0-9])/g, (_m, c: string) => c.toUpperCase())];
+    }
+    copie.ownerId = userId;
+    copie.isPublished = false;
+    copie.isLocked = false;
+    copie.eventDate = null;
+    copie.onboardingStep = 4;
+
+    const [created] = await tx
+      .insert(events)
+      .values(copie as never)
+      .returning();
+
+    const srcCeremonies = await tx
+      .select()
+      .from(ceremonies)
+      .where(eq(ceremonies.eventId, eventId))
+      .orderBy(ceremonies.sortOrder);
+    if (srcCeremonies.length) {
+      await tx.insert(ceremonies).values(
+        srcCeremonies.map((c) => {
+          const r: Record<string, unknown> = { ...c };
+          delete r.id;
+          delete r.createdAt;
+          delete r.publicSlug;
+          r.eventId = created.id;
+          r.date = null;
+          return r;
+        }) as never,
+      );
+    }
+
+    const srcStory = await tx
+      .select()
+      .from(storySteps)
+      .where(eq(storySteps.eventId, eventId))
+      .orderBy(storySteps.sortOrder);
+    if (srcStory.length) {
+      await tx.insert(storySteps).values(
+        srcStory.map((s) => {
+          const r: Record<string, unknown> = { ...s };
+          delete r.id;
+          delete r.createdAt;
+          delete r.updatedAt;
+          r.eventId = created.id;
+          return r;
+        }) as never,
+      );
+    }
+
+    return { wedding: toSnake(created) };
+  });
+}
+
+/* ============================================================== cérémonies === */
+
+export async function createOwnCeremony(
+  userId: string,
+  eventId: string,
+  row: Record<string, Json>,
+) {
+  const [owned] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .limit(1);
+  if (!owned) return { ceremony: null };
+  const values = sanitizePatch(ceremonies, row, ["created_at"]);
+  const [created] = await db
+    .insert(ceremonies)
+    .values({ ...values, eventId } as never)
+    .returning();
+  return { ceremony: toSnake(created) };
+}
+
+export async function updateOwnCeremony(
+  userId: string,
+  ceremonyId: string,
+  patch: Record<string, Json>,
+) {
+  const values = sanitizePatch(ceremonies, patch, ["id", "event_id", "created_at"]);
+  if (!Object.keys(values).length) return resultat(0);
+  const rows = await db
+    .update(ceremonies)
+    .set(values as never)
+    .where(and(eq(ceremonies.id, ceremonyId), inArray(ceremonies.eventId, ownedWeddings(userId))))
+    .returning({ id: ceremonies.id });
+  return resultat(rows.length);
+}
+
+/**
+ * Supprime une cérémonie et la retire des fiches invités.
+ *
+ * `guests.ceremony_ids` et `guests.rsvps` dupliquent l'information : sans ce
+ * nettoyage, une cérémonie supprimée réapparaît au rechargement. L'ancien code
+ * le faisait depuis le navigateur, invité par invité ; ici c'est une
+ * transaction, et le travail est fait en base.
+ */
+export async function deleteOwnCeremony(userId: string, ceremonyId: string) {
+  return db.transaction(async (tx) => {
+    const [cer] = await tx
+      .select({ id: ceremonies.id, eventId: ceremonies.eventId })
+      .from(ceremonies)
+      .innerJoin(events, eq(events.id, ceremonies.eventId))
+      .where(and(eq(ceremonies.id, ceremonyId), eq(events.ownerId, userId)))
+      .limit(1);
+    if (!cer) return resultat(0);
+
+    await tx.delete(ceremonies).where(eq(ceremonies.id, ceremonyId));
+
+    await tx
+      .update(guests)
+      .set({
+        ceremonyIds: sql`array_remove(${guests.ceremonyIds}, ${ceremonyId}::uuid)`,
+        rsvps: sql`coalesce((
+          select jsonb_agg(entree)
+            from jsonb_array_elements(${guests.rsvps}) as entree
+           where entree->>'ceremonyId' <> ${ceremonyId}
+        ), '[]'::jsonb)`,
+      })
+      .where(eq(guests.eventId, cer.eventId));
+
+    return resultat(1);
+  });
+}
+
+/* ================================================================= invités === */
+
+/**
+ * Ajoute des invités à un mariage de l'utilisateur.
+ *
+ * Rend les identifiants et les jetons d'invitation créés : le jeton est produit
+ * par le défaut de la colonne, donc seul le serveur le connaît, et l'interface
+ * en a besoin pour proposer le lien personnel.
+ */
+export async function createOwnGuests(
+  userId: string,
+  eventId: string,
+  rows: Record<string, Json>[],
+) {
+  if (!rows.length) return { guests: [] as Row[] };
+  const [owned] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .limit(1);
+  if (!owned) return { guests: [] as Row[] };
+
+  const values = rows.map((r) => ({
+    ...sanitizePatch(guests, r, ["created_at", "invite_token"]),
+    eventId,
+  }));
+  const created = await db
+    .insert(guests)
+    .values(values as never)
+    .returning();
+  return { guests: created.map(toSnake) };
+}
+
+export async function updateOwnGuest(userId: string, guestId: string, patch: Record<string, Json>) {
+  const values = sanitizePatch(guests, patch, ["id", "event_id", "created_at", "invite_token"]);
+  if (!Object.keys(values).length) return resultat(0);
+  const rows = await db
+    .update(guests)
+    .set(values as never)
+    .where(and(eq(guests.id, guestId), inArray(guests.eventId, ownedWeddings(userId))))
+    .returning({ id: guests.id });
+  return resultat(rows.length);
+}
+
+export async function deleteOwnGuest(userId: string, guestId: string) {
+  const rows = await db
+    .delete(guests)
+    .where(and(eq(guests.id, guestId), inArray(guests.eventId, ownedWeddings(userId))))
+    .returning({ id: guests.id });
+  return resultat(rows.length);
+}
+
+/* ========================================================== frise (histoire) === */
+
+export async function createOwnStoryStep(userId: string, eventId: string, sortOrder: number) {
+  const [owned] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .limit(1);
+  if (!owned) return { step: null };
+  const [created] = await db
+    .insert(storySteps)
+    .values({ eventId, title: "", sortOrder } as never)
+    .returning({ id: storySteps.id });
+  return { step: { id: created.id } };
+}
+
+export async function updateOwnStoryStep(
+  userId: string,
+  stepId: string,
+  patch: Record<string, Json>,
+) {
+  const values = sanitizePatch(storySteps, patch, ["id", "event_id", "created_at"]);
+  if (!Object.keys(values).length) return resultat(0);
+  const rows = await db
+    .update(storySteps)
+    .set(values as never)
+    .where(
+      and(
+        eq(storySteps.id, stepId),
+        inArray(storySteps.eventId, ownedWeddings(userId)),
+      ),
+    )
+    .returning({ id: storySteps.id });
+  return resultat(rows.length);
+}
+
+export async function deleteOwnStoryStep(userId: string, stepId: string) {
+  const rows = await db
+    .delete(storySteps)
+    .where(
+      and(
+        eq(storySteps.id, stepId),
+        inArray(storySteps.eventId, ownedWeddings(userId)),
+      ),
+    )
+    .returning({ id: storySteps.id });
+  return resultat(rows.length);
+}
+
+/**
+ * Réordonne la frise d'un mariage.
+ *
+ * L'ordre arrive comme une liste d'identifiants ; la position de chacun dans la
+ * liste devient son `sort_order`. En une transaction, pour qu'un échec à
+ * mi-parcours ne laisse pas deux étapes au même rang.
+ */
+export async function reorderOwnStorySteps(userId: string, stepIds: string[]) {
+  if (!stepIds.length) return resultat(0);
+  return db.transaction(async (tx) => {
+    let n = 0;
+    for (const [index, id] of stepIds.entries()) {
+      const rows = await tx
+        .update(storySteps)
+        .set({ sortOrder: index })
+        .where(
+          and(
+            eq(storySteps.id, id),
+            inArray(storySteps.eventId, ownedWeddings(userId)),
+          ),
+        )
+        .returning({ id: storySteps.id });
+      n += rows.length;
+    }
+    return resultat(n);
+  });
+}
+
+/* ====================================================== modération livre d'or === */
+
+async function updateOwnGuestbook(
+  userId: string,
+  messageId: string,
+  values: Record<string, unknown>,
+) {
+  const rows = await db
+    .update(guestbookMessages)
+    .set(values as never)
+    .where(
+      and(
+        eq(guestbookMessages.id, messageId),
+        inArray(guestbookMessages.eventId, ownedWeddings(userId)),
+      ),
+    )
+    .returning({ id: guestbookMessages.id });
+  return resultat(rows.length);
+}
+
+export const setOwnGuestbookFavorite = (userId: string, messageId: string, isFavorite: boolean) =>
+  updateOwnGuestbook(userId, messageId, { isFavorite });
+
+/**
+ * Approuve ou désapprouve un message.
+ *
+ * La colonne `is_approved` existe depuis l'origine et la lecture publique la
+ * respecte, mais rien dans l'application ne permettait d'y toucher. La voici
+ * utilisable côté serveur ; il reste à l'exposer dans l'interface.
+ */
+export const setOwnGuestbookApproved = (userId: string, messageId: string, isApproved: boolean) =>
+  updateOwnGuestbook(userId, messageId, { isApproved });
+
+export async function deleteOwnGuestbookMessage(userId: string, messageId: string) {
+  const rows = await db
+    .delete(guestbookMessages)
+    .where(
+      and(
+        eq(guestbookMessages.id, messageId),
+        inArray(guestbookMessages.eventId, ownedWeddings(userId)),
+      ),
+    )
+    .returning({ id: guestbookMessages.id });
+  return resultat(rows.length);
+}
+
+/* ================================================================ réponses === */
+
+/**
+ * Supprime des réponses reçues par un mariage de l'utilisateur.
+ *
+ * Sans `rsvpIds`, toutes celles du mariage. Le `event_id` est posé dans les
+ * deux cas : une liste d'identifiants venue du navigateur ne doit pas pouvoir
+ * désigner les réponses d'un autre couple.
+ */
+export async function deleteOwnRsvps(userId: string, eventId: string, rsvpIds?: string[]) {
+  const appartenance = and(
+    eq(rsvps.eventId, eventId),
+    inArray(rsvps.eventId, ownedWeddings(userId)),
+  );
+  const where = rsvpIds?.length ? and(appartenance, inArray(rsvps.id, rsvpIds)) : appartenance;
+  const rows = await db.delete(rsvps).where(where).returning({ id: rsvps.id });
+  return resultat(rows.length);
+}
+
+/* =========================================================== notifications === */
+
+/**
+ * Marque des notifications de l'utilisateur comme lues.
+ *
+ * Sans `ids`, toutes ses non lues ; avec `type`, seulement celles de ce type.
+ * Le filtre sur `user_id` est présent dans tous les cas — l'ancien code
+ * marquait par identifiant seul, et s'en remettait à la RLS.
+ */
+export async function markOwnNotificationsRead(
+  userId: string,
+  options: { ids?: string[]; type?: string } = {},
+) {
+  const clauses = [eq(notifications.userId, userId), isNull(notifications.readAt)];
+  if (options.ids?.length) clauses.push(inArray(notifications.id, options.ids));
+  if (options.type) clauses.push(eq(notifications.type, options.type));
+  const rows = await db
+    .update(notifications)
+    .set({ readAt: sql`now()` })
+    .where(and(...clauses))
+    .returning({ id: notifications.id });
+  return resultat(rows.length);
+}
+
+/* ================================================================== profil === */
+
+export async function updateOwnProfile(userId: string, patch: Record<string, Json>) {
+  const values = sanitizePatch(profiles, patch, ["id", "created_at", "updated_at"]);
+  if (!Object.keys(values).length) return resultat(0);
+  const rows = await db
+    .update(profiles)
+    .set(values as never)
+    .where(eq(profiles.id, userId))
+    .returning({ id: profiles.id });
+  return resultat(rows.length);
+}
+
+/* ---------------------------------------------------------------- utilitaire --- */
+
+function toSnake(row: Record<string, unknown>): Row {
+  const out: Row = {};
+  for (const [k, v] of Object.entries(row)) {
+    out[k.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase())] = v as Json;
+  }
+  return out;
+}

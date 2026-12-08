@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getPublishedPost, getPublishedPosts } from "@/lib/public-content.functions";
 
 export type BlogPost = {
   id: string;
@@ -18,12 +18,7 @@ export type BlogPost = {
   seo_description: string | null;
 };
 
-export type BlogCategory =
-  | "traditions"
-  | "organisation"
-  | "style"
-  | "reception"
-  | "histoires";
+export type BlogCategory = "traditions" | "organisation" | "style" | "reception" | "histoires";
 
 export const CATEGORIES: { key: BlogCategory | "all"; label: string }[] = [
   { key: "all", label: "Tous" },
@@ -49,28 +44,14 @@ export const CATEGORY_GRADIENTS: Record<BlogCategory, string> = {
   histoires: "linear-gradient(135deg, #1E3A5F, #0D1B2E)",
 };
 
-const SELECT =
-  "id,slug,title,excerpt,content,cover_image_url,category,author_name,author_avatar_url,reading_time_minutes,is_featured,published_at,updated_at,seo_title,seo_description";
-
 export async function fetchPosts(): Promise<BlogPost[]> {
-  const { data, error } = await supabase
-    .from("blog_posts")
-    .select(SELECT)
-    .eq("is_published", true)
-    .order("published_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as unknown as BlogPost[];
+  const { posts } = await getPublishedPosts();
+  return posts as unknown as BlogPost[];
 }
 
 export async function fetchPost(slug: string): Promise<BlogPost | null> {
-  const { data, error } = await supabase
-    .from("blog_posts")
-    .select(SELECT)
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as unknown as BlogPost) ?? null;
+  const { post } = await getPublishedPost({ data: { slug } });
+  return (post as unknown as BlogPost) ?? null;
 }
 
 export function formatDate(value: string | null): string {

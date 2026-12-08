@@ -1,388 +1,205 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Check, Circle } from "lucide-react";
 import {
-  ArrowRight,
-  Calendar,
-  Check,
-  ChevronRight,
-  CircleCheck,
-  LayoutTemplate,
-  Lock,
-  Pencil,
-  Share,
-  Sparkles,
-  Users,
-} from "lucide-react";
-import { openingModelMeta } from "@/components/public/opening/types";
-import { useWedding, configProgress, isPastEvent } from "@/lib/wedding-store";
-import { toast } from "sonner";
+  configProgress,
+  confirmedHeadcount,
+  daysUntil,
+  formatFrenchDate,
+  isPastEvent,
+  useWedding,
+} from "@/lib/wedding-store";
+import { useAllGuests } from "@/hooks/use-all-guests";
+import { useCountUp } from "@/hooks/use-count-up";
 import { BasicInfoSheet } from "@/components/dashboard/BasicInfoSheet";
-import { PublishReminderBanner } from "@/components/dashboard/PublishReminderBanner";
-import { StatusPanel } from "@/components/dashboard/StatusPanel";
-import { IconBadge, StatusPill } from "@/components/dashboard/premium";
-import { BASE_PRICE_XOF, formatXof } from "@/lib/pricing";
+import { formatXof } from "@/lib/pricing";
 
 export const Route = createFileRoute("/dashboard/")({
   head: () => ({ meta: [{ title: "Tableau de bord — MonInvit.com" }] }),
   component: DashboardHome,
 });
 
-type TodoItem = {
-  key: string;
-  label: string;
-  description: string;
-  Icon: typeof Calendar;
-  to: "/dashboard/ceremonies" | "/dashboard/preview" | "/dashboard/guests";
-};
-
 function DashboardHome() {
-  const { couple, ceremonies, weddingId, duplicateWedding } = useWedding();
+  const { couple, ceremonies, eventId, events } = useWedding();
   const navigate = useNavigate();
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
+  const { allGuests, loading: guestsLoading } = useAllGuests();
 
-  const isPast = isPastEvent(couple.weddingDate);
-
-  const handleDuplicate = async () => {
-    if (!weddingId || duplicating) return;
-    setDuplicating(true);
-    const id = await duplicateWedding(weddingId);
-    setDuplicating(false);
-    if (id) {
-      toast.success("Événement dupliqué. Choisissez une nouvelle date.");
-      navigate({ to: "/dashboard" });
-    } else {
-      toast.error("Duplication impossible.");
-    }
-  };
-
-  // ---- 5 configuration criteria
-  const { flags, done, total } = configProgress({ couple, ceremonies });
-  const {
-    infos: infosDone,
-    theme: themeDone,
-    programme: programmeDone,
-    page: pageDone,
-    invites: invitesDone,
-  } = flags;
-
-  // Publishing only needs the names and the date: the rest can be completed after going live.
-  const canPublish = infosDone;
+  const isPast = isPastEvent(couple.eventDate);
   const isPublished = !!couple.isPublished;
+  const { flags, done, total } = configProgress({ couple, ceremonies });
+  const confirmed = useMemo(() => confirmedHeadcount(allGuests), [allGuests]);
+  const guestCount = allGuests.length;
+  const quota = couple.rsvpQuota && couple.rsvpQuota > 0 ? couple.rsvpQuota : null;
+  const days = couple.eventDate ? daysUntil(couple.eventDate) : null;
+  const animatedDays = useCountUp(days && !isPast ? days : 0);
+  const animatedGuests = useCountUp(guestCount);
+  const animatedConfirmed = useCountUp(guestsLoading ? 0 : confirmed);
 
-  // ---- Done items (compact list)
-  const doneItems: {
-    key: string;
-    label: string;
-    onEdit: () => void;
-  }[] = [];
-  if (infosDone) {
-    doneItems.push({
-      key: "infos",
-      label: "Informations de base",
-      onEdit: () => setInfoSheetOpen(true),
-    });
-  }
-  if (themeDone) {
-    doneItems.push({
-      key: "theme",
-      label: "Thème choisi",
-      onEdit: () => navigate({ to: "/dashboard/preview", search: { sheet: "theme" } }),
-    });
-  }
-  if (programmeDone) {
-    doneItems.push({
-      key: "programme",
-      label: "Programme",
-      onEdit: () => navigate({ to: "/dashboard/ceremonies" }),
-    });
-  }
-  if (pageDone) {
-    doneItems.push({
-      key: "page",
-      label: "Photo du couple",
-      onEdit: () => navigate({ to: "/dashboard/preview", search: { sheet: "hero" } }),
-    });
-  }
-  if (invitesDone) {
-    doneItems.push({
-      key: "invites",
-      label: "Liste des invités activée",
-      onEdit: () => navigate({ to: "/dashboard/guests" }),
-    });
-  }
+  const canPublish = flags.infos;
+  const tierLabel = "Standard";
+  const tierPrice = 9_900;
 
-  // ---- Remaining actionable items (only 3 tracked cards per spec)
-  const allTodos: (TodoItem & { done: boolean })[] = [
-    {
-      key: "programme",
-      label: "Le programme",
-      description: "Dot, civil, réception…",
-      Icon: Calendar,
-      to: "/dashboard/ceremonies",
-      done: programmeDone,
-    },
-    {
-      key: "page",
-      label: "Ma page d'invitation",
-      description: "Photos, textes, mise en page",
-      Icon: LayoutTemplate,
-      to: "/dashboard/preview",
-      done: pageDone,
-    },
-    {
-      key: "invites",
-      label: "Activez la liste des invités",
-      description: "Permettez à vos invités de s'inscrire",
-      Icon: Users,
-      to: "/dashboard/guests",
-      done: invitesDone,
-    },
+  const premiumFeatures: string[] = [];
+  if (couple.theme) premiumFeatures.push("Thème " + couple.theme.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" "));
+  if (couple.storyEnabled) premiumFeatures.push("Notre histoire");
+  if (couple.hasGuestbook) premiumFeatures.push("Livre d'or");
+
+  const checklist = [
+    { key: "programme", label: `Programme : ${ceremonies.length} étape${ceremonies.length > 1 ? "s" : ""}`, done: flags.programme, to: "/dashboard/ceremonies" as const },
+    { key: "invites", label: `${guestCount} invité${guestCount > 1 ? "s" : ""} ajouté${guestCount > 1 ? "s" : ""}`, done: flags.invites, to: "/dashboard/guests" as const },
+    { key: "publish", label: "Publier et partager le lien", done: isPublished, to: "/publish" as const },
   ];
-  const todos = allTodos.filter((i) => !i.done);
-
-  // If infos incomplete, surface a card to open the sheet at the top of todos
-  const showInfosCard = !infosDone;
-
-  // The opening page always has a working default, so it is a discovery card rather than a
-  // to-do: it disappears as soon as the couple has touched it in any way.
-  const showOpeningDiscovery =
-    couple.splashEnabled !== false &&
-    (couple.openingPageModel ?? "classique") === "classique" &&
-    !couple.splashKicker &&
-    !couple.splashBgImageUrl;
-
-  const brideName = couple.brideName || "Prénom A";
-  const groomName = couple.groomName || "Prénom B";
-
-  const publicUrl =
-    couple.slug && typeof window !== "undefined"
-      ? `${window.location.host}/e/${couple.slug}`
-      : couple.slug
-        ? `moninvit.com/e/${couple.slug}`
-        : "";
-
-  const handleShare = async () => {
-    const url =
-      couple.slug && typeof window !== "undefined"
-        ? `${window.location.origin}/e/${couple.slug}`
-        : "";
-    if (!url) return;
-    if (typeof navigator !== "undefined" && navigator.share) {
-      try {
-        await navigator.share({ title: `${brideName} & ${groomName}`, url });
-      } catch {
-        // user cancelled
-      }
-    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
-    }
-  };
 
   return (
-    <div className="space-y-6 pt-2">
-      <StatusPanel onEditDate={() => setInfoSheetOpen(true)} />
+    <div className="flex flex-col gap-3 pt-1">
+      {/* Date card */}
+      <div className="card flex items-start justify-between gap-3 rounded-carte border border-encre-100 bg-white p-4 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+        <div className="flex flex-col gap-0.5">
+          {couple.eventDate && !isPast ? (
+            <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A6D70]">
+              Dans {animatedDays} jour{(days ?? 0) > 1 ? "s" : ""}
+            </span>
+          ) : isPast ? (
+            <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A6D70]">
+              Événement passé
+            </span>
+          ) : (
+            <button type="button" onClick={() => setInfoSheetOpen(true)} className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-[#7A6D70] underline underline-offset-2">
+              Date à définir
+            </button>
+          )}
+          <span className="font-titre text-[22px] font-semibold leading-7">
+            {couple.eventDate ? formatFrenchDate(couple.eventDate) : "—"}
+          </span>
+          {couple.rsvpDeadline ? (
+            <span className="text-[12px] text-[#7A6D70]">
+              Réponses attendues avant le {new Date(couple.rsvpDeadline).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
+            </span>
+          ) : null}
+        </div>
+        <span className={
+          "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pilule px-2.5 py-1 text-[12px] font-extrabold " +
+          (isPublished
+            ? "bg-emerald-50 text-emerald-700"
+            : "bg-[#EEF3F9] text-[#24476E]")
+        }>
+          <span className={"size-1.5 rounded-full " + (isPublished ? "bg-emerald-500" : "bg-[#3A6EA5]")} />
+          {isPublished ? "En ligne" : "Brouillon"}
+        </span>
+      </div>
 
-      {/* Bandeau événement passé */}
-      {isPast ? (
-        <section className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3">
-          <p className="text-[12px] font-medium text-amber-900">
-            Cet événement est passé — certaines actions ne sont plus disponibles.
-          </p>
-          {!isPublished ? (
+      {/* 3 stat cards */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="flex flex-col gap-0.5 rounded-carte border border-encre-100 bg-white p-3 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+          <span className="text-[12px] text-[#7A6D70]">Invités</span>
+          <span className="font-titre text-[26px] font-semibold leading-[30px] tabular-nums">{animatedGuests}</span>
+          {quota ? (
             <>
-              <p className="mt-1 text-[11px] leading-snug text-amber-800">
-                Cette page n'a jamais été publiée et sa date est passée. Vous pouvez consulter vos
-                données ou dupliquer l'événement pour une nouvelle date.
-              </p>
-              <button
-                type="button"
-                onClick={handleDuplicate}
-                disabled={duplicating}
-                className="mt-2 rounded-full bg-foreground px-3 py-1.5 text-[11px] font-medium text-background transition active:scale-95 disabled:opacity-60"
-              >
-                {duplicating ? "Duplication…" : "Dupliquer l'événement"}
-              </button>
+              <div className="mt-1 h-1 overflow-hidden rounded-pilule bg-encre-100">
+                <div className="h-full rounded-pilule bg-champagne-500 transition-[width] duration-700" style={{ width: Math.min(100, Math.round((guestCount / quota) * 100)) + "%" }} />
+              </div>
+              <span className="text-[11px] text-[#7A6D70]">sur {quota} en {tierLabel}</span>
             </>
           ) : null}
-        </section>
-      ) : null}
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-carte border border-encre-100 bg-white p-3 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+          <span className="text-[12px] text-[#7A6D70]">Réponses</span>
+          {isPublished || confirmed > 0 ? (
+            <span className="font-titre text-[26px] font-semibold leading-[30px] tabular-nums">{animatedConfirmed}</span>
+          ) : (
+            <>
+              <span className="font-titre text-[26px] font-semibold leading-[30px] text-[#7A6D70]">—</span>
+              <span className="text-[11px] text-[#7A6D70]">dès la publication</span>
+            </>
+          )}
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-carte border border-encre-100 bg-white p-3 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+          <span className="text-[12px] text-[#7A6D70]">Aperçus</span>
+          <span className="font-titre text-[26px] font-semibold leading-[30px] tabular-nums">0</span>
+          <span className="text-[11px] text-[#7A6D70]">lien de relecture</span>
+        </div>
+      </div>
 
-      {/* Bannière de relance publication */}
-      {!isPast && !isPublished && couple.weddingDate ? (
-        <PublishReminderBanner
-          weddingDate={couple.weddingDate}
-          brideFirstName={couple.brideName || "Prénom A"}
-          groomFirstName={couple.groomName || "Prénom B"}
-        />
-      ) : null}
-
-      {/* Bloc 3 — À compléter */}
-      {isPast ? null : todos.length > 0 || showInfosCard ? (
-        <section>
-          <h2 className="mb-3 text-[15px] font-semibold">À compléter</h2>
-          <ul className="space-y-2.5">
-            {showInfosCard ? (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setInfoSheetOpen(true)}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-left transition hover:bg-secondary/30 active:bg-secondary/50"
-                >
-                  <IconBadge>
-                    <Pencil className="size-[18px]" strokeWidth={1.75} />
-                  </IconBadge>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold">Informations de base</p>
-                    <p className="truncate text-[12px] text-muted-foreground">
-                      Prénoms, type, dates, ville
-                    </p>
-                  </div>
-                  <StatusPill ready={false} />
-                  <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
-                </button>
-              </li>
-            ) : null}
-            {todos.map((i) => (
-              <li key={i.key}>
-                <Link
-                  to={i.to}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 transition hover:bg-secondary/30 active:bg-secondary/50"
-                >
-                  <IconBadge>
-                    <i.Icon className="size-[18px]" strokeWidth={1.75} />
-                  </IconBadge>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold">{i.label}</p>
-                    <p className="truncate text-[12px] text-muted-foreground">{i.description}</p>
-                  </div>
-                  <StatusPill ready={false} />
-                  <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-8 text-center">
-          <IconBadge className="size-12">
-            <CircleCheck className="size-6" strokeWidth={1.75} />
-          </IconBadge>
-          <p className="font-produit text-lg font-bold">Tout est prêt</p>
-          <p className="text-[13px] text-muted-foreground">
-            Publiez votre mariage pour l'ouvrir à vos invités.
-          </p>
-        </section>
-      )}
-
-      {/* Bloc 4 — Publier et partager */}
-      <section>
-        {isPublished ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5">
-            <IconBadge>
-              <CircleCheck className="size-[18px]" strokeWidth={1.75} />
-            </IconBadge>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold">Votre mariage est en ligne</p>
-              {publicUrl ? (
-                <p className="truncate text-[12px] text-muted-foreground">{publicUrl}</p>
-              ) : null}
+      {/* Offer card */}
+      <div className="flex flex-col gap-3 rounded-carte border border-[#EADBBE] bg-white p-4 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+        <div className="flex items-center justify-between">
+          <h2 className="font-titre text-[20px] font-semibold leading-[26px]">Votre offre</h2>
+          <span className="text-[13px] font-extrabold">{tierLabel} · {formatXof(tierPrice)}</span>
+        </div>
+        {premiumFeatures.length > 0 ? (
+          <>
+            <p className="text-[14px] leading-5 text-[#5A4F52]">
+              Votre brouillon utilise {premiumFeatures.length} élément{premiumFeatures.length > 1 ? "s" : ""} Premium. En Standard, ils seront retirés à la publication.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {premiumFeatures.map((f) => (
+                <span key={f} className="inline-flex items-center rounded-pilule bg-[#F1E3C6] px-2.5 py-1 text-[12px] font-bold text-[#6B5730]">{f}</span>
+              ))}
             </div>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="btn-accent-gradient flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold"
-            >
-              <Share size={14} strokeWidth={1.75} />
-              Partager
-            </button>
-          </div>
-        ) : canPublish && !isPast ? (
+          </>
+        ) : null}
+        <div className="flex items-center justify-between gap-3 border-t border-encre-100 pt-3">
+            <span className="text-[13px] leading-[18px] text-[#5A4F52]">
+            Premium : <strong className="text-encre-900">{formatXof(14_900)}</strong>
+          </span>
+          <Link
+            to="/dashboard/billing"
+            className="flex h-11 items-center rounded-bouton border-[1.5px] border-encre-200 bg-white px-4 text-[14px] font-bold text-encre-900 transition active:scale-95"
+          >
+            Comparer les offres
+          </Link>
+        </div>
+      </div>
+
+      {/* Checklist */}
+      <div className="flex flex-col rounded-carte border border-encre-100 bg-white px-4 py-2 shadow-[0_1px_2px_rgba(32,26,28,.05)]">
+        {checklist.map((item) => (
+          <Link
+            key={item.key}
+            to={item.to}
+            className="flex min-h-[36px] items-center gap-3 py-2 text-[14px] leading-5"
+          >
+            {item.done ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">
+                <circle cx="12" cy="12" r="9" stroke="#2E9E6B" strokeWidth="2" />
+                <path d="m8.5 12 2.5 2.5 4.5-5" stroke="#2E9E6B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              <Circle size={20} strokeWidth={1.75} className="shrink-0 text-encre-900" />
+            )}
+            <span className={item.done ? "text-[#7A6D70] line-through" : "font-bold"}>
+              {item.label}
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      {/* CTA */}
+      {!isPast && !isPublished ? (
+        canPublish ? (
           <Link
             to="/publish"
-            className="btn-accent-gradient flex items-center gap-3 rounded-2xl p-4"
+            className="flex h-[52px] items-center justify-center rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition active:scale-[0.98]"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/20">
-              <ArrowRight size={18} strokeWidth={1.75} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold">Publier et partager</p>
-              <p className="text-[12px] leading-snug text-white/80">
-                {done === total ? "Tout est prêt" : `${done}/${total} étapes prêtes`} · à partir de{" "}
-                {formatXof(BASE_PRICE_XOF)} F CFA
-              </p>
-              <p className="text-[12px] leading-snug text-white/70">
-                Lien à partager, QR code et RSVP illimités
-              </p>
-            </div>
-            <ChevronRight size={16} className="shrink-0 text-white/75" />
+            Publier ma page
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => setInfoSheetOpen(true)}
-            disabled={isPast}
-            className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/40 p-3.5 text-left opacity-80"
+            className="flex h-[52px] items-center justify-center rounded-bouton bg-encre-200 text-[16px] font-extrabold text-encre-500"
           >
-            <IconBadge className="bg-card text-muted-foreground">
-              <Lock className="size-4" strokeWidth={1.75} />
-            </IconBadge>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold text-muted-foreground">Publier et partager</p>
-              <p className="text-[12px] text-muted-foreground">
-                {isPast
-                  ? "Cet événement est passé."
-                  : "Renseignez d'abord les prénoms et la date pour publier."}
-              </p>
-            </div>
+            Renseignez d'abord les prénoms et la date
           </button>
-        )}
-      </section>
-
-      {/* Bloc 4 bis — Découverte de la page d'ouverture (disparaît une fois personnalisée) */}
-      {showOpeningDiscovery ? (
+        )
+      ) : isPublished ? (
         <Link
-          to="/dashboard/preview"
-          search={{ sheet: "splash" }}
-          className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 transition hover:bg-secondary/30 active:bg-secondary/50"
+          to="/dashboard/share"
+          className="flex h-[52px] items-center justify-center rounded-bouton bg-framboise-500 text-[16px] font-extrabold text-white transition active:scale-[0.98]"
         >
-          <IconBadge>
-            <Sparkles className="size-[18px]" strokeWidth={1.75} />
-          </IconBadge>
-          <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold">Votre page d'ouverture</p>
-            <p className="text-[12px] leading-snug text-muted-foreground">
-              Le premier écran que voient vos invités. 7 modèles au choix — actuellement «{" "}
-              {openingModelMeta(couple.openingPageModel).label} ».
-            </p>
-          </div>
-          <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
+          Partager ma page
         </Link>
-      ) : null}
-
-      {/* Bloc 5 — Déjà fait */}
-      {doneItems.length > 0 ? (
-        <section>
-          <h2 className="mb-3 text-[15px] font-semibold">Déjà fait</h2>
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-            {doneItems.map((i) => (
-              <li key={i.key} className="flex items-center gap-3 px-3.5 py-3">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-champagne-light text-champagne-deep">
-                  <Check size={13} strokeWidth={3} />
-                </span>
-                <p className="flex-1 truncate text-[13px]">{i.label}</p>
-                <button
-                  type="button"
-                  onClick={i.onEdit}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] text-muted-foreground transition hover:bg-secondary/50 hover:text-foreground"
-                >
-                  <span>Modifier</span>
-                  <Pencil size={12} strokeWidth={1.75} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
       ) : null}
 
       <BasicInfoSheet open={infoSheetOpen} onOpenChange={setInfoSheetOpen} />

@@ -49,7 +49,7 @@ function formatFrenchDate(iso: string): string | null {
 }
 
 function PublishPage() {
-  const { couple, ceremonies, weddingId, loading, updateCouple } = useWedding();
+  const { couple, ceremonies, eventId, loading, updateCouple } = useWedding();
   const validatePromo = useServerFn(validatePromoCode);
   const publishFn = useServerFn(publishWithPromo);
   const checkSlug = useServerFn(checkSlugAvailability);
@@ -81,8 +81,8 @@ function PublishPage() {
   );
 
   const baseSlug = useMemo(
-    () => couple.slug || slugify(`${couple.brideName}-et-${couple.groomName}`) || "",
-    [couple.slug, couple.brideName, couple.groomName],
+    () => couple.slug || slugify(`${couple.partner1Name}-et-${couple.partner2Name}`) || "",
+    [couple.slug, couple.partner1Name, couple.partner2Name],
   );
 
   // Slug availability state
@@ -102,15 +102,15 @@ function PublishPage() {
 
   // Marque l'arrivée sur le paywall (utilisé par les relances email)
   useEffect(() => {
-    if (!weddingId) return;
-    markPaywallReached({ data: { weddingId } }).catch(() => {});
-  }, [weddingId]);
+    if (!eventId) return;
+    markPaywallReached({ data: { eventId } }).catch(() => {});
+  }, [eventId]);
 
   const runCheck = async (candidate: string): Promise<SlugStatus> => {
     const s = candidate.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(s)) return "invalid";
     try {
-      const res = await checkSlug({ data: { slug: s, excludeId: weddingId ?? undefined } });
+      const res = await checkSlug({ data: { slug: s, excludeId: eventId ?? undefined } });
       return res.available ? "available" : "taken";
     } catch {
       return "available"; // fail-open
@@ -125,7 +125,7 @@ function PublishPage() {
 
   // On first load, propose an available slug (base or auto-generated suggestion)
   useEffect(() => {
-    if (!baseSlug || !weddingId || hasPicked) return;
+    if (!baseSlug || !eventId || hasPicked) return;
     let cancelled = false;
     const pick = async () => {
       setSlugStatus("checking");
@@ -163,11 +163,11 @@ function PublishPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseSlug, weddingId, hasPicked]);
+  }, [baseSlug, eventId, hasPicked]);
 
   // Validate current slug whenever user changes it
   useEffect(() => {
-    if (!slug || !weddingId || !hasPicked) return;
+    if (!slug || !eventId || !hasPicked) return;
     setSlugStatus("checking");
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
@@ -178,7 +178,7 @@ function PublishPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, weddingId, hasPicked]);
+  }, [slug, eventId, hasPicked]);
 
   const applySlug = async (newSlug: string) => {
     const s = newSlug.trim().toLowerCase();
@@ -200,7 +200,7 @@ function PublishPage() {
     toast.success("Lien mis à jour.");
   };
 
-  const dateLabel = formatFrenchDate(couple.weddingDate);
+  const dateLabel = formatFrenchDate(couple.eventDate);
   const subLine = [dateLabel, couple.city].filter(Boolean).join(" · ");
   const gross = BASE_PRICE_XOF + (includeGuestbook ? GUESTBOOK_ADDON_XOF : 0);
   const discount = appliedPromo?.discount ?? 0;
@@ -223,12 +223,12 @@ function PublishPage() {
 
   // Honest urgency: their own date, no invented scarcity.
   const daysUntilWedding = useMemo(() => {
-    if (!couple.weddingDate) return null;
-    const d = new Date(couple.weddingDate + "T00:00:00");
+    if (!couple.eventDate) return null;
+    const d = new Date(couple.eventDate + "T00:00:00");
     if (Number.isNaN(d.getTime())) return null;
     const days = Math.ceil((d.getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
     return days > 0 ? days : null;
-  }, [couple.weddingDate]);
+  }, [couple.eventDate]);
 
   // The inline CTA sits three screens down; mirror it in a sticky bar while
   // it is out of view.
@@ -269,7 +269,7 @@ function PublishPage() {
 
   const handlePublish = async () => {
     setPayError(null);
-    if (!weddingId) {
+    if (!eventId) {
       setPayError("Aucun événement actif. Rechargez la page.");
       toast.error("Aucun événement actif. Rechargez la page.");
       return;
@@ -290,7 +290,7 @@ function PublishPage() {
     if (appliedPromo && appliedPromo.discount >= 100) {
       try {
         await publishFn({
-          data: { weddingId, slug, code: appliedPromo.code, includeGuestbook },
+          data: { eventId, slug, code: appliedPromo.code, includeGuestbook },
         });
         await updateCouple({
           slug,
@@ -321,7 +321,7 @@ function PublishPage() {
     try {
       const res = await payFn({
         data: {
-          weddingId,
+          eventId,
           paymentType: "publication",
           slug,
           includeGuestbook,
@@ -382,7 +382,7 @@ function PublishPage() {
           <p className="mt-3 text-[12px] leading-[1.6] text-muted-foreground">
             Le paiement pour{" "}
             <span className="font-medium text-foreground">
-              {couple.brideName || "…"} &amp; {couple.groomName || "…"}
+              {couple.partner1Name || "…"} &amp; {couple.partner2Name || "…"}
             </span>{" "}
             a été effectué. Votre page est accessible via :
           </p>
@@ -445,9 +445,9 @@ function PublishPage() {
         <section className="mb-6 text-center">
           <p className="page-kicker">Dernière étape</p>
           <div className="mt-4 flex flex-col items-center leading-tight">
-            <span className="font-serif text-[30px]">{couple.brideName || "—"}</span>
+            <span className="font-serif text-[30px]">{couple.partner1Name || "—"}</span>
             <span className="my-0.5 font-serif text-[17px] text-primary">&amp;</span>
-            <span className="font-serif text-[30px]">{couple.groomName || "—"}</span>
+            <span className="font-serif text-[30px]">{couple.partner2Name || "—"}</span>
           </div>
           {subLine ? (
             <p className="mt-3 text-[13px] capitalize text-muted-foreground">{subLine}</p>
@@ -621,7 +621,7 @@ function PublishPage() {
                 <button
                   type="button"
                   onClick={handlePromo}
-                  disabled={promoLoading || !promoCode.trim() || !weddingId}
+                  disabled={promoLoading || !promoCode.trim() || !eventId}
                   className="inline-flex items-center justify-center gap-1.5 rounded-[10px] px-4 text-[12px] font-medium transition disabled:opacity-60"
                   style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
                 >
@@ -755,7 +755,7 @@ function PublishPage() {
             <span>
               Les prénoms{" "}
               <strong className="font-semibold">
-                {couple.brideName || "—"} &amp; {couple.groomName || "—"}
+                {couple.partner1Name || "—"} &amp; {couple.partner2Name || "—"}
               </strong>{" "}
               sont bien orthographiés. Ils sont figés une fois la page publiée.
             </span>
@@ -812,8 +812,8 @@ function PublishPage() {
           <button
             type="button"
             onClick={handlePublish}
-            disabled={!canPublish || publishing || !weddingId}
-            aria-disabled={!canPublish || publishing || !weddingId}
+            disabled={!canPublish || publishing || !eventId}
+            aria-disabled={!canPublish || publishing || !eventId}
             title="Publier votre invitation"
             className="btn-accent-gradient inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-4 text-[16px] font-semibold"
           >
@@ -881,7 +881,7 @@ function PublishPage() {
                     ? handlePublish()
                     : ctaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
                 }
-                disabled={publishing || !weddingId}
+                disabled={publishing || !eventId}
                 className="btn-accent-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[14px] font-semibold"
               >
                 {publishing ? <Loader2 className="size-4 animate-spin" strokeWidth={2} /> : null}

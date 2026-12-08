@@ -8,7 +8,7 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
     saving: {
       icon: <Loader2 className="size-3.5 animate-spin" />,
       label: "Enregistrement…",
-      cls: "bg-foreground text-background",
+      cls: "bg-encre-900 text-white",
     },
     saved: {
       icon: <Check className="size-3.5" />,
@@ -18,7 +18,7 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
     error: {
       icon: <AlertCircle className="size-3.5" />,
       label: "Erreur — réessayez",
-      cls: "bg-destructive text-destructive-foreground",
+      cls: "bg-red-500 text-white",
     },
   }[status];
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWedding, type Guest, type RSVPStatus } from "@/lib/wedding-store";
 import type { GuestType } from "@/lib/guest-meta";
-import { supabase } from "@/integrations/supabase/client";
+import { getOwnRsvps } from "@/lib/dashboard.functions";
 
 export type PublicRsvpRow = {
   id: string;
@@ -23,7 +23,7 @@ export type PublicRsvpRow = {
  * always show the same numbers.
  */
 export function useAllGuests() {
-  const { guests, weddingId } = useWedding();
+  const { guests, eventId } = useWedding();
   const [publicRsvps, setPublicRsvps] = useState<PublicRsvpRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,24 +31,25 @@ export function useAllGuests() {
   const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
 
   useEffect(() => {
-    if (!weddingId) return;
+    if (!eventId) return;
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from("rsvps")
-        .select(
-          "id, ceremony_id, guest_name, guest_phone, guest_type, companions, attending, message, dietary_notes, created_at",
-        )
-        .eq("wedding_id", weddingId)
-        .order("created_at", { ascending: false });
-      if (cancelled) return;
-      if (!error && data) setPublicRsvps(data as PublicRsvpRow[]);
+      // Servi par Neon : le serveur vérifie que ce mariage est bien à
+      // l'utilisateur avant de rendre les noms et téléphones de ses invités.
+      try {
+        const { rsvps } = await getOwnRsvps({ data: { eventId } });
+        if (cancelled) return;
+        setPublicRsvps(rsvps as unknown as PublicRsvpRow[]);
+      } catch {
+        if (cancelled) return;
+        setPublicRsvps([]);
+      }
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [weddingId, reloadKey]);
+  }, [eventId, reloadKey]);
 
   const { publicGuests, rsvpIdsByGuest } = useMemo(() => {
     const existingNames = new Set(guests.map((g) => g.name.trim().toLowerCase()));

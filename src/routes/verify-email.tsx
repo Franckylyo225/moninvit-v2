@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
-import { AuthLayout, Field, inputClass } from "./signup";
+import { AuthLayout, Field, inputClass } from "@/components/auth/auth-layout";
 
 export const Route = createFileRoute("/verify-email")({
   head: () => ({

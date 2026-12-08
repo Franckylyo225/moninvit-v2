@@ -37,9 +37,9 @@ const LAZY_MODELS: Partial<Record<OpeningModel, ComponentType<OpeningModelProps>
 interface Props {
   /** Réglages déjà repliés par `resolveOpening()`. */
   opening: ResolvedOpening;
-  brideName: string;
-  groomName: string;
-  weddingDate?: string | null;
+  partner1Name: string;
+  partner2Name: string;
+  eventDate?: string | null;
   city?: string | null;
   theme: ResolvedTheme;
   greeting?: string | null;
@@ -49,9 +49,9 @@ interface Props {
 
 export function OpeningPage({
   opening,
-  brideName,
-  groomName,
-  weddingDate,
+  partner1Name,
+  partner2Name,
+  eventDate,
   city,
   theme,
   greeting,
@@ -63,9 +63,9 @@ export function OpeningPage({
   if (meta.id === "classique") {
     return (
       <InvitationSplash
-        brideName={brideName}
-        groomName={groomName}
-        weddingDate={weddingDate}
+        partner1Name={partner1Name}
+        partner2Name={partner2Name}
+        eventDate={eventDate}
         city={city}
         theme={theme}
         effect={opening.effect}
@@ -86,10 +86,10 @@ export function OpeningPage({
   if (!Model) return null;
 
   const modelProps: OpeningModelProps = {
-    brideName,
-    groomName,
-    dateLabel: formatOpeningDate(weddingDate),
-    numericDate: formatNumericOpeningDate(weddingDate),
+    partner1Name,
+    partner2Name,
+    dateLabel: formatOpeningDate(eventDate),
+    numericDate: formatNumericOpeningDate(eventDate),
     city,
     photoUrl: opening.photoUrl,
     color: opening.color || theme.accent,

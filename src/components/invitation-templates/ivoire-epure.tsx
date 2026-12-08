@@ -56,7 +56,7 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
             style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)' }}
           >
             <span className="block text-[3.75rem] italic sm:text-[6rem]">
-              {couple.brideName}
+              {couple.partner1Name}
             </span>
             <span
               className="my-2 block text-2xl italic opacity-50 sm:text-3xl"
@@ -64,14 +64,14 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
               et
             </span>
             <span className="block text-[3.75rem] italic sm:text-[6rem]">
-              {couple.groomName}
+              {couple.partner2Name}
             </span>
           </h1>
         </div>
 
         <div className="mt-10 flex items-center gap-4 border-t border-black/10 pt-6">
           <p className="text-[10px] uppercase tracking-[0.4em] opacity-70">
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
           </p>
           <span className="h-px flex-1" style={{ background: accent + "30" }} />
           <p className="text-[10px] uppercase tracking-[0.4em] opacity-70">
@@ -84,7 +84,7 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-14">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -134,7 +134,7 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         />
 
         <footer className="mt-20 border-t border-black/10 pt-8 text-[10px] uppercase tracking-[0.5em] opacity-40">
-          {couple.hashtag ?? formatFrenchDate(couple.weddingDate)}
+          {couple.hashtag ?? formatFrenchDate(couple.eventDate)}
         </footer>
       </article>
     </main>

@@ -57,7 +57,7 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
           votre page. Les invités peuvent la couper via le bouton flottant.
         </p>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Activer la musique d'ambiance</p>
             <p className="text-[11px] opacity-60">
@@ -71,12 +71,12 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
             onClick={() => onPatch({ musicEnabled: !enabled })}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-primary" : "bg-muted")
+              (enabled ? "bg-framboise-500" : "bg-encre-200")
             }
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                 (enabled ? "translate-x-5" : "translate-x-0.5")
               }
             />
@@ -96,15 +96,15 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
                 className={
                   "flex items-center gap-3 rounded-xl border px-3 py-3 text-left transition " +
                   (active
-                    ? "border-foreground bg-foreground/5"
-                    : "border-border bg-background hover:border-foreground/40")
+                    ? "border-encre-900 bg-encre-900/5"
+                    : "border-encre-100 bg-white hover:border-encre-900/40")
                 }
               >
                 <button
                   type="button"
                   onClick={() => preview(t.slug, t.url)}
                   aria-label={isPlaying ? "Pause" : `Écouter ${t.name}`}
-                  className="grid size-9 place-items-center rounded-full border border-border bg-background"
+                  className="grid size-9 place-items-center rounded-full border border-encre-100 bg-white"
                 >
                   {isPlaying ? <Pause size={14} /> : <Play size={14} />}
                 </button>
@@ -134,7 +134,7 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
               setPlaying(null);
               onPatch({ musicSlug: null, musicEnabled: false });
             }}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-3 text-sm hover:border-foreground/40"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm hover:border-encre-900/40"
           >
             <VolumeX size={14} /> Aucune musique
           </button>

@@ -1,24 +1,27 @@
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { recordPageView } from "@/lib/public-content.functions";
 
 /**
  * Records one page view per visitor session for a published invitation page.
  * Deduplicated with sessionStorage so a reload during the same visit doesn't
  * inflate the counter.
  */
-export function usePageView(weddingId?: string | null) {
+export function usePageView(eventId?: string | null) {
   useEffect(() => {
-    if (!weddingId || typeof window === "undefined") return;
-    const key = `mi_view_${weddingId}`;
+    if (!eventId || typeof window === "undefined") return;
+    const key = `mi_view_${eventId}`;
     try {
       if (window.sessionStorage.getItem(key)) return;
       window.sessionStorage.setItem(key, "1");
     } catch {
       /* storage unavailable — count the view anyway */
     }
-    void supabase.from("page_views").insert({
-      wedding_id: weddingId,
-      referrer: document.referrer ? document.referrer.slice(0, 300) : null,
-    });
-  }, [weddingId]);
+    // Une vue non comptée n'est pas une erreur à remonter au visiteur.
+    void recordPageView({
+      data: {
+        eventId,
+        referrer: document.referrer ? document.referrer.slice(0, 300) : null,
+      },
+    }).catch(() => {});
+  }, [eventId]);
 }

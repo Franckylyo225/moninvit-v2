@@ -95,8 +95,8 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
             className={
               "mt-3 w-full rounded-2xl border px-4 py-3 text-sm transition active:scale-[0.98] " +
               (config.slug === null
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-background hover:border-foreground/40")
+                ? "border-encre-900 bg-encre-900 text-white"
+                : "border-encre-100 bg-white hover:border-encre-900/40")
             }
           >
             Aucun effet
@@ -177,7 +177,7 @@ export function ParticleSheet({ open, onOpenChange, config, onPatch, triggers }:
                     className={
                       "grid size-10 place-items-center rounded-full ring-1 ring-black/10 transition active:scale-90 " +
                       (config.colorMode === c.v
-                        ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                        ? "ring-2 ring-encre-900 ring-offset-2 ring-offset-white"
                         : "hover:scale-105")
                     }
                     style={
@@ -258,8 +258,8 @@ function ChipButton({
       className={
         "rounded-xl border px-3 py-2 text-center transition active:scale-[0.97] " +
         (active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border bg-background hover:border-foreground/40")
+          ? "border-encre-900 bg-encre-900 text-white"
+          : "border-encre-100 bg-white hover:border-encre-900/40")
       }
     >
       {children}
@@ -283,7 +283,7 @@ function ToggleRow({
   return (
     <label
       className={
-        "flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 " +
+        "flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3 " +
         (disabled ? "opacity-40" : "")
       }
     >
@@ -299,12 +299,12 @@ function ToggleRow({
         onClick={() => onChange(!checked)}
         className={
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-          (checked ? "bg-primary" : "bg-muted")
+          (checked ? "bg-framboise-500" : "bg-encre-200")
         }
       >
         <span
           className={
-            "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+            "inline-block size-5 rounded-full bg-white shadow transition-transform " +
             (checked ? "translate-x-5" : "translate-x-0.5")
           }
         />
@@ -343,7 +343,7 @@ function LivePreview({ config }: { config: ParticleConfig }) {
   return (
     <div>
       <Label>Aperçu</Label>
-      <div className="mt-2 overflow-hidden rounded-2xl border border-border bg-muted/40">
+      <div className="mt-2 overflow-hidden rounded-2xl border border-encre-100 bg-encre-100/40">
         <canvas ref={canvasRef} aria-hidden="true" />
       </div>
     </div>

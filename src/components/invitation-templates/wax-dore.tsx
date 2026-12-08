@@ -45,11 +45,11 @@ export function WaxDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
           className="mt-6 text-center leading-[0.95]"
           style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
         >
-          <span className="block text-[3rem] italic">{couple.brideName}</span>
+          <span className="block text-[3rem] italic">{couple.partner1Name}</span>
           <span className="my-2 block text-2xl" style={{ color: accent }}>
             ✦
           </span>
-          <span className="block text-[3rem] italic">{couple.groomName}</span>
+          <span className="block text-[3rem] italic">{couple.partner2Name}</span>
         </h1>
 
         <p
@@ -59,7 +59,7 @@ export function WaxDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
             color: accent,
           }}
         >
-          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
         </p>
         <p className="mt-1 text-center text-[10px] uppercase tracking-[0.35em] opacity-70">
           {couple.city}
@@ -86,7 +86,7 @@ export function WaxDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -146,7 +146,7 @@ export function WaxDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
         <footer className="pt-6 text-center">
           <p className="text-[10px] uppercase tracking-[0.4em] opacity-60">
             {couple.hashtag ??
-              `${couple.brideName} & ${couple.groomName}`}
+              `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

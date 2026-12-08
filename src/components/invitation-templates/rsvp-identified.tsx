@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { respondToRsvpByToken } from "@/lib/public-wedding.functions";
 import type { Ceremony, ThemeId } from "@/lib/wedding-store";
 import { resolveRsvpDesign } from "@/lib/rsvp-design";
 import { RsvpHonorCard } from "./rsvp-honor-card";
@@ -19,7 +19,14 @@ interface Props {
  * RSVP simplifié pour un invité identifié par son lien personnel :
  * deux boutons, pas de formulaire, réponse rattachée à sa fiche existante.
  */
-export function IdentifiedRsvp({ theme, slug, token, guestName, ceremonies = [], onConfirmed }: Props) {
+export function IdentifiedRsvp({
+  theme,
+  slug,
+  token,
+  guestName,
+  ceremonies = [],
+  onConfirmed,
+}: Props) {
   const design = resolveRsvpDesign(theme);
   const [status, setStatus] = useState<"idle" | "confirmé" | "décliné">("idle");
   const [pending, setPending] = useState<null | "yes" | "no">(null);
@@ -29,17 +36,11 @@ export function IdentifiedRsvp({ theme, slug, token, guestName, ceremonies = [],
     setError(null);
     setPending(attending ? "yes" : "no");
     try {
-      const { data, error: err } = await supabase.rpc("rsvp_respond_by_token", {
-        _slug: slug,
-        _token: token,
-        _attending: attending,
-        _companions: 0,
+      const { status } = await respondToRsvpByToken({
+        data: { slug, token, attending, companions: 0 },
       });
-      if (err) throw err;
-      if (data !== "ok") {
-        throw new Error(
-          rsvpStatusMessage(data) ?? "Réponse impossible pour le moment.",
-        );
+      if (status !== "ok") {
+        throw new Error(rsvpStatusMessage(status) ?? "Réponse impossible pour le moment.");
       }
       setStatus(attending ? "confirmé" : "décliné");
       if (attending) onConfirmed?.();
@@ -113,10 +114,7 @@ export function IdentifiedRsvp({ theme, slug, token, guestName, ceremonies = [],
         </button>
       )}
 
-      {status === "confirmé" ? (
-        <RsvpCalendarNote design={design} ceremonies={ceremonies} />
-      ) : null}
-
+      {status === "confirmé" ? <RsvpCalendarNote design={design} ceremonies={ceremonies} /> : null}
 
       {error ? (
         <p className="mt-4 text-xs" style={{ color: design.accent }}>

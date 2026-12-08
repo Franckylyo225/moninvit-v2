@@ -137,9 +137,9 @@ export interface SplashCustomization {
 }
 
 interface InvitationSplashProps extends SplashCustomization {
-  brideName: string;
-  groomName: string;
-  weddingDate?: string | null;
+  partner1Name: string;
+  partner2Name: string;
+  eventDate?: string | null;
   city?: string | null;
   theme: ResolvedTheme;
   onDone: () => void;
@@ -153,9 +153,9 @@ interface InvitationSplashProps extends SplashCustomization {
 }
 
 export function InvitationSplash({
-  brideName,
-  groomName,
-  weddingDate,
+  partner1Name,
+  partner2Name,
+  eventDate,
   city,
   theme,
   onDone,
@@ -217,7 +217,7 @@ export function InvitationSplash({
   const ornamentsIn = detailsIn;
   const opening = phase === "opening";
   const dateLine = showDate
-    ? [formatWeddingDate(weddingDate), city].filter(Boolean).join(" · ")
+    ? [formatWeddingDate(eventDate), city].filter(Boolean).join(" · ")
     : "";
   const kickerText = (kicker ?? "").trim() || "Vous êtes invité(e)";
   // Le texte suit l'effet réellement actif ; le texte libre ne vaut que pour « toucher ».
@@ -271,7 +271,7 @@ export function InvitationSplash({
           className={`splash-name${namesIn ? " visible" : ""}`}
           style={{ fontFamily: t.fontHeading, ["--delay" as string]: "0s" }}
         >
-          {brideName}
+          {partner1Name}
         </h1>
 
         <div className={`splash-divider${namesIn ? " visible" : ""}`}>
@@ -286,7 +286,7 @@ export function InvitationSplash({
           className={`splash-name${namesIn ? " visible" : ""}`}
           style={{ fontFamily: t.fontHeading, ["--delay" as string]: "0.22s" }}
         >
-          {groomName}
+          {partner2Name}
         </p>
 
         {dateLine ? (

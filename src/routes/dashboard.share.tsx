@@ -37,7 +37,7 @@ export const Route = createFileRoute("/dashboard/share")({
 });
 
 function SharePage() {
-  const { couple, weddingId, updateCouple } = useWedding();
+  const { couple, eventId, updateCouple } = useWedding();
 
   // Paywall ---------------------------------------------------------
   if (!couple.isPublished) {
@@ -48,20 +48,20 @@ function SharePage() {
           title="Liens & Partages"
           subtitle="Un lien public, un QR code et le partage WhatsApp, une fois votre page publiée."
         />
-        <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center">
+        <div className="rounded-carte border border-encre-100 bg-white px-6 py-12 text-center">
           <IconBadge className="mx-auto size-14">
             <Lock className="size-6" strokeWidth={1.75} />
           </IconBadge>
-          <p className="mt-5 font-produit text-xl font-bold">
+          <p className="mt-5 font-titre text-xl font-bold">
             Publiez votre invitation pour débloquer le partage
           </p>
-          <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-md text-sm text-encre-500">
             Une fois publiée, vous obtiendrez un lien public, un QR code, le partage WhatsApp et
             surtout un aperçu personnalisable de votre lien de partage.
           </p>
           <Link
             to="/publish"
-            className="btn-accent-gradient mt-6 inline-block rounded-xl px-6 py-3 text-sm font-semibold"
+            className="bg-framboise-500 text-white mt-6 inline-block rounded-bouton px-6 py-3 text-sm font-semibold"
           >
             Publier mon invitation
           </Link>
@@ -70,18 +70,18 @@ function SharePage() {
     );
   }
 
-  return <ShareUnlocked weddingId={weddingId} couple={couple} updateCouple={updateCouple} />;
+  return <ShareUnlocked eventId={eventId} couple={couple} updateCouple={updateCouple} />;
 }
 
 type UpdateCouple = ReturnType<typeof useWedding>["updateCouple"];
 type Couple = ReturnType<typeof useWedding>["couple"];
 
 function ShareUnlocked({
-  weddingId,
+  eventId,
   couple,
   updateCouple,
 }: {
-  weddingId: string | null;
+  eventId: string | null;
   couple: Couple;
   updateCouple: UpdateCouple;
 }) {
@@ -115,10 +115,10 @@ function ShareUnlocked({
   };
 
   // ---- Aperçu de partage (OG) -------------------------------------
-  const defaultShareTitle = `${couple.brideName} & ${couple.groomName} — Vous êtes convié·e`;
+  const defaultShareTitle = `${couple.partner1Name} & ${couple.partner2Name} — Vous êtes convié·e`;
   const defaultShareDesc =
     couple.introMessage?.slice(0, 160) ||
-    `Rejoignez-nous le ${couple.weddingDate || "jour J"}${couple.city ? " à " + couple.city : ""}.`;
+    `Rejoignez-nous le ${couple.eventDate || "jour J"}${couple.city ? " à " + couple.city : ""}.`;
 
   const [shareTitle, setShareTitle] = useState(couple.shareTitle ?? "");
   const [shareDesc, setShareDesc] = useState(couple.shareDescription ?? "");
@@ -143,7 +143,7 @@ function ShareUnlocked({
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const handleImageFile = async (file: File) => {
-    if (!weddingId) return;
+    if (!eventId) return;
     setUploading(true);
     setUploadError(null);
     try {
@@ -153,7 +153,7 @@ function ShareUnlocked({
         useWebWorker: true,
         fileType: "image/webp",
       });
-      const path = `${weddingId}/share/${crypto.randomUUID()}.webp`;
+      const path = `${eventId}/share/${crypto.randomUUID()}.webp`;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, compressed, { contentType: "image/webp", upsert: false });
@@ -194,14 +194,14 @@ function ShareUnlocked({
     debounceRef.current = window.setTimeout(async () => {
       try {
         const res = await checkSlugAvailability({
-          data: { slug: v, excludeId: weddingId ?? undefined },
+          data: { slug: v, excludeId: eventId ?? undefined },
         });
         if (res.available) {
           setStatus("ok");
           setSuggestions([]);
         } else {
           setStatus("taken");
-          void suggestShorterSlugs(v, weddingId).then(setSuggestions);
+          void suggestShorterSlugs(v, eventId).then(setSuggestions);
         }
       } catch {
         setStatus("idle");
@@ -210,12 +210,12 @@ function ShareUnlocked({
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [slugInput, couple.slug, weddingId]);
+  }, [slugInput, couple.slug, eventId]);
 
   async function suggestShorterSlugs(base: string, excludeId: string | null): Promise<string[]> {
-    const b = couple.brideName || "";
-    const g = couple.groomName || "";
-    const year = (couple.weddingDate ?? "").slice(2, 4);
+    const b = couple.partner1Name || "";
+    const g = couple.partner2Name || "";
+    const year = (couple.eventDate ?? "").slice(2, 4);
     const bi = slugify(b).slice(0, 1);
     const gi = slugify(g).slice(0, 1);
     const bs = slugify(b);
@@ -290,20 +290,20 @@ function ShareUnlocked({
       />
 
       {/* 1. Votre lien ---------------------------------------------- */}
-      <section className="rounded-2xl border border-border bg-gradient-to-b from-secondary/50 to-card p-5">
+      <section className="rounded-carte border border-encre-100 bg-gradient-to-b from-encre-50/50 to-white p-5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[13px] font-semibold">Votre lien</p>
           <StatusPill ready readyLabel="En ligne" />
         </div>
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-input bg-background py-1.5 pl-4 pr-1.5">
+        <div className="mt-3 flex items-center gap-2 rounded-bouton border border-encre-200 bg-greige py-1.5 pl-4 pr-1.5">
           <span className="min-w-0 flex-1 truncate text-[13px]">
-            <span className="text-muted-foreground">{host}/e/</span>
+            <span className="text-encre-500">{host}/e/</span>
             <span className="font-semibold">{couple.slug ?? ""}</span>
           </span>
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="btn-accent-gradient inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-semibold"
+            className="bg-framboise-500 text-white inline-flex shrink-0 items-center gap-1.5 rounded-champ px-3.5 py-2 text-[13px] font-semibold"
           >
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copié" : "Copier"}
@@ -329,7 +329,7 @@ function ShareUnlocked({
       </section>
 
       {/* 2. Personnaliser -------------------------------------------- */}
-      <section className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+      <section className="divide-y divide-encre-100 overflow-hidden rounded-carte border border-encre-100 bg-white">
         <SectionRow
           icon={<Eye className="size-5" />}
           title="Aperçu du lien"
@@ -345,14 +345,14 @@ function ShareUnlocked({
           onToggle={() => toggle("preview")}
         >
           {/* Carte OG preview */}
-          <div className="overflow-hidden rounded-2xl border border-border bg-background">
+          <div className="overflow-hidden rounded-carte border border-encre-100 bg-greige">
             {effectiveImage ? (
               <div
                 className="aspect-[1.91/1] w-full bg-cover bg-center"
                 style={{ backgroundImage: `url(${effectiveImage})` }}
               />
             ) : (
-              <div className="grid aspect-[1.91/1] w-full place-items-center bg-gradient-to-br from-primary/20 to-primary/5 text-3xl opacity-60">
+              <div className="grid aspect-[1.91/1] w-full place-items-center bg-gradient-to-br from-framboise-500/20 to-framboise-500/5 text-3xl opacity-60">
                 💌
               </div>
             )}
@@ -373,7 +373,7 @@ function ShareUnlocked({
               hint={`${shareTitle.length}/90`}
             />
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
+              <label className="mb-1.5 block text-[12px] font-medium text-encre-500">
                 Description du partage
               </label>
               <textarea
@@ -381,12 +381,12 @@ function ShareUnlocked({
                 onChange={(e) => setShareDesc(e.target.value.slice(0, 200))}
                 rows={3}
                 placeholder={defaultShareDesc}
-                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none"
+                className="w-full rounded-bouton border border-encre-200 bg-greige px-4 py-3 text-sm focus:border-framboise-500 focus:outline-none"
               />
               <p className="mt-1 text-[10px] opacity-50">{shareDesc.length}/200</p>
             </div>
             <div>
-              <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
+              <label className="mb-1.5 block text-[12px] font-medium text-encre-500">
                 Image du partage
               </label>
               <input
@@ -405,7 +405,7 @@ function ShareUnlocked({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  className="rounded-xl border border-border bg-background px-4 py-2.5 text-xs transition hover:border-primary/50 hover:bg-primary/5 disabled:opacity-40"
+                  className="rounded-bouton border border-encre-100 bg-greige px-4 py-2.5 text-xs transition hover:border-framboise-500/50 hover:bg-framboise-500/5 disabled:opacity-40"
                 >
                   {uploading
                     ? "Envoi en cours…"
@@ -421,7 +421,7 @@ function ShareUnlocked({
                       void updateCouple({ shareImageUrl: undefined });
                     }}
                     disabled={uploading}
-                    className="rounded-xl border border-border bg-background px-4 py-2.5 text-xs opacity-70 transition hover:opacity-100 disabled:opacity-30"
+                    className="rounded-bouton border border-encre-100 bg-greige px-4 py-2.5 text-xs opacity-70 transition hover:opacity-100 disabled:opacity-30"
                   >
                     Retirer
                   </button>
@@ -431,12 +431,12 @@ function ShareUnlocked({
                 Idéalement 1200×630 px. Sinon, l'image de couverture est utilisée.
               </p>
               {uploadError ? (
-                <p className="mt-1 text-[10px] text-destructive">{uploadError}</p>
+                <p className="mt-1 text-[10px] text-red-600">{uploadError}</p>
               ) : null}
             </div>
             <button
               onClick={saveShare}
-              className="btn-accent-gradient w-full rounded-xl py-3 text-sm font-semibold"
+              className="bg-framboise-500 text-white w-full rounded-bouton py-3 text-sm font-semibold"
             >
               Enregistrer l'aperçu
             </button>
@@ -453,7 +453,7 @@ function ShareUnlocked({
           open={open === "slug"}
           onToggle={() => toggle("slug")}
         >
-          <div className="flex items-center rounded-xl border border-input bg-background px-4 py-2 text-sm">
+          <div className="flex items-center rounded-bouton border border-encre-200 bg-greige px-4 py-2 text-sm">
             <span className="opacity-50">{host}/e/</span>
             <input
               value={slugInput}
@@ -467,7 +467,7 @@ function ShareUnlocked({
 
           {suggestions.length > 0 ? (
             <div className="mt-3">
-              <p className="mb-2 text-[12px] font-medium text-muted-foreground">
+              <p className="mb-2 text-[12px] font-medium text-encre-500">
                 Suggestions courtes disponibles
               </p>
               <div className="flex flex-wrap gap-2">
@@ -475,7 +475,7 @@ function ShareUnlocked({
                   <button
                     key={s}
                     onClick={() => setSlugInput(s)}
-                    className="rounded-full border border-border bg-background px-3 py-1.5 text-xs transition hover:border-primary/50 hover:bg-primary/5"
+                    className="rounded-full border border-encre-100 bg-greige px-3 py-1.5 text-xs transition hover:border-framboise-500/50 hover:bg-framboise-500/5"
                   >
                     {s}
                   </button>
@@ -487,7 +487,7 @@ function ShareUnlocked({
           <button
             onClick={() => setConfirmSlug(true)}
             disabled={!canSaveSlug}
-            className="btn-accent-gradient mt-4 w-full rounded-xl py-3 text-sm font-semibold"
+            className="bg-framboise-500 text-white mt-4 w-full rounded-bouton py-3 text-sm font-semibold"
           >
             Enregistrer l'adresse
           </button>
@@ -506,16 +506,16 @@ function ShareUnlocked({
             <img
               src={qrUrl}
               alt={`QR code pour ${publicUrl}`}
-              className="mx-auto size-56 rounded-lg ring-1 ring-border"
+              className="mx-auto size-56 rounded-champ ring-1 ring-encre-100"
             />
           ) : (
-            <Skeleton className="mx-auto size-56 rounded-lg" />
+            <Skeleton className="mx-auto size-56 rounded-champ" />
           )}
           {qrUrl ? (
             <a
               href={qrUrl}
               download={`qr-${couple.slug ?? "invitation"}.png`}
-              className="btn-accent-gradient mx-auto inline-block rounded-xl px-5 py-2.5 text-sm font-semibold"
+              className="bg-framboise-500 text-white mx-auto inline-block rounded-bouton px-5 py-2.5 text-sm font-semibold"
             >
               Télécharger le QR
             </a>
@@ -548,7 +548,7 @@ function ActionTile({
   href?: string;
 }) {
   const cls =
-    "flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card py-3 text-[12px] font-medium transition hover:bg-secondary/40 active:scale-[0.98]";
+    "flex flex-col items-center gap-1.5 rounded-bouton border border-encre-100 bg-white py-3 text-[12px] font-medium transition hover:bg-encre-50 active:scale-[0.98]";
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {icon}
@@ -585,24 +585,24 @@ function SectionRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-secondary/30"
+        className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-encre-50"
       >
         <IconBadge>{icon}</IconBadge>
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-semibold">{title}</span>
           {description ? (
-            <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
+            <span className="mt-0.5 block truncate text-[12px] text-encre-500">
               {description}
             </span>
           ) : null}
         </span>
         {pill}
         <ChevronDown
-          className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          className={`size-4 shrink-0 text-encre-500 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open ? (
-        <div className="space-y-4 border-t border-border bg-background/40 p-4">{children}</div>
+        <div className="space-y-4 border-t border-encre-100 bg-greige/40 p-4">{children}</div>
       ) : null}
     </div>
   );
@@ -611,10 +611,10 @@ function SectionRow({
 function SlugBadge({ status }: { status: "idle" | "checking" | "ok" | "taken" | "invalid" }) {
   if (status === "idle") return null;
   const map: Record<string, { text: string; cls: string }> = {
-    checking: { text: "…", cls: "text-muted-foreground" },
+    checking: { text: "…", cls: "text-encre-500" },
     ok: { text: "✓ Disponible", cls: "text-emerald-600" },
-    taken: { text: "✗ Déjà pris", cls: "text-destructive" },
-    invalid: { text: "Format invalide", cls: "text-destructive" },
+    taken: { text: "✗ Déjà pris", cls: "text-red-600" },
+    invalid: { text: "Format invalide", cls: "text-red-600" },
   };
   const { text, cls } = map[status];
   return <span className={`ml-2 shrink-0 font-mono text-[10px] uppercase ${cls}`}>{text}</span>;
@@ -635,12 +635,12 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">{label}</label>
+      <label className="mb-1.5 block text-[12px] font-medium text-encre-500">{label}</label>
       <input
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none"
+        className="w-full rounded-bouton border border-encre-200 bg-greige px-4 py-2.5 text-sm focus:border-framboise-500 focus:outline-none"
       />
       {hint ? <p className="mt-1 text-[10px] opacity-50">{hint}</p> : null}
     </div>

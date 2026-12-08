@@ -42,7 +42,7 @@ function PrintPage() {
   const [messages, setMessages] = useState<Message[] | null>(null);
 
   useEffect(() => {
-    listFn({ data: { weddingId: id } })
+    listFn({ data: { eventId: id } })
       .then((r) => setMessages(r.messages as Message[]))
       .catch(() => setMessages([]));
   }, [id, listFn]);
@@ -63,8 +63,8 @@ function PrintPage() {
   }
 
   const names =
-    couple.brideName && couple.groomName
-      ? `${couple.brideName} & ${couple.groomName}`
+    couple.partner1Name && couple.partner2Name
+      ? `${couple.partner1Name} & ${couple.partner2Name}`
       : "Livre d'or";
 
   return (

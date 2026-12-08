@@ -48,14 +48,14 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             className="mt-6 leading-[0.95]"
             style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
           >
-            <span className="block text-[3rem] italic">{couple.brideName}</span>
+            <span className="block text-[3rem] italic">{couple.partner1Name}</span>
             <span
               className="my-2 block text-2xl"
               style={{ color: "#d4a24d" }}
             >
               ◆
             </span>
-            <span className="block text-[3rem] italic">{couple.groomName}</span>
+            <span className="block text-[3rem] italic">{couple.partner2Name}</span>
           </h1>
 
           <div className="mx-auto mt-6 flex items-center justify-center gap-3">
@@ -79,7 +79,7 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             className="mt-5 italic"
             style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
           >
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
           </p>
           <p
             className="mt-1 text-[10px] uppercase tracking-[0.4em]"
@@ -110,7 +110,7 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -169,7 +169,7 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             style={{ color: "#d4a24d" }}
           >
             {couple.hashtag ??
-              `${couple.brideName} & ${couple.groomName}`}
+              `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

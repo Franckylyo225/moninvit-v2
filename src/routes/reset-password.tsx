@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AuthLayout, Field, inputClass } from "./signup";
+import { AuthLayout, Field, inputClass } from "@/components/auth/auth-layout";
 import {
   PasswordChecklist,
   validatePassword,

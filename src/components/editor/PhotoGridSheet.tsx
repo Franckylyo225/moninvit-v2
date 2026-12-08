@@ -12,7 +12,7 @@ interface PhotoGridSheetProps {
   onOpenChange: (o: boolean) => void;
   title: string;
   intro?: string;
-  weddingId: string | null;
+  eventId: string | null;
   folder: string;
   enabled: boolean;
   onEnabledChange: (v: boolean) => void;
@@ -44,7 +44,7 @@ export function PhotoGridSheet({
   onOpenChange,
   title,
   intro,
-  weddingId,
+  eventId,
   folder,
   enabled,
   onEnabledChange,
@@ -76,7 +76,7 @@ export function PhotoGridSheet({
   }, [open]);
 
   const handleFiles = async (files: FileList) => {
-    if (!weddingId) {
+    if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter des photos.");
       return;
     }
@@ -117,7 +117,7 @@ export function PhotoGridSheet({
         } catch (compErr) {
           console.warn("[photo] compression failed, uploading original", compErr);
         }
-        const path = `${weddingId}/${folder}/${safeUuid()}.jpg`;
+        const path = `${eventId}/${folder}/${safeUuid()}.jpg`;
         const { error: upErr } = await supabase.storage
           .from("wedding-photos")
           .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -168,7 +168,7 @@ export function PhotoGridSheet({
       <div className="space-y-5">
         {intro && <p className="text-[12px] opacity-70">{intro}</p>}
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">
@@ -182,12 +182,12 @@ export function PhotoGridSheet({
             onClick={() => onEnabledChange(!enabled)}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-primary" : "bg-muted")
+              (enabled ? "bg-framboise-500" : "bg-encre-200")
             }
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                 (enabled ? "translate-x-5" : "translate-x-0.5")
               }
             />
@@ -213,7 +213,7 @@ export function PhotoGridSheet({
                   setTitleDraft(e.target.value);
                   titleField.onChange(e.target.value);
                 }}
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
               />
             </div>
           )}
@@ -231,7 +231,7 @@ export function PhotoGridSheet({
                   setBodyDraft(e.target.value);
                   bodyField.onChange(e.target.value);
                 }}
-                className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
               />
             </div>
           )}
@@ -274,7 +274,7 @@ export function PhotoGridSheet({
               {images.map((src, i) => (
                 <div
                   key={i}
-                  className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-border"
+                  className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-encre-100"
                 >
                   <img src={src} alt="" className="size-full object-cover" />
                   <button
@@ -293,7 +293,7 @@ export function PhotoGridSheet({
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
                   disabled={uploading}
-                  className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-border text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50"
+                  className="grid aspect-square place-items-center rounded-xl border-2 border-dashed border-encre-100 text-encre-500 transition hover:border-encre-900/40 hover:text-encre-900 disabled:opacity-50"
                 >
                   {uploading ? (
                     <Loader2 className="size-5 animate-spin" />
@@ -328,7 +328,7 @@ export function PhotoGridSheet({
                 type="button"
                 disabled={uploading}
                 onClick={() => cameraInputRef.current?.click()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
               >
                 <Camera className="size-4" />
                 Prendre une photo
@@ -337,7 +337,7 @@ export function PhotoGridSheet({
                 type="button"
                 disabled={uploading}
                 onClick={() => galleryInputRef.current?.click()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-xl border border-encre-100 bg-white px-3 py-3 text-sm transition active:scale-[0.98] disabled:opacity-50"
               >
                 <ImageIcon className="size-4" />
                 Depuis mes photos
@@ -346,12 +346,12 @@ export function PhotoGridSheet({
           )}
 
           {error && (
-            <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-[12px] text-destructive">
+            <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[12px] text-red-500">
               {error}
             </p>
           )}
 
-          {!weddingId && (
+          {!eventId && (
             <p className="text-[11px] text-amber-600">
               Terminez d'abord votre profil pour ajouter des photos.
             </p>
@@ -383,14 +383,14 @@ function DisplayOption({
       className={
         "flex flex-col overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] " +
         (active
-          ? "border-foreground shadow-sm"
-          : "border-border hover:border-foreground/40")
+          ? "border-encre-900 shadow-sm"
+          : "border-encre-100 hover:border-encre-900/40")
       }
     >
-      <div className="grid h-16 w-full place-items-center bg-muted/40 px-2">
+      <div className="grid h-16 w-full place-items-center bg-encre-100/40 px-2">
         {preview}
       </div>
-      <div className="border-t border-border bg-background px-3 py-2">
+      <div className="border-t border-encre-100 bg-white px-3 py-2">
         <p className="text-[12px] font-medium">{title}</p>
         <p className="text-[10px] opacity-60">{subtitle}</p>
       </div>
@@ -404,7 +404,7 @@ function GridPreview() {
       {Array.from({ length: 6 }).map((_, i) => (
         <span
           key={i}
-          className="aspect-square rounded-[3px] bg-foreground/60"
+          className="aspect-square rounded-[3px] bg-encre-900/60"
         />
       ))}
     </div>
@@ -418,7 +418,7 @@ function MarqueePreview() {
         {[0, 1, 2, 3].map((i) => (
           <span
             key={"a" + i}
-            className="h-4 w-6 rounded-[4px] bg-foreground/60"
+            className="h-4 w-6 rounded-[4px] bg-encre-900/60"
             style={{ opacity: 1 - i * 0.15 }}
           />
         ))}
@@ -427,7 +427,7 @@ function MarqueePreview() {
         {[0, 1, 2, 3].map((i) => (
           <span
             key={"b" + i}
-            className="h-4 w-6 rounded-[4px] bg-foreground/60"
+            className="h-4 w-6 rounded-[4px] bg-encre-900/60"
             style={{ opacity: 0.4 + i * 0.15 }}
           />
         ))}

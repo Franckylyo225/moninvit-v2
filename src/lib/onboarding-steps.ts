@@ -22,7 +22,7 @@ export const ONBOARDING_STEP_COUNT = ONBOARDING_STEPS.length;
 export const FIRST_ONBOARDING_STEP = ONBOARDING_STEPS[0];
 
 /**
- * Compteur persisté dans `weddings.onboarding_step` : le nombre d'étapes
+ * Compteur persisté dans `events.onboarding_step` : le nombre d'étapes
  * franchies, `ONBOARDING_STEP_COUNT` valant « wizard terminé ».
  */
 export type OnboardingStepCount = 0 | 1 | 2 | 3 | 4;

@@ -5,9 +5,9 @@ import { submitGuestbookMessage } from "@/lib/guestbook.functions";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
 
 interface Props {
-  weddingId: string;
-  brideName: string;
-  groomName: string;
+  eventId: string;
+  partner1Name: string;
+  partner2Name: string;
 }
 
 const PETALS = [
@@ -39,7 +39,7 @@ function BookHeartIcon({ color = "#FAF8F5", size = 24 }: { color?: string; size?
   );
 }
 
-export function GuestbookFab({ weddingId, brideName, groomName }: Props) {
+export function GuestbookFab({ eventId, partner1Name, partner2Name }: Props) {
   const submitFn = useServerFn(submitGuestbookMessage);
   const [isOpen, setIsOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -88,7 +88,7 @@ export function GuestbookFab({ weddingId, brideName, groomName }: Props) {
     if (!authorName || !body || sending) return;
     setSending(true);
     try {
-      await submitFn({ data: { weddingId, authorName, message: body } });
+      await submitFn({ data: { eventId, authorName, message: body } });
       setSubmitted(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Envoi impossible.");
@@ -164,7 +164,7 @@ export function GuestbookFab({ weddingId, brideName, groomName }: Props) {
                   <p className="sheet-subtitle">
                     Laissez un message à{" "}
                     <strong>
-                      {brideName} &amp; {groomName}
+                      {partner1Name} &amp; {partner2Name}
                     </strong>
                   </p>
                 </div>
@@ -221,7 +221,7 @@ export function GuestbookFab({ weddingId, brideName, groomName }: Props) {
                 <p className="success-sub">
                   Merci <strong>{firstName}</strong> 🌸
                   <br />
-                  {brideName} &amp; {groomName} liront
+                  {partner1Name} &amp; {partner2Name} liront
                   <br />
                   votre message avec beaucoup d'émotion.
                 </p>

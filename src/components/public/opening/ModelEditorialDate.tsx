@@ -9,8 +9,8 @@ type ResolvedTone = PhotoTone;
 const NUMERALS_REGION = { x: 0.5, y: 1 / 6, width: 0.5, height: 2 / 3 };
 
 export function ModelEditorialDate({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   numericDate,
   photoUrl,
   greeting,
@@ -59,7 +59,7 @@ export function ModelEditorialDate({
       <div className="editorial-date-footer">
         {quote ? <p className="editorial-date-quote">“{quote}”</p> : null}
         <p className="editorial-date-names">
-          {brideName} &amp; {groomName}
+          {partner1Name} &amp; {partner2Name}
         </p>
       </div>
       <OpeningHint greeting={greeting?.toUpperCase()} effectLabel={effectLabel} effect={effect} />

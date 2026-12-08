@@ -8,7 +8,7 @@ import {
   onboardingStepAfter,
   onboardingStepTitle,
 } from "@/lib/onboarding-steps";
-import { Field } from "./signup";
+import { Field } from "@/components/auth/auth-layout";
 
 const STEP = "/onboarding/prenoms";
 
@@ -22,8 +22,8 @@ function StepPrenoms() {
   const navigate = useNavigate();
   // Empty by default: pre-filling with the demo names used to ship them
   // straight onto published invitations. They are placeholders only.
-  const [brideName, setBride] = useState(couple.brideName ?? "");
-  const [groomName, setGroom] = useState(couple.groomName ?? "");
+  const [partner1Name, setBride] = useState(couple.partner1Name ?? "");
+  const [partner2Name, setGroom] = useState(couple.partner2Name ?? "");
 
   // Le type d'événement est désormais choisi avant cette étape : son
   // vocabulaire règle le titre et les prénoms d'exemple. Le formulaire lui-même
@@ -31,10 +31,10 @@ function StepPrenoms() {
   const eventType = normalizeEventType(couple.eventType);
   const meta = eventTypeMeta[eventType];
   const hints = placeholderNamesFor(eventType);
-  const bridePlaceholder = hints.brideName || DEMO_BRIDE;
-  const groomPlaceholder = hints.groomName || DEMO_GROOM;
+  const bridePlaceholder = hints.partner1Name || DEMO_BRIDE;
+  const groomPlaceholder = hints.partner2Name || DEMO_GROOM;
 
-  const valid = Boolean(brideName.trim() && groomName.trim());
+  const valid = Boolean(partner1Name.trim() && partner2Name.trim());
 
   return (
     <form
@@ -42,8 +42,8 @@ function StepPrenoms() {
         e.preventDefault();
         if (!valid) return;
         await updateCouple({
-          brideName: brideName.trim(),
-          groomName: groomName.trim(),
+          partner1Name: partner1Name.trim(),
+          partner2Name: partner2Name.trim(),
         });
         await setOnboardingStep(onboardingStepAfter(STEP));
         navigate({ to: onboardingNextDestination(STEP) });
@@ -58,8 +58,8 @@ function StepPrenoms() {
       </div>
 
       <NamesPreview
-        bride={brideName}
-        groom={groomName}
+        bride={partner1Name}
+        groom={partner2Name}
         bridePlaceholder={bridePlaceholder}
         groomPlaceholder={groomPlaceholder}
       />
@@ -70,7 +70,7 @@ function StepPrenoms() {
             required
             autoFocus
             maxLength={40}
-            value={brideName}
+            value={partner1Name}
             onChange={(e) => setBride(e.target.value)}
             className="wizard-input"
             placeholder={bridePlaceholder}
@@ -88,7 +88,7 @@ function StepPrenoms() {
           <input
             required
             maxLength={40}
-            value={groomName}
+            value={partner2Name}
             onChange={(e) => setGroom(e.target.value)}
             className="wizard-input"
             placeholder={groomPlaceholder}

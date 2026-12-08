@@ -75,7 +75,7 @@ function avatarBackground(name: string) {
 }
 
 function OwnerGuestbookPage() {
-  const { weddingId, couple, loading } = useWedding();
+  const { eventId, couple, loading } = useWedding();
   const listFn = useServerFn(listOwnGuestbook);
   const delFn = useServerFn(deleteGuestbookMessage);
   const favFn = useServerFn(setGuestbookFavorite);
@@ -87,12 +87,12 @@ function OwnerGuestbookPage() {
   const [favoritesEnabled, setFavoritesEnabled] = useState(true);
 
   const handleGuestbookPayment = async () => {
-    if (!weddingId) return;
+    if (!eventId) return;
     setPaying(true);
     try {
       const { authorization_url } = await payFn({
         data: {
-          weddingId,
+          eventId,
           paymentType: "addon_guestbook",
           amountFcfa: GUESTBOOK_ADDON_XOF,
           callbackUrl: `${window.location.origin}/payment/callback`,
@@ -107,16 +107,16 @@ function OwnerGuestbookPage() {
   };
 
   useEffect(() => {
-    if (!weddingId) return;
+    if (!eventId) return;
     setBusy(true);
-    listFn({ data: { weddingId } })
+    listFn({ data: { eventId } })
       .then((r) => {
         setMessages(r.messages as Message[]);
         setFavoritesEnabled(r.favoritesEnabled);
       })
       .catch((e) => toast.error(e instanceof Error ? e.message : "Erreur"))
       .finally(() => setBusy(false));
-  }, [weddingId, listFn]);
+  }, [eventId, listFn]);
 
   const toggleFavorite = async (m: Message) => {
     const next = !m.is_favorite;
@@ -179,10 +179,10 @@ function OwnerGuestbookPage() {
               : "Les mots que vos invités ont laissés pour vous."
           }
           actions={
-            hasGuestbook && weddingId ? (
+            hasGuestbook && eventId ? (
               <Link
                 to="/guestbook/print/$id"
-                params={{ id: weddingId }}
+                params={{ id: eventId }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-medium transition hover:bg-secondary/40"
                 title="Exporter le livre d'or en PDF souvenir"
               >
@@ -210,7 +210,7 @@ function OwnerGuestbookPage() {
               <button
                 type="button"
                 onClick={handleGuestbookPayment}
-                disabled={paying || !weddingId}
+                disabled={paying || !eventId}
                 className="btn-accent-gradient inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
               >
                 {paying ? <Loader2 className="size-4 animate-spin" /> : null}

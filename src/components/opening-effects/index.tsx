@@ -65,8 +65,8 @@ function useAutoClose(duration: number, onDone?: () => void) {
 }
 
 function initials(couple: Couple) {
-  const a = (couple.brideName ?? "").trim().charAt(0).toUpperCase();
-  const b = (couple.groomName ?? "").trim().charAt(0).toUpperCase();
+  const a = (couple.partner1Name ?? "").trim().charAt(0).toUpperCase();
+  const b = (couple.partner2Name ?? "").trim().charAt(0).toUpperCase();
   return { a: a || "A", b: b || "B" };
 }
 
@@ -459,17 +459,17 @@ function EmbossedEnvelopeStage({
               Vous êtes convié·e
             </p>
             <p className="mt-4 font-serif text-3xl italic" style={{ color: darken(sealColor, 0.35) }}>
-              {couple.brideName}
+              {couple.partner1Name}
             </p>
             <p className="my-1 font-serif text-base italic" style={{ color: darken(sealColor, 0.2), opacity: 0.7 }}>
               &amp;
             </p>
             <p className="font-serif text-3xl italic" style={{ color: darken(sealColor, 0.35) }}>
-              {couple.groomName}
+              {couple.partner2Name}
             </p>
             <span className="mt-4 block h-px w-10" style={{ background: sealColor, opacity: 0.4 }} />
             <p className="mt-3 text-[10px] uppercase tracking-[0.25em]" style={{ color: darken(sealColor, 0.25), opacity: 0.8 }}>
-              {formatDate(couple.weddingDate)}
+              {formatDate(couple.eventDate)}
             </p>
             <p className="mt-1 text-[10px] uppercase tracking-[0.25em]" style={{ color: darken(sealColor, 0.25), opacity: 0.65 }}>
               {couple.city}
@@ -559,10 +559,10 @@ function EmbossedEnvelopeStage({
         {/* Gravure sous l'enveloppe */}
         <div className="mt-6 text-center" style={{ opacity: opened ? 0 : 1, transition: "opacity 300ms" }}>
           <p className="font-serif text-lg italic" style={{ color: darken(sealColor, 0.35) }}>
-            {couple.brideName} &amp; {couple.groomName}
+            {couple.partner1Name} &amp; {couple.partner2Name}
           </p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: darken(sealColor, 0.25), opacity: 0.7 }}>
-            {couple.city} · {formatDate(couple.weddingDate)}
+            {couple.city} · {formatDate(couple.eventDate)}
           </p>
         </div>
 
@@ -656,9 +656,9 @@ function GrandPortal({ couple, onDone }: { couple: Couple; onDone: () => void })
         style={{ animation: "gp-bg 3.5s ease forwards" }}
       >
         <div className="text-center text-white">
-          <p className="font-serif text-6xl italic">{couple.brideName}</p>
+          <p className="font-serif text-6xl italic">{couple.partner1Name}</p>
           <p className="my-3 font-serif text-3xl italic opacity-80">&amp;</p>
-          <p className="font-serif text-6xl italic">{couple.groomName}</p>
+          <p className="font-serif text-6xl italic">{couple.partner2Name}</p>
         </div>
       </div>
 
@@ -780,14 +780,14 @@ function CinemaCurtain({ couple, onDone }: { couple: Couple; onDone: () => void 
       >
         <div className="px-8 text-white">
           <p className="font-mono text-[10px] uppercase tracking-[0.4em]" style={{ color: "#E8B45A" }}>
-            {formatDate(couple.weddingDate)}
+            {formatDate(couple.eventDate)}
           </p>
           <p className="mt-6 font-serif text-6xl italic" style={{ textShadow: "0 4px 20px rgba(0,0,0,0.6)" }}>
-            {couple.brideName}
+            {couple.partner1Name}
           </p>
           <p className="my-2 font-serif text-2xl italic opacity-70">&amp;</p>
           <p className="font-serif text-6xl italic" style={{ textShadow: "0 4px 20px rgba(0,0,0,0.6)" }}>
-            {couple.groomName}
+            {couple.partner2Name}
           </p>
           <span className="mx-auto mt-6 block h-px w-16" style={{ background: "#E8B45A" }} />
           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.4em] opacity-70">
@@ -1043,11 +1043,11 @@ function BookOpen({ couple, onDone }: { couple: Couple; onDone: () => void }) {
             style={{ animation: opened ? "bo-title 700ms ease forwards 1800ms" : undefined, opacity: 0 }}
           >
             <div>
-              <p className="font-serif text-2xl italic" style={{ color: accent }}>{couple.brideName}</p>
+              <p className="font-serif text-2xl italic" style={{ color: accent }}>{couple.partner1Name}</p>
               <p className="my-1 font-serif text-sm italic opacity-70">&amp;</p>
-              <p className="font-serif text-2xl italic" style={{ color: accent }}>{couple.groomName}</p>
+              <p className="font-serif text-2xl italic" style={{ color: accent }}>{couple.partner2Name}</p>
               <p className="mt-2 text-[10px] uppercase tracking-widest opacity-60">
-                {formatDate(couple.weddingDate)}
+                {formatDate(couple.eventDate)}
               </p>
             </div>
           </div>
@@ -1063,7 +1063,7 @@ function BookOpen({ couple, onDone }: { couple: Couple; onDone: () => void }) {
             boxShadow: "0 10px 40px rgba(0,0,0,0.4)",
           }}
         >
-          <BookCoverDecor color={accent} initials={`${a} & ${b}`} name={couple.brideName} align="right" />
+          <BookCoverDecor color={accent} initials={`${a} & ${b}`} name={couple.partner1Name} align="right" />
         </div>
         {/* Right cover */}
         <div
@@ -1075,7 +1075,7 @@ function BookOpen({ couple, onDone }: { couple: Couple; onDone: () => void }) {
             boxShadow: "0 10px 40px rgba(0,0,0,0.4)",
           }}
         >
-          <BookCoverDecor color={accent} initials={`${a} & ${b}`} name={couple.groomName} align="left" />
+          <BookCoverDecor color={accent} initials={`${a} & ${b}`} name={couple.partner2Name} align="left" />
         </div>
       </div>
 
@@ -1178,12 +1178,12 @@ function EnvelopeWaxSage({ couple, onDone }: { couple: Couple; onDone: () => voi
             <p className="font-mono text-[9px] uppercase tracking-[0.4em]" style={{ color: darken(sage, 0.3) }}>
               Requests the pleasure of your company
             </p>
-            <p className="mt-5 font-serif text-3xl italic" style={{ color: "#3b2a1a" }}>{couple.brideName}</p>
+            <p className="mt-5 font-serif text-3xl italic" style={{ color: "#3b2a1a" }}>{couple.partner1Name}</p>
             <p className="my-1 font-serif italic opacity-70">&amp;</p>
-            <p className="font-serif text-3xl italic" style={{ color: "#3b2a1a" }}>{couple.groomName}</p>
+            <p className="font-serif text-3xl italic" style={{ color: "#3b2a1a" }}>{couple.partner2Name}</p>
             <span className="mt-4 block h-px w-10" style={{ background: sage }} />
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: "#6b4a2a" }}>
-              {formatDate(couple.weddingDate)}
+              {formatDate(couple.eventDate)}
             </p>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] opacity-70" style={{ color: "#6b4a2a" }}>
               {couple.city}
@@ -1421,12 +1421,12 @@ function EnvelopeNavyPearl({ couple, onDone }: { couple: Couple; onDone: () => v
             <p className="font-mono text-[9px] uppercase tracking-[0.4em]" style={{ color: navy }}>
               Save the date
             </p>
-            <p className="mt-5 font-serif text-3xl italic" style={{ color: navy }}>{couple.brideName}</p>
+            <p className="mt-5 font-serif text-3xl italic" style={{ color: navy }}>{couple.partner1Name}</p>
             <p className="my-1 font-serif italic opacity-70">&amp;</p>
-            <p className="font-serif text-3xl italic" style={{ color: navy }}>{couple.groomName}</p>
+            <p className="font-serif text-3xl italic" style={{ color: navy }}>{couple.partner2Name}</p>
             <span className="mt-4 block h-px w-10" style={{ background: navy, opacity: 0.5 }} />
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: navy, opacity: 0.85 }}>
-              {formatDate(couple.weddingDate)}
+              {formatDate(couple.eventDate)}
             </p>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] opacity-60" style={{ color: navy }}>
               {couple.city}

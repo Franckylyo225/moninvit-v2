@@ -1,0 +1,259 @@
+import { useState } from "react";
+import { X, Trash2, Lock, ArrowRightLeft } from "lucide-react";
+import { updateSeatingTable, deleteSeatingTable, assignGuestToTable } from "@/lib/event.functions";
+import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
+
+interface Props {
+  table: SeatingTableWithGuests;
+  allTables: SeatingTableWithGuests[];
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
+  const [name, setName] = useState(table.name);
+  const [capacity, setCapacity] = useState(table.capacity);
+  const [shape, setShape] = useState(table.shape);
+  const [isLocked, setIsLocked] = useState(table.isLocked);
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [moveGuestId, setMoveGuestId] = useState<string | null>(null);
+
+  const occupancy = table.guests.length;
+  const overflow = occupancy > capacity;
+
+  const handleSave = async () => {
+    setSaving(true);
+    await updateSeatingTable({
+      data: {
+        tableId: table.id,
+        updates: { name: name.trim(), capacity, shape, isLocked },
+      },
+    });
+    setSaving(false);
+    onSaved();
+  };
+
+  const handleDelete = async () => {
+    await deleteSeatingTable({ data: { tableId: table.id } });
+    onSaved();
+  };
+
+  const handleRemoveGuest = async (guestId: string) => {
+    await assignGuestToTable({ data: { guestId, tableId: null } });
+    onSaved();
+  };
+
+  const handleMoveGuest = async (guestId: string, targetTableId: string) => {
+    await assignGuestToTable({ data: { guestId, tableId: targetTableId } });
+    setMoveGuestId(null);
+    onSaved();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
+      <div
+        className="w-full max-w-xl animate-[slideUp_0.25s_ease-out] rounded-t-feuille bg-white pb-safe"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-encre-100 px-4 py-3">
+          <h2 className="font-titre text-[18px] font-semibold">Table {table.number}</h2>
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full text-encre-500 hover:bg-encre-50">
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="max-h-[70dvh] overflow-y-auto px-4 py-4">
+          <div className="flex flex-col gap-4">
+            {/* Name */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-bold text-encre-700">Nom de la table</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex: Les Baobabs"
+                className="h-[44px] w-full rounded-champ border border-encre-200 bg-white px-3 font-ui text-[14px] text-encre-900 outline-none transition placeholder:text-encre-400 focus:border-encre-900 focus:ring-2 focus:ring-framboise-500/15"
+              />
+            </div>
+
+            {/* Capacity + Shape */}
+            <div className="flex items-start gap-6">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-bold text-encre-700">Places</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCapacity(Math.max(1, capacity - 1))}
+                    className="grid size-10 place-items-center rounded-champ border border-encre-200 text-[16px] font-bold"
+                  >
+                    −
+                  </button>
+                  <span className="w-8 text-center text-[16px] font-bold tabular-nums">{capacity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCapacity(capacity + 1)}
+                    className="grid size-10 place-items-center rounded-champ border border-encre-200 text-[16px] font-bold"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-bold text-encre-700">Forme</label>
+                <div className="flex gap-2">
+                  {(["ronde", "rectangle"] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setShape(s)}
+                      className={`rounded-champ border-2 px-4 py-2 text-[14px] font-bold capitalize transition ${
+                        shape === s
+                          ? "border-framboise-500 bg-framboise-500/5 text-framboise-600"
+                          : "border-encre-200 text-encre-500"
+                      }`}
+                    >
+                      {s === "ronde" ? "Ronde" : "Rectangle"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Overflow warning */}
+            {overflow && (
+              <div className="rounded-champ bg-red-50 px-4 py-3 text-[13px] font-bold text-red-600">
+                {occupancy} personnes pour {capacity} places. Ajoutez une place ou déplacez une réponse vers une autre table.
+              </div>
+            )}
+
+            {/* Guests at this table */}
+            <div>
+              <p className="text-[12px] font-bold uppercase tracking-wider text-encre-500">
+                Invités à cette table · {occupancy} réponse{occupancy > 1 ? "s" : ""}
+              </p>
+              {table.guests.length === 0 ? (
+                <p className="mt-2 text-[13px] text-encre-400">Aucun invité à cette table</p>
+              ) : (
+                <div className="mt-2 flex flex-col gap-1">
+                  {table.guests.map((g) => (
+                    <div key={g.id} className="flex items-center gap-3 rounded-champ border border-encre-100 px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-bold">{g.name}</p>
+                        <p className="truncate text-[11px] text-encre-500">
+                          {g.groupName || "Sans groupe"}
+                        </p>
+                      </div>
+
+                      {moveGuestId === g.id ? (
+                        <div className="flex flex-wrap gap-1">
+                          {allTables
+                            .filter((t) => t.id !== table.id)
+                            .slice(0, 6)
+                            .map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => handleMoveGuest(g.id, t.id)}
+                                className="rounded-pilule bg-encre-100 px-2 py-1 text-[11px] font-bold text-encre-700 hover:bg-encre-200"
+                              >
+                                {t.number}
+                              </button>
+                            ))}
+                          <button
+                            type="button"
+                            onClick={() => setMoveGuestId(null)}
+                            className="text-[11px] font-bold text-encre-400"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setMoveGuestId(g.id)}
+                            className="rounded-bouton border border-encre-200 px-2.5 py-1 text-[12px] font-bold text-encre-600"
+                          >
+                            Déplacer
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveGuest(g.id)}
+                            className="grid size-7 place-items-center rounded-full text-encre-400 hover:text-red-500"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Lock toggle */}
+            <label className="flex cursor-pointer items-center justify-between rounded-champ border border-encre-100 px-4 py-3">
+              <div>
+                <p className="text-[14px] font-bold">Verrouiller la table</p>
+                <p className="text-[12px] text-encre-500">La répartition automatique n'y touchera pas</p>
+              </div>
+              <div
+                className={`relative h-6 w-11 rounded-pilule transition ${
+                  isLocked ? "bg-framboise-500" : "bg-encre-200"
+                }`}
+                onClick={() => setIsLocked(!isLocked)}
+              >
+                <div
+                  className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${
+                    isLocked ? "translate-x-[22px]" : "translate-x-0.5"
+                  }`}
+                />
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center gap-2 border-t border-encre-100 px-4 py-3">
+          {confirmDelete ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="flex items-center gap-1.5 rounded-bouton border border-red-300 bg-red-50 px-3 py-2 text-[13px] font-bold text-red-600"
+            >
+              Confirmer la suppression
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="flex items-center gap-1.5 text-[13px] font-bold text-red-500"
+            >
+              <Trash2 className="size-4" />
+              Supprimer
+            </button>
+          )}
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-bouton border border-encre-200 px-4 py-2.5 text-[14px] font-bold text-encre-700"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="rounded-bouton bg-framboise-500 px-5 py-2.5 text-[14px] font-extrabold text-white transition hover:bg-framboise-600 disabled:opacity-50"
+          >
+            {saving ? "..." : "Enregistrer"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

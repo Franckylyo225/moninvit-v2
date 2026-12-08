@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { CircleCheck, Download, MessageCircle, Plus, Upload, Users } from "lucide-react";
+import { CircleCheck, Download, Grid3X3, MessageCircle, Plus, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { deleteOwnRsvpsFn } from "@/lib/dashboard.functions";
 import { useWedding, isPastEvent, confirmedHeadcount, type RSVPStatus } from "@/lib/wedding-store";
 import { guestTypeMeta, guestTypeOrder, type GuestType } from "@/lib/guest-meta";
 import { useAllGuests } from "@/hooks/use-all-guests";
@@ -15,17 +15,26 @@ import { IconBadge, PageHeader, SettingRow, StatusPill } from "@/components/dash
 import { GuestSheet } from "@/components/dashboard/GuestSheet";
 import { GuestQuickAddSheet } from "@/components/dashboard/GuestQuickAddSheet";
 import { GuestImportSheet } from "@/components/dashboard/GuestImportSheet";
+import { SeatingPanel } from "@/components/dashboard/SeatingPanel";
 import { DEFAULT_WHATSAPP_INVITE_TEMPLATE } from "@/lib/whatsapp-invite";
 
 export const Route = createFileRoute("/dashboard/guests/")({
-  validateSearch: (search: Record<string, unknown>): { add?: boolean } =>
-    search.add === true || search.add === "1" || search.add === "true" ? { add: true } : {},
+  validateSearch: (search: Record<string, unknown>): { add?: boolean; vue?: string } => ({
+    ...(search.add === true || search.add === "1" || search.add === "true" ? { add: true } : {}),
+    ...(search.vue === "tables" ? { vue: "tables" as const } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Mes invités — MonInvit.com" },
-      { name: "description", content: "Gérez vos invités et envoyez leurs invitations personnalisées par WhatsApp." },
+      {
+        name: "description",
+        content: "Gérez vos invités et envoyez leurs invitations personnalisées par WhatsApp.",
+      },
       { property: "og:title", content: "Mes invités — MonInvit.com" },
-      { property: "og:description", content: "Gérez vos invités et leurs confirmations de présence." },
+      {
+        property: "og:description",
+        content: "Gérez vos invités et leurs confirmations de présence.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -34,8 +43,8 @@ export const Route = createFileRoute("/dashboard/guests/")({
 });
 
 function GuestsPage() {
-  const { ceremonies, couple, updateCouple, weddingId } = useWedding();
-  const isPast = isPastEvent(couple.weddingDate);
+  const { ceremonies, couple, updateCouple, eventId } = useWedding();
+  const isPast = isPastEvent(couple.eventDate);
   const { allGuests, publicRsvps, rsvpIdsByGuest, refetch, loading } = useAllGuests();
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<GuestType | "all">("all");
@@ -43,7 +52,8 @@ function GuestsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"add" | "import" | null>(null);
   const navigate = useNavigate();
-  const { add } = Route.useSearch();
+  const { add, vue } = Route.useSearch();
+  const isSeating = vue === "tables";
 
   // /dashboard/guests?add=1 (the floating button, old links) opens the quick-add sheet once.
   useEffect(() => {
@@ -51,8 +61,6 @@ function GuestsPage() {
     if (!isPast) setSheet("add");
     void navigate({ to: "/dashboard/guests", search: {}, replace: true });
   }, [add, isPast, navigate]);
-
-
 
   const filtered = useMemo(() => {
     return allGuests.filter((g) => {
@@ -73,13 +81,14 @@ function GuestsPage() {
 
   const deleteRsvpsForGuest = async (guestId: string) => {
     const ids = rsvpIdsByGuest[guestId] ?? [];
-    if (!weddingId || ids.length === 0) return;
-    const { error } = await supabase
-      .from("rsvps")
-      .delete()
-      .in("id", ids)
-      .eq("wedding_id", weddingId);
-    if (error) {
+    if (!eventId || ids.length === 0) return;
+    try {
+      const res = await deleteOwnRsvpsFn({ data: { eventId, rsvpIds: ids } });
+      if (!res.ok) {
+        toast.error("Suppression impossible pour le moment.");
+        return;
+      }
+    } catch {
       toast.error("Suppression impossible pour le moment.");
       return;
     }
@@ -88,9 +97,10 @@ function GuestsPage() {
   };
 
   const deleteAllRsvps = async () => {
-    if (!weddingId) return false;
-    const { error } = await supabase.from("rsvps").delete().eq("wedding_id", weddingId);
-    if (error) {
+    if (!eventId) return false;
+    try {
+      await deleteOwnRsvpsFn({ data: { eventId } });
+    } catch {
       toast.error("Suppression impossible pour le moment.");
       return false;
     }
@@ -120,7 +130,7 @@ function GuestsPage() {
         Groupe: g.group ?? "",
         Source: g.source === "auto" ? "Auto-inscription" : "Manuel",
         "Statut global": global,
-        "Accompagnants": plusOnes,
+        Accompagnants: plusOnes,
         Étapes: g.ceremonyIds.map(ceremonyLabel).join(", "),
         "Détails par étape": g.ceremonyIds
           .map((id) => `${ceremonyLabel(id)}: ${perCeremony[id] ?? "en_attente"}`)
@@ -148,9 +158,43 @@ function GuestsPage() {
     XLSX.writeFile(wb, `invites-moninvit-${stamp}.xlsx`);
   };
 
-
   return (
     <div className="space-y-6 pt-2">
+      {/* Toggle Liste / Plan de table */}
+      <div className="flex border-b border-encre-100">
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/dashboard/guests", search: {}, replace: true })}
+          className={`flex-1 py-3 text-center text-sm font-bold transition ${
+            !isSeating
+              ? "border-b-2 border-framboise-500 text-framboise-500"
+              : "text-encre-400 hover:text-encre-700"
+          }`}
+        >
+          Liste des invités
+        </button>
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/dashboard/guests", search: { vue: "tables" }, replace: true })}
+          className={`flex-1 py-3 text-center text-sm font-bold transition ${
+            isSeating
+              ? "border-b-2 border-framboise-500 text-framboise-500"
+              : "text-encre-400 hover:text-encre-700"
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Grid3X3 className="size-4" />
+            Plan de table
+          </span>
+        </button>
+      </div>
+
+      {isSeating && eventId ? (
+        <SeatingPanel eventId={eventId} />
+      ) : isSeating ? (
+        <p className="py-12 text-center text-sm text-encre-500">Chargement...</p>
+      ) : (
+      <>
       <PageHeader
         title="Mes invités"
         subtitle={`${allGuests.length} invité${allGuests.length > 1 ? "s" : ""} · ${totalCeremonies} étape${totalCeremonies > 1 ? "s" : ""} couverte${totalCeremonies > 1 ? "s" : ""}`}
@@ -160,7 +204,7 @@ function GuestsPage() {
               type="button"
               onClick={() => void exportXlsx()}
               disabled={filtered.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-medium transition hover:bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-bouton border border-encre-100 bg-white px-3.5 py-2.5 text-sm font-medium transition hover:bg-encre-50 disabled:cursor-not-allowed disabled:opacity-50"
               title="Télécharger la liste au format Excel"
             >
               <Download className="size-4" />
@@ -171,7 +215,7 @@ function GuestsPage() {
                 <button
                   type="button"
                   onClick={() => setSheet("import")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm font-medium transition hover:bg-secondary/40"
+                  className="inline-flex items-center gap-1.5 rounded-bouton border border-encre-100 bg-white px-3.5 py-2.5 text-sm font-medium transition hover:bg-encre-50"
                   title="Importer une liste d'invités"
                 >
                   <Upload className="size-4" />
@@ -180,7 +224,7 @@ function GuestsPage() {
                 <button
                   type="button"
                   onClick={() => setSheet("add")}
-                  className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
+                  className="bg-framboise-500 text-white inline-flex items-center gap-1.5 rounded-bouton px-4 py-2.5 text-sm font-semibold"
                 >
                   <Plus className="size-4" />
                   Ajouter
@@ -192,9 +236,9 @@ function GuestsPage() {
       />
 
       {isPast ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12px] text-amber-900">
-          Cet événement est passé — les inscriptions et les rappels ne sont plus
-          disponibles. Vous pouvez toujours consulter et exporter votre liste.
+        <p className="rounded-bouton border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12px] text-amber-900">
+          Cet événement est passé — les inscriptions et les rappels ne sont plus disponibles. Vous
+          pouvez toujours consulter et exporter votre liste.
         </p>
       ) : (
         <InvitationSettings
@@ -214,7 +258,7 @@ function GuestsPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher un invité…"
-          className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="w-full rounded-bouton border border-encre-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
         />
 
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -231,7 +275,7 @@ function GuestsPage() {
         <select
           value={ceremonyFilter}
           onChange={(e) => setCeremonyFilter(e.target.value)}
-          className="w-full rounded-lg border border-input bg-card px-4 py-2.5 text-sm"
+          className="w-full rounded-champ border border-encre-200 bg-white px-4 py-2.5 text-sm"
         >
           <option value="all">Toutes les étapes</option>
           {ceremonies.map((c) => (
@@ -242,7 +286,7 @@ function GuestsPage() {
         </select>
       </div>
 
-      <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+      <ul className="divide-y divide-encre-100 overflow-hidden rounded-carte border border-encre-100 bg-white">
         {loading && allGuests.length === 0 ? (
           Array.from({ length: 4 }).map((_, i) => (
             <li key={i} className="flex items-center gap-3 p-4">
@@ -259,8 +303,8 @@ function GuestsPage() {
               <Users className="size-6" strokeWidth={1.75} />
             </IconBadge>
             <div>
-              <p className="font-produit text-lg font-bold">Vous n'avez pas encore d'invité</p>
-              <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">
+              <p className="font-titre text-lg font-bold">Vous n'avez pas encore d'invité</p>
+              <p className="mx-auto mt-1 max-w-xs text-[13px] text-encre-500">
                 Ajoutez vos premiers invités un par un, ou importez toute votre liste d'un coup.
               </p>
             </div>
@@ -269,7 +313,7 @@ function GuestsPage() {
                 <button
                   type="button"
                   onClick={() => setSheet("add")}
-                  className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-semibold"
+                  className="bg-framboise-500 text-white inline-flex items-center gap-1.5 rounded-bouton px-5 py-2.5 text-sm font-semibold"
                 >
                   <Plus className="size-4" />
                   Ajouter votre premier invité
@@ -277,7 +321,7 @@ function GuestsPage() {
                 <button
                   type="button"
                   onClick={() => setSheet("import")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium transition hover:bg-secondary/40"
+                  className="inline-flex items-center gap-1.5 rounded-bouton border border-encre-100 bg-white px-4 py-2.5 text-sm font-medium transition hover:bg-encre-50"
                 >
                   <Upload className="size-4" />
                   Importer une liste
@@ -286,7 +330,7 @@ function GuestsPage() {
             )}
           </li>
         ) : filtered.length === 0 ? (
-          <li className="p-8 text-center text-sm text-muted-foreground">
+          <li className="p-8 text-center text-sm text-encre-500">
             Aucun invité ne correspond à votre recherche
           </li>
         ) : (
@@ -297,12 +341,12 @@ function GuestsPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedId(g.id)}
-                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-secondary/30 active:bg-secondary/50"
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-encre-50 active:bg-encre-100"
                 >
                   <GuestAvatar name={g.name} guestType={g.guestType} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{g.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate text-xs text-encre-500">
                       {g.phone || "Pas de numéro"}
                     </span>
                   </span>
@@ -357,6 +401,8 @@ function GuestsPage() {
           if (rsvpToDelete) void deleteRsvpsForGuest(rsvpToDelete.id);
         }}
       />
+      </>
+      )}
     </div>
   );
 }
@@ -377,11 +423,11 @@ function ResetRsvpSection({
   if (rsvpCount === 0) return null;
 
   return (
-    <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-      <p className="text-sm font-semibold text-destructive">Zone sensible</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Supprime définitivement toutes les confirmations reçues sur cette invitation.
-        Utile pour repartir de zéro après avoir testé le formulaire.
+    <section className="rounded-bouton border border-red-200 bg-red-50 p-4">
+      <p className="text-sm font-semibold text-red-600">Zone sensible</p>
+      <p className="mt-1 text-xs text-encre-500">
+        Supprime définitivement toutes les confirmations reçues sur cette invitation. Utile pour
+        repartir de zéro après avoir testé le formulaire.
       </p>
 
       {step === "idle" ? (
@@ -412,7 +458,7 @@ function ResetRsvpSection({
             id="reset-rsvp-confirm"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
-            className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-framboise-500"
           />
           <div className="flex flex-wrap gap-2">
             <Button
@@ -432,12 +478,7 @@ function ResetRsvpSection({
             >
               Confirmer la suppression
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setStep("idle")}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => setStep("idle")}>
               Annuler
             </Button>
           </div>
@@ -517,7 +558,7 @@ function InvitationSettings({
     <section className="space-y-3.5">
       <div>
         <h2 className="text-[15px] font-semibold">Réglages de l'invitation</h2>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">
+        <p className="mt-0.5 text-[12px] text-encre-500">
           Activez les confirmations et préparez le message à envoyer à vos invités.
         </p>
       </div>
@@ -531,7 +572,9 @@ function InvitationSettings({
         <SettingRow
           icon={<MessageCircle className="size-5" />}
           title="Message WhatsApp"
-          description={templateSaved ? "Message personnalisé" : "Modèle par défaut · personnalisable"}
+          description={
+            templateSaved ? "Message personnalisé" : "Modèle par défaut · personnalisable"
+          }
           trailing={<StatusPill ready={templateSaved} />}
         />
       </div>
@@ -540,20 +583,27 @@ function InvitationSettings({
         onClick={openSheet}
         className={
           allReady
-            ? "w-full rounded-xl border border-border bg-card py-3 text-sm font-semibold transition hover:bg-secondary/40"
-            : "btn-accent-gradient w-full rounded-xl py-3 text-sm font-semibold"
+            ? "w-full rounded-bouton border border-encre-100 bg-white py-3 text-sm font-semibold transition hover:bg-encre-50"
+            : "bg-framboise-500 text-white w-full rounded-bouton py-3 text-sm font-semibold"
         }
       >
         {allReady ? "Modifier les réglages" : "Configurer l'invitation"}
       </button>
 
-      <BottomSheet open={sheetOpen} onOpenChange={setSheetOpen} title="Réglages de l'invitation" actionLabel="Fermer">
+      <BottomSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Réglages de l'invitation"
+        actionLabel="Fermer"
+      >
         <div className="space-y-6">
           <section className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-medium">Liste RSVP</h3>
-                <p className="text-xs text-muted-foreground">Confirmer sa présence depuis la page d'invitation.</p>
+                <p className="text-xs text-encre-500">
+                  Confirmer sa présence depuis la page d'invitation.
+                </p>
               </div>
               <Button
                 type="button"
@@ -571,19 +621,47 @@ function InvitationSettings({
             {draftEnabled ? (
               <>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <OptionButton active={draftMode === "unlimited"} title="Sans limite" desc="Tous les invités sont acceptés" onClick={() => setDraftMode("unlimited")} />
-                  <OptionButton active={draftMode === "quota"} title="Avec quota" desc="Limiter le nombre maximum d'invités" onClick={() => setDraftMode("quota")} />
+                  <OptionButton
+                    active={draftMode === "unlimited"}
+                    title="Sans limite"
+                    desc="Tous les invités sont acceptés"
+                    onClick={() => setDraftMode("unlimited")}
+                  />
+                  <OptionButton
+                    active={draftMode === "quota"}
+                    title="Avec quota"
+                    desc="Limiter le nombre maximum d'invités"
+                    onClick={() => setDraftMode("quota")}
+                  />
                 </div>
                 {draftMode === "quota" ? (
-                  <div className="space-y-3 rounded-lg bg-secondary/30 p-3">
+                  <div className="space-y-3 rounded-champ bg-encre-50 p-3">
                     <label className="block text-xs font-medium">
                       Nombre maximum d'invités
-                      <input type="number" min={1} inputMode="numeric" value={draftQuota} onChange={(event) => setDraftQuota(event.target.value)} placeholder="Ex. 300" className="mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base" />
+                      <input
+                        type="number"
+                        min={1}
+                        inputMode="numeric"
+                        value={draftQuota}
+                        onChange={(event) => setDraftQuota(event.target.value)}
+                        placeholder="Ex. 300"
+                        className="mt-1 w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-base"
+                      />
                     </label>
                     <p className="text-xs font-medium">Une fois le quota atteint :</p>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <OptionButton active={draftBehavior === "message"} title="Afficher un message" desc="Indiquer qu'il n'y a plus de place" onClick={() => setDraftBehavior("message")} />
-                      <OptionButton active={draftBehavior === "hide"} title="Masquer le RSVP" desc="La section disparaît de la page publique" onClick={() => setDraftBehavior("hide")} />
+                      <OptionButton
+                        active={draftBehavior === "message"}
+                        title="Afficher un message"
+                        desc="Indiquer qu'il n'y a plus de place"
+                        onClick={() => setDraftBehavior("message")}
+                      />
+                      <OptionButton
+                        active={draftBehavior === "hide"}
+                        title="Masquer le RSVP"
+                        desc="La section disparaît de la page publique"
+                        onClick={() => setDraftBehavior("hide")}
+                      />
                     </div>
                   </div>
                 ) : null}
@@ -591,17 +669,19 @@ function InvitationSettings({
             ) : null}
           </section>
 
-          <section className="space-y-2 border-t border-border pt-5">
-            <label htmlFor="whatsapp-template" className="font-medium">Message d'invitation WhatsApp</label>
+          <section className="space-y-2 border-t border-encre-100 pt-5">
+            <label htmlFor="whatsapp-template" className="font-medium">
+              Message d'invitation WhatsApp
+            </label>
             <textarea
               id="whatsapp-template"
               value={draftTemplate}
               onChange={(event) => setDraftTemplate(event.target.value)}
               maxLength={1000}
               rows={6}
-              className="w-full resize-none rounded-lg border border-input bg-card px-3 py-3 text-base outline-none focus:ring-2 focus:ring-ring"
+              className="w-full resize-none rounded-champ border border-encre-200 bg-white px-3 py-3 text-base outline-none focus:ring-2 focus:ring-framboise-500"
             />
-            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 text-xs text-encre-500">
               <p className="min-w-0">{"{prenom} · {noms_maries} · {date} · {lien_rsvp}"}</p>
               <span className="shrink-0">{draftTemplate.length}/1000</span>
             </div>
@@ -632,22 +712,22 @@ function OptionButton({
       type="button"
       onClick={onClick}
       className={
-        "rounded-lg border p-3 text-left transition " +
-        (active ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-secondary/40")
+        "rounded-champ border p-3 text-left transition " +
+        (active ? "border-framboise-500 bg-framboise-500/5" : "border-encre-100 bg-white hover:bg-encre-50")
       }
     >
       <span className="flex items-center gap-2 text-sm font-medium">
         <span
           className={
             "grid size-4 shrink-0 place-items-center rounded-full border " +
-            (active ? "border-primary" : "border-muted-foreground/40")
+            (active ? "border-framboise-500" : "border-encre-300")
           }
         >
-          {active ? <span className="size-2 rounded-full bg-primary" /> : null}
+          {active ? <span className="size-2 rounded-full bg-framboise-500" /> : null}
         </span>
         {title}
       </span>
-      <span className="mt-1 block text-xs text-muted-foreground">{desc}</span>
+      <span className="mt-1 block text-xs text-encre-500">{desc}</span>
     </button>
   );
 }
@@ -667,12 +747,11 @@ function FilterChip({
       className={
         "shrink-0 rounded-full border px-3 py-1.5 text-xs transition " +
         (active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border bg-card hover:bg-secondary/40")
+          ? "border-encre-900 bg-encre-900 text-white"
+          : "border-encre-100 bg-white hover:bg-encre-50")
       }
     >
       {children}
     </button>
   );
 }
-

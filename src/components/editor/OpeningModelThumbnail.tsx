@@ -93,10 +93,10 @@ export function OpeningModelThumbnail({ model, couple, theme }: Props) {
   }, []);
 
   const shared: OpeningModelProps = {
-    brideName: couple.brideName || "Aïcha",
-    groomName: couple.groomName || "Loïc",
-    dateLabel: formatOpeningDate(couple.weddingDate) || "12 septembre 2026",
-    numericDate: numericDate(couple.weddingDate),
+    partner1Name: couple.partner1Name || "Aïcha",
+    partner2Name: couple.partner2Name || "Loïc",
+    dateLabel: formatOpeningDate(couple.eventDate) || "12 septembre 2026",
+    numericDate: numericDate(couple.eventDate),
     city: couple.city || "Abidjan",
     photoUrl,
     color: (model === opening.model ? opening.color : meta.defaultColor) || theme.accent,
@@ -115,9 +115,9 @@ export function OpeningModelThumbnail({ model, couple, theme }: Props) {
     visual = (
       <InvitationSplash
         compact
-        brideName={shared.brideName}
-        groomName={shared.groomName}
-        weddingDate={couple.weddingDate}
+        partner1Name={shared.partner1Name}
+        partner2Name={shared.partner2Name}
+        eventDate={couple.eventDate}
         city={shared.city}
         theme={theme}
         bgMode="image"

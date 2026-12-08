@@ -27,11 +27,11 @@ const TITLE_FONT = "'Cormorant Garamond', ui-serif, Georgia, serif";
 type Phase = "loading" | "success" | "failed";
 
 interface WeddingInfo {
-  brideName: string;
-  groomName: string;
+  partner1Name: string;
+  partner2Name: string;
   slug: string | null;
   hasGuestbook: boolean;
-  weddingDate: string | null;
+  eventDate: string | null;
   theme: string | null;
 }
 
@@ -87,7 +87,7 @@ const PUBLICATION_STEPS: Step[] = [
     icon: "⏱",
     label: "Démarrage du compte à rebours",
     sublabel: ({ wedding }) =>
-      `${daysUntil(wedding?.weddingDate)} jours avant le grand jour`,
+      `${daysUntil(wedding?.eventDate)} jours avant le grand jour`,
     duration: 800,
   },
   {
@@ -513,7 +513,7 @@ function SuccessScreen({
         {isAddon
           ? "Le bouton livre d'or est maintenant visible\nsur ta page d'invitation."
           : wedding
-            ? `${wedding.brideName} & ${wedding.groomName}`
+            ? `${wedding.partner1Name} & ${wedding.partner2Name}`
             : "Votre page est publiée."}
       </p>
 

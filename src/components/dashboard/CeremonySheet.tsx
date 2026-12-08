@@ -78,7 +78,7 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
           label: "",
           name: "",
           color: "#d97757",
-          date: couple.weddingDate ?? "",
+          date: couple.eventDate ?? "",
           timeStart: "",
           timeEnd: "",
           venue: "",
@@ -213,13 +213,13 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                 ? { bottom: vv.keyboardHeight, maxHeight: Math.max(vv.visibleHeight - 12, 240) }
                 : undefined
             }
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-border bg-background outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-encre-100 bg-greige outline-none"
           >
             <Drawer.Title className="sr-only">
               {initial ? "Modifier l'étape" : "Nouvelle étape"}
             </Drawer.Title>
             <div className="flex items-center justify-center pt-3">
-              <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+              <div className="h-1 w-10 rounded-full bg-encre-300" />
             </div>
 
             <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
@@ -232,7 +232,7 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                 disabled={!canSave}
                 className={cn(
                   "rounded-full px-4 py-1.5 text-[13px] font-semibold transition",
-                  canSave ? "btn-accent-gradient" : "bg-muted text-muted-foreground",
+                  canSave ? "bg-framboise-500 text-white" : "bg-encre-100 text-encre-500",
                 )}
               >
                 Enregistrer
@@ -254,8 +254,8 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                         className={cn(
                           "flex items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] transition",
                           active
-                            ? "border-primary bg-secondary font-medium"
-                            : "border-border bg-card hover:bg-secondary/40",
+                            ? "border-framboise-500 bg-rose-poudre font-medium"
+                            : "border-encre-100 bg-white hover:bg-encre-50",
                         )}
                       >
                         <span aria-hidden style={{ color: meta.color }}>
@@ -318,7 +318,7 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                 />
               </Field>
 
-              <div className="rounded-xl border border-border">
+              <div className="rounded-bouton border border-encre-100">
                 <button
                   type="button"
                   onClick={() => setProgramOpen((o) => !o)}
@@ -329,22 +329,22 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                     <span className="block text-[14px] font-medium">
                       Déroulé{draft.program.length > 0 ? ` · ${draft.program.length}` : ""}
                     </span>
-                    <span className="block text-[12px] text-muted-foreground">
+                    <span className="block text-[12px] text-encre-500">
                       Facultatif — les temps forts affichés aux invités
                     </span>
                   </span>
                   <ChevronDown
                     className={cn(
-                      "size-4 shrink-0 text-muted-foreground transition-transform",
+                      "size-4 shrink-0 text-encre-500 transition-transform",
                       programOpen && "rotate-180",
                     )}
                   />
                 </button>
 
                 {programOpen ? (
-                  <div className="space-y-2 border-t border-border p-3" data-vaul-no-drag>
+                  <div className="space-y-2 border-t border-encre-100 p-3" data-vaul-no-drag>
                     {draft.program.length === 0 ? (
-                      <p className="rounded-lg border border-dashed border-border p-3 text-center text-[12px] text-muted-foreground">
+                      <p className="rounded-champ border border-dashed border-encre-100 p-3 text-center text-[12px] text-encre-500">
                         Aucun temps fort. Ajoutez le déroulé (accueil, discours, dîner…).
                       </p>
                     ) : (
@@ -375,7 +375,7 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
                     <button
                       type="button"
                       onClick={addItem}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card py-2.5 text-[13px] font-medium transition hover:bg-secondary/40"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-champ border border-encre-100 bg-white py-2.5 text-[13px] font-medium transition hover:bg-encre-50"
                     >
                       <Plus className="size-4" />
                       Ajouter un temps fort
@@ -385,11 +385,11 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
               </div>
 
               {initial && onDelete ? (
-                <div className="border-t border-border pt-4 text-center">
+                <div className="border-t border-encre-100 pt-4 text-center">
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    className="text-[13px] text-destructive hover:underline"
+                    className="text-[13px] text-red-600 hover:underline"
                   >
                     Supprimer cette étape
                   </button>
@@ -404,12 +404,12 @@ export function CeremonySheet({ initial, onClose, onSave, onDelete, answeredCoun
 }
 
 const inputClass =
-  "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring";
+  "w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-framboise-500";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-[12px] font-medium text-muted-foreground">{label}</p>
+      <p className="mb-1.5 text-[12px] font-medium text-encre-500">{label}</p>
       {children}
     </div>
   );
@@ -443,7 +443,7 @@ function ProgramRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "rounded-xl border border-border bg-background p-2.5",
+        "rounded-bouton border border-encre-100 bg-greige p-2.5",
         isDragging && "relative z-10 shadow-lg",
       )}
     >
@@ -454,7 +454,7 @@ function ProgramRow({
           {...attributes}
           {...listeners}
           aria-label="Déplacer ce temps fort"
-          className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing"
+          className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-champ text-encre-500 hover:bg-encre-100 active:cursor-grabbing"
         >
           <GripVertical className="size-4" />
         </button>
@@ -463,20 +463,20 @@ function ProgramRow({
           value={item.time}
           onChange={(e) => onChange({ time: e.target.value })}
           aria-label="Heure"
-          className="w-[6.5rem] shrink-0 rounded-lg border border-input bg-card px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="w-[6.5rem] shrink-0 rounded-champ border border-encre-200 bg-white px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
         />
         <input
           value={item.title}
           onChange={(e) => onChange({ title: e.target.value })}
           placeholder="Titre (ex : Discours)"
           aria-label="Titre"
-          className="min-w-0 flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="min-w-0 flex-1 rounded-champ border border-encre-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
         />
         <button
           type="button"
           onClick={onRemove}
           aria-label="Supprimer ce temps fort"
-          className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="grid size-8 shrink-0 place-items-center rounded-champ text-encre-500 hover:bg-red-50 hover:text-red-600"
         >
           <Trash2 className="size-4" />
         </button>
@@ -485,7 +485,7 @@ function ProgramRow({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="ml-10 mt-1.5 text-[12px] text-muted-foreground underline underline-offset-2"
+        className="ml-10 mt-1.5 text-[12px] text-encre-500 underline underline-offset-2"
       >
         {expanded ? "Masquer les détails" : "Détails (description, lieu, lien)"}
       </button>
@@ -496,19 +496,19 @@ function ProgramRow({
             onChange={(e) => onChange({ description: e.target.value })}
             rows={2}
             placeholder="Description (facultative)"
-            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
           />
           <input
             value={item.location ?? ""}
             onChange={(e) => onChange({ location: e.target.value })}
             placeholder="Lieu (ex : Église Saint-Paul, Plateau)"
-            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
           />
           <input
             value={item.mapsUrl ?? ""}
             onChange={(e) => onChange({ mapsUrl: e.target.value })}
             placeholder="Lien Google Maps (facultatif)"
-            className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
           />
         </div>
       ) : null}

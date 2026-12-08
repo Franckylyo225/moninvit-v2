@@ -39,10 +39,10 @@ export function HexEditor({
       ];
 
   return (
-    <fieldset className="mt-4 space-y-4 rounded-2xl border border-border bg-muted/30 p-4">
+    <fieldset className="mt-4 space-y-4 rounded-2xl border border-encre-100 bg-encre-100/30 p-4">
       <div>
-        <legend className="text-sm font-semibold text-foreground">{label}</legend>
-        <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{helper}</p>
+        <legend className="text-sm font-semibold text-encre-900">{label}</legend>
+        <p className="mt-1 text-[11px] leading-4 text-encre-500">{helper}</p>
       </div>
 
       <div className="grid grid-cols-5 gap-3">
@@ -58,17 +58,17 @@ export function HexEditor({
               aria-label={`${name}, ${selected ? "sélectionnée" : "non sélectionnée"}`}
               onClick={() => onChange(normalizeHex(hex))}
               className={cn(
-                "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-foreground/10 transition hover:scale-105 hover:bg-transparent active:scale-95",
-                selected && "ring-[3px] ring-dress-picker-ink ring-offset-2 ring-offset-background",
+                "relative aspect-square size-full min-h-11 min-w-11 rounded-full p-0 shadow-sm ring-1 ring-encre-900/10 transition hover:scale-105 hover:bg-transparent active:scale-95",
+                selected && "ring-[3px] ring-dress-picker-ink ring-offset-2 ring-offset-white",
               )}
               style={{ backgroundColor: hex }}
             >
               {selected ? (
-                <span className="absolute inset-[3px] grid place-items-center rounded-full border-2 border-background">
+                <span className="absolute inset-[3px] grid place-items-center rounded-full border-2 border-white">
                   <Check
                     className={cn(
                       "size-5",
-                      hasDarkContrast(hex) ? "text-background" : "text-dress-picker-ink",
+                      hasDarkContrast(hex) ? "text-white" : "text-dress-picker-ink",
                     )}
                     strokeWidth={3}
                     aria-hidden="true"
@@ -91,13 +91,13 @@ export function HexEditor({
         </span>
       </div>
 
-      {onRemove || onClose ? <div className="flex gap-2 border-t border-border pt-4">
+      {onRemove || onClose ? <div className="flex gap-2 border-t border-encre-100 pt-4">
         {onRemove && (
           <Button
             type="button"
             variant="outline"
             onClick={onRemove}
-            className="rounded-xl border-dress-picker-border bg-background text-dress-picker-accent hover:bg-rose-poudre hover:text-dress-picker-accent"
+            className="rounded-xl border-dress-picker-border bg-white text-dress-picker-accent hover:bg-rose-poudre hover:text-dress-picker-accent"
           >
             {removeLabel}
           </Button>
@@ -105,7 +105,7 @@ export function HexEditor({
         {onClose ? <Button
           type="button"
           onClick={onClose}
-          className="ml-auto rounded-xl bg-foreground text-background hover:bg-foreground/90"
+          className="ml-auto rounded-xl bg-encre-900 text-white hover:bg-encre-900/90"
         >
           <Check className="size-3.5" />
           Terminé

@@ -94,7 +94,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
             className="block text-6xl"
             style={{ fontFamily: 'var(--wedding-font-heading, "Caveat", cursive)', color: "#3b2c34" }}
           >
-            {couple.brideName}
+            {couple.partner1Name}
           </span>
           <span
             className="my-1 block text-3xl italic"
@@ -106,7 +106,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
             className="block text-6xl"
             style={{ fontFamily: 'var(--wedding-font-heading, "Caveat", cursive)', color: "#3b2c34" }}
           >
-            {couple.groomName}
+            {couple.partner2Name}
           </span>
         </h1>
 
@@ -132,7 +132,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
           className="mt-8 text-center text-2xl italic"
           style={{ color: "#5c4653" }}
         >
-          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+          <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
         </p>
         <p
           className="mt-1 text-center text-[11px] uppercase tracking-[0.4em]"
@@ -146,7 +146,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -199,7 +199,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
             className="text-3xl"
             style={{ fontFamily: 'var(--wedding-font-heading, "Caveat", cursive)', color: accent }}
           >
-            {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+            {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

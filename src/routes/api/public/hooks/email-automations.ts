@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createHash, timingSafeEqual } from "crypto";
 
 // Moteur d'emails automatiques — appelé toutes les heures par la planification
 // de la base (pg_cron + pg_net). Protégé par un jeton partagé dont seule
@@ -34,21 +33,13 @@ export const Route = createFileRoute("/api/public/hooks/email-automations")({
           const headerResend = request.headers.get("x-resend-key")?.trim() || undefined;
           const serviceKey = getServiceRoleKey() || headerKey;
 
-          const { createServiceClient, runEmailAutomations } =
-            await import("@/lib/email-automation.server");
-          const supabase = createServiceClient(serviceKey);
-          const { data: secret } = await supabase
-            .from("app_secrets")
-            .select("value_hash")
-            .eq("key", "email_automation")
-            .maybeSingle();
-
-          const hash = createHash("sha256").update(token).digest("hex");
-          const expected = Buffer.from(secret?.value_hash ?? "");
-          const given = Buffer.from(hash);
-          if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
+          // L'empreinte est lue sur Neon, comme le reste.
+          const { verifySecret } = await import("@/lib/app-secrets.server");
+          if (!(await verifySecret(token, "email_automation"))) {
             return Response.json({ error: "unauthorized" }, { status: 401 });
           }
+
+          const { runEmailAutomations } = await import("@/lib/email-automation.server");
 
           setRuntimeCredentials({ serviceRoleKey: headerKey, resendApiKey: headerResend });
 

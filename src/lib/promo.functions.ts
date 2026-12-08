@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth as requireSupabaseAuth } from "@/lib/auth-middleware";
-import { loadUsablePromo, normalizePromoCode, type PromoRow } from "./promo.server";
+import { normalizePromoCode } from "./promo.server";
 
 interface ValidateInput {
   code: string;
@@ -9,15 +9,19 @@ interface ValidateInput {
 export const validatePromoCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: ValidateInput) => data)
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const raw = normalizePromoCode(data.code);
     if (!raw) throw new Error("Veuillez saisir un code promo.");
-    const row = await loadUsablePromo(raw, context.supabase);
+    // Les conditions d'usage — actif, dans sa fenêtre, non épuisé — sont posées
+    // dans la requête : c'est la base qui connaît l'heure et le compteur.
+    const { readUsablePromo } = await import("@/lib/admin-content.server");
+    const row = await readUsablePromo(raw);
+    if (!row) throw new Error("Code promo invalide, expiré ou épuisé.");
     return { code: row.code, discount: row.discount_percent };
   });
 
 interface PublishInput {
-  weddingId: string;
+  eventId: string;
   slug: string;
   code?: string;
   includeGuestbook?: boolean;
@@ -36,42 +40,17 @@ export const publishWithPromo = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const raw = normalizePromoCode(data.code ?? "");
     if (!raw) throw new Error("Un code promo valide est nécessaire pour publier sans paiement.");
-    const row: PromoRow = await loadUsablePromo(raw, context.supabase);
-    if (row.discount_percent < 100) {
-      throw new Error("Ce code ne couvre pas la totalité du paiement.");
-    }
     if (typeof data.slug !== "string" || !SLUG_RE.test(data.slug)) {
       throw new Error("Lien public invalide.");
     }
-
-    // Record the redemption before publishing so a code can't be used without leaving a trace.
-    const { error: redeemError } = await context.supabase.from("promo_code_redemptions").insert({
-      promo_code_id: row.id,
-      code: row.code,
-      wedding_id: data.weddingId,
-      user_id: context.userId,
-    } as never);
-    if (redeemError) throw new Error("Impossible d'enregistrer l'utilisation du code.");
-    const { error: rpcError } = await context.supabase.rpc(
-      "increment_promo_uses" as never,
-      { p_code_id: row.id } as never,
+    // Vérification du code, enregistrement de l'usage, incrément et publication
+    // dans une seule transaction côté serveur.
+    const { redeemPromoAndPublish } = await import("@/lib/admin-content.server");
+    return redeemPromoAndPublish(
+      context.userId,
+      raw,
+      data.eventId,
+      data.slug,
+      !!data.includeGuestbook,
     );
-    if (rpcError) throw new Error("Impossible d'enregistrer l'utilisation du code.");
-
-    const update: Record<string, unknown> = {
-      is_published: true,
-      is_locked: true,
-      published_at: new Date().toISOString(),
-      slug: data.slug,
-      has_envelope_animation: false,
-    };
-    if (data.includeGuestbook) update.has_guestbook = true;
-
-    const { error } = await context.supabase
-      .from("weddings")
-      .update(update as never)
-      .eq("id", data.weddingId);
-    if (error) throw new Error(`Publication échouée: ${error.message}`);
-
-    return { published: true as const };
   });

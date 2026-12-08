@@ -2,13 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ShieldCheck, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { checkIsAdmin } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
-    meta: [
-      { title: "Admin — MonInvit.com" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Admin — MonInvit.com" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: AdminLoginPage,
 });
@@ -33,18 +31,15 @@ function AdminLoginPage() {
       setError(err?.message ?? "Identifiants invalides");
       return;
     }
-    const [adminRole, ownerRole] = await Promise.all([
-      supabase.rpc("has_role", {
-        _user_id: signIn.user.id,
-        _role: "admin",
-      }),
-      supabase.rpc("has_role", {
-        _user_id: signIn.user.id,
-        _role: "owner",
-      }),
-    ]);
+    // Le rôle est vérifié côté serveur, sur Neon : une seule source de vérité.
+    let isAdmin = false;
+    try {
+      isAdmin = (await checkIsAdmin()).isAdmin;
+    } catch {
+      isAdmin = false;
+    }
     setLoading(false);
-    if (adminRole.error || ownerRole.error || (!adminRole.data && !ownerRole.data)) {
+    if (!isAdmin) {
       await supabase.auth.signOut();
       setError("Ce compte n'a pas les droits administrateur.");
       return;

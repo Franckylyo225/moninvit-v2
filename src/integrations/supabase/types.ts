@@ -112,7 +112,7 @@ export type Database = {
           time_start: string | null
           type: string
           venue: string | null
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           capacity?: number | null
@@ -133,7 +133,7 @@ export type Database = {
           time_start?: string | null
           type: string
           venue?: string | null
-          wedding_id: string
+          event_id: string
         }
         Update: {
           capacity?: number | null
@@ -154,14 +154,14 @@ export type Database = {
           time_start?: string | null
           type?: string
           venue?: string | null
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ceremonies_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "ceremonies_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -174,7 +174,7 @@ export type Database = {
           status: string
           trigger_key: string
           user_id: string | null
-          wedding_id: string | null
+          event_id: string | null
         }
         Insert: {
           id?: string
@@ -183,7 +183,7 @@ export type Database = {
           status?: string
           trigger_key: string
           user_id?: string | null
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Update: {
           id?: string
@@ -192,14 +192,14 @@ export type Database = {
           status?: string
           trigger_key?: string
           user_id?: string | null
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "email_automation_log_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "email_automation_log_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -358,7 +358,7 @@ export type Database = {
           is_approved: boolean
           is_favorite: boolean
           message: string
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           author_name: string
@@ -369,7 +369,7 @@ export type Database = {
           is_approved?: boolean
           is_favorite?: boolean
           message: string
-          wedding_id: string
+          event_id: string
         }
         Update: {
           author_name?: string
@@ -380,14 +380,14 @@ export type Database = {
           is_approved?: boolean
           is_favorite?: boolean
           message?: string
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "guestbook_messages_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "guestbook_messages_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -407,7 +407,7 @@ export type Database = {
           phone: string | null
           rsvps: Json
           source: string
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           allowed_plus_ones?: number
@@ -423,7 +423,7 @@ export type Database = {
           phone?: string | null
           rsvps?: Json
           source?: string
-          wedding_id: string
+          event_id: string
         }
         Update: {
           allowed_plus_ones?: number
@@ -439,14 +439,14 @@ export type Database = {
           phone?: string | null
           rsvps?: Json
           source?: string
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "guests_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "guests_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -461,7 +461,7 @@ export type Database = {
           title: string
           type: string
           user_id: string
-          wedding_id: string | null
+          event_id: string | null
         }
         Insert: {
           body?: string | null
@@ -472,7 +472,7 @@ export type Database = {
           title: string
           type: string
           user_id: string
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Update: {
           body?: string | null
@@ -483,14 +483,14 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "notifications_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "notifications_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -500,26 +500,26 @@ export type Database = {
           created_at: string
           id: string
           referrer: string | null
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           created_at?: string
           id?: string
           referrer?: string | null
-          wedding_id: string
+          event_id: string
         }
         Update: {
           created_at?: string
           id?: string
           referrer?: string | null
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "page_views_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "page_views_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -538,7 +538,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
-          wedding_id: string | null
+          event_id: string | null
         }
         Insert: {
           amount_fcfa: number
@@ -553,7 +553,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Update: {
           amount_fcfa?: number
@@ -568,21 +568,21 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "payments_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "payments_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
       }
       profiles: {
         Row: {
-          active_wedding_id: string | null
+          active_event_id: string | null
           created_at: string
           deletion_requested_at: string | null
           display_name: string | null
@@ -594,7 +594,7 @@ export type Database = {
           welcome_email_sent_at: string | null
         }
         Insert: {
-          active_wedding_id?: string | null
+          active_event_id?: string | null
           created_at?: string
           deletion_requested_at?: string | null
           display_name?: string | null
@@ -606,7 +606,7 @@ export type Database = {
           welcome_email_sent_at?: string | null
         }
         Update: {
-          active_wedding_id?: string | null
+          active_event_id?: string | null
           created_at?: string
           deletion_requested_at?: string | null
           display_name?: string | null
@@ -619,10 +619,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "profiles_active_wedding_id_fkey"
-            columns: ["active_wedding_id"]
+            foreignKeyName: "profiles_active_event_id_fkey"
+            columns: ["active_event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -634,7 +634,7 @@ export type Database = {
           id: string
           promo_code_id: string
           user_id: string | null
-          wedding_id: string | null
+          event_id: string | null
         }
         Insert: {
           code: string
@@ -642,7 +642,7 @@ export type Database = {
           id?: string
           promo_code_id: string
           user_id?: string | null
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Update: {
           code?: string
@@ -650,7 +650,7 @@ export type Database = {
           id?: string
           promo_code_id?: string
           user_id?: string | null
-          wedding_id?: string | null
+          event_id?: string | null
         }
         Relationships: [
           {
@@ -711,24 +711,24 @@ export type Database = {
         Row: {
           milestone: number
           sent_at: string
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           milestone: number
           sent_at?: string
-          wedding_id: string
+          event_id: string
         }
         Update: {
           milestone?: number
           sent_at?: string
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "rsvp_milestones_sent_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "rsvp_milestones_sent_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -747,7 +747,7 @@ export type Database = {
           guest_type: string | null
           id: string
           message: string | null
-          wedding_id: string
+          event_id: string
         }
         Insert: {
           attending: boolean
@@ -762,7 +762,7 @@ export type Database = {
           guest_type?: string | null
           id?: string
           message?: string | null
-          wedding_id: string
+          event_id: string
         }
         Update: {
           attending?: boolean
@@ -777,7 +777,7 @@ export type Database = {
           guest_type?: string | null
           id?: string
           message?: string | null
-          wedding_id?: string
+          event_id?: string
         }
         Relationships: [
           {
@@ -795,10 +795,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "rsvps_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "rsvps_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -973,7 +973,7 @@ export type Database = {
         }
         Relationships: []
       }
-      wedding_story_steps: {
+      story_steps: {
         Row: {
           created_at: string
           id: string
@@ -982,7 +982,7 @@ export type Database = {
           text: string | null
           title: string
           updated_at: string
-          wedding_id: string
+          event_id: string
           year: string | null
         }
         Insert: {
@@ -993,7 +993,7 @@ export type Database = {
           text?: string | null
           title?: string
           updated_at?: string
-          wedding_id: string
+          event_id: string
           year?: string | null
         }
         Update: {
@@ -1004,25 +1004,25 @@ export type Database = {
           text?: string | null
           title?: string
           updated_at?: string
-          wedding_id?: string
+          event_id?: string
           year?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "wedding_story_steps_wedding_id_fkey"
-            columns: ["wedding_id"]
+            foreignKeyName: "story_steps_event_id_fkey"
+            columns: ["event_id"]
             isOneToOne: false
-            referencedRelation: "weddings"
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
       }
-      weddings: {
+      events: {
         Row: {
           accent: string | null
           accent_color: string | null
           background_base: string | null
-          bride_name: string
+          partner1_name: string
           caption: string | null
           city: string | null
           contact_email: string | null
@@ -1047,7 +1047,7 @@ export type Database = {
           gallery_enabled: boolean | null
           gallery_images: string[] | null
           gallery_title: string | null
-          groom_name: string
+          partner2_name: string
           guestbook_subtitle: string | null
           guestbook_title: string | null
           has_envelope_animation: boolean
@@ -1124,14 +1124,14 @@ export type Database = {
           theme_block_style: Json
           theme_block_title: string | null
           updated_at: string
-          wedding_date: string | null
+          event_date: string | null
           whatsapp_invite_template: string
         }
         Insert: {
           accent?: string | null
           accent_color?: string | null
           background_base?: string | null
-          bride_name?: string
+          partner1_name?: string
           caption?: string | null
           city?: string | null
           contact_email?: string | null
@@ -1156,7 +1156,7 @@ export type Database = {
           gallery_enabled?: boolean | null
           gallery_images?: string[] | null
           gallery_title?: string | null
-          groom_name?: string
+          partner2_name?: string
           guestbook_subtitle?: string | null
           guestbook_title?: string | null
           has_envelope_animation?: boolean
@@ -1233,14 +1233,14 @@ export type Database = {
           theme_block_style?: Json
           theme_block_title?: string | null
           updated_at?: string
-          wedding_date?: string | null
+          event_date?: string | null
           whatsapp_invite_template?: string
         }
         Update: {
           accent?: string | null
           accent_color?: string | null
           background_base?: string | null
-          bride_name?: string
+          partner1_name?: string
           caption?: string | null
           city?: string | null
           contact_email?: string | null
@@ -1265,7 +1265,7 @@ export type Database = {
           gallery_enabled?: boolean | null
           gallery_images?: string[] | null
           gallery_title?: string | null
-          groom_name?: string
+          partner2_name?: string
           guestbook_subtitle?: string | null
           guestbook_title?: string | null
           has_envelope_animation?: boolean
@@ -1342,7 +1342,7 @@ export type Database = {
           theme_block_style?: Json
           theme_block_title?: string | null
           updated_at?: string
-          wedding_date?: string | null
+          event_date?: string | null
           whatsapp_invite_template?: string
         }
         Relationships: []
@@ -1386,7 +1386,7 @@ export type Database = {
         Args: { _reference: string; _status: string; _token: string }
         Returns: string
       }
-      rsvp_confirmed_count: { Args: { _wedding_id: string }; Returns: number }
+      rsvp_confirmed_count: { Args: { _event_id: string }; Returns: number }
       rsvp_public_signup: {
         Args: {
           _companions?: number

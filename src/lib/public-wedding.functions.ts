@@ -1,83 +1,37 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
-
-const SUPABASE_URL =
-  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
-const SUPABASE_PUBLISHABLE_KEY =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? "";
-
-function getSupabase() {
-  const url = process.env.SUPABASE_URL || SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) {
-    throw new Error(
-      "Supabase env missing: set SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY (or VITE_ equivalents) on the host.",
-    );
-  }
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
-}
 
 const inputSchema = z.object({ slug: z.string().min(1).max(120) });
 
 export const getPublicWedding = createServerFn({ method: "GET" })
   .inputValidator((input) => inputSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = getSupabase();
+    // Import dynamique : le module serveur tire le pilote `postgres` et la
+    // chaîne de connexion, qui n'ont rien à faire dans le bundle client.
+    const { readPublicWedding } = await import("@/lib/public-wedding.server");
+    return readPublicWedding(data.slug);
+  });
 
-    const { data: wedding, error } = await supabase
-      .from("weddings")
-      .select(
-        "id, bride_name, groom_name, wedding_date, city, intro_message, couple_story, story_enabled, story_title, story_body, story_images, story_style, story_layout, story_photo_shape, theme_block_enabled, theme_block_title, theme_block_body, theme_block_reference, theme_block_style, gallery_enabled, gallery_title, gallery_images, gallery_display, hero_image_url, template_id, theme, palette, event_type, accent, accent_color, background_base, secondary_color, ornament_color, text_color, custom_font_title, custom_font_body, hashtag, slug, is_published, has_envelope_animation, has_opening_effect, opening_effect_slug, contact_name, contact_phone, contact_email, dress_code_enabled, dress_code_title, dress_code_note, dress_code_colors, dress_code_images, custom_info_title, custom_info_body, caption, countdown_enabled, countdown_units, countdown_style, practical_info_enabled, practical_parking, practical_accommodation, practical_contact_name, practical_contact_phone, practical_custom_fields, registry_enabled, registry_title, registry_note, registry_stores, share_title, share_description, share_image_url, particle_effect_slug, particle_intensity, particle_speed, particle_size, particle_color_mode, particle_trigger_open, particle_trigger_loop, particle_trigger_rsvp, music_enabled, music_slug, has_guestbook, guestbook_title, guestbook_subtitle, splash_enabled, splash_bg_mode, splash_bg_color, splash_bg_image_url, splash_kicker, splash_tap_label, splash_show_date, opening_page_model, opening_page_effect, opening_page_config, rsvp_enabled, rsvp_quota, rsvp_quota_behavior",
-      )
-      .eq("slug", data.slug)
-      .eq("is_published", true)
-      .maybeSingle();
+const inviteTokenSchema = z.object({
+  slug: z.string().min(1).max(120),
+  token: z.string().trim().min(8).max(128),
+});
 
-    if (error) throw new Error(error.message);
-    if (!wedding) return { wedding: null, ceremonies: [], storySteps: [], rsvpCount: 0 };
-
-    const { data: ceremonies } = await supabase
-      .from("ceremonies")
-      .select(
-        "id, type, label, name, date, time_start, time_end, venue, maps_url, dress_code, color, capacity, notes, program, status, public_slug",
-      )
-      .eq("wedding_id", wedding.id)
-      .order("sort_order");
-
-    const { data: storySteps } = await supabase
-      .from("wedding_story_steps")
-      .select("id, year, title, text, photo_url, sort_order")
-      .eq("wedding_id", wedding.id)
-      .order("sort_order");
-
-    let rsvpCount = 0;
-    if (wedding.rsvp_enabled) {
-      const { data: countData } = await supabase.rpc("rsvp_confirmed_count", {
-        _wedding_id: wedding.id,
-      });
-      rsvpCount = typeof countData === "number" ? countData : 0;
-    }
-
-    // Chronological, matching the dashboard timeline (Array.sort is stable: ties keep sort_order).
-    const orderedCeremonies = (ceremonies ?? []).slice().sort((a, b) => {
-      const da = a.date || "9999-12-31";
-      const db = b.date || "9999-12-31";
-      if (da !== db) return da < db ? -1 : 1;
-      const ta = a.time_start || "99:99";
-      const tb = b.time_start || "99:99";
-      return ta < tb ? -1 : ta > tb ? 1 : 0;
-    });
-
-    return {
-      wedding,
-      ceremonies: orderedCeremonies,
-      storySteps: storySteps ?? [],
-      rsvpCount,
-    };
+/**
+ * L'invité derrière un lien personnel `?g=<token>`.
+ *
+ * Passée côté serveur en même temps que la migration : la page appelait
+ * jusqu'ici la fonction `guest_by_invite_token` directement depuis le
+ * navigateur, avec la clé anonyme. La table `guests` est privée, et c'est le
+ * token qui ouvre cette seule ligne — raison de plus pour que la requête ne
+ * soit pas formée dans le navigateur.
+ */
+export const getGuestByInviteToken = createServerFn({ method: "GET" })
+  .inputValidator((input) => inviteTokenSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { readGuestByInviteToken } = await import("@/lib/public-wedding.server");
+    const guest = await readGuestByInviteToken(data.slug, data.token);
+    return { guest };
   });
 
 const slugCheckSchema = z.object({
@@ -94,56 +48,65 @@ const slugCheckSchema = z.object({
 export const checkSlugAvailability = createServerFn({ method: "GET" })
   .inputValidator((input) => slugCheckSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = getSupabase();
-    // Reads only slug of published weddings; anon can read via existing public policy
-    const { data: rows, error } = await supabase
-      .from("weddings")
-      .select("id, slug")
-      .eq("slug", data.slug)
-      .limit(1);
-    if (error) return { available: true }; // fail-open on read errors
-    const taken = (rows ?? []).some((r) => r.id !== data.excludeId);
-    return { available: !taken };
+    const { slugTaken } = await import("@/lib/admin-stats.server");
+    try {
+      return { available: !(await slugTaken(data.slug, data.excludeId)) };
+    } catch {
+      // Tolérant à l'échec, comme avant : mieux vaut laisser essayer que
+      // bloquer la publication sur une erreur de lecture. La contrainte
+      // d'unicité de la base reste le garde-fou.
+      return { available: true };
+    }
   });
 
-export const getPublishedCount = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const supabase = getSupabase();
-    const { count, error } = await supabase
-      .from("weddings")
-      .select("id", { head: true, count: "exact" })
-      .eq("is_published", true);
-    if (error) return { count: 0 };
-    return { count: count ?? 0 };
-  });
-
-const rsvpSchema = z.object({
-  weddingId: z.string().uuid(),
-  ceremonyId: z.string().uuid().nullable().optional(),
-  guestName: z.string().trim().min(1).max(120),
-  guestPhone: z.string().max(40).optional().nullable(),
-  guestEmail: z.string().email().max(200).optional().nullable(),
-  attending: z.boolean(),
-  companions: z.number().int().min(0).max(9).default(0),
-  message: z.string().max(600).optional().nullable(),
+export const getPublishedCount = createServerFn({ method: "GET" }).handler(async () => {
+  const { readPublishedCount } = await import("@/lib/admin-stats.server");
+  try {
+    return { count: await readPublishedCount() };
+  } catch {
+    return { count: 0 };
+  }
 });
 
+const signupSchema = z.object({
+  slug: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().max(40).optional().nullable(),
+  guestType: z.string().trim().max(40).optional().nullable(),
+  companions: z.number().int().min(0).max(9).default(0),
+});
+
+/**
+ * Inscription d'un invité depuis la page publique.
+ *
+ * Remplace l'appel direct à la fonction `rsvp_public_signup` que le formulaire
+ * faisait depuis le navigateur. Rend le même vocabulaire de statuts, auquel
+ * s'ajoute `full` quand le quota de l'événement est atteint.
+ */
 export const submitPublicRsvp = createServerFn({ method: "POST" })
-  .inputValidator((input) => rsvpSchema.parse(input))
+  .inputValidator((input) => signupSchema.parse(input))
   .handler(async ({ data }) => {
-    const supabase = getSupabase();
+    const { signUpPublicRsvp } = await import("@/lib/public-wedding.server");
+    return { status: await signUpPublicRsvp(data) };
+  });
 
-    const { error } = await supabase.from("rsvps").insert({
-      wedding_id: data.weddingId,
-      ceremony_id: data.ceremonyId ?? null,
-      guest_name: data.guestName,
-      guest_phone: data.guestPhone ?? null,
-      guest_email: data.guestEmail ?? null,
-      attending: data.attending,
-      companions: data.companions,
-      message: data.message ?? null,
-    } as never);
+const tokenResponseSchema = z.object({
+  slug: z.string().trim().min(1).max(120),
+  token: z.string().trim().min(8).max(128),
+  attending: z.boolean(),
+  companions: z.number().int().min(0).max(9).default(0),
+});
 
-    if (error) throw new Error(error.message);
-    return { ok: true };
+/**
+ * Réponse d'un invité identifié par son lien personnel.
+ *
+ * Remplace l'appel direct à `rsvp_respond_by_token`. Le token reste le seul
+ * titre d'accès à la fiche de cet invité, mais il n'est plus présenté à la base
+ * depuis le navigateur.
+ */
+export const respondToRsvpByToken = createServerFn({ method: "POST" })
+  .inputValidator((input) => tokenResponseSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { respondRsvpByToken } = await import("@/lib/public-wedding.server");
+    return { status: await respondRsvpByToken(data) };
   });

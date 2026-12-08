@@ -25,7 +25,7 @@ export const Route = createFileRoute("/dashboard/vue")({
 });
 
 function FullscreenPreview() {
-  const { couple, ceremonies, weddingId } = useWedding();
+  const { couple, ceremonies, eventId } = useWedding();
   const navigate = useNavigate();
   const [rsvpBurst, setRsvpBurst] = useState(false);
 
@@ -68,7 +68,7 @@ function FullscreenPreview() {
         rsvpSlot={
           <TemplateRsvpForm
             theme={coupleTheme.theme}
-            weddingId={coupleTheme.isPublished && weddingId ? weddingId : undefined}
+            eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
             ceremonies={ceremonies}
             onConfirmed={() => {
               if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);

@@ -30,12 +30,8 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         const all: SitemapEntry[] = [...entries];
         try {
-          const { supabase } = await import("@/integrations/supabase/client");
-          const { data } = await supabase
-            .from("blog_posts")
-            .select("slug")
-            .eq("is_published", true);
-          for (const p of data ?? []) {
+          const { readPublishedPosts } = await import("@/lib/admin-content.server");
+          for (const p of await readPublishedPosts()) {
             all.push({ path: `/blog/${p.slug}`, changefreq: "monthly", priority: "0.6" });
           }
         } catch {

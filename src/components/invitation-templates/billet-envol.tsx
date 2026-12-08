@@ -61,13 +61,13 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
               style={{ fontFamily: "var(--wedding-font-heading)" }}
             >
               <span className="block text-[2.3rem] uppercase tracking-[0.05em]">
-                {couple.brideName}
+                {couple.partner1Name}
               </span>
               <span className="my-1 block text-lg" style={{ color: accent }}>
                 &amp;
               </span>
               <span className="block text-[2.3rem] uppercase tracking-[0.05em]">
-                {couple.groomName}
+                {couple.partner2Name}
               </span>
             </h1>
           </div>
@@ -79,7 +79,7 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
             <div className="border-r pr-4" style={{ borderColor: inkFaint }}>
               <p className="text-[9px] uppercase tracking-[0.3em] opacity-50">Date de vol</p>
               <p className="mt-1 text-sm font-semibold">
-                {couple.weddingDate ? formatShortDate(couple.weddingDate) : "À définir"}
+                {couple.eventDate ? formatShortDate(couple.eventDate) : "À définir"}
               </p>
             </div>
             <div>
@@ -109,7 +109,7 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
           <TicketCard className="mt-8" card={card} ink={ink} bg={bg} label="Embarquement imminent">
             <div className="px-6 pb-7 pt-2">
               <Countdown
-                targetDate={couple.weddingDate}
+                targetDate={couple.eventDate}
                 style={couple.countdownStyle}
                 units={couple.countdownUnits}
                 tone={{
@@ -149,15 +149,15 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         ) : null}
 
         {/* -------- Réservez la date, mini-calendrier -------- */}
-        {couple.weddingDate ? (
+        {couple.eventDate ? (
           <div
             className="mt-8 rounded-[26px] px-6 py-7 text-center"
             style={{ background: card, color: ink }}
           >
             <p className="text-[10px] uppercase tracking-[0.4em] opacity-50">Réservez la date</p>
-            <MiniCalendar dateISO={couple.weddingDate} accent={accent} ink={ink} />
+            <MiniCalendar dateISO={couple.eventDate} accent={accent} ink={ink} />
             <p className="mt-2 text-lg font-semibold tracking-wide" style={{ color: accent }}>
-              {formatFrenchDate(couple.weddingDate)}
+              {formatFrenchDate(couple.eventDate)}
             </p>
           </div>
         ) : null}
@@ -200,7 +200,7 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
           style={{ borderColor: onBg + "26", color: onBg + "b3" }}
         >
           <Plane size={11} strokeWidth={1.75} />
-          {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+          {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
         </footer>
       </article>
     </main>

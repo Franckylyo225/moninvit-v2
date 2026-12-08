@@ -14,8 +14,8 @@ export function PageEditDoneButton({ onDone }: { onDone: () => void }) {
       type="button"
       onClick={onDone}
       aria-label="Terminer l'édition"
-      className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition hover:opacity-90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-[13px]"
-      style={{ backgroundColor: "var(--primary)", color: "var(--primary-foreground)" }}
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition hover:opacity-90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-framboise-500 sm:text-[13px]"
+      style={{ backgroundColor: "var(--color-framboise-500)", color: "#fff" }}
     >
       <Check size={14} strokeWidth={2.5} />
       <span>Terminer</span>

@@ -2,6 +2,7 @@ import { IconBadge, PageHeader } from "@/components/dashboard/premium";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { markOwnNotificationsReadFn } from "@/lib/dashboard.functions";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, MessageCircle, Plus, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -112,16 +113,9 @@ function SupportPage() {
 
   // Mark all support_reply notifications as read when opening the support page
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      await supabase
-        .from("notifications")
-        .update({ read_at: new Date().toISOString() })
-        .eq("user_id", u.user.id)
-        .eq("type", "support_reply")
-        .is("read_at", null);
-    })();
+    // Le serveur borne au porteur du jeton : plus besoin de lui passer un
+    // identifiant d'utilisateur depuis le navigateur.
+    void markOwnNotificationsReadFn({ data: { type: "support_reply" } }).catch(() => {});
   }, []);
 
   const openTicket = useCallback(

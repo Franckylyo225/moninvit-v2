@@ -39,7 +39,7 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             {couple.caption || "Wedding"}
           </span>
           <span className="text-right tabular-nums">
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
           </span>
           <span className="text-right">{couple.city}</span>
         </header>
@@ -63,13 +63,13 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
           style={{ fontFamily: 'var(--wedding-font-body, "Inter", sans-serif)', fontWeight: 800 }}
         >
           <span className="block text-[3.25rem] uppercase sm:text-[5rem]">
-            {couple.brideName}
+            {couple.partner1Name}
           </span>
           <span className="my-1 block text-2xl font-normal uppercase opacity-40 sm:text-3xl">
             × &nbsp;
           </span>
           <span className="block text-[3.25rem] uppercase sm:text-[5rem]">
-            {couple.groomName}
+            {couple.partner2Name}
           </span>
         </h1>
 
@@ -82,7 +82,7 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             </div>
             <div className="mt-4">
               <Countdown
-                targetDate={couple.weddingDate}
+                targetDate={couple.eventDate}
                 style={couple.countdownStyle}
                 units={couple.countdownUnits}
                 tone={{
@@ -125,7 +125,7 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
         />
 
         <footer className="mt-16 flex items-baseline justify-between border-t-2 border-black pt-3 text-[10px] uppercase tracking-[0.35em]">
-          <span>{couple.hashtag ?? `${couple.brideName} × ${couple.groomName}`}</span>
+          <span>{couple.hashtag ?? `${couple.partner1Name} × ${couple.partner2Name}`}</span>
           <span className="tabular-nums">— 001</span>
         </footer>
       </article>

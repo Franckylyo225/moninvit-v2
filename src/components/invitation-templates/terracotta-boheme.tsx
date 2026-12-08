@@ -59,21 +59,21 @@ export function TerracottaBohemeTemplate({
           className="mt-6 text-center leading-[0.95]"
           style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)' }}
         >
-          <span className="block text-5xl italic">{couple.brideName}</span>
+          <span className="block text-5xl italic">{couple.partner1Name}</span>
           <span
             className="my-1 block text-3xl italic"
             style={{ color: accent }}
           >
             &amp;
           </span>
-          <span className="block text-5xl italic">{couple.groomName}</span>
+          <span className="block text-5xl italic">{couple.partner2Name}</span>
         </h1>
 
         <div className="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full px-4 py-1"
           style={{ background: accent + "18", color: accent }}
         >
           <span className="text-[10px] uppercase tracking-[0.3em]">
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
           </span>
           <span className="opacity-60">·</span>
           <span className="text-[10px] uppercase tracking-[0.3em]">
@@ -110,7 +110,7 @@ export function TerracottaBohemeTemplate({
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -170,7 +170,7 @@ export function TerracottaBohemeTemplate({
           <Pampas accent={accent} small />
           <p className="mt-3 text-[10px] uppercase tracking-[0.4em] opacity-60">
             {couple.hashtag ??
-              `${couple.brideName} & ${couple.groomName}`}
+              `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

@@ -71,14 +71,14 @@ export function JardinSauvageTemplate({ couple, ceremonies, rsvpSlot }: Template
           className="mt-6 text-center leading-[0.95]"
           style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
         >
-          <span className="block text-5xl italic">{couple.brideName}</span>
+          <span className="block text-5xl italic">{couple.partner1Name}</span>
           <span
             className="my-2 block text-3xl italic"
             style={{ color: accent }}
           >
             &amp;
           </span>
-          <span className="block text-5xl italic">{couple.groomName}</span>
+          <span className="block text-5xl italic">{couple.partner2Name}</span>
         </h1>
 
         <div className="mx-auto mt-6 flex items-center justify-center gap-3">
@@ -87,7 +87,7 @@ export function JardinSauvageTemplate({ couple, ceremonies, rsvpSlot }: Template
             className="text-xs italic"
             style={{ fontFamily: 'var(--wedding-font-heading, "Playfair Display", serif)' }}
           >
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span> · {couple.city}
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span> · {couple.city}
           </span>
           <Sprig accent={accent} flip />
         </div>
@@ -97,7 +97,7 @@ export function JardinSauvageTemplate({ couple, ceremonies, rsvpSlot }: Template
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -160,7 +160,7 @@ export function JardinSauvageTemplate({ couple, ceremonies, rsvpSlot }: Template
           </div>
           <p className="mt-2 text-[10px] uppercase tracking-[0.4em] opacity-60">
             {couple.hashtag ??
-              `${couple.brideName} & ${couple.groomName}`}
+              `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

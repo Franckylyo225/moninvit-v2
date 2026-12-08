@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  createOwnStoryStepFn,
+  deleteOwnStoryStepFn,
+  reorderOwnStoryStepsFn,
+  saveOwnStoryStep,
+} from "@/lib/dashboard.functions";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader2, Plus, Trash2, ImageIcon, ChevronUp, ChevronDown } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
@@ -25,18 +31,12 @@ function safeUuid(): string {
 interface StorySheetProps {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  weddingId: string | null;
+  eventId: string | null;
   couple: Couple;
   persist: (patch: Partial<Couple>) => void;
 }
 
-export function StorySheet({
-  open,
-  onOpenChange,
-  weddingId,
-  couple,
-  persist,
-}: StorySheetProps) {
+export function StorySheet({ open, onOpenChange, eventId, couple, persist }: StorySheetProps) {
   const { updateCouple } = useWedding();
   const enabled = couple.storyEnabled ?? true;
   const steps = couple.storySteps ?? [];
@@ -64,27 +64,28 @@ export function StorySheet({
   };
 
   const addStep = async () => {
-    if (!weddingId) {
+    if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une étape.");
       return;
     }
     setError(null);
-    const { data, error: err } = await supabase
-      .from("wedding_story_steps")
-      .insert({
-        wedding_id: weddingId,
-        title: "",
-        sort_order: steps.length,
-      } as never)
-      .select("id")
-      .single();
-    if (err || !data) {
+    let nouvelId: string;
+    try {
+      const res = await createOwnStoryStepFn({
+        data: { eventId, sortOrder: steps.length },
+      });
+      if (!res.step) {
+        setError("Impossible d'ajouter l'étape.");
+        return;
+      }
+      nouvelId = res.step.id;
+    } catch {
       setError("Impossible d'ajouter l'étape.");
       return;
     }
     setSteps([
       ...stepsRef.current,
-      { id: (data as { id: string }).id, year: "", title: "", text: "", photoUrl: null },
+      { id: nouvelId, year: "", title: "", text: "", photoUrl: null },
     ]);
   };
 
@@ -97,18 +98,22 @@ export function StorySheet({
     if (patch.photoUrl !== undefined) row.photo_url = patch.photoUrl || null;
     if (Object.keys(row).length === 0) return;
     void (async () => {
-      const { error: err } = await supabase
-        .from("wedding_story_steps")
-        .update(row as never)
-        .eq("id", id);
-      if (err) setError("Enregistrement de l'étape impossible. Vérifiez votre connexion.");
-      else setError(null);
+      try {
+        const res = await saveOwnStoryStep({ data: { stepId: id, patch: row } });
+        if (!res.ok) {
+          setError("Enregistrement de l'étape impossible.");
+          return;
+        }
+        setError(null);
+      } catch {
+        setError("Enregistrement de l'étape impossible. Vérifiez votre connexion.");
+      }
     })();
   };
 
   const deleteStep = async (id: string) => {
     setSteps(stepsRef.current.filter((s) => s.id !== id));
-    await supabase.from("wedding_story_steps").delete().eq("id", id);
+    await deleteOwnStoryStepFn({ data: { stepId: id } });
   };
 
   const moveStep = async (index: number, dir: -1 | 1) => {
@@ -117,11 +122,10 @@ export function StorySheet({
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     setSteps(next);
-    await Promise.all(
-      next.map((s, i) =>
-        supabase.from("wedding_story_steps").update({ sort_order: i } as never).eq("id", s.id),
-      ),
-    );
+    // Le nouvel ordre part d'un bloc : le serveur numérote les rangs dans une
+    // transaction, là où une mise à jour par étape pouvait s'interrompre à
+    // mi-parcours et laisser deux étapes au même rang.
+    await reorderOwnStoryStepsFn({ data: { stepIds: next.map((s) => s.id) } });
   };
 
   const pickPhoto = (stepId: string) => {
@@ -131,7 +135,7 @@ export function StorySheet({
 
   const handleFile = async (file: File) => {
     const stepId = targetStep.current;
-    if (!stepId || !weddingId) return;
+    if (!stepId || !eventId) return;
     setError(null);
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
@@ -151,7 +155,7 @@ export function StorySheet({
       } catch {
         /* upload original */
       }
-      const path = `${weddingId}/story-steps/${safeUuid()}.jpg`;
+      const path = `${eventId}/story-steps/${safeUuid()}.jpg`;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -174,11 +178,10 @@ export function StorySheet({
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Notre histoire">
       <div className="space-y-5">
         <p className="text-[12px] opacity-70">
-          Racontez votre histoire étape par étape : une année, un titre, quelques mots et une
-          photo.
+          Racontez votre histoire étape par étape : une année, un titre, quelques mots et une photo.
         </p>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">Visible par vos invités sur votre page.</p>
@@ -190,12 +193,12 @@ export function StorySheet({
             onClick={() => persist({ storyEnabled: !enabled })}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-primary" : "bg-muted")
+              (enabled ? "bg-framboise-500" : "bg-encre-200")
             }
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                 (enabled ? "translate-x-5" : "translate-x-0.5")
               }
             />
@@ -216,7 +219,7 @@ export function StorySheet({
                 setTitleDraft(e.target.value);
                 persist({ storyTitle: e.target.value });
               }}
-              className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base"
+              className="w-full rounded-xl border border-encre-100 bg-white px-3 py-2.5 text-base"
             />
           </div>
 
@@ -231,8 +234,8 @@ export function StorySheet({
                   className={
                     "rounded-xl border p-2 text-left transition " +
                     (layout === l.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-background")
+                      ? "border-framboise-500 bg-framboise-500/5"
+                      : "border-encre-100 bg-white")
                   }
                 >
                   <LayoutIcon id={l.id} />
@@ -252,13 +255,11 @@ export function StorySheet({
                   onClick={() => persist({ storyPhotoShape: s.id })}
                   className={
                     "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
-                    (shape === s.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-background")
+                    (shape === s.id ? "border-framboise-500 bg-framboise-500/5" : "border-encre-100 bg-white")
                   }
                 >
                   <span
-                    className="block bg-foreground/25"
+                    className="block bg-encre-900/25"
                     style={
                       s.id === "rounded"
                         ? { width: 18, height: 24, borderRadius: 999 }
@@ -279,20 +280,23 @@ export function StorySheet({
               <button
                 type="button"
                 onClick={addStep}
-                className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-[12px] font-medium text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-full bg-framboise-500 px-3 py-1.5 text-[12px] font-medium text-white"
               >
                 <Plus className="size-3.5" /> Ajouter
               </button>
             </div>
 
             {steps.length === 0 && (
-              <p className="rounded-xl border border-dashed border-border p-4 text-center text-[12px] opacity-60">
+              <p className="rounded-xl border border-dashed border-encre-100 p-4 text-center text-[12px] opacity-60">
                 Aucune étape pour l'instant.
               </p>
             )}
 
             {steps.map((step, i) => (
-              <div key={step.id} className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
+              <div
+                key={step.id}
+                className="space-y-2 rounded-xl border border-encre-100 bg-encre-100/30 p-3"
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium opacity-60">Étape {i + 1}</span>
                   <div className="flex items-center gap-1">
@@ -318,7 +322,7 @@ export function StorySheet({
                       type="button"
                       aria-label="Supprimer"
                       onClick={() => deleteStep(step.id)}
-                      className="rounded-md p-1 text-destructive"
+                      className="rounded-md p-1 text-red-500"
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -329,7 +333,7 @@ export function StorySheet({
                   <button
                     type="button"
                     onClick={() => pickPhoto(step.id)}
-                    className="relative flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background"
+                    className="relative flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-encre-100 bg-white"
                   >
                     {busyId === step.id ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -345,13 +349,13 @@ export function StorySheet({
                       defaultValue={step.year ?? ""}
                       placeholder="Année (ex : 2018)"
                       onChange={(e) => updateStep(step.id, { year: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-base"
+                      className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
                     />
                     <input
                       defaultValue={step.title ?? ""}
                       placeholder="Titre *"
                       onChange={(e) => updateStep(step.id, { title: e.target.value })}
-                      className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-base"
+                      className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
                     />
                   </div>
                 </div>
@@ -361,14 +365,14 @@ export function StorySheet({
                   placeholder="Description (optionnel)"
                   rows={2}
                   onChange={(e) => updateStep(step.id, { text: e.target.value })}
-                  className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-base"
+                  className="w-full rounded-lg border border-encre-100 bg-white px-2.5 py-2 text-base"
                 />
 
                 {step.photoUrl && (
                   <button
                     type="button"
                     onClick={() => updateStep(step.id, { photoUrl: null })}
-                    className="text-[11px] text-destructive"
+                    className="text-[11px] text-red-500"
                   >
                     Retirer la photo
                   </button>
@@ -377,7 +381,7 @@ export function StorySheet({
             ))}
           </div>
 
-          {error && <p className="text-[12px] text-destructive">{error}</p>}
+          {error && <p className="text-[12px] text-red-500">{error}</p>}
         </div>
 
         <input
@@ -399,26 +403,26 @@ function LayoutIcon({ id }: { id: StoryLayout }) {
   if (id === "center") {
     return (
       <span className="flex h-8 w-full items-center justify-center gap-1">
-        <span className="h-1.5 w-4 rounded-full bg-foreground/25" />
-        <span className="h-6 w-px bg-foreground/40" />
-        <span className="h-1.5 w-4 rounded-full bg-foreground/15" />
+        <span className="h-1.5 w-4 rounded-full bg-encre-900/25" />
+        <span className="h-6 w-px bg-encre-900/40" />
+        <span className="h-1.5 w-4 rounded-full bg-encre-900/15" />
       </span>
     );
   }
   if (id === "cards") {
     return (
       <span className="flex h-8 w-full flex-col justify-center gap-1">
-        <span className="h-2.5 w-full rounded bg-foreground/20" />
-        <span className="h-2.5 w-full rounded bg-foreground/20" />
+        <span className="h-2.5 w-full rounded bg-encre-900/20" />
+        <span className="h-2.5 w-full rounded bg-encre-900/20" />
       </span>
     );
   }
   return (
     <span className="flex h-8 w-full items-center gap-1.5">
-      <span className="h-6 w-px bg-foreground/40" />
+      <span className="h-6 w-px bg-encre-900/40" />
       <span className="flex flex-1 flex-col gap-1">
-        <span className="h-1.5 w-full rounded-full bg-foreground/25" />
-        <span className="h-1.5 w-3/4 rounded-full bg-foreground/15" />
+        <span className="h-1.5 w-full rounded-full bg-encre-900/25" />
+        <span className="h-1.5 w-3/4 rounded-full bg-encre-900/15" />
       </span>
     </span>
   );

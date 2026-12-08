@@ -38,12 +38,12 @@ export function TerracottaTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
               {couple.caption || "Ils se disent oui"}
             </p>
             <h1 className="text-balance font-serif text-[2.5rem] italic leading-none">
-              <span className="block">{couple.brideName}</span>
+              <span className="block">{couple.partner1Name}</span>
               <span className="my-1 block text-base not-italic opacity-60">&</span>
-              <span className="block">{couple.groomName}</span>
+              <span className="block">{couple.partner2Name}</span>
             </h1>
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.25em] opacity-70">
-              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span> · {couple.city}
+              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span> · {couple.city}
             </p>
           </div>
         </header>
@@ -53,7 +53,7 @@ export function TerracottaTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -93,7 +93,7 @@ export function TerracottaTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
         <TemplateBottomSections couple={couple} ceremonies={published} accent={accent} />
 
         <footer className="pt-16 text-center font-mono text-[9px] uppercase tracking-[0.3em] opacity-40">
-          {couple.hashtag ?? `MonInvit — ${couple.brideName[0]}&${couple.groomName[0]}`}
+          {couple.hashtag ?? `MonInvit — ${couple.partner1Name[0]}&${couple.partner2Name[0]}`}
         </footer>
       </article>
     </main>

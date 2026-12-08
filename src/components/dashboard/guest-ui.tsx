@@ -20,7 +20,7 @@ export const statusLabel: Record<RSVPStatus, string> = {
 const statusStyle: Record<RSVPStatus, string> = {
   confirmé: "bg-emerald-50 text-emerald-700",
   en_attente: "bg-amber-50 text-amber-700",
-  décliné: "bg-muted text-muted-foreground",
+  décliné: "bg-encre-100 text-encre-500",
   sans_reponse: "bg-amber-50 text-amber-700",
 };
 

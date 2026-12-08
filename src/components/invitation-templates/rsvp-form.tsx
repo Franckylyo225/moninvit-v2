@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { submitPublicRsvp } from "@/lib/public-wedding.functions";
 import type { Ceremony, ThemeId } from "@/lib/wedding-store";
 import { ceremonyTimeStart } from "@/lib/wedding-store";
 import { guestTypeMeta, guestTypeOrder, type GuestType } from "@/lib/guest-meta";
@@ -24,7 +24,7 @@ interface Props {
   theme?: ThemeId;
   /** @deprecated Use `theme` for full per-theme styling. */
   tone?: LegacyTone;
-  weddingId?: string;
+  eventId?: string;
   ceremonies?: Ceremony[];
   /** Called once when the guest successfully confirms their attendance. */
   onConfirmed?: () => void;
@@ -44,13 +44,12 @@ const TONE_TO_THEME: Record<LegacyTone, ThemeId> = {
 export function TemplateRsvpForm({
   theme,
   tone,
-  weddingId,
+  eventId,
   ceremonies = [],
   onConfirmed,
   slug,
 }: Props) {
-  const resolvedTheme: ThemeId | undefined =
-    theme ?? (tone ? TONE_TO_THEME[tone] : undefined);
+  const resolvedTheme: ThemeId | undefined = theme ?? (tone ? TONE_TO_THEME[tone] : undefined);
   const design = resolveRsvpDesign(resolvedTheme);
 
   const published = ceremonies.filter((c) => c.status === "publiée");
@@ -88,7 +87,7 @@ export function TemplateRsvpForm({
 
   const submit = async (): Promise<boolean> => {
     setError(null);
-    if (!weddingId) {
+    if (!eventId) {
       setDone(true);
       onConfirmed?.();
       return true;
@@ -99,20 +98,21 @@ export function TemplateRsvpForm({
         setError("Cette page d’invitation n’est plus disponible.");
         return false;
       }
-      const { data, error: rpcError } = await supabase.rpc("rsvp_public_signup", {
-        _slug: slug,
-        _name: name.trim(),
-        _phone: phone || undefined,
-        _guest_type: guestType || undefined,
-        _companions: plus,
+      const { status } = await submitPublicRsvp({
+        data: {
+          slug,
+          name: name.trim(),
+          phone: phone || null,
+          guestType: guestType || null,
+          companions: plus,
+        },
       });
-      if (rpcError) throw rpcError;
-      if (data === "ok") {
+      if (status === "ok") {
         setDone(true);
         onConfirmed?.();
         return true;
       }
-      const known = rsvpStatusMessage(data);
+      const known = rsvpStatusMessage(status);
       setError(known ?? "La confirmation n’a pas pu être enregistrée.");
       return false;
     } catch (e) {
@@ -135,7 +135,7 @@ export function TemplateRsvpForm({
           noPublished
             ? "Les détails seront ajoutés bientôt. Repassez pour confirmer."
             : done
-              ? weddingId
+              ? eventId
                 ? "Votre réponse est bien enregistrée."
                 : "Aperçu — la réponse n'a pas été enregistrée."
               : "Répondez en quelques secondes pour nous aider à préparer cette belle journée."
@@ -164,9 +164,7 @@ export function TemplateRsvpForm({
           </button>
         )}
 
-        {done && !noPublished ? (
-          <RsvpCalendarNote design={design} ceremonies={published} />
-        ) : null}
+        {done && !noPublished ? <RsvpCalendarNote design={design} ceremonies={published} /> : null}
       </RsvpHonorCard>
 
       {open
@@ -268,13 +266,11 @@ function RsvpModal({
           ×
         </button>
 
-        <div className="overflow-y-auto overscroll-contain px-4 pb-8 pt-6 sm:px-7"
-          style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom))" }}>
-          <RsvpOrnament
-            kind={d.ornament}
-            color={d.accent}
-            className="mx-auto block h-5 w-24"
-          />
+        <div
+          className="overflow-y-auto overscroll-contain px-4 pb-8 pt-6 sm:px-7"
+          style={{ paddingBottom: "max(2rem, env(safe-area-inset-bottom))" }}
+        >
+          <RsvpOrnament kind={d.ornament} color={d.accent} className="mx-auto block h-5 w-24" />
           <p
             className="mt-3 text-center text-[10px] uppercase tracking-[0.35em]"
             style={{ color: d.accent, fontFamily: d.eyebrowFont }}
@@ -282,24 +278,19 @@ function RsvpModal({
             {d.eyebrow}
           </p>
           <h4
-            className={
-              "mt-2 text-center text-2xl sm:text-3xl " +
-              (d.headingItalic ? "italic" : "")
-            }
+            className={"mt-2 text-center text-2xl sm:text-3xl " + (d.headingItalic ? "italic" : "")}
             style={{ fontFamily: d.headingFont, color: d.ink }}
           >
             Votre présence
           </h4>
 
           <div className="mt-6 space-y-3">
-            <input data-rsvp-input
+            <input
+              data-rsvp-input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Votre nom complet"
-              className={
-                "w-full max-w-full border px-4 py-3 text-sm outline-none " +
-                d.fieldRadius
-              }
+              className={"w-full max-w-full border px-4 py-3 text-sm outline-none " + d.fieldRadius}
               style={{ ...inputStyle, ...placeholderVar(d.placeholderInk) }}
             />
             <PhoneField
@@ -322,12 +313,7 @@ function RsvpModal({
                 const meta = guestTypeMeta[g];
                 const active = guestType === g;
                 return (
-                  <Chip
-                    key={g}
-                    active={active}
-                    design={d}
-                    onClick={() => setGuestType(g)}
-                  >
+                  <Chip key={g} active={active} design={d} onClick={() => setGuestType(g)}>
                     {meta.label}
                   </Chip>
                 );
@@ -363,7 +349,8 @@ function RsvpModal({
                         className="truncate text-[9px] uppercase tracking-wider"
                         style={{ color: d.mutedInk }}
                       >
-                        {ceremonyTimeStart(c) ? `${ceremonyTimeStart(c)} · ` : ""}{c.label}
+                        {ceremonyTimeStart(c) ? `${ceremonyTimeStart(c)} · ` : ""}
+                        {c.label}
                       </p>
                     </div>
                   </div>
@@ -372,9 +359,7 @@ function RsvpModal({
             </div>
           )}
 
-          {error ? (
-            <p className="mt-3 text-center text-xs text-red-500">{error}</p>
-          ) : null}
+          {error ? <p className="mt-3 text-center text-xs text-red-500">{error}</p> : null}
 
           <button
             disabled={!canSubmit}
@@ -412,9 +397,7 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={
-        "max-w-full break-words px-3 py-1.5 text-xs transition " + d.chipRadius
-      }
+      className={"max-w-full break-words px-3 py-1.5 text-xs transition " + d.chipRadius}
       style={
         active
           ? {

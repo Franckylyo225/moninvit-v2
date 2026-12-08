@@ -3,8 +3,8 @@ import { RoyalMonogram } from "./RoyalMonogram";
 import type { OpeningModelProps } from "./types";
 
 export function ModelArcheFloral({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   photoUrl,
@@ -40,7 +40,7 @@ export function ModelArcheFloral({
               "radial-gradient(circle at 30% 28%, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.14) 45%, rgba(255,255,255,0.08) 100%)",
           }}
         >
-          <RoyalMonogram first={brideName} second={groomName} className="royal-monogram" />
+          <RoyalMonogram first={partner1Name} second={partner2Name} className="royal-monogram" />
         </div>
 
         <p className="mt-5 text-[12px] uppercase tracking-[0.4em] opacity-90">Save the date</p>
@@ -48,7 +48,7 @@ export function ModelArcheFloral({
           className="mt-2 text-center text-[32px] italic leading-tight sm:text-[38px]"
           style={{ fontFamily: fontHeading }}
         >
-          {brideName} &amp; {groomName}
+          {partner1Name} &amp; {partner2Name}
         </p>
         {showDate && (dateLabel || city) ? (
           <p className="mt-2 text-center text-[11px] uppercase tracking-[0.26em] opacity-85">

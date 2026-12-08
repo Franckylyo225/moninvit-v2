@@ -2,8 +2,8 @@ import { OpeningHint } from "./OpeningHint";
 import type { OpeningModelProps } from "./types";
 
 export function ModelOlive({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   photoUrl,
@@ -37,7 +37,7 @@ export function ModelOlive({
         className="mt-6 text-center text-[30px] italic leading-tight sm:text-[36px]"
         style={{ fontFamily: fontHeading }}
       >
-        {brideName} <span className="opacity-70">&amp;</span> {groomName}
+        {partner1Name} <span className="opacity-70">&amp;</span> {partner2Name}
       </p>
 
       {showDate && (dateLabel || city) ? (

@@ -74,7 +74,7 @@ interface EditorProps {
 }
 
 export function PreviewEditor({ mode, initialSheet }: EditorProps) {
-  const { couple, updateCouple, weddingId } = useWedding();
+  const { couple, updateCouple, eventId } = useWedding();
   const [sheet, setSheet] = useState<Sheet>(null);
   const { status, schedule } = useAutosaveContext();
   const resolvedTheme = useResolvedTheme(couple);
@@ -108,9 +108,9 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
 
   // Local drafts (updated live in UI, persisted debounced)
   const [caption, setCaption] = useState(couple.caption ?? "");
-  const [bride, setBride] = useState(couple.brideName);
-  const [groom, setGroom] = useState(couple.groomName);
-  const [date, setDate] = useState(couple.weddingDate);
+  const [bride, setBride] = useState(couple.partner1Name);
+  const [groom, setGroom] = useState(couple.partner2Name);
+  const [date, setDate] = useState(couple.eventDate);
   const [city, setCity] = useState(couple.city);
   // Practical info drafts
   const [practicalParking, setPracticalParking] = useState(couple.practicalParking ?? "");
@@ -213,8 +213,8 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
 
   // Detect if the wedding date is in the past (for auto-hide messaging)
   const weddingPast = (() => {
-    if (!couple.weddingDate) return false;
-    const ms = new Date(couple.weddingDate + "T00:00:00").getTime();
+    if (!couple.eventDate) return false;
+    const ms = new Date(couple.eventDate + "T00:00:00").getTime();
     return Number.isFinite(ms) && ms > 0 && Date.now() >= ms;
   })();
 
@@ -242,7 +242,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
           <div className="mx-auto max-w-xl px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <div
               className={cn(
-                "pointer-events-auto flex w-full items-center gap-2 overflow-x-auto rounded-2xl border border-background/20 bg-foreground/95 p-2 shadow-lg backdrop-blur",
+                "pointer-events-auto flex w-full items-center gap-2 overflow-x-auto rounded-2xl border border-greige/20 bg-encre-900/95 p-2 shadow-lg backdrop-blur",
                 barPhase === "out" ? "animate-dock-out" : "animate-dock-in",
               )}
             >
@@ -415,7 +415,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
             setCaption(e.target.value);
             persist({ caption: e.target.value });
           }}
-          className="w-full rounded-xl border border-border bg-background px-4 py-3 font-mono text-sm uppercase tracking-widest outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 font-mono text-sm uppercase tracking-widest outline-none focus:ring-2 focus:ring-framboise-500/40"
         />
         <p className="mt-1 text-right text-[10px] opacity-40">{caption.length}/40</p>
 
@@ -431,7 +431,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                 setCaption(s);
                 persist({ caption: s });
               }}
-              className="rounded-full border border-border bg-muted px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] transition hover:bg-foreground hover:text-background"
+              className="rounded-full border border-encre-100 bg-encre-100 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] transition hover:bg-encre-900 hover:text-white"
             >
               {s}
             </button>
@@ -457,7 +457,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               value={bride}
               onChange={(v) => {
                 setBride(v);
-                persist({ brideName: v });
+                persist({ partner1Name: v });
               }}
             />
             <Field
@@ -465,7 +465,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               value={groom}
               onChange={(v) => {
                 setGroom(v);
-                persist({ groomName: v });
+                persist({ partner2Name: v });
               }}
             />
           </div>
@@ -488,9 +488,9 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               value={date}
               onChange={(e) => {
                 setDate(e.target.value);
-                persist({ weddingDate: e.target.value });
+                persist({ eventDate: e.target.value });
               }}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
             />
           </div>
           <Field
@@ -511,7 +511,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         title="Compte à rebours"
       >
         {weddingPast ? (
-          <div className="rounded-xl border border-muted bg-muted/40 p-4 text-sm">
+          <div className="rounded-xl border border-encre-100 bg-encre-100/40 p-4 text-sm">
             <Timer className="mb-2 size-4" />
             La date du mariage est passée. Le compte à rebours est automatiquement masqué sur votre
             page.
@@ -519,7 +519,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         ) : (
           <div className="space-y-5">
             {/* Toggle */}
-            <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+            <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
               <div>
                 <p className="text-sm font-medium">Afficher le compte à rebours</p>
                 <p className="text-[11px] opacity-60">
@@ -533,12 +533,12 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                 onClick={() => persist({ countdownEnabled: !countdownEnabled })}
                 className={cn(
                   "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                  countdownEnabled ? "bg-primary" : "bg-muted",
+                  countdownEnabled ? "bg-framboise-500" : "bg-encre-200",
                 )}
               >
                 <span
                   className={cn(
-                    "inline-block size-5 rounded-full bg-background shadow transition-transform",
+                    "inline-block size-5 rounded-full bg-white shadow transition-transform",
                     countdownEnabled ? "translate-x-5" : "translate-x-0.5",
                   )}
                 />
@@ -575,8 +575,8 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       className={cn(
                         "flex items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition",
                         active
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-background",
+                          ? "border-encre-900 bg-encre-900 text-white"
+                          : "border-encre-100 bg-white",
                         isLast && "cursor-not-allowed opacity-70",
                       )}
                     >
@@ -584,7 +584,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       <span
                         className={cn(
                           "grid size-5 place-items-center rounded-full border text-[10px]",
-                          active ? "border-background/30 bg-background/10" : "border-border",
+                          active ? "border-white/30 bg-white/10" : "border-encre-100",
                         )}
                       >
                         {active ? "✓" : ""}
@@ -601,7 +601,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
             {/* Style controls */}
             <div
               className={cn(
-                "space-y-4 rounded-xl border border-border p-3 transition-opacity",
+                "space-y-4 rounded-xl border border-encre-100 p-3 transition-opacity",
                 !countdownEnabled && "pointer-events-none opacity-40",
               )}
             >
@@ -695,7 +695,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         title="Infos pratiques"
       >
         <div className="space-y-5">
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
             <div>
               <p className="text-sm font-medium">Afficher cette section</p>
               <p className="text-[11px] opacity-60">
@@ -709,12 +709,12 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               onClick={() => persist({ practicalInfoEnabled: !practicalEnabled })}
               className={cn(
                 "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                practicalEnabled ? "bg-primary" : "bg-muted",
+                practicalEnabled ? "bg-framboise-500" : "bg-encre-200",
               )}
             >
               <span
                 className={cn(
-                  "inline-block size-5 rounded-full bg-background shadow transition-transform",
+                  "inline-block size-5 rounded-full bg-white shadow transition-transform",
                   practicalEnabled ? "translate-x-5" : "translate-x-0.5",
                 )}
               />
@@ -740,7 +740,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                   setPracticalParking(e.target.value);
                   persist({ practicalParking: e.target.value });
                 }}
-                className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
               />
             </div>
 
@@ -757,11 +757,11 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                   setPracticalAccommodation(e.target.value);
                   persist({ practicalAccommodation: e.target.value });
                 }}
-                className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
               />
             </div>
 
-            <div className="rounded-xl border border-dashed border-border p-3">
+            <div className="rounded-xl border border-dashed border-encre-100 p-3">
               <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
                 Contact référent
               </p>
@@ -785,26 +785,26 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-dashed border-border p-3">
+            <div className="rounded-xl border border-dashed border-encre-100 p-3">
               <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
                 Autres informations
               </p>
               <div className="space-y-3">
                 {practicalCustomFields.map((f, i) => (
-                  <div key={i} className="rounded-lg border border-border p-3">
+                  <div key={i} className="rounded-lg border border-encre-100 p-3">
                     <div className="flex items-center gap-2">
                       <input
                         value={f.label}
                         maxLength={40}
                         placeholder="Titre (ex : Navette, Garderie…)"
                         onChange={(e) => updateCustomField(i, { label: e.target.value })}
-                        className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                        className="min-w-0 flex-1 rounded-lg border border-encre-100 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                       />
                       <button
                         type="button"
                         aria-label="Supprimer cette information"
                         onClick={() => removeCustomField(i)}
-                        className="shrink-0 rounded-lg border border-border p-2 opacity-70"
+                        className="shrink-0 rounded-lg border border-encre-100 p-2 opacity-70"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -815,7 +815,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       maxLength={280}
                       placeholder="Détail de l'information"
                       onChange={(e) => updateCustomField(i, { value: e.target.value })}
-                      className="mt-2 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                      className="mt-2 w-full resize-none rounded-lg border border-encre-100 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                     />
                   </div>
                 ))}
@@ -823,7 +823,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                   <button
                     type="button"
                     onClick={addCustomField}
-                    className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                    className="inline-flex items-center gap-2 rounded-lg border border-encre-100 px-3 py-2 text-sm"
                   >
                     <Plus className="size-4" />
                     Ajouter une information
@@ -846,7 +846,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         title="Liste de mariage"
       >
         <div className="space-y-5">
-          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
             <div>
               <p className="text-sm font-medium">Afficher cette section</p>
               <p className="text-[11px] opacity-60">
@@ -860,12 +860,12 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
               onClick={() => persist({ registryEnabled: !registryEnabled })}
               className={cn(
                 "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                registryEnabled ? "bg-primary" : "bg-muted",
+                registryEnabled ? "bg-framboise-500" : "bg-encre-200",
               )}
             >
               <span
                 className={cn(
-                  "inline-block size-5 rounded-full bg-background shadow transition-transform",
+                  "inline-block size-5 rounded-full bg-white shadow transition-transform",
                   registryEnabled ? "translate-x-5" : "translate-x-0.5",
                 )}
               />
@@ -900,7 +900,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                   setRegistryNote(e.target.value);
                   persist({ registryNote: e.target.value });
                 }}
-                className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
               />
             </div>
 
@@ -914,7 +914,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                 registryStores.map((s, i) => (
                   <div
                     key={i}
-                    className="space-y-2 rounded-xl border border-dashed border-border p-3"
+                    className="space-y-2 rounded-xl border border-dashed border-encre-100 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
@@ -923,7 +923,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       <button
                         type="button"
                         onClick={() => removeStore(i)}
-                        className="rounded-full p-1 text-xs opacity-60 transition hover:bg-muted hover:opacity-100"
+                        className="rounded-full p-1 text-xs opacity-60 transition hover:bg-encre-100 hover:opacity-100"
                         aria-label="Supprimer ce magasin"
                       >
                         <X className="size-3.5" />
@@ -935,7 +935,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       placeholder="Nom (ex : Galeries Lafayette)"
                       maxLength={80}
                       onChange={(e) => updateStore(i, { name: e.target.value })}
-                      className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                      className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
                     />
                     <input
                       type="url"
@@ -943,7 +943,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                       placeholder="Lien (facultatif) — https://…"
                       maxLength={300}
                       onChange={(e) => updateStore(i, { url: e.target.value })}
-                      className="w-full rounded-xl border border-border bg-background px-4 py-3 font-mono text-[12px] outline-none focus:ring-2 focus:ring-primary/40"
+                      className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 font-mono text-[12px] outline-none focus:ring-2 focus:ring-framboise-500/40"
                     />
                   </div>
                 ))
@@ -954,10 +954,10 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
                 onClick={addStore}
                 disabled={registryStores.length >= 6}
                 className={cn(
-                  "w-full rounded-xl border border-dashed border-border bg-background px-4 py-3 text-sm transition",
+                  "w-full rounded-xl border border-dashed border-encre-100 bg-white px-4 py-3 text-sm transition",
                   registryStores.length >= 6
                     ? "cursor-not-allowed opacity-50"
-                    : "hover:border-foreground/40 hover:bg-muted",
+                    : "hover:border-encre-900/40 hover:bg-encre-100",
                 )}
               >
                 + Ajouter un magasin
@@ -975,7 +975,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         onOpenChange={(o) => !o && setSheet(null)}
         title="Dress code"
         intro="Donnez le ton vestimentaire : indications, couleurs et petites photos d'inspiration."
-        weddingId={weddingId}
+        eventId={eventId}
         folder="dress-code"
         enabled={dressCodeEnabled}
         onEnabledChange={(v) => persist({ dressCodeEnabled: v })}
@@ -1011,7 +1011,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
       <StorySheet
         open={sheet === "story"}
         onOpenChange={(o) => !o && setSheet(null)}
-        weddingId={weddingId}
+        eventId={eventId}
         couple={couple}
         persist={persist}
       />
@@ -1056,7 +1056,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
         onOpenChange={(o) => !o && setSheet(null)}
         title="Galerie photos"
         intro="Une grille de photos affichée après le RSVP."
-        weddingId={weddingId}
+        eventId={eventId}
         folder="gallery"
         enabled={couple.galleryEnabled ?? false}
         onEnabledChange={(v) => persist({ galleryEnabled: v })}
@@ -1078,7 +1078,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
       <HeroPhotoSheet
         open={sheet === "hero"}
         onOpenChange={(o) => !o && setSheet(null)}
-        weddingId={weddingId}
+        eventId={eventId}
         currentUrl={couple.heroImageUrl}
         onUploaded={(url) => updateCouple({ heroImageUrl: url })}
         onRemove={() => updateCouple({ heroImageUrl: "" })}
@@ -1121,7 +1121,7 @@ export function PreviewEditor({ mode, initialSheet }: EditorProps) {
       <SplashSheet
         open={sheet === "splash"}
         onOpenChange={(o) => !o && setSheet(null)}
-        weddingId={weddingId}
+        eventId={eventId}
         couple={couple}
         theme={resolvedTheme}
         onPatch={(patch) => persist(patch)}
@@ -1171,7 +1171,7 @@ function StoryStyleControls({
   const align = style.align ?? "center";
 
   return (
-    <div className="space-y-3 rounded-xl border border-border p-3">
+    <div className="space-y-3 rounded-xl border border-encre-100 p-3">
       <p className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">Style du texte</p>
 
       <StyleRow label="Police">
@@ -1242,7 +1242,7 @@ function EditChip({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-w-[9rem] shrink-0 flex-col items-start gap-0.5 rounded-xl border border-dashed border-background/20 bg-foreground px-3 py-2 text-left text-background transition active:scale-[0.97]"
+      className="flex min-w-[9rem] shrink-0 flex-col items-start gap-0.5 rounded-xl border border-dashed border-greige/20 bg-encre-900 px-3 py-2 text-left text-white transition active:scale-[0.97]"
     >
       <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.2em] opacity-60">
         {icon}
@@ -1272,7 +1272,7 @@ function Field({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+        className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
       />
     </div>
   );
@@ -1305,8 +1305,8 @@ function StylePill({
       className={cn(
         "rounded-full border px-3 py-1.5 text-xs transition",
         active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border bg-background hover:border-foreground/40",
+          ? "border-encre-900 bg-encre-900 text-white"
+          : "border-encre-100 bg-white hover:border-encre-900/40",
         className,
       )}
     >

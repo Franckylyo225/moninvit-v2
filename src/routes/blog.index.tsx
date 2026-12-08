@@ -1,35 +1,29 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { SiteFooter, SiteHeader, MobileStickyCta } from "@/components/site/SiteChrome";
 import { BlogCard, AuthorMeta, CategoryBadge, FeaturedBadge, PostVisual } from "@/components/blog/BlogCard";
 import { CATEGORIES, fetchPosts, type BlogCategory } from "@/lib/blog";
 
 export const Route = createFileRoute("/blog/")({
   head: () => ({
     meta: [
-      { title: "Blog — Conseils & histoires de mariage | MonInvit.com" },
+      { title: "Blog — Conseils et inspirations | MonInvit" },
       {
         name: "description",
         content:
-          "Des histoires vraies, des guides pratiques et des idées pour préparer un mariage ivoirien à votre image : dot, coutumier, civil, réception.",
+          "Guides pratiques, checklists et idées pour organiser votre mariage, anniversaire ou événement en Afrique de l'Ouest.",
       },
-      { property: "og:title", content: "Blog — MonInvit.com" },
+      { property: "og:title", content: "Blog — MonInvit" },
       {
         property: "og:description",
         content:
-          "Histoires de couples, guides pratiques et inspirations pour préparer votre mariage en Côte d'Ivoire.",
+          "Guides pratiques et inspirations pour organiser votre événement.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://moninvit.com/blog" },
-      { property: "og:site_name", content: "MonInvit.com" },
+      { property: "og:site_name", content: "MonInvit" },
       { property: "og:locale", content: "fr_FR" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Blog — MonInvit.com" },
-      {
-        name: "twitter:description",
-        content: "Histoires de couples et conseils pour un mariage inoubliable.",
-      },
     ],
     links: [{ rel: "canonical", href: "https://moninvit.com/blog" }],
   }),
@@ -63,30 +57,20 @@ function BlogIndex() {
   const later = rest.slice(6);
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#FBF8F8] text-[#201A1C]">
+    <div className="min-h-dvh overflow-x-clip bg-greige text-encre-900">
       <SiteHeader />
       <main id="main">
         {/* Hero */}
-        <section className="relative isolate">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10"
-            style={{
-              background:
-                "radial-gradient(1000px 500px at 50% -10%, #FDF0F3 0%, #FBF8F8 60%, #FBF8F8 100%)",
-            }}
-          />
-          <div className="mx-auto max-w-4xl px-5 pt-14 pb-10 text-center sm:pt-20">
-            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#E82050]">
+        <section className="border-b border-encre-100 bg-gradient-to-b from-rose-poudre to-greige">
+          <div className="mx-auto max-w-4xl px-4 pb-10 pt-10 text-center sm:pb-14 sm:pt-14 lg:px-5">
+            <p className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-framboise-700">
               Le journal
             </p>
-            <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl leading-[1.05] sm:text-6xl">
-              Inspirations & conseils pour{" "}
-              <em className="italic text-[#E82050]">votre grand jour.</em>
+            <h1 className="mt-3 font-site text-[36px] font-extrabold uppercase leading-[1.06] tracking-tight sm:text-[48px]">
+              Inspirations et conseils pour vos événements.
             </h1>
-            <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-relaxed text-[#7A6D70]">
-              Des guides pratiques et des idées pour préparer
-              un mariage ivoirien à votre image. Chaque semaine, une nouvelle lecture.
+            <p className="mx-auto mt-4 max-w-lg text-[15.5px] leading-relaxed text-encre-500">
+              Des guides pratiques et des idées pour organiser sereinement votre mariage, anniversaire ou événement. Chaque semaine, une nouvelle lecture.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <Pill>{posts.length} articles</Pill>
@@ -97,16 +81,9 @@ function BlogIndex() {
         </section>
 
         {/* Sticky filters */}
-        <div
-          className="sticky top-0 z-30 border-b py-3 backdrop-blur"
-          style={{
-            background: "rgba(250,248,245,0.95)",
-            borderBottomWidth: "0.5px",
-            borderBottomColor: "#F4EFF0",
-          }}
-        >
-          <div className="mx-auto max-w-6xl px-5">
-            <div className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="sticky top-0 z-30 border-b border-encre-100 bg-greige/95 py-3 backdrop-blur">
+          <div className="mx-auto max-w-6xl px-4 lg:px-5">
+            <div className="flex gap-2 overflow-x-auto scrollbar-none">
               {CATEGORIES.map((c) => {
                 const isActive = active === c.key;
                 return (
@@ -116,12 +93,11 @@ function BlogIndex() {
                     onClick={() => setActive(c.key)}
                     aria-pressed={isActive}
                     className={
-                      "whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] transition-all duration-150 " +
+                      "whitespace-nowrap rounded-pilule border px-4 py-1.5 text-[12px] font-bold transition " +
                       (isActive
-                        ? "border-[#201A1C] bg-[#201A1C] text-white"
-                        : "border-[#F4EFF0] bg-white text-[#7A6D70] hover:border-[#C81A45] hover:text-[#C81A45]")
+                        ? "border-encre-900 bg-encre-900 text-white"
+                        : "border-encre-100 bg-white text-encre-500 hover:border-framboise-500 hover:text-framboise-600")
                     }
-                    style={{ borderWidth: "0.5px" }}
                   >
                     {c.label}
                   </button>
@@ -131,18 +107,18 @@ function BlogIndex() {
           </div>
         </div>
 
-        <section className="mx-auto max-w-6xl px-5 pt-10 pb-16">
+        <section className="mx-auto max-w-6xl px-4 pb-16 pt-10 lg:px-5">
           {isLoading ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-72 animate-pulse rounded-[14px] bg-[#F4EFF0]"
+                  className="h-72 animate-pulse rounded-carte bg-encre-100"
                 />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-16 text-center text-sm text-[#7A6D70]">
+            <p className="py-16 text-center text-[14px] text-encre-500">
               Aucun article dans cette catégorie pour le moment.
             </p>
           ) : (
@@ -157,24 +133,24 @@ function BlogIndex() {
                   <PostVisual
                     post={featured}
                     ratio="4 / 3"
-                    className="rounded-2xl"
+                    className="rounded-feuille"
                   />
                   <div>
                     <div className="flex items-center gap-2">
                       <CategoryBadge category={featured.category} />
                       <FeaturedBadge />
                     </div>
-                    <h2 className="mt-4 font-[family-name:var(--font-serif)] text-[28px] leading-tight text-[#201A1C] transition group-hover:text-[#C81A45] sm:text-[32px]">
+                    <h2 className="mt-4 font-titre text-[28px] leading-tight text-encre-900 transition group-hover:text-framboise-600 sm:text-[32px]">
                       {featured.title}
                     </h2>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[#7A6D70]">
+                    <p className="mt-3 text-[15px] leading-relaxed text-encre-500">
                       {featured.excerpt}
                     </p>
                     <div className="mt-5">
                       <AuthorMeta post={featured} size="md" />
                     </div>
-                    <span className="mt-6 inline-flex items-center rounded-[10px] bg-[#C81A45] px-6 py-3 text-sm font-semibold text-white transition group-hover:opacity-90">
-                      Lire l'article →
+                    <span className="mt-6 inline-flex items-center rounded-bouton bg-framboise-500 px-6 py-3 text-[14px] font-extrabold text-white transition group-hover:bg-framboise-600">
+                      Lire l'article
                     </span>
                   </div>
                 </Link>
@@ -195,25 +171,18 @@ function BlogIndex() {
               ) : null}
 
               {/* CTA */}
-              <div
-                className="my-10 rounded-[20px] px-6 py-10 text-center sm:px-12"
-                style={{
-                  background:
-                    "linear-gradient(135deg, #C81A45 0%, #C81A45 100%)",
-                }}
-              >
-                <h3 className="font-[family-name:var(--font-serif)] text-[24px] italic leading-[1.3] text-[#FDF0F3] sm:text-[28px]">
+              <div className="my-10 overflow-hidden rounded-[28px] bg-framboise-500 px-6 py-10 text-center sm:px-12">
+                <h3 className="font-site text-[24px] font-extrabold leading-[1.2] text-white sm:text-[28px]">
                   Votre invitation est déjà en train de s'écrire.
                 </h3>
-                <p className="mx-auto mt-3 max-w-lg text-[15px] leading-[1.6] text-[#FDF0F3]/70">
-                  Rejoignez +500 couples qui ont choisi MonInvit.com pour partager
-                  leur mariage avec leurs proches.
+                <p className="mx-auto mt-3 max-w-lg text-[15px] leading-relaxed text-white/70">
+                  Rejoignez les organisateurs qui ont choisi MonInvit pour partager leur événement avec leurs proches.
                 </p>
                 <Link
                   to="/signup"
-                  className="mt-6 inline-flex rounded-[10px] bg-[#FDF0F3] px-7 py-[13px] text-sm font-semibold text-[#C81A45] transition hover:opacity-90"
+                  className="mt-6 inline-flex rounded-pilule bg-white px-7 py-3 text-[14px] font-extrabold text-framboise-500 transition hover:bg-white/90"
                 >
-                  Créer mon invitation gratuitement →
+                  Créer mon invitation
                 </Link>
               </div>
 
@@ -229,14 +198,12 @@ function BlogIndex() {
           )}
 
           {/* Newsletter */}
-          <div className="mt-16 rounded-[28px] bg-[#201A1C] px-6 py-10 text-center text-[#FBF8F8] sm:px-10">
-            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#F1E3C6]">
+          <div className="mt-16 overflow-hidden rounded-[28px] bg-nuit px-6 py-10 text-center text-white sm:px-10">
+            <p className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-champagne-500">
               Newsletter
             </p>
-            <h3 className="mt-3 font-[family-name:var(--font-display)] text-2xl italic sm:text-3xl">
-              Un email par mois.
-              <br />
-              Des idées pour votre mariage ivoirien.
+            <h3 className="mt-3 font-site text-[24px] font-extrabold leading-[1.15] tracking-tight sm:text-[30px]">
+              Un e-mail par mois. Des idées pour votre événement.
             </h3>
             <form
               className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row"
@@ -246,30 +213,30 @@ function BlogIndex() {
                 type="email"
                 required
                 placeholder="votre@email.com"
-                className="flex-1 rounded-full border border-[#F1E3C6]/40 bg-[#FBF8F8]/10 px-5 py-3 text-sm text-[#FBF8F8] placeholder:text-[#F1E3C6]/60 focus:outline-none"
+                className="flex-1 rounded-pilule border border-white/20 bg-white/10 px-5 py-3 text-[14px] text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-framboise-500"
               />
               <button
                 type="submit"
-                className="rounded-full bg-[#E82050] px-6 py-3 text-sm font-medium text-[#FBF8F8] hover:opacity-90"
+                className="rounded-pilule bg-framboise-500 px-6 py-3 text-[14px] font-extrabold text-white hover:bg-framboise-600"
               >
                 S'inscrire
               </button>
             </form>
-            <p className="mt-4 text-[11px] text-white/50">
-              ✓ Pas de spam · ✓ Désabonnement en un clic
-              <br />+ 1 200 futurs mariés déjà abonnés
+            <p className="mt-4 text-[11px] text-white/40">
+              Pas de spam. Désabonnement en un clic.
             </p>
           </div>
         </section>
       </main>
       <SiteFooter />
+      <MobileStickyCta />
     </div>
   );
 }
 
 function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-[#FBF8F8] px-3 py-1 text-[11px] text-[#C81A45]">
+    <span className="rounded-pilule bg-white px-3 py-1 text-[11px] font-bold text-framboise-600">
       {children}
     </span>
   );

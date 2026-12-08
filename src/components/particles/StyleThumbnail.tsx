@@ -55,8 +55,8 @@ export function StyleThumbnail({
       className={
         "group flex flex-col items-center gap-1.5 rounded-2xl border p-2 transition active:scale-[0.97] " +
         (isActive
-          ? "border-foreground bg-foreground/[0.04]"
-          : "border-border bg-background hover:border-foreground/40")
+          ? "border-encre-900 bg-encre-900/[0.04]"
+          : "border-encre-100 bg-white hover:border-encre-900/40")
       }
       aria-pressed={isActive}
     >

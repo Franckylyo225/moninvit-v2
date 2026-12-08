@@ -88,14 +88,14 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
           className="mt-6 text-center leading-[0.9]"
           style={{ fontFamily: 'var(--wedding-font-heading, "Fraunces", serif)' }}
         >
-          <span className="block text-[3.5rem] italic">{couple.brideName}</span>
+          <span className="block text-[3.5rem] italic">{couple.partner1Name}</span>
           <span
             className="my-2 inline-block rounded-full px-4 py-1 text-lg italic"
             style={{ background: "#fff0d6", color: accent }}
           >
             &amp;
           </span>
-          <span className="block text-[3.5rem] italic">{couple.groomName}</span>
+          <span className="block text-[3.5rem] italic">{couple.partner2Name}</span>
         </h1>
 
         {couple.heroImageUrl ? (
@@ -129,7 +129,7 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
             className="text-base italic"
             style={{ fontFamily: 'var(--wedding-font-heading, "Fraunces", serif)', color: "#2f2a2e" }}
           >
-            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+            <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
           </p>
           <span className="text-xl">🎉</span>
         </div>
@@ -145,7 +145,7 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -201,7 +201,7 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
             className="inline-block rounded-full px-5 py-2 text-sm uppercase tracking-[0.35em] text-white"
             style={{ background: accent }}
           >
-            {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+            {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

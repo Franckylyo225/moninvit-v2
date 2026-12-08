@@ -156,8 +156,8 @@ export interface OpeningPageConfig {
 }
 
 export interface OpeningModelProps {
-  brideName: string;
-  groomName: string;
+  partner1Name: string;
+  partner2Name: string;
   dateLabel: string;
   numericDate: string;
   city?: string | null;

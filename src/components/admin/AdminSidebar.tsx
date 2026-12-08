@@ -5,12 +5,15 @@ import {
   CalendarHeart,
   Banknote,
   Mail,
-  Megaphone,
   Activity,
   Settings,
   ArrowLeft,
   LifeBuoy,
   Newspaper,
+  Heart,
+  TrendingUp,
+  Tag,
+  Palette,
 } from "lucide-react";
 import {
   Sidebar,
@@ -28,29 +31,31 @@ import { useSupportUnread } from "@/hooks/use-support-unread";
 
 type Item = { to: string; label: string; Icon: typeof Users; exact?: boolean; badge?: number };
 
-const analytics: Item[] = [
-  { to: "/admin", label: "Vue d'ensemble", Icon: LayoutDashboard, exact: true },
-  { to: "/admin/activity", label: "Activité", Icon: Activity },
-];
-const growth: Item[] = [
+const principal: Item[] = [
+  { to: "/admin", label: "Tableau de bord", Icon: LayoutDashboard, exact: true },
+  { to: "/admin/events", label: "Événements", Icon: CalendarHeart },
   { to: "/admin/users", label: "Utilisateurs", Icon: Users },
-  { to: "/admin/weddings", label: "Événements", Icon: CalendarHeart },
+  { to: "/admin/payments", label: "Paiements", Icon: Banknote },
 ];
-const finance: Item[] = [{ to: "/admin/payments", label: "Paiements", Icon: Banknote }];
+const v2Items: Item[] = [
+  { to: "/admin/tarifs", label: "Tarifs V2", Icon: Tag },
+  { to: "/admin/revenus", label: "Revenus V2", Icon: TrendingUp },
+  { to: "/admin/themes", label: "Thèmes V2", Icon: Palette },
+];
 const content: Item[] = [
+  { to: "/admin/emails", label: "E-mails V2", Icon: Mail },
   { to: "/admin/blog", label: "Blog", Icon: Newspaper },
-  { to: "/admin/campaigns", label: "Campagnes", Icon: Megaphone },
 ];
 const systemItems = (supportBadge: number): Item[] => [
   { to: "/admin/support", label: "Support", Icon: LifeBuoy, badge: supportBadge },
-  { to: "/admin/emails", label: "Emails", Icon: Mail },
-  { to: "/admin/settings", label: "Paramètres", Icon: Settings },
+  { to: "/admin/activity", label: "Activité", Icon: Activity },
+  { to: "/admin/settings", label: "Réglages", Icon: Settings },
 ];
 
 function Section({ label, items, pathname }: { label: string; items: Item[]; pathname: string }) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground/70">
+      <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.16em] text-white/40">
         {label}
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -64,22 +69,13 @@ function Section({ label, items, pathname }: { label: string; items: Item[]; pat
                 <SidebarMenuButton
                   asChild
                   isActive={active}
-                  className="rounded-lg data-[active=true]:bg-primary/10 data-[active=true]:font-medium data-[active=true]:text-primary"
+                  className="rounded-[10px] text-white/70 hover:bg-white/10 hover:text-white data-[active=true]:bg-framboise-500/20 data-[active=true]:text-framboise-400 data-[active=true]:font-bold"
                 >
                   <Link to={it.to as "/admin"} className="flex items-center gap-2.5">
-                    <span
-                      className={
-                        "grid size-6 shrink-0 place-items-center rounded-md transition " +
-                        (active
-                          ? "bg-primary/15 text-primary"
-                          : "bg-secondary text-muted-foreground")
-                      }
-                    >
-                      <it.Icon size={14} />
-                    </span>
+                    <it.Icon size={16} strokeWidth={active ? 2 : 1.6} />
                     <span className="text-[13px]">{it.label}</span>
                     {it.badge ? (
-                      <span className="ml-auto grid min-w-[18px] place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground group-data-[collapsible=icon]:hidden">
+                      <span className="ml-auto grid min-w-[18px] place-items-center rounded-full bg-framboise-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white group-data-[collapsible=icon]:hidden">
                         {it.badge > 99 ? "99+" : it.badge}
                       </span>
                     ) : null}
@@ -99,34 +95,33 @@ export function AdminSidebar({ email }: { email?: string | null }) {
   const { count: supportUnread } = useSupportUnread("admin");
   const system = systemItems(supportUnread);
   return (
-    <Sidebar collapsible="icon" className="border-r border-border/60">
-      <SidebarHeader className="border-b border-border/50">
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          <span className="grid size-8 place-items-center rounded-xl bg-primary/10 font-serif text-sm italic text-primary">
-            M
+    <Sidebar collapsible="icon" className="border-r-0 bg-[#201A1C] [&>div]:bg-[#201A1C]">
+      <SidebarHeader className="border-b border-white/10">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <span className="grid size-9 place-items-center rounded-[12px] bg-framboise-500">
+            <Heart size={16} className="text-white" fill="white" />
           </span>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate font-serif text-sm">MonInvit Admin</p>
-            <p className="truncate text-[10px] uppercase tracking-widest text-muted-foreground">
-              Console SaaS
+            <p className="font-titre text-[15px] font-semibold text-white">MonInvit</p>
+            <p className="text-[10px] uppercase tracking-widest text-white/40">
+              Administration
             </p>
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        <Section label="Analytique" items={analytics} pathname={pathname} />
-        <Section label="Croissance" items={growth} pathname={pathname} />
-        <Section label="Finance" items={finance} pathname={pathname} />
+      <SidebarContent className="px-1">
+        <Section label="Principal" items={principal} pathname={pathname} />
+        <Section label="V2" items={v2Items} pathname={pathname} />
         <Section label="Contenu" items={content} pathname={pathname} />
         <Section label="Système" items={system} pathname={pathname} />
       </SidebarContent>
 
-      <SidebarFooter>
-        <div className="space-y-2 px-2 pb-2 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">
+      <SidebarFooter className="border-t border-white/10">
+        <div className="space-y-2 px-2 pb-2 text-[11px] text-white/50 group-data-[collapsible=icon]:hidden">
           {email && <p className="truncate">{email}</p>}
           <Link
             to="/dashboard"
-            className="flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-secondary"
+            className="flex items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-white/50 transition hover:bg-white/10 hover:text-white"
           >
             <ArrowLeft size={12} /> Retour à l'app
           </Link>

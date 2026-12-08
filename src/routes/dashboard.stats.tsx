@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useWedding, type RSVPStatus, type Guest, type Ceremony } from "@/lib/wedding-store";
 import { guestTypeMeta, type GuestType } from "@/lib/guest-meta";
 import { useAllGuests } from "@/hooks/use-all-guests";
-import { supabase } from "@/integrations/supabase/client";
+import { getOwnWeddingCounts } from "@/lib/dashboard.functions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { IconBadge, PageHeader } from "@/components/dashboard/premium";
 import {
@@ -89,40 +89,31 @@ function daysUntil(iso?: string): number | null {
 }
 
 function StatsPage() {
-  const { ceremonies, couple, weddingId } = useWedding();
+  const { ceremonies, couple, eventId } = useWedding();
   const { allGuests, publicGuests, publicRsvps, loading } = useAllGuests();
   const [guestbookCount, setGuestbookCount] = useState<number | null>(null);
   const [viewCount, setViewCount] = useState<number | null>(null);
 
+  // Les deux compteurs arrivent ensemble, servis par Neon : un seul
+  // aller-retour là où il en fallait deux, et le serveur vérifie une fois pour
+  // les deux que ce mariage appartient à l'utilisateur.
   useEffect(() => {
-    if (!weddingId || !couple.hasGuestbook) return;
+    if (!eventId) return;
     let cancelled = false;
     (async () => {
-      const { count } = await supabase
-        .from("guestbook_messages")
-        .select("id", { count: "exact", head: true })
-        .eq("wedding_id", weddingId);
-      if (!cancelled) setGuestbookCount(count ?? 0);
+      try {
+        const counts = await getOwnWeddingCounts({ data: { eventId } });
+        if (cancelled) return;
+        setGuestbookCount(couple.hasGuestbook ? counts.guestbookTotal : null);
+        setViewCount(counts.pageViews);
+      } catch {
+        if (!cancelled) setViewCount(null);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [weddingId, couple.hasGuestbook]);
-
-  useEffect(() => {
-    if (!weddingId) return;
-    let cancelled = false;
-    (async () => {
-      const { count } = await supabase
-        .from("page_views")
-        .select("id", { count: "exact", head: true })
-        .eq("wedding_id", weddingId);
-      if (!cancelled) setViewCount(count ?? 0);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [weddingId]);
+  }, [eventId, couple.hasGuestbook]);
 
   const perCeremony = useMemo(
     () => ceremonies.map((c) => computeCeremonyStats(allGuests, c)),
@@ -215,19 +206,19 @@ function StatsPage() {
     return (
       <div className="space-y-6 pt-2">
         <PageHeader title="Statistiques RSVP" />
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-carte border border-encre-100 bg-white px-6 py-12 text-center">
           <IconBadge className="size-14">
             <Calendar className="size-6" strokeWidth={1.75} />
           </IconBadge>
           <div>
-            <p className="font-produit text-lg font-bold">Ajoutez d'abord des étapes</p>
-            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">
+            <p className="font-titre text-lg font-bold">Ajoutez d'abord des étapes</p>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] text-encre-500">
               Les statistiques se calculent à partir des étapes de votre programme.
             </p>
           </div>
           <Link
             to="/dashboard/ceremonies"
-            className="btn-accent-gradient inline-flex rounded-xl px-5 py-2.5 text-sm font-semibold"
+            className="bg-framboise-500 text-white inline-flex rounded-bouton px-5 py-2.5 text-sm font-semibold"
           >
             Créer une étape
           </Link>
@@ -244,8 +235,8 @@ function StatsPage() {
       />
 
       {deadlineDays !== null ? (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-[13px]">
-          <Calendar size={16} className="shrink-0 text-muted-foreground" />
+        <div className="flex items-center gap-2 rounded-bouton border border-encre-100 bg-white px-4 py-3 text-[13px]">
+          <Calendar size={16} className="shrink-0 text-encre-500" />
           {deadlineDays >= 0 ? (
             <span>
               Date limite de réponse dans{" "}
@@ -254,7 +245,7 @@ function StatsPage() {
               </span>
             </span>
           ) : (
-            <span className="text-muted-foreground">
+            <span className="text-encre-500">
               Date limite de réponse dépassée depuis {Math.abs(deadlineDays)} jour
               {Math.abs(deadlineDays) > 1 ? "s" : ""}
             </span>
@@ -302,12 +293,12 @@ function StatsPage() {
       )}
 
       {/* Confirmation rate donut */}
-      <section className="rounded-2xl border border-border bg-card p-5">
+      <section className="rounded-carte border border-encre-100 bg-white p-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[12px] font-medium text-muted-foreground">Taux de confirmation</p>
+            <p className="text-[12px] font-medium text-encre-500">Taux de confirmation</p>
             <p className="mt-1 text-3xl font-semibold tabular-nums">{global.confirmationRate}%</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-[11px] text-encre-500">
               Parmi les invités ayant répondu
             </p>
           </div>
@@ -343,7 +334,7 @@ function StatsPage() {
         <h2 className="mb-3 text-[15px] font-semibold">Par étape</h2>
         <ul className="space-y-3">
           {perCeremony.map((s) => (
-            <li key={s.ceremony.id} className="rounded-2xl border border-border bg-card p-4">
+            <li key={s.ceremony.id} className="rounded-carte border border-encre-100 bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -353,7 +344,7 @@ function StatsPage() {
                     />
                     <p className="truncate text-[15px] font-medium">{s.ceremony.label}</p>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-encre-500">
                     {s.invited} invités · {s.expectedAttendees} attendus
                   </p>
                 </div>
@@ -361,7 +352,7 @@ function StatsPage() {
                   to="/dashboard/ceremonies"
                   search={{ edit: s.ceremony.id }}
                   aria-label={`Détails ${s.ceremony.label}`}
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-accent/20"
+                  className="grid size-8 place-items-center rounded-full text-encre-500 transition hover:bg-encre-50"
                 >
                   <ChevronRight size={16} />
                 </Link>
@@ -384,13 +375,13 @@ function StatsPage() {
                 <Cell label="Sans rép." value={s.noResponse} tone="#94a3b8" />
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-encre-500">
                 <span>
-                  Réponse <span className="font-medium text-foreground">{s.responseRate}%</span>
+                  Réponse <span className="font-medium text-encre-900">{s.responseRate}%</span>
                 </span>
                 <span>
                   Confirmation{" "}
-                  <span className="font-medium text-foreground">{s.confirmationRate}%</span>
+                  <span className="font-medium text-encre-900">{s.confirmationRate}%</span>
                 </span>
               </div>
             </li>
@@ -408,7 +399,7 @@ function StatsPage() {
               return (
                 <li
                   key={t.type}
-                  className="rounded-xl border p-3"
+                  className="rounded-bouton border p-3"
                   style={{ backgroundColor: meta.bg, borderColor: meta.ring, color: meta.fg }}
                 >
                   <p className="text-[11px] font-medium">{meta.short}</p>
@@ -429,11 +420,11 @@ function StatsPage() {
           <h2 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
             <Salad size={13} /> Régimes & allergies ({dietary.length})
           </h2>
-          <ul className="space-y-2 rounded-2xl border border-border bg-card p-4 text-[12px]">
+          <ul className="space-y-2 rounded-carte border border-encre-100 bg-white p-4 text-[12px]">
             {dietary.slice(0, 12).map((d) => (
               <li key={d.id} className="flex gap-2">
                 <span className="shrink-0 font-medium">{d.name}</span>
-                <span className="truncate text-muted-foreground">{d.note}</span>
+                <span className="truncate text-encre-500">{d.note}</span>
               </li>
             ))}
           </ul>
@@ -444,18 +435,18 @@ function StatsPage() {
       {byGroup.length > 0 ? (
         <section>
           <h2 className="mb-3 text-[15px] font-semibold">Répartition par groupe</h2>
-          <ul className="space-y-2 rounded-2xl border border-border bg-card p-4">
+          <ul className="space-y-2 rounded-carte border border-encre-100 bg-white p-4">
             {byGroup.map((g) => (
               <li key={g.label}>
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="truncate">{g.label}</span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="text-[11px] tabular-nums text-encre-500">
                     {g.confirmed}/{g.total} · {g.rate}%
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-encre-100">
                   <div
-                    className="h-full rounded-full bg-primary transition-all"
+                    className="h-full rounded-full bg-framboise-500 transition-all"
                     style={{ width: g.rate + "%" }}
                   />
                 </div>
@@ -466,13 +457,13 @@ function StatsPage() {
       ) : null}
 
       {global.totalInvited === 0 && !loading ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-10 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-carte border border-encre-100 bg-white px-6 py-10 text-center">
           <IconBadge className="size-14">
             <Users className="size-6" strokeWidth={1.75} />
           </IconBadge>
           <div>
-            <p className="font-produit text-lg font-bold">Aucun invité pour le moment</p>
-            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">
+            <p className="font-titre text-lg font-bold">Aucun invité pour le moment</p>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] text-encre-500">
               Ajoutez vos invités ou partagez votre lien public pour recevoir les premières
               réponses.
             </p>
@@ -481,13 +472,13 @@ function StatsPage() {
             <Link
               to="/dashboard/guests"
               search={{ add: true }}
-              className="btn-accent-gradient inline-flex rounded-xl px-5 py-2.5 text-sm font-semibold"
+              className="bg-framboise-500 text-white inline-flex rounded-bouton px-5 py-2.5 text-sm font-semibold"
             >
               Ajouter un invité
             </Link>
             <Link
               to="/dashboard/share"
-              className="inline-flex rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium transition hover:bg-secondary/40"
+              className="inline-flex rounded-bouton border border-encre-100 bg-white px-4 py-2.5 text-sm font-medium transition hover:bg-encre-50"
             >
               Partager le lien
             </Link>
@@ -512,17 +503,17 @@ function BigMetric({
   progress?: number;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-muted-foreground">
+    <div className="rounded-carte border border-encre-100 bg-white p-4">
+      <div className="flex items-center gap-2 text-encre-500">
         <Icon size={14} strokeWidth={1.75} />
         <span className="text-[12px] font-medium">{label}</span>
       </div>
       <p className="mt-2 text-3xl font-semibold tabular-nums leading-none">{value}</p>
-      {sub ? <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="mt-1 text-[11px] text-encre-500">{sub}</p> : null}
       {typeof progress === "number" ? (
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-encre-100">
           <div
-            className="h-full bg-foreground transition-all"
+            className="h-full bg-encre-900 transition-all"
             style={{ width: Math.min(100, progress) + "%" }}
           />
         </div>
@@ -533,7 +524,7 @@ function BigMetric({
 
 function MetricSkeleton() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div className="rounded-carte border border-encre-100 bg-white p-4">
       <div className="flex items-center gap-2">
         <Skeleton className="size-3.5 rounded-full" />
         <Skeleton className="h-2.5 w-16" />
@@ -546,7 +537,7 @@ function MetricSkeleton() {
 
 function MiniStatSkeleton() {
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
+    <div className="rounded-bouton border border-encre-100 bg-white p-3">
       <div className="flex items-center gap-1.5">
         <Skeleton className="size-3 rounded-full" />
         <Skeleton className="h-2 w-10" />
@@ -575,7 +566,7 @@ function MiniStat({
   const c = map[tone];
   return (
     <div
-      className="rounded-xl border p-3"
+      className="rounded-bouton border p-3"
       style={{ backgroundColor: c.bg, borderColor: c.border, color: c.fg }}
     >
       <div className="flex items-center gap-1.5">
@@ -599,13 +590,13 @@ function SmallCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
-      <div className="flex items-center gap-1.5 text-muted-foreground">
+    <div className="rounded-bouton border border-encre-100 bg-white p-3">
+      <div className="flex items-center gap-1.5 text-encre-500">
         <Icon size={12} />
         <span className="truncate text-[11px] font-medium">{label}</span>
       </div>
       <p className="mt-1 text-xl font-semibold tabular-nums leading-none">{value}</p>
-      {hint ? <p className="mt-1 truncate text-[10px] text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1 truncate text-[10px] text-encre-500">{hint}</p> : null}
     </div>
   );
 }
@@ -619,12 +610,12 @@ function StackedBar({
 }) {
   if (total === 0) {
     return (
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-label="Aucun invité" />
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-encre-100" aria-label="Aucun invité" />
     );
   }
   return (
     <div
-      className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted"
+      className="mt-3 flex h-2 overflow-hidden rounded-full bg-encre-100"
       role="img"
       aria-label="Répartition RSVP"
     >
@@ -643,11 +634,11 @@ function StackedBar({
 
 function Cell({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-lg bg-muted/40 py-1.5">
+    <div className="rounded-champ bg-encre-100/40 py-1.5">
       <p className="text-base font-semibold tabular-nums leading-none" style={{ color: tone }}>
         {value}
       </p>
-      <p className="mt-1 text-[9px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-1 text-[9px] uppercase tracking-wider text-encre-500">{label}</p>
     </div>
   );
 }
@@ -664,7 +655,7 @@ function Donut({ value }: { value: number }) {
         cx={size / 2}
         cy={size / 2}
         r={r}
-        stroke="var(--muted)"
+        stroke="#F4EFF0"
         strokeWidth={stroke}
         fill="none"
       />
@@ -672,7 +663,7 @@ function Donut({ value }: { value: number }) {
         cx={size / 2}
         cy={size / 2}
         r={r}
-        stroke="var(--primary)"
+        stroke="#E82050"
         strokeWidth={stroke}
         fill="none"
         strokeLinecap="round"

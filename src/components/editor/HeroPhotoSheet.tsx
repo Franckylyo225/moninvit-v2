@@ -11,7 +11,7 @@ import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 interface HeroPhotoSheetProps {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  weddingId: string | null;
+  eventId: string | null;
   currentUrl?: string;
   onUploaded: (url: string) => void | Promise<void>;
   onRemove: () => void | Promise<void>;
@@ -26,7 +26,7 @@ const ASPECT = 2 / 3;
 export function HeroPhotoSheet({
   open,
   onOpenChange,
-  weddingId,
+  eventId,
   currentUrl,
   onUploaded,
   onRemove,
@@ -125,7 +125,7 @@ export function HeroPhotoSheet({
   }, []);
 
   const handleConfirm = async () => {
-    if (!imageSrc || !croppedArea || !weddingId) return;
+    if (!imageSrc || !croppedArea || !eventId) return;
     setError(null);
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
@@ -147,7 +147,7 @@ export function HeroPhotoSheet({
         console.warn("[hero] compression failed, uploading original", compErr);
       }
       // 3. Upload
-      const path = `${weddingId}/hero/${safeUuid()}.jpg`;
+      const path = `${eventId}/hero/${safeUuid()}.jpg`;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, toUpload, { contentType: "image/jpeg", upsert: false });
@@ -180,7 +180,7 @@ export function HeroPhotoSheet({
               className="aspect-[2/3] w-full rounded-2xl object-cover"
             />
           ) : (
-            <div className="grid aspect-[2/3] w-full place-items-center rounded-2xl border-2 border-dashed border-border bg-muted/40 font-mono text-[10px] uppercase tracking-widest opacity-50">
+            <div className="grid aspect-[2/3] w-full place-items-center rounded-2xl border-2 border-dashed border-encre-100 bg-encre-100/40 font-mono text-[10px] uppercase tracking-widest opacity-50">
               Aucune photo
             </div>
           )}
@@ -204,9 +204,9 @@ export function HeroPhotoSheet({
           <button
             type="button"
             onClick={() => cameraInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-2xl border border-border bg-background p-4 text-left transition active:scale-[0.98]"
+            className="flex w-full items-center gap-3 rounded-2xl border border-encre-100 bg-white p-4 text-left transition active:scale-[0.98]"
           >
-            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-10 place-items-center rounded-xl bg-framboise-500/10 text-framboise-500">
               <Camera className="size-5" />
             </span>
             <div>
@@ -218,9 +218,9 @@ export function HeroPhotoSheet({
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-2xl border border-border bg-background p-4 text-left transition active:scale-[0.98]"
+            className="flex w-full items-center gap-3 rounded-2xl border border-encre-100 bg-white p-4 text-left transition active:scale-[0.98]"
           >
-            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-10 place-items-center rounded-xl bg-framboise-500/10 text-framboise-500">
               <ImageIcon className="size-5" />
             </span>
             <div>
@@ -236,9 +236,9 @@ export function HeroPhotoSheet({
                 await onRemove();
                 onOpenChange(false);
               }}
-              className="flex w-full items-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-left text-destructive transition active:scale-[0.98]"
+              className="flex w-full items-center gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-left text-red-500 transition active:scale-[0.98]"
             >
-              <span className="grid size-10 place-items-center rounded-xl bg-destructive/10">
+              <span className="grid size-10 place-items-center rounded-xl bg-red-500/10">
                 <Trash2 className="size-5" />
               </span>
               <div>
@@ -248,7 +248,7 @@ export function HeroPhotoSheet({
             </button>
           )}
 
-          {!weddingId && (
+          {!eventId && (
             <p className="text-[11px] text-amber-600">
               Terminez d'abord votre profil pour uploader une photo.
             </p>
@@ -284,7 +284,7 @@ export function HeroPhotoSheet({
               step={0.05}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full accent-primary"
+              className="w-full accent-framboise-500"
             />
           </div>
 
@@ -292,7 +292,7 @@ export function HeroPhotoSheet({
             <button
               type="button"
               onClick={() => setRotation((r) => (r + 90) % 360)}
-              className="flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
+              className="flex items-center gap-1.5 rounded-xl border border-encre-100 bg-white px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
             >
               <RotateCw className="size-3.5" />
               Pivoter
@@ -300,21 +300,21 @@ export function HeroPhotoSheet({
             <button
               type="button"
               onClick={reset}
-              className="rounded-xl border border-border bg-background px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
+              className="rounded-xl border border-encre-100 bg-white px-3 py-2 font-mono text-[10px] uppercase tracking-widest transition active:scale-[0.97]"
             >
               Recommencer
             </button>
             <button
               type="button"
               onClick={handleConfirm}
-              className="ml-auto rounded-xl bg-foreground px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-background transition active:scale-[0.97]"
+              className="ml-auto rounded-xl bg-encre-900 px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-white transition active:scale-[0.97]"
             >
               Confirmer
             </button>
           </div>
 
           {error && (
-            <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[11px] text-destructive">
+            <p className="rounded-lg bg-red-500/10 px-3 py-2 text-[11px] text-red-500">
               {error}
             </p>
           )}

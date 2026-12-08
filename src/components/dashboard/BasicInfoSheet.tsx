@@ -25,20 +25,20 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
 
   const initial = useMemo(
     () => ({
-      brideName: couple.brideName ?? "",
-      groomName: couple.groomName ?? "",
+      partner1Name: couple.partner1Name ?? "",
+      partner2Name: couple.partner2Name ?? "",
       eventType: (couple.eventType ?? "mariage") as EventType,
-      weddingDate: couple.weddingDate ?? "",
+      eventDate: couple.eventDate ?? "",
       rsvpDeadline: couple.rsvpDeadline ?? "",
       city: couple.city ?? "",
     }),
     [couple, open], // reset when reopened
   );
 
-  const [brideName, setBrideName] = useState(initial.brideName);
-  const [groomName, setGroomName] = useState(initial.groomName);
+  const [partner1Name, setBrideName] = useState(initial.partner1Name);
+  const [partner2Name, setGroomName] = useState(initial.partner2Name);
   const [eventType, setEventType] = useState<EventType>(initial.eventType);
-  const [weddingDate, setWeddingDate] = useState(initial.weddingDate);
+  const [eventDate, setWeddingDate] = useState(initial.eventDate);
   const [rsvpDeadline, setRsvpDeadline] = useState(initial.rsvpDeadline);
   const [city, setCity] = useState(initial.city);
   const [saving, setSaving] = useState(false);
@@ -46,10 +46,10 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
 
   useEffect(() => {
     if (open) {
-      setBrideName(initial.brideName);
-      setGroomName(initial.groomName);
+      setBrideName(initial.partner1Name);
+      setGroomName(initial.partner2Name);
       setEventType(initial.eventType);
-      setWeddingDate(initial.weddingDate);
+      setWeddingDate(initial.eventDate);
       setRsvpDeadline(initial.rsvpDeadline);
       setCity(initial.city);
       setFlash(null);
@@ -57,15 +57,15 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
   }, [open, initial]);
 
   const dirty =
-    brideName !== initial.brideName ||
-    groomName !== initial.groomName ||
+    partner1Name !== initial.partner1Name ||
+    partner2Name !== initial.partner2Name ||
     eventType !== initial.eventType ||
-    weddingDate !== initial.weddingDate ||
+    eventDate !== initial.eventDate ||
     rsvpDeadline !== initial.rsvpDeadline ||
     city !== initial.city;
 
   const rsvpError =
-    rsvpDeadline && weddingDate && rsvpDeadline > weddingDate
+    rsvpDeadline && eventDate && rsvpDeadline > eventDate
       ? "La date limite RSVP doit être avant la date du mariage."
       : null;
 
@@ -86,10 +86,10 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
     setSaving(true);
     try {
       await updateCouple({
-        brideName: isLocked ? initial.brideName : brideName.trim(),
-        groomName: isLocked ? initial.groomName : groomName.trim(),
+        partner1Name: isLocked ? initial.partner1Name : partner1Name.trim(),
+        partner2Name: isLocked ? initial.partner2Name : partner2Name.trim(),
         eventType,
-        weddingDate,
+        eventDate,
         rsvpDeadline: rsvpDeadline || undefined,
         city: city.trim(),
       });
@@ -123,12 +123,12 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
               ? { bottom: vv.keyboardHeight, maxHeight: Math.max(vv.visibleHeight - 12, 240) }
               : undefined
           }
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-border bg-background outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-encre-100 bg-greige outline-none"
         >
           <Drawer.Title className="sr-only">Informations de base</Drawer.Title>
 
           <div className="flex items-center justify-center pt-3">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+            <div className="h-1 w-10 rounded-full bg-encre-300" />
           </div>
 
           <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
@@ -145,8 +145,8 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
               className={cn(
                 "rounded-full px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] transition",
                 canSave
-                  ? "bg-foreground text-background hover:opacity-90"
-                  : "bg-muted text-muted-foreground",
+                  ? "bg-encre-900 text-white hover:opacity-90"
+                  : "bg-encre-100 text-encre-500",
               )}
             >
               {saving ? "…" : "Enregistrer"}
@@ -155,7 +155,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
 
           <div className="flex-1 overflow-y-auto px-5 pb-8 pt-2">
             {flash ? (
-              <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
+              <div className="mb-4 rounded-champ border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
                 {flash}
               </div>
             ) : null}
@@ -164,7 +164,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
             <Section title="Identité">
               <Field label="Prénom marié(e) A">
                 <LockableInput
-                  value={brideName}
+                  value={partner1Name}
                   onChange={setBrideName}
                   locked={isLocked}
                   placeholder="Prénom"
@@ -172,7 +172,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
               </Field>
               <Field label="Prénom marié(e) B">
                 <LockableInput
-                  value={groomName}
+                  value={partner2Name}
                   onChange={setGroomName}
                   locked={isLocked}
                   placeholder="Prénom"
@@ -191,10 +191,10 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
                       type="button"
                       onClick={() => setEventType(o.value)}
                       className={cn(
-                        "flex flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition",
+                        "flex flex-col items-start gap-1.5 rounded-bouton border p-3 text-left transition",
                         active
-                          ? "border-[1.5px] border-foreground bg-secondary/60"
-                          : "border-border bg-card",
+                          ? "border-[1.5px] border-encre-900 bg-encre-50"
+                          : "border-encre-100 bg-white",
                       )}
                     >
                       <span className="font-serif text-lg italic">{o.icon}</span>
@@ -210,9 +210,9 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
               <Field label="Date">
                 <input
                   type="date"
-                  value={weddingDate}
+                  value={eventDate}
                   onChange={(e) => setWeddingDate(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
                 />
               </Field>
               <Field label="Date limite RSVP">
@@ -220,13 +220,13 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
                   type="date"
                   value={rsvpDeadline}
                   onChange={(e) => setRsvpDeadline(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
                 />
-                <p className="mt-1 text-[10px] text-muted-foreground">
+                <p className="mt-1 text-[10px] text-encre-500">
                   Doit être avant la date du mariage
                 </p>
                 {rsvpError ? (
-                  <p className="mt-1 text-[11px] text-destructive">{rsvpError}</p>
+                  <p className="mt-1 text-[11px] text-red-600">{rsvpError}</p>
                 ) : null}
               </Field>
             </Section>
@@ -239,7 +239,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Ex : Abidjan"
-                  className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-champ border border-encre-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
                 />
               </Field>
             </Section>
@@ -247,7 +247,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
             <button
               type="button"
               onClick={() => handleClose(false)}
-              className="mt-2 w-full rounded-lg border border-border bg-card py-2.5 text-[12px] text-muted-foreground transition active:bg-secondary"
+              className="mt-2 w-full rounded-champ border border-encre-100 bg-white py-2.5 text-[12px] text-encre-500 transition active:bg-encre-50"
             >
               Annuler
             </button>
@@ -262,7 +262,7 @@ export function BasicInfoSheet({ open, onOpenChange }: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-5">
-      <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.25em] text-muted-foreground">
+      <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.25em] text-encre-500">
         {title}
       </p>
       <div className="space-y-3">{children}</div>
@@ -273,7 +273,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1 block text-[11px] text-muted-foreground">{label}</label>
+      <label className="mb-1 block text-[11px] text-encre-500">{label}</label>
       {children}
     </div>
   );
@@ -300,16 +300,16 @@ function LockableInput({
         placeholder={placeholder}
         title={locked ? "Les prénoms ne peuvent plus être modifiés après publication." : undefined}
         className={cn(
-          "w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring",
+          "w-full rounded-champ border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-framboise-500",
           locked
-            ? "border-border bg-[#F3F4F6] text-muted-foreground pr-9"
-            : "border-input bg-card",
+            ? "border-encre-100 bg-[#F3F4F6] text-encre-500 pr-9"
+            : "border-encre-200 bg-white",
         )}
       />
       {locked ? (
         <Lock
           size={14}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-encre-500"
         />
       ) : null}
     </div>

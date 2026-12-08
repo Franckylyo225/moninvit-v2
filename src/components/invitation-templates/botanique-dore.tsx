@@ -27,16 +27,16 @@ export function BotaniqueDoreTemplate({ couple, ceremonies, rsvpSlot }: Template
             Nous avons l'honneur de vous convier au mariage de
           </p>
           <h1 className="mt-6 font-serif text-5xl italic leading-tight">
-            <span className="block">{couple.brideName}</span>
+            <span className="block">{couple.partner1Name}</span>
             <span className="my-1 block text-[#c9a84c]">&</span>
-            <span className="block">{couple.groomName}</span>
+            <span className="block">{couple.partner2Name}</span>
           </h1>
           <div className="mx-auto my-6 flex items-center justify-center gap-3">
             <span className="h-px w-8 bg-[#c9a84c]" />
             <span className="text-[#c9a84c]">❦</span>
             <span className="h-px w-8 bg-[#c9a84c]" />
           </div>
-          <p className="font-serif italic"><span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span></p>
+          <p className="font-serif italic"><span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span></p>
           <p className="mt-1 font-mono text-[10px] uppercase tracking-widest opacity-60">
             {couple.city}
           </p>
@@ -55,7 +55,7 @@ export function BotaniqueDoreTemplate({ couple, ceremonies, rsvpSlot }: Template
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -96,7 +96,7 @@ export function BotaniqueDoreTemplate({ couple, ceremonies, rsvpSlot }: Template
         <TemplateBottomSections couple={couple} ceremonies={published} accent="#c9a84c" />
 
         <footer className="pt-12 text-center font-serif italic text-[#c9a84c]">
-          ❦ {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`} ❦
+          ❦ {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`} ❦
         </footer>
       </article>
     </main>

@@ -7,7 +7,7 @@ import {
   onboardingStepAfter,
   onboardingStepTitle,
 } from "@/lib/onboarding-steps";
-import { Field } from "./signup";
+import { Field } from "@/components/auth/auth-layout";
 
 const STEP = "/onboarding/dates";
 
@@ -50,9 +50,9 @@ function daysUntil(iso: string): number | null {
 function StepDates() {
   const { couple, updateCouple, setOnboardingStep } = useWedding();
   const navigate = useNavigate();
-  const [weddingDate, setWeddingDate] = useState(couple.weddingDate ?? "");
+  const [eventDate, setWeddingDate] = useState(couple.eventDate ?? "");
   const [rsvpDeadline, setRsvpDeadline] = useState(
-    couple.rsvpDeadline ?? (couple.weddingDate ? addDays(couple.weddingDate, -30) : ""),
+    couple.rsvpDeadline ?? (couple.eventDate ? addDays(couple.eventDate, -30) : ""),
   );
   const [rsvpTouched, setRsvpTouched] = useState(!!couple.rsvpDeadline);
   const [city, setCity] = useState(couple.city && couple.city !== "Abidjan" ? couple.city : "");
@@ -72,9 +72,9 @@ function StepDates() {
       // skip path used to drop along with everything else.
       await updateCouple(
         undated
-          ? { weddingDate: "", rsvpDeadline: undefined, city: city.trim() || "Abidjan" }
+          ? { eventDate: "", rsvpDeadline: undefined, city: city.trim() || "Abidjan" }
           : {
-              weddingDate: weddingDate || "",
+              eventDate: eventDate || "",
               rsvpDeadline: rsvpDeadline || undefined,
               city: city.trim() || "Abidjan",
             },
@@ -86,7 +86,7 @@ function StepDates() {
     }
   };
 
-  const showDateDetail = !undated && Boolean(weddingDate);
+  const showDateDetail = !undated && Boolean(eventDate);
 
   return (
     <div className="space-y-5">
@@ -102,7 +102,7 @@ function StepDates() {
           <IconInput icon={<CalendarDays className="size-[17px]" />}>
             <input
               type="date"
-              value={weddingDate}
+              value={eventDate}
               disabled={undated}
               onChange={(e) => onWeddingChange(e.target.value)}
               className="wizard-input pl-11 disabled:opacity-45"
@@ -110,7 +110,7 @@ function StepDates() {
           </IconInput>
         </Field>
 
-        {showDateDetail ? <Countdown iso={weddingDate} /> : null}
+        {showDateDetail ? <Countdown iso={eventDate} /> : null}
 
         {showDateDetail ? (
           <>

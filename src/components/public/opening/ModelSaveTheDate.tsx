@@ -9,8 +9,8 @@ import type { OpeningModelProps } from "./types";
  * l'invitation à suivre en bas.
  */
 export function ModelSaveTheDate({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   color,
@@ -75,11 +75,11 @@ export function ModelSaveTheDate({
           className="mt-3 text-[clamp(0.95rem,4.4vw,1.15rem)] uppercase tracking-[0.22em]"
           style={{ fontFamily: fontHeading }}
         >
-          {brideName}
+          {partner1Name}
           <span className="px-2 text-[1.35em] lowercase" style={{ fontFamily: SCRIPT_FONT }}>
             &amp;
           </span>
-          {groomName}
+          {partner2Name}
         </p>
         {showDate && city ? (
           <p className="mt-2 text-[10px] uppercase tracking-[0.24em] opacity-70">{city}</p>

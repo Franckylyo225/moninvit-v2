@@ -51,7 +51,7 @@ export function ThemeBlockSheet({
       <div className="space-y-5">
         {intro && <p className="text-[12px] opacity-70">{intro}</p>}
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-xl border border-encre-100 bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
             <p className="text-[11px] opacity-60">
@@ -65,12 +65,12 @@ export function ThemeBlockSheet({
             onClick={() => onEnabledChange(!enabled)}
             className={
               "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-primary" : "bg-muted")
+              (enabled ? "bg-framboise-500" : "bg-encre-200")
             }
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-background shadow transition-transform " +
+                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
                 (enabled ? "translate-x-5" : "translate-x-0.5")
               }
             />
@@ -95,7 +95,7 @@ export function ThemeBlockSheet({
                 setTitleDraft(e.target.value);
                 titleField.onChange(e.target.value);
               }}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
             />
           </div>
 
@@ -111,7 +111,7 @@ export function ThemeBlockSheet({
                 setBodyDraft(e.target.value);
                 bodyField.onChange(e.target.value);
               }}
-              className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              className="w-full resize-none rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
             />
           </div>
 
@@ -127,7 +127,7 @@ export function ThemeBlockSheet({
                 setRefDraft(e.target.value);
                 referenceField.onChange(e.target.value);
               }}
-              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              className="w-full rounded-xl border border-encre-100 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500/40"
             />
           </div>
 

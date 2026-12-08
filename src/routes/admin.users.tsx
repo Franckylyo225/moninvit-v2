@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Ban, Check, EllipsisVertical, Key, Mail, Shield, ShieldCheck, Trash } from "lucide-react";
-
 import { toast } from "sonner";
 import {
   listAllUsers,
@@ -104,7 +103,6 @@ function AdminUsers() {
     }
   }
 
-
   const columns: Column<Row>[] = [
     {
       key: "user",
@@ -113,20 +111,25 @@ function AdminUsers() {
       csvValue: (u) => u.user_first_name || u.display_name || "",
       render: (u) => (
         <div className="min-w-0">
-          <p className="truncate font-medium">{u.user_first_name || u.display_name || "—"}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{u.email}</p>
+          <p className="truncate font-bold text-encre-900">{u.user_first_name || u.display_name || "—"}</p>
+          <p className="truncate text-[11px] text-encre-400">{u.email}</p>
         </div>
       ),
     },
-    { key: "email", label: "Email", sortValue: (u) => u.email ?? "", csvValue: (u) => u.email ?? "", render: (u) => <span className="text-[12px] text-muted-foreground">{u.email}</span> },
-    { key: "total", label: "Événements", sortValue: (u) => u.weddings_total, render: (u) => u.weddings_total, align: "right" },
+    {
+      key: "total",
+      label: "Événements",
+      sortValue: (u) => u.weddings_total,
+      render: (u) => <span className="tabular-nums">{u.weddings_total}</span>,
+      align: "right",
+    },
     {
       key: "published",
       label: "Publiés",
       sortValue: (u) => u.weddings_published,
       align: "right",
       render: (u) => (
-        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700">
+        <span className="rounded-pilule bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
           {u.weddings_published}
         </span>
       ),
@@ -137,7 +140,7 @@ function AdminUsers() {
       sortValue: (u) => u.created_at,
       csvValue: (u) => u.created_at,
       render: (u) => (
-        <span className="text-[12px] text-muted-foreground">
+        <span className="text-[12px] text-encre-500">
           {new Date(u.created_at).toLocaleDateString("fr-FR")}
         </span>
       ),
@@ -156,17 +159,17 @@ function AdminUsers() {
               : "Non confirmé",
       render: (u) => {
         if (u.is_disabled) {
-          return <span className="rounded-full bg-destructive/10 px-2 py-1 text-[11px] text-destructive">Désactivé</span>;
+          return <span className="rounded-pilule bg-framboise-500/10 px-2 py-0.5 text-[10px] font-bold text-framboise-500">Désactivé</span>;
         }
         if (!u.auth_status_available) {
-          return <span className="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">Indisponible</span>;
+          return <span className="rounded-pilule bg-encre-100 px-2 py-0.5 text-[10px] font-bold text-encre-400">Indisponible</span>;
         }
         return u.email_confirmed_at ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] text-emerald-700">
-            <Check size={12} /> Confirmé
+          <span className="inline-flex items-center gap-1 rounded-pilule bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+            <Check size={10} /> Confirmé
           </span>
         ) : (
-          <span className="rounded-full bg-amber-50 px-2 py-1 text-[11px] text-amber-700">Non confirmé</span>
+          <span className="rounded-pilule bg-champagne-500/10 px-2 py-0.5 text-[10px] font-bold text-champagne-700">Non confirmé</span>
         );
       },
     },
@@ -181,14 +184,14 @@ function AdminUsers() {
             {u.roles.map((r) => (
               <span
                 key={r}
-                className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
+                className="inline-flex items-center gap-1 rounded-pilule bg-framboise-500/10 px-2 py-0.5 text-[10px] font-bold text-framboise-500"
               >
-                <ShieldCheck size={11} /> {r}
+                <ShieldCheck size={10} /> {r}
               </span>
             ))}
           </div>
         ) : (
-          <span className="text-[11px] text-muted-foreground">—</span>
+          <span className="text-[11px] text-encre-400">—</span>
         ),
     },
     {
@@ -201,19 +204,14 @@ function AdminUsers() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={`Actions pour ${u.email ?? "cet utilisateur"}`}>
-                <EllipsisVertical size={18} />
+                <EllipsisVertical size={18} className="text-encre-500" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem onSelect={() => void handleSendReset(u)}>
                 <Mail /> Envoyer un lien reset
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  setPwTarget(u);
-                  setNewPassword("");
-                }}
-              >
+              <DropdownMenuItem onSelect={() => { setPwTarget(u); setNewPassword(""); }}>
                 <Key /> Définir le mot de passe
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -226,7 +224,7 @@ function AdminUsers() {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => void handleDelete(u)}
-                className="text-destructive focus:text-destructive"
+                className="text-framboise-500 focus:text-framboise-500"
               >
                 <Trash /> Supprimer définitivement
               </DropdownMenuItem>
@@ -235,14 +233,13 @@ function AdminUsers() {
         );
       },
     },
-
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 text-encre-900">
       <div>
-        <h1 className="font-serif text-2xl">Utilisateurs</h1>
-        <p className="text-sm text-muted-foreground">{data?.length ?? 0} comptes au total</p>
+        <h1 className="font-titre text-[24px] font-semibold">Utilisateurs</h1>
+        <p className="mt-1 text-[13px] text-encre-500">{data?.length ?? 0} comptes au total</p>
       </div>
       <DataTable
         data={data}
@@ -257,17 +254,17 @@ function AdminUsers() {
 
       {pwTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-encre-900/40 p-4"
           onClick={() => setPwTarget(null)}
         >
           <form
             onSubmit={handleSetPassword}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl"
+            className="w-full max-w-sm space-y-4 rounded-feuille bg-white p-6 shadow-xl"
           >
             <div>
-              <h2 className="font-serif text-lg">Nouveau mot de passe</h2>
-              <p className="text-xs text-muted-foreground">{pwTarget.email}</p>
+              <h2 className="font-titre text-[18px] font-semibold">Nouveau mot de passe</h2>
+              <p className="text-[12px] text-encre-500">{pwTarget.email}</p>
             </div>
             <input
               type="text"
@@ -278,9 +275,9 @@ function AdminUsers() {
               maxLength={128}
               autoComplete="off"
               placeholder="8 car. min, 1 majuscule, 1 minuscule, 1 chiffre"
-              className="w-full rounded-xl border border-border/60 px-3 py-2 text-sm"
+              className="w-full rounded-champ border border-encre-200 px-3 py-2.5 text-[14px] outline-none transition focus:border-framboise-500 focus:ring-2 focus:ring-framboise-500/20"
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-encre-400">
               Communiquez ce mot de passe à l'utilisateur et invitez-le à le changer
               depuis son profil.
             </p>
@@ -288,14 +285,14 @@ function AdminUsers() {
               <button
                 type="button"
                 onClick={() => setPwTarget(null)}
-                className="rounded-full border border-border/60 px-3 py-1.5 text-xs"
+                className="rounded-bouton border border-encre-200 px-4 py-2 text-[13px] font-bold transition hover:bg-encre-50"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-full bg-primary px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-50"
+                className="rounded-bouton bg-framboise-500 px-4 py-2 text-[13px] font-bold text-white transition hover:bg-framboise-600 disabled:opacity-50"
               >
                 {saving ? "Enregistrement…" : "Mettre à jour"}
               </button>
@@ -304,6 +301,5 @@ function AdminUsers() {
         </div>
       ) : null}
     </div>
-
   );
 }

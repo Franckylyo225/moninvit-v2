@@ -49,12 +49,12 @@ export function TropicalTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
               {couple.caption || "Un mariage sous les tropiques"}
             </p>
             <h1 className="font-serif text-5xl italic leading-none">
-              <span className="block">{couple.brideName}</span>
+              <span className="block">{couple.partner1Name}</span>
               <span className="my-1 block text-[#e88b62]">&</span>
-              <span className="block">{couple.groomName}</span>
+              <span className="block">{couple.partner2Name}</span>
             </h1>
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.25em] opacity-80">
-              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span> · {couple.city}
+              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span> · {couple.city}
             </p>
           </div>
         </header>
@@ -67,7 +67,7 @@ export function TropicalTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
               Plus que
             </p>
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -107,7 +107,7 @@ export function TropicalTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
         <TemplateBottomSections couple={couple} ceremonies={published} accent="#e88b62" />
 
         <footer className="pt-16 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-[#e88b62]/70">
-          {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+          {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
         </footer>
 
       </article>

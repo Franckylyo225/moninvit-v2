@@ -27,10 +27,10 @@ function ThemeThumbRoute() {
 
   const couple = useMemo<Couple>(
     () => ({
-      brideName: DEMO_BRIDE,
-      groomName: DEMO_GROOM,
+      partner1Name: DEMO_BRIDE,
+      partner2Name: DEMO_GROOM,
       heroImageUrl: couplePhotoForTheme(themeSlug),
-      weddingDate: "2027-02-14",
+      eventDate: "2027-02-14",
       rsvpDeadline: undefined,
       city: "Abidjan",
       introMessage:

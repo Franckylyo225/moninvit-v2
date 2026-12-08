@@ -60,12 +60,12 @@ export const Route = createFileRoute("/api/public/webhooks/paystack")({
 
         // Email « votre page est en ligne » (best-effort, jamais bloquant)
         const meta = event.data?.metadata ?? {};
-        if (result === "activated" && meta?.payment_type === "publication" && meta?.wedding_id) {
+        if (result === "activated" && meta?.payment_type === "publication" && meta?.event_id) {
           try {
             const { triggerAutomationForWedding } = await import(
               "@/lib/email-automation.server"
             );
-            await triggerAutomationForWedding("published_success", meta.wedding_id);
+            await triggerAutomationForWedding("published_success", meta.event_id);
           } catch (e) {
             console.error("[paystack] published_success email failed", e);
           }

@@ -78,7 +78,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
           textTransform: decor.namesCase === "upper" ? "uppercase" : "none",
         }}
       >
-        {couple.brideName}
+        {couple.partner1Name}
       </span>
       <span className="my-2 block text-xl" style={{ color: accent }}>
         {decor.ampersand}
@@ -94,7 +94,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
           textTransform: decor.namesCase === "upper" ? "uppercase" : "none",
         }}
       >
-        {couple.groomName}
+        {couple.partner2Name}
       </span>
     </h1>
   );
@@ -102,7 +102,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
   const dateBlock = (
     <div className="mt-6">
       <p className="text-lg" style={{ fontFamily: heading, color: accent }}>
-        {formatFrenchDate(couple.weddingDate)}
+        {formatFrenchDate(couple.eventDate)}
       </p>
       {couple.city ? (
         <p className="mt-1" style={eyebrow(muted)}>
@@ -188,7 +188,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
                         : "block text-[2.6rem] italic"
                     }
                   >
-                    {couple.brideName}
+                    {couple.partner1Name}
                   </span>
                   <span className="my-1 block text-lg" style={{ color: accent }}>
                     {decor.ampersand}
@@ -200,7 +200,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
                         : "block text-[2.6rem] italic"
                     }
                   >
-                    {couple.groomName}
+                    {couple.partner2Name}
                   </span>
                 </h1>
               </div>
@@ -211,7 +211,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
                 className="mx-auto mt-4 max-w-[200px]"
               />
               <p className="mt-3 text-base" style={{ fontFamily: heading, color: accent }}>
-                {formatFrenchDate(couple.weddingDate)}
+                {formatFrenchDate(couple.eventDate)}
               </p>
               {couple.city ? (
                 <p className="mt-1" style={eyebrow(onDeep)}>
@@ -251,7 +251,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -318,7 +318,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
         />
         <footer className="pt-5 text-center">
           <p style={eyebrow(muted)}>
-            {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+            {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

@@ -41,7 +41,7 @@ export function PageActionBar({
       <div className="mx-auto max-w-xl px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div
           className={cn(
-            "pointer-events-auto rounded-full border border-border/70 bg-background/90 p-1.5 shadow-[0_14px_36px_-14px_rgba(26,26,26,0.45)] backdrop-blur",
+            "pointer-events-auto rounded-full border border-encre-100/70 bg-greige/90 p-1.5 shadow-[0_14px_36px_-14px_rgba(26,26,26,0.45)] backdrop-blur",
             phase === "out" ? "animate-dock-out" : "animate-dock-in",
           )}
         >
@@ -131,12 +131,12 @@ function DockButton({
       disabled={disabled}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-[13px]",
+        "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-framboise-500 sm:text-[13px]",
         disabled
           ? "cursor-not-allowed opacity-70"
           : filled
             ? "hover:opacity-90 active:scale-[0.97]"
-            : "text-foreground hover:bg-muted active:scale-[0.97]",
+            : "text-encre-900 hover:bg-encre-100 active:scale-[0.97]",
       )}
       style={filled ? PRIMARY_STYLE : undefined}
     >

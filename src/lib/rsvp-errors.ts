@@ -1,6 +1,9 @@
 /**
- * Messages lisibles pour les réponses des fonctions RSVP publiques
- * (`rsvp_public_signup`, `rsvp_respond_by_token`).
+ * Messages lisibles pour les réponses des écritures RSVP publiques.
+ *
+ * Les statuts sont ceux des anciennes fonctions `rsvp_public_signup` et
+ * `rsvp_respond_by_token`, conservés tels quels par leurs remplaçantes afin que
+ * l'interface n'ait pas à changer de vocabulaire.
  */
 export function rsvpStatusMessage(status: unknown): string | null {
   switch (status) {
@@ -10,6 +13,8 @@ export function rsvpStatusMessage(status: unknown): string | null {
       return "Cette page d'invitation n'est plus disponible.";
     case "invalid":
       return "Merci d'indiquer votre nom complet.";
+    case "full":
+      return "Il n'y a plus de place disponible pour cet événement.";
     default:
       return null;
   }

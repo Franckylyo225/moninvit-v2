@@ -25,7 +25,7 @@ const STATUS_NOTE: Record<ReviewStatus, { text: string; cls: string } | null> = 
   ok: null,
   no_phone: { text: "Sans numéro", cls: "text-amber-700" },
   bad_phone: { text: "Numéro illisible", cls: "text-amber-700" },
-  duplicate: { text: "Déjà dans la liste", cls: "text-muted-foreground" },
+  duplicate: { text: "Déjà dans la liste", cls: "text-encre-500" },
 };
 
 export function GuestImportSheet({
@@ -138,11 +138,11 @@ export function GuestImportSheet({
               ? { bottom: vv.keyboardHeight, maxHeight: Math.max(vv.visibleHeight - 12, 240) }
               : undefined
           }
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-border bg-background outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-encre-100 bg-greige outline-none"
         >
           <Drawer.Title className="sr-only">Importer des invités</Drawer.Title>
           <div className="flex items-center justify-center pt-3">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+            <div className="h-1 w-10 rounded-full bg-encre-300" />
           </div>
 
           <header className="flex items-center gap-2 px-5 pb-2 pt-4">
@@ -154,7 +154,7 @@ export function GuestImportSheet({
                   setStage("source");
                 }}
                 aria-label="Retour"
-                className="-ml-2 grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                className="-ml-2 grid size-9 place-items-center rounded-full text-encre-500 hover:bg-encre-100"
               >
                 <ArrowLeft className="size-4" />
               </button>
@@ -202,12 +202,12 @@ export function GuestImportSheet({
                     onClick={() => void onContacts()}
                   />
                 ) : (
-                  <p className="px-1 pt-1 text-[12px] text-muted-foreground">
+                  <p className="px-1 pt-1 text-[12px] text-encre-500">
                     L'import depuis les contacts n'est disponible que sur Android (Chrome). Sur
                     iPhone, collez la liste ou importez un fichier.
                   </p>
                 )}
-                {error ? <p className="pt-1 text-[13px] text-destructive">{error}</p> : null}
+                {error ? <p className="pt-1 text-[13px] text-red-600">{error}</p> : null}
               </div>
             ) : null}
 
@@ -221,18 +221,18 @@ export function GuestImportSheet({
                   placeholder={
                     "Awa Koné, 07 12 34 56 78\nKofi Mensah +233 24 123 4567\nMarie Traoré 0102030405"
                   }
-                  className="w-full rounded-lg border border-input bg-card px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-champ border border-encre-200 bg-white px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
                 />
-                <p className="text-[12px] text-muted-foreground">
+                <p className="text-[12px] text-encre-500">
                   Sans indicatif, les numéros sont lus comme ivoiriens (+225). Ajoutez « + » et
                   l'indicatif pour un autre pays.
                 </p>
-                {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+                {error ? <p className="text-[13px] text-red-600">{error}</p> : null}
                 <button
                   type="button"
                   disabled={text.trim().length === 0}
                   onClick={() => startReview(parsePastedList(text))}
-                  className="w-full rounded-lg bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+                  className="w-full rounded-champ bg-framboise-500 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
                 >
                   Continuer
                 </button>
@@ -241,7 +241,7 @@ export function GuestImportSheet({
 
             {stage === "review" ? (
               <div className="space-y-3">
-                <p className="text-[12px] text-muted-foreground">
+                <p className="text-[12px] text-encre-500">
                   {rows.length} invité{rows.length > 1 ? "s" : ""} trouvé
                   {rows.length > 1 ? "s" : ""}
                   {counts.duplicates > 0
@@ -249,7 +249,7 @@ export function GuestImportSheet({
                     : ""}
                   . Décochez ceux à ne pas importer.
                 </p>
-                <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+                <ul className="divide-y divide-encre-100 rounded-bouton border border-encre-100 bg-white">
                   {rows.map((r) => {
                     const note = STATUS_NOTE[r.status];
                     const on = selected.has(r.id);
@@ -271,7 +271,7 @@ export function GuestImportSheet({
                             <span className="block truncate text-[14px] font-medium">
                               {r.row.name}
                             </span>
-                            <span className="block truncate text-[12px] text-muted-foreground">
+                            <span className="block truncate text-[12px] text-encre-500">
                               {r.row.phone ?? r.row.rawPhone ?? "—"}
                             </span>
                           </span>
@@ -296,7 +296,7 @@ export function GuestImportSheet({
                   type="button"
                   disabled={busy || chosen.length === 0}
                   onClick={() => void doImport()}
-                  className="w-full rounded-lg bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+                  className="w-full rounded-champ bg-framboise-500 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-50"
                 >
                   {busy
                     ? "Import en cours…"
@@ -329,14 +329,14 @@ function Source({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition hover:bg-secondary/40 disabled:opacity-60"
+      className="flex w-full items-center gap-3 rounded-bouton border border-encre-100 bg-white px-4 py-3.5 text-left transition hover:bg-encre-50 disabled:opacity-60"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-rose-poudre text-framboise-500">
         {icon}
       </span>
       <span className="min-w-0">
         <span className="block text-[14px] font-medium">{title}</span>
-        <span className="block text-[12px] text-muted-foreground">{hint}</span>
+        <span className="block text-[12px] text-encre-500">{hint}</span>
       </span>
     </button>
   );

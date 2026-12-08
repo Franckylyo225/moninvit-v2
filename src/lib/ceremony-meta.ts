@@ -68,16 +68,16 @@ export const eventTypeOrder: EventType[] = [
  * saisi les siens.
  *
  * Les événements de couple en portent deux ; une célébration individuelle n'en
- * porte qu'un et laisse `groomName` vide. Centralisé ici, à côté de
+ * porte qu'un et laisse `partner2Name` vide. Centralisé ici, à côté de
  * `eventTypeMeta`, pour qu'un aperçu n'invente jamais ses propres prénoms.
  */
-const EVENT_TYPE_PLACEHOLDER_NAMES: Record<EventType, { brideName: string; groomName: string }> = {
-  mariage: { brideName: "Aïcha", groomName: "Loïc" },
-  dot: { brideName: "Aïcha", groomName: "Loïc" },
-  traditionnel: { brideName: "Aïcha", groomName: "Loïc" },
-  coutumier: { brideName: "Aïcha", groomName: "Loïc" },
-  anniversaire: { brideName: "Aïcha", groomName: "" },
-  autre: { brideName: "Aya", groomName: "" },
+const EVENT_TYPE_PLACEHOLDER_NAMES: Record<EventType, { partner1Name: string; partner2Name: string }> = {
+  mariage: { partner1Name: "Aïcha", partner2Name: "Loïc" },
+  dot: { partner1Name: "Aïcha", partner2Name: "Loïc" },
+  traditionnel: { partner1Name: "Aïcha", partner2Name: "Loïc" },
+  coutumier: { partner1Name: "Aïcha", partner2Name: "Loïc" },
+  anniversaire: { partner1Name: "Aïcha", partner2Name: "" },
+  autre: { partner1Name: "Aya", partner2Name: "" },
 };
 
 /* ------------------------------------------------------------------ */
@@ -172,8 +172,8 @@ export function isSelectableChoice(choice: EventChoice): choice is EventChoice &
 }
 
 export function placeholderNamesFor(eventType: string | null | undefined): {
-  brideName: string;
-  groomName: string;
+  partner1Name: string;
+  partner2Name: string;
 } {
   return EVENT_TYPE_PLACEHOLDER_NAMES[normalizeEventType(eventType)];
 }

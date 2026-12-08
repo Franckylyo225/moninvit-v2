@@ -8,8 +8,8 @@ import type { OpeningModelProps } from "./types";
  * jour, le mois et l'année empilés en très grands chiffres à droite.
  */
 export function ModelChiffresGeants({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   numericDate,
   city,
@@ -42,7 +42,7 @@ export function ModelChiffresGeants({
           className="mb-1 pr-1 text-[clamp(1.5rem,7vw,2rem)] leading-none"
           style={{ fontFamily: SCRIPT_FONT }}
         >
-          {brideName} + {groomName}
+          {partner1Name} + {partner2Name}
         </p>
         {showDate ? (
           <div

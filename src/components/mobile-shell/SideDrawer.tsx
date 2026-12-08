@@ -1,10 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { House, Calendar, Users, Eye, BookOpen, User, CalendarHeart, Receipt, CircleQuestionMark, MessageCircle, LogOut, X, ChevronRight, Download, Share2, Plus, Check } from "lucide-react";
+import {
+  X,
+  Heart,
+  Plus,
+  TrendingUp,
+  BookOpen,
+  Eye,
+  CreditCard,
+  Bell,
+  Smartphone,
+  CircleHelp,
+  LogOut,
+  Settings2,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { getOwnWeddingCounts } from "@/lib/dashboard.functions";
 import { useWedding } from "@/lib/wedding-store";
 import { useSupportUnread } from "@/hooks/use-support-unread";
-import { getDeferredPrompt, getInstallState, subscribeInstallPrompt } from "@/components/pwa/pwa-install";
+import {
+  getDeferredPrompt,
+  getInstallState,
+  subscribeInstallPrompt,
+} from "@/components/pwa/pwa-install";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,62 +45,6 @@ interface SideDrawerProps {
   userId?: string | null;
 }
 
-
-type Item = {
-  label: string;
-  Icon: typeof User;
-  to?: string;
-  href?: string;
-  badge?: number;
-  exact?: boolean;
-};
-
-function DrawerItem({
-  item,
-  active,
-  onClose,
-}: {
-  item: Item;
-  active: boolean;
-  onClose: () => void;
-}) {
-  const inner = (
-    <>
-      <span className="drawer-item-icon">
-        <item.Icon size={16} strokeWidth={1.75} />
-      </span>
-      <span className="drawer-item-label">{item.label}</span>
-      {item.badge && item.badge > 0 ? (
-        <span className="drawer-item-badge">{item.badge > 99 ? "99+" : item.badge}</span>
-      ) : null}
-      <ChevronRight size={14} className="drawer-item-chevron" />
-    </>
-  );
-
-  if (item.href) {
-    return (
-      <a
-        href={item.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onClose}
-        className="drawer-item"
-      >
-        {inner}
-      </a>
-    );
-  }
-  return (
-    <Link
-      to={item.to as "/dashboard"}
-      onClick={onClose}
-      className={"drawer-item" + (active ? " active" : "")}
-    >
-      {inner}
-    </Link>
-  );
-}
-
 export function SideDrawer({
   open,
   onClose,
@@ -93,14 +55,16 @@ export function SideDrawer({
   onSignOut,
   userId,
 }: SideDrawerProps) {
-  const { couple, guests, weddings, weddingId } = useWedding();
+  const { couple, guests, events, eventId } = useWedding();
   const { count: supportUnread } = useSupportUnread("user", !!userId);
   const [guestbookCount, setGuestbookCount] = useState(0);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [confirmOut, setConfirmOut] = useState(false);
-  const [installState, setInstallState] = useState<ReturnType<typeof getInstallState>>(getInstallState);
+  const [installState, setInstallState] =
+    useState<ReturnType<typeof getInstallState>>(getInstallState);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => subscribeInstallPrompt(() => setInstallState(getInstallState())), []);
 
@@ -117,41 +81,32 @@ export function SideDrawer({
     }
   };
 
-  // Load secondary account data only when the menu is opened.
   useEffect(() => {
     if (!open || !userId) return;
     let cancelled = false;
     supabase.auth.getUser().then(({ data }) => {
       if (cancelled) return;
-      const m = data.user?.user_metadata as { avatar_url?: string; picture?: string } | undefined;
+      const m = data.user?.user_metadata as { avatar_url?: string; picture?: string; full_name?: string; name?: string } | undefined;
       setAvatarUrl(m?.avatar_url ?? m?.picture ?? null);
+      setUserName(m?.full_name ?? m?.name ?? null);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [open, userId]);
 
-  // Approved guestbook messages count
   useEffect(() => {
-    if (!open || !weddingId || !couple.hasGuestbook) {
+    if (!open || !eventId || !couple.hasGuestbook) {
       setGuestbookCount(0);
       return;
     }
     let cancelled = false;
-    supabase
-      .from("guestbook_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("wedding_id", weddingId)
-      .eq("is_approved", true)
-      .then(({ count }) => {
-        if (!cancelled) setGuestbookCount(count ?? 0);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [weddingId, couple.hasGuestbook, open]);
+    getOwnWeddingCounts({ data: { eventId } })
+      .then(({ guestbookApproved }) => {
+        if (!cancelled) setGuestbookCount(guestbookApproved);
+      })
+      .catch(() => { if (!cancelled) setGuestbookCount(0); });
+    return () => { cancelled = true; };
+  }, [eventId, couple.hasGuestbook, open]);
 
-  // Esc + scroll lock
   useEffect(() => {
     if (!open) return;
     const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -164,7 +119,6 @@ export function SideDrawer({
     };
   }, [open, onClose]);
 
-  // Swipe from the left edge to open, swipe left to close
   useEffect(() => {
     let startX = 0;
     let startY = 0;
@@ -195,117 +149,144 @@ export function SideDrawer({
     };
   }, [open, onOpen, onClose]);
 
-  const weddingItems: Item[] = [
-    { label: "Tableau de bord", Icon: House, to: "/dashboard", exact: true },
-    { label: "Programme", Icon: Calendar, to: "/dashboard/ceremonies" },
-    { label: "Invités", Icon: Users, to: "/dashboard/guests", badge: guests.length },
-    { label: "Ma page d'invitation", Icon: Eye, to: "/dashboard/preview" },
-    ...(couple.hasGuestbook
-      ? [
-          {
-            label: "Livre d'or",
-            Icon: BookOpen,
-            to: "/app/guestbook",
-            badge: guestbookCount,
-          } as Item,
-        ]
-      : []),
-  ];
+  const isPublished = !!couple.isPublished;
+  const tierLabel = "Standard";
+  const eventDate = couple.eventDate
+    ? new Date(couple.eventDate).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    : null;
+  const eventTypeLabels: Record<string, string> = { mariage: "Mariage", dot: "Dot", traditionnel: "Traditionnel", coutumier: "Coutumier", anniversaire: "Anniversaire", autre: "Événement" };
+  const familyLabel = eventTypeLabels[couple.eventType ?? ""] ?? "Événement";
 
-  const accountItems: Item[] = [
-    { label: "Mon profil", Icon: User, to: "/app/profile" },
-    {
-      label: "Mes événements",
-      Icon: CalendarHeart,
-      to: "/dashboard/events",
-      badge: weddings.length > 1 ? weddings.length : 0,
-    },
-    { label: "Paiement & facture", Icon: Receipt, to: "/dashboard/billing" },
-  ];
-
-  const helpItems: Item[] = [
-    { label: "FAQ", Icon: CircleQuestionMark, to: "/app/help" },
-    { label: "Support", Icon: MessageCircle, to: "/app/support", badge: supportUnread },
-  ];
-
-  const isActive = (it: Item) =>
-    !!it.to && (it.exact ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + "/"));
-
-  const renderSection = (label: string, items: Item[], first?: boolean) => (
-    <div style={{ paddingTop: first ? 0 : 16 }}>
-      <p className="drawer-section-label">{label}</p>
-      {items.map((it) => (
-        <DrawerItem key={it.label} item={it} active={isActive(it)} onClose={onClose} />
-      ))}
-    </div>
-  );
+  const displayName = userName || (couple.partner1Name ? `${couple.partner1Name}${couple.partner2Name ? ` ${couple.partner2Name.charAt(0)}.` : ""}` : null) || email?.split("@")[0] || "Mon profil";
 
   return (
     <>
-      <div
-        onClick={onClose}
-        aria-hidden
-        className={"drawer-backdrop" + (open ? " open" : "")}
-      />
-      <aside
+      <div onClick={onClose} aria-hidden className={"drawer-backdrop" + (open ? " open" : "")} />
+      <nav
         role="dialog"
         aria-modal="true"
         aria-hidden={!open}
+        aria-label="Menu"
         className={"drawer-panel" + (open ? " open" : "")}
       >
-        <div className="drawer-profile">
-          <button
-            onClick={onClose}
-            aria-label="Fermer le menu"
-            className="absolute right-3 top-11 grid size-8 place-items-center rounded-full text-muted-foreground transition active:scale-95"
-          >
-            <X size={18} />
-          </button>
-          <span className="drawer-avatar">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="" className="size-full rounded-full object-cover" />
-            ) : (
-              initials.slice(0, 1)
-            )}
+        {/* Header: logo + close */}
+        <div className="drawer-header">
+          <span className="drawer-logo">
+            <Heart size={18} fill="#E82050" stroke="none" />
+            MonInvit
           </span>
-          <p className="drawer-couple">{coupleLabel}</p>
-          {email ? <p className="drawer-email">{email}</p> : null}
-        </div>
-
-        <div className="drawer-body">
-          {renderSection("Mon mariage", weddingItems, true)}
-          {renderSection("Mon compte", accountItems)}
-          {renderSection("Aide", helpItems)}
-          {installState !== "unavailable" ? (
-            <button
-              onClick={onInstallClick}
-              className="drawer-item"
-              disabled={installState === "installed"}
-            >
-              <span className="drawer-item-icon">
-                {installState === "installed" ? (
-                  <Check size={16} strokeWidth={1.75} />
-                ) : installState === "ios" ? (
-                  <Share2 size={16} strokeWidth={1.75} />
-                ) : (
-                  <Download size={16} strokeWidth={1.75} />
-                )}
-              </span>
-              <span className="drawer-item-label">
-                {installState === "installed" ? "Application installée" : "Installer l'application"}
-              </span>
-              <ChevronRight size={14} className="drawer-item-chevron" />
-            </button>
-          ) : null}
-        </div>
-
-        <div className="drawer-footer">
-          <button onClick={() => setConfirmOut(true)} className="drawer-signout">
-            <LogOut size={16} />
-            <span>Se déconnecter</span>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="drawer-close">
+            <X size={22} strokeWidth={1.75} />
           </button>
         </div>
-      </aside>
+
+        {/* Active event card */}
+        <div className="drawer-event-card">
+          <span className="drawer-event-avatar">
+            {initials.slice(0, 3)}
+          </span>
+          <div className="drawer-event-info">
+            <span className="drawer-event-name">{coupleLabel}</span>
+            <span className="drawer-event-meta">
+              {familyLabel}{eventDate ? ` · ${eventDate}` : ""}
+            </span>
+            <div className="drawer-event-chips">
+              <span className={`drawer-chip ${isPublished ? "drawer-chip--tier" : "drawer-chip--draft"}`}>
+                {isPublished ? "En ligne" : "Brouillon"}
+              </span>
+              <span className="drawer-chip drawer-chip--tier">{tierLabel} choisi</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Other events */}
+        {events.length > 1 && (
+          <div className="drawer-events-list">
+            <Link to="/dashboard/events" onClick={onClose} className="drawer-event-row" style={{ color: "#5A4F52", fontWeight: 700 }}>
+              <span style={{ width: 28, height: 28, borderRadius: 8, border: "1.5px dashed #CFC4C7", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+                <Plus size={14} strokeWidth={2.2} />
+              </span>
+              Tous mes événements
+            </Link>
+          </div>
+        )}
+
+        <div className="drawer-sep" />
+
+        {/* Cet événement */}
+        <div className="drawer-section-label">Cet événement</div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <Link to="/dashboard/stats" onClick={onClose} className="drawer-item">
+            <TrendingUp size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Statistiques des réponses</span>
+          </Link>
+          {couple.hasGuestbook && (
+            <Link to="/app/guestbook" onClick={onClose} className="drawer-item">
+              <BookOpen size={20} strokeWidth={1.75} />
+              <span className="drawer-item-label">Livre d'or</span>
+              <span className="drawer-item-badge">Premium</span>
+            </Link>
+          )}
+          <Link to="/dashboard/billing" onClick={onClose} className="drawer-item">
+            <CreditCard size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Mon offre</span>
+          </Link>
+          <Link to="/dashboard/share" onClick={onClose} className="drawer-item">
+            <Eye size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Lien de relecture</span>
+          </Link>
+        </div>
+
+        <div className="drawer-sep" />
+
+        {/* Mon compte */}
+        <div className="drawer-section-label">Mon compte</div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <Link to="/dashboard/billing" onClick={onClose} className="drawer-item">
+            <CreditCard size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Facturation et reçus</span>
+          </Link>
+          <Link to="/app/profile" onClick={onClose} className="drawer-item">
+            <Bell size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Notifications</span>
+          </Link>
+          {installState !== "unavailable" && (
+            <button type="button" onClick={onInstallClick} className="drawer-item" disabled={installState === "installed"}>
+              <Smartphone size={20} strokeWidth={1.75} />
+              <span className="drawer-item-label">
+                {installState === "installed" ? "Application installée" : "Installer l'app"}
+              </span>
+            </button>
+          )}
+          <Link to="/app/support" onClick={onClose} className="drawer-item">
+            <CircleHelp size={20} strokeWidth={1.75} />
+            <span className="drawer-item-label">Aide et support</span>
+            {supportUnread > 0 && (
+              <span style={{ width: 7, height: 7, borderRadius: 999, background: "#E82050" }} />
+            )}
+          </Link>
+        </div>
+
+        {/* Footer: profile + logout */}
+        <div className="drawer-footer">
+          <Link to="/app/profile" onClick={onClose} className="drawer-footer-profile">
+            <span className="drawer-footer-avatar">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full rounded-full object-cover" />
+              ) : (
+                initials.slice(0, 2)
+              )}
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <span className="drawer-footer-name">{displayName}</span>
+              <span className="drawer-footer-sub">Mon profil</span>
+            </span>
+          </Link>
+          <button type="button" onClick={() => setConfirmOut(true)} aria-label="Se déconnecter" className="drawer-signout">
+            <LogOut size={20} strokeWidth={1.75} />
+          </button>
+        </div>
+      </nav>
 
       <AlertDialog open={confirmOut} onOpenChange={setConfirmOut}>
         <AlertDialogContent>
@@ -317,13 +298,7 @@ export function SideDrawer({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmOut(false);
-                onClose();
-                onSignOut();
-              }}
-            >
+            <AlertDialogAction onClick={() => { setConfirmOut(false); onClose(); onSignOut(); }}>
               Se déconnecter
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -335,38 +310,30 @@ export function SideDrawer({
           <AlertDialogHeader>
             <AlertDialogTitle>Ajouter MonInvit à l'écran d'accueil</AlertDialogTitle>
           </AlertDialogHeader>
-          <ol className="space-y-3 text-left">
+          <ol className="space-y-3 text-left font-ui">
             <li className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#E82050]/10 text-[#E82050]">
-                <Share2 size={18} strokeWidth={1.8} />
-              </span>
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                <span className="font-medium text-foreground">1.</span> Appuyez sur{" "}
-                <span className="font-medium text-foreground">Partager</span> (le carré avec la
-                flèche vers le haut, en bas de Safari).
+              <span className="grid size-9 shrink-0 place-items-center rounded-champ bg-framboise-500/10 text-framboise-500">1</span>
+              <p className="text-[13px] leading-snug text-encre-500">
+                Appuyez sur <span className="font-bold text-encre-900">Partager</span> (le carré avec la flèche vers le haut).
               </p>
             </li>
             <li className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#E82050]/10 text-[#E82050]">
-                <Plus size={18} strokeWidth={1.8} />
-              </span>
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                <span className="font-medium text-foreground">2.</span> Faites défiler et touchez{" "}
-                <span className="font-medium text-foreground">« Sur l'écran d'accueil »</span>.
+              <span className="grid size-9 shrink-0 place-items-center rounded-champ bg-framboise-500/10 text-framboise-500">2</span>
+              <p className="text-[13px] leading-snug text-encre-500">
+                Touchez <span className="font-bold text-encre-900">« Sur l'écran d'accueil »</span>.
               </p>
             </li>
             <li className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#E82050]/10 text-[#E82050]">
-                <Check size={18} strokeWidth={1.8} />
-              </span>
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                <span className="font-medium text-foreground">3.</span> Appuyez sur{" "}
-                <span className="font-medium text-foreground">Ajouter</span> en haut à droite.
+              <span className="grid size-9 shrink-0 place-items-center rounded-champ bg-framboise-500/10 text-framboise-500">3</span>
+              <p className="text-[13px] leading-snug text-encre-500">
+                Appuyez sur <span className="font-bold text-encre-900">Ajouter</span> en haut à droite.
               </p>
             </li>
           </ol>
           <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setIosGuideOpen(false)}>J'ai compris</AlertDialogAction>
+            <AlertDialogAction onClick={() => setIosGuideOpen(false)}>
+              J'ai compris
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -15,9 +15,12 @@ import { Route as CommentCaMarcheRouteImport } from './routes/comment-ca-marche'
 import { Route as ConditionsGeneralesDeVenteRouteImport } from './routes/conditions-generales-de-vente'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as EvenementsRouteImport } from './routes/evenements'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as InvitationRouteImport } from './routes/invitation'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MariagesRouteImport } from './routes/mariages'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PolitiqueDeConfidentialiteRouteImport } from './routes/politique-de-confidentialite'
@@ -25,7 +28,9 @@ import { Route as PublishRouteImport } from './routes/publish'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as TermesEtConditionsRouteImport } from './routes/termes-et-conditions'
+import { Route as ThemesRouteImport } from './routes/themes'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
@@ -34,17 +39,28 @@ import { Route as AdminCampaignsRouteImport } from './routes/admin.campaigns'
 import { Route as AdminEmailsRouteImport } from './routes/admin.emails'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminRevenusRouteImport } from './routes/admin.revenus'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
+import { Route as AdminTarifsRouteImport } from './routes/admin.tarifs'
+import { Route as AdminThemesRouteImport } from './routes/admin.themes'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWeddingsRouteImport } from './routes/admin.weddings'
+import { Route as AppFacturationRouteImport } from './routes/app.facturation'
 import { Route as AppGuestbookRouteImport } from './routes/app.guestbook'
 import { Route as AppHelpRouteImport } from './routes/app.help'
+import { Route as AppInstallerRouteImport } from './routes/app.installer'
 import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
+import { Route as AppNotificationsPrefsRouteImport } from './routes/app.notifications-prefs'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as CreerIndexRouteImport } from './routes/creer/index'
+import { Route as CreerDateRouteImport } from './routes/creer/date'
+import { Route as CreerNomsRouteImport } from './routes/creer/noms'
+import { Route as CreerPretRouteImport } from './routes/creer/pret'
+import { Route as CreerThemeRouteImport } from './routes/creer/theme'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardCeremoniesRouteImport } from './routes/dashboard.ceremonies'
@@ -55,15 +71,22 @@ import { Route as DashboardPreviewRouteImport } from './routes/dashboard.preview
 import { Route as DashboardShareRouteImport } from './routes/dashboard.share'
 import { Route as DashboardStatsRouteImport } from './routes/dashboard.stats'
 import { Route as DashboardVueRouteImport } from './routes/dashboard.vue'
+import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as ESlugRouteImport } from './routes/e.$slug'
+import { Route as EvenementsEntrepriseRouteImport } from './routes/evenements_.entreprise'
+import { Route as InvitationSlugRouteImport } from './routes/invitation_.$slug'
+import { Route as LivreOrSlugRouteImport } from './routes/livre-or.$slug'
 import { Route as OnboardingDatesRouteImport } from './routes/onboarding.dates'
 import { Route as OnboardingEvenementRouteImport } from './routes/onboarding.evenement'
 import { Route as OnboardingPrenomsRouteImport } from './routes/onboarding.prenoms'
 import { Route as OnboardingThemeRouteImport } from './routes/onboarding.theme'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
+import { Route as TableSlugRouteImport } from './routes/table.$slug'
 import { Route as ThemeThumbSlugRouteImport } from './routes/theme-thumb.$slug'
+import { Route as AdminCampaignsReportRouteImport } from './routes/admin.campaigns.report'
 import { Route as ApiPublicAdminAuthRouteImport } from './routes/api/public/admin-auth'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as AppEIdRouteImport } from './routes/app/e/$id'
 import { Route as DashboardCeremoniesIdRouteImport } from './routes/dashboard.ceremonies.$id'
 import { Route as DashboardGuestsIndexRouteImport } from './routes/dashboard.guests.index'
 import { Route as DashboardGuestsNewRouteImport } from './routes/dashboard.guests.new'
@@ -73,9 +96,21 @@ import { Route as ApiPublicHooksEmailAutomationsRouteImport } from './routes/api
 import { Route as ApiPublicHooksNewUserRouteImport } from './routes/api/public/hooks/new-user'
 import { Route as ApiPublicHooksRsvpMilestoneRouteImport } from './routes/api/public/hooks/rsvp-milestone'
 import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/public/webhooks/paystack'
+import { Route as AppEIdIndexRouteImport } from './routes/app/e/$id/index'
+import { Route as AppEIdAccueilRouteImport } from './routes/app/e/$id/accueil'
+import { Route as AppEIdEditionRouteImport } from './routes/app/e/$id/edition'
+import { Route as AppEIdInvitesRouteImport } from './routes/app/e/$id/invites'
+import { Route as AppEIdLivreOrRouteImport } from './routes/app/e/$id/livre-or'
+import { Route as AppEIdPageRouteImport } from './routes/app/e/$id/page'
+import { Route as AppEIdPartageRouteImport } from './routes/app/e/$id/partage'
+import { Route as AppEIdPlanDeTableRouteImport } from './routes/app/e/$id/plan-de-table'
+import { Route as AppEIdProgrammeRouteImport } from './routes/app/e/$id/programme'
+import { Route as AppEIdStatistiquesRouteImport } from './routes/app/e/$id/statistiques'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as AppEIdPlanDeTableAccueilRouteImport } from './routes/app/e/$id/plan-de-table_.accueil'
+import { Route as AppEIdPlanDeTableImpressionsRouteImport } from './routes/app/e/$id/plan-de-table_.impressions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,9 +143,19 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EvenementsRoute = EvenementsRouteImport.update({
+  id: '/evenements',
+  path: '/evenements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitationRoute = InvitationRouteImport.update({
@@ -121,6 +166,11 @@ const InvitationRoute = InvitationRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MariagesRoute = MariagesRouteImport.update({
+  id: '/mariages',
+  path: '/mariages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
@@ -159,9 +209,19 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TarifsRoute = TarifsRouteImport.update({
+  id: '/tarifs',
+  path: '/tarifs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermesEtConditionsRoute = TermesEtConditionsRouteImport.update({
   id: '/termes-et-conditions',
   path: '/termes-et-conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThemesRoute = ThemesRouteImport.update({
+  id: '/themes',
+  path: '/themes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -204,6 +264,11 @@ const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   path: '/payments',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminRevenusRoute = AdminRevenusRouteImport.update({
+  id: '/revenus',
+  path: '/revenus',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -212,6 +277,16 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
 const AdminSupportRoute = AdminSupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTarifsRoute = AdminTarifsRouteImport.update({
+  id: '/tarifs',
+  path: '/tarifs',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminThemesRoute = AdminThemesRouteImport.update({
+  id: '/themes',
+  path: '/themes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -224,6 +299,11 @@ const AdminWeddingsRoute = AdminWeddingsRouteImport.update({
   path: '/weddings',
   getParentRoute: () => AdminRoute,
 } as any)
+const AppFacturationRoute = AppFacturationRouteImport.update({
+  id: '/app/facturation',
+  path: '/app/facturation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppGuestbookRoute = AppGuestbookRouteImport.update({
   id: '/app/guestbook',
   path: '/app/guestbook',
@@ -234,9 +314,19 @@ const AppHelpRoute = AppHelpRouteImport.update({
   path: '/app/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppInstallerRoute = AppInstallerRouteImport.update({
+  id: '/app/installer',
+  path: '/app/installer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppNotificationsRoute = AppNotificationsRouteImport.update({
   id: '/app/notifications',
   path: '/app/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppNotificationsPrefsRoute = AppNotificationsPrefsRouteImport.update({
+  id: '/app/notifications-prefs',
+  path: '/app/notifications-prefs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
@@ -257,6 +347,31 @@ const BlogIndexRoute = BlogIndexRouteImport.update({
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/blog/$slug',
   path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreerIndexRoute = CreerIndexRouteImport.update({
+  id: '/creer/',
+  path: '/creer/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreerDateRoute = CreerDateRouteImport.update({
+  id: '/creer/date',
+  path: '/creer/date',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreerNomsRoute = CreerNomsRouteImport.update({
+  id: '/creer/noms',
+  path: '/creer/noms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreerPretRoute = CreerPretRouteImport.update({
+  id: '/creer/pret',
+  path: '/creer/pret',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreerThemeRoute = CreerThemeRouteImport.update({
+  id: '/creer/theme',
+  path: '/creer/theme',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -309,9 +424,29 @@ const DashboardVueRoute = DashboardVueRouteImport.update({
   path: '/vue',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DevUiRoute = DevUiRouteImport.update({
+  id: '/dev/ui',
+  path: '/dev/ui',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ESlugRoute = ESlugRouteImport.update({
   id: '/e/$slug',
   path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvenementsEntrepriseRoute = EvenementsEntrepriseRouteImport.update({
+  id: '/evenements_/entreprise',
+  path: '/evenements/entreprise',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitationSlugRoute = InvitationSlugRouteImport.update({
+  id: '/invitation_/$slug',
+  path: '/invitation/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LivreOrSlugRoute = LivreOrSlugRouteImport.update({
+  id: '/livre-or/$slug',
+  path: '/livre-or/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingDatesRoute = OnboardingDatesRouteImport.update({
@@ -339,10 +474,20 @@ const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
   path: '/payment/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TableSlugRoute = TableSlugRouteImport.update({
+  id: '/table/$slug',
+  path: '/table/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ThemeThumbSlugRoute = ThemeThumbSlugRouteImport.update({
   id: '/theme-thumb/$slug',
   path: '/theme-thumb/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCampaignsReportRoute = AdminCampaignsReportRouteImport.update({
+  id: '/report',
+  path: '/report',
+  getParentRoute: () => AdminCampaignsRoute,
 } as any)
 const ApiPublicAdminAuthRoute = ApiPublicAdminAuthRouteImport.update({
   id: '/api/public/admin-auth',
@@ -352,6 +497,11 @@ const ApiPublicAdminAuthRoute = ApiPublicAdminAuthRouteImport.update({
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   id: '/api/public/health',
   path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppEIdRoute = AppEIdRouteImport.update({
+  id: '/app/e/$id',
+  path: '/app/e/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardCeremoniesIdRoute = DashboardCeremoniesIdRouteImport.update({
@@ -402,6 +552,56 @@ const ApiPublicWebhooksPaystackRoute =
     path: '/api/public/webhooks/paystack',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppEIdIndexRoute = AppEIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdAccueilRoute = AppEIdAccueilRouteImport.update({
+  id: '/accueil',
+  path: '/accueil',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdEditionRoute = AppEIdEditionRouteImport.update({
+  id: '/edition',
+  path: '/edition',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdInvitesRoute = AppEIdInvitesRouteImport.update({
+  id: '/invites',
+  path: '/invites',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdLivreOrRoute = AppEIdLivreOrRouteImport.update({
+  id: '/livre-or',
+  path: '/livre-or',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdPageRoute = AppEIdPageRouteImport.update({
+  id: '/page',
+  path: '/page',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdPartageRoute = AppEIdPartageRouteImport.update({
+  id: '/partage',
+  path: '/partage',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdPlanDeTableRoute = AppEIdPlanDeTableRouteImport.update({
+  id: '/plan-de-table',
+  path: '/plan-de-table',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdProgrammeRoute = AppEIdProgrammeRouteImport.update({
+  id: '/programme',
+  path: '/programme',
+  getParentRoute: () => AppEIdRoute,
+} as any)
+const AppEIdStatistiquesRoute = AppEIdStatistiquesRouteImport.update({
+  id: '/statistiques',
+  path: '/statistiques',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -418,6 +618,18 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppEIdPlanDeTableAccueilRoute =
+  AppEIdPlanDeTableAccueilRouteImport.update({
+    id: '/plan-de-table_/accueil',
+    path: '/plan-de-table/accueil',
+    getParentRoute: () => AppEIdRoute,
+  } as any)
+const AppEIdPlanDeTableImpressionsRoute =
+  AppEIdPlanDeTableImpressionsRouteImport.update({
+    id: '/plan-de-table_/impressions',
+    path: '/plan-de-table/impressions',
+    getParentRoute: () => AppEIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -426,9 +638,12 @@ export interface FileRoutesByFullPath {
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
+  '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
@@ -436,24 +651,36 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tarifs': typeof TarifsRoute
   '/termes-et-conditions': typeof TermesEtConditionsRoute
+  '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
+  '/app/facturation': typeof AppFacturationRoute
   '/app/guestbook': typeof AppGuestbookRoute
   '/app/help': typeof AppHelpRoute
+  '/app/installer': typeof AppInstallerRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/date': typeof CreerDateRoute
+  '/creer/noms': typeof CreerNomsRoute
+  '/creer/pret': typeof CreerPretRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -463,18 +690,26 @@ export interface FileRoutesByFullPath {
   '/dashboard/share': typeof DashboardShareRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/dashboard/vue': typeof DashboardVueRoute
+  '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
+  '/evenements/entreprise': typeof EvenementsEntrepriseRoute
+  '/invitation/$slug': typeof InvitationSlugRoute
+  '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
+  '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
@@ -484,18 +719,33 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/invites': typeof AppEIdInvitesRoute
+  '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/page': typeof AppEIdPageRoute
+  '/app/e/$id/partage': typeof AppEIdPartageRoute
+  '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/programme': typeof AppEIdProgrammeRoute
+  '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/e/$id/': typeof AppEIdIndexRoute
+  '/app/e/$id/plan-de-table/accueil': typeof AppEIdPlanDeTableAccueilRoute
+  '/app/e/$id/plan-de-table/impressions': typeof AppEIdPlanDeTableImpressionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
+  '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
+  '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
@@ -503,24 +753,36 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tarifs': typeof TarifsRoute
   '/termes-et-conditions': typeof TermesEtConditionsRoute
+  '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
+  '/app/facturation': typeof AppFacturationRoute
   '/app/guestbook': typeof AppGuestbookRoute
   '/app/help': typeof AppHelpRoute
+  '/app/installer': typeof AppInstallerRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/date': typeof CreerDateRoute
+  '/creer/noms': typeof CreerNomsRoute
+  '/creer/pret': typeof CreerPretRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -530,16 +792,23 @@ export interface FileRoutesByTo {
   '/dashboard/share': typeof DashboardShareRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/dashboard/vue': typeof DashboardVueRoute
+  '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
+  '/evenements/entreprise': typeof EvenementsEntrepriseRoute
+  '/invitation/$slug': typeof InvitationSlugRoute
+  '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin': typeof AdminIndexRoute
   '/blog': typeof BlogIndexRoute
+  '/creer': typeof CreerIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -551,9 +820,21 @@ export interface FileRoutesByTo {
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/invites': typeof AppEIdInvitesRoute
+  '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/page': typeof AppEIdPageRoute
+  '/app/e/$id/partage': typeof AppEIdPartageRoute
+  '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/programme': typeof AppEIdProgrammeRoute
+  '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/e/$id': typeof AppEIdIndexRoute
+  '/app/e/$id/plan-de-table/accueil': typeof AppEIdPlanDeTableAccueilRoute
+  '/app/e/$id/plan-de-table/impressions': typeof AppEIdPlanDeTableImpressionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -563,9 +844,12 @@ export interface FileRoutesById {
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
+  '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
@@ -573,24 +857,36 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/tarifs': typeof TarifsRoute
   '/termes-et-conditions': typeof TermesEtConditionsRoute
+  '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/activity': typeof AdminActivityRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
+  '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
+  '/app/facturation': typeof AppFacturationRoute
   '/app/guestbook': typeof AppGuestbookRoute
   '/app/help': typeof AppHelpRoute
+  '/app/installer': typeof AppInstallerRoute
   '/app/notifications': typeof AppNotificationsRoute
+  '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/date': typeof CreerDateRoute
+  '/creer/noms': typeof CreerNomsRoute
+  '/creer/pret': typeof CreerPretRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -600,18 +896,26 @@ export interface FileRoutesById {
   '/dashboard/share': typeof DashboardShareRoute
   '/dashboard/stats': typeof DashboardStatsRoute
   '/dashboard/vue': typeof DashboardVueRoute
+  '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
+  '/evenements_/entreprise': typeof EvenementsEntrepriseRoute
+  '/invitation_/$slug': typeof InvitationSlugRoute
+  '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
+  '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/': typeof BlogIndexRoute
+  '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
@@ -621,9 +925,21 @@ export interface FileRoutesById {
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
+  '/app/e/$id/accueil': typeof AppEIdAccueilRoute
+  '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/invites': typeof AppEIdInvitesRoute
+  '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/page': typeof AppEIdPageRoute
+  '/app/e/$id/partage': typeof AppEIdPartageRoute
+  '/app/e/$id/plan-de-table': typeof AppEIdPlanDeTableRoute
+  '/app/e/$id/programme': typeof AppEIdProgrammeRoute
+  '/app/e/$id/statistiques': typeof AppEIdStatistiquesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/app/e/$id/': typeof AppEIdIndexRoute
+  '/app/e/$id/plan-de-table_/accueil': typeof AppEIdPlanDeTableAccueilRoute
+  '/app/e/$id/plan-de-table_/impressions': typeof AppEIdPlanDeTableImpressionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -634,9 +950,12 @@ export interface FileRouteTypes {
     | '/conditions-generales-de-vente'
     | '/contact'
     | '/dashboard'
+    | '/evenements'
     | '/forgot-password'
+    | '/guide'
     | '/invitation'
     | '/login'
+    | '/mariages'
     | '/mentions-legales'
     | '/onboarding'
     | '/politique-de-confidentialite'
@@ -644,7 +963,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/sitemap.xml'
+    | '/tarifs'
     | '/termes-et-conditions'
+    | '/themes'
     | '/verify-email'
     | '/admin/activity'
     | '/admin/blog'
@@ -652,16 +973,26 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/login'
     | '/admin/payments'
+    | '/admin/revenus'
     | '/admin/settings'
     | '/admin/support'
+    | '/admin/tarifs'
+    | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
+    | '/app/facturation'
     | '/app/guestbook'
     | '/app/help'
+    | '/app/installer'
     | '/app/notifications'
+    | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
     | '/blog/$slug'
+    | '/creer/date'
+    | '/creer/noms'
+    | '/creer/pret'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -671,18 +1002,26 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/dashboard/stats'
     | '/dashboard/vue'
+    | '/dev/ui'
     | '/e/$slug'
+    | '/evenements/entreprise'
+    | '/invitation/$slug'
+    | '/livre-or/$slug'
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
     | '/onboarding/theme'
     | '/payment/callback'
+    | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin/'
     | '/blog/'
+    | '/creer/'
     | '/dashboard/'
+    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
+    | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
     | '/guestbook/print/$id'
@@ -692,18 +1031,33 @@ export interface FileRouteTypes {
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
+    | '/app/e/$id/accueil'
+    | '/app/e/$id/edition'
+    | '/app/e/$id/invites'
+    | '/app/e/$id/livre-or'
+    | '/app/e/$id/page'
+    | '/app/e/$id/partage'
+    | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/programme'
+    | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/e/$id/'
+    | '/app/e/$id/plan-de-table/accueil'
+    | '/app/e/$id/plan-de-table/impressions'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
     | '/contact'
+    | '/evenements'
     | '/forgot-password'
+    | '/guide'
     | '/invitation'
     | '/login'
+    | '/mariages'
     | '/mentions-legales'
     | '/onboarding'
     | '/politique-de-confidentialite'
@@ -711,7 +1065,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/sitemap.xml'
+    | '/tarifs'
     | '/termes-et-conditions'
+    | '/themes'
     | '/verify-email'
     | '/admin/activity'
     | '/admin/blog'
@@ -719,16 +1075,26 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/login'
     | '/admin/payments'
+    | '/admin/revenus'
     | '/admin/settings'
     | '/admin/support'
+    | '/admin/tarifs'
+    | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
+    | '/app/facturation'
     | '/app/guestbook'
     | '/app/help'
+    | '/app/installer'
     | '/app/notifications'
+    | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
     | '/blog/$slug'
+    | '/creer/date'
+    | '/creer/noms'
+    | '/creer/pret'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -738,16 +1104,23 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/dashboard/stats'
     | '/dashboard/vue'
+    | '/dev/ui'
     | '/e/$slug'
+    | '/evenements/entreprise'
+    | '/invitation/$slug'
+    | '/livre-or/$slug'
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
     | '/onboarding/theme'
     | '/payment/callback'
+    | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin'
     | '/blog'
+    | '/creer'
     | '/dashboard'
+    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
     | '/dashboard/ceremonies/$id'
@@ -759,9 +1132,21 @@ export interface FileRouteTypes {
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
+    | '/app/e/$id/accueil'
+    | '/app/e/$id/edition'
+    | '/app/e/$id/invites'
+    | '/app/e/$id/livre-or'
+    | '/app/e/$id/page'
+    | '/app/e/$id/partage'
+    | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/programme'
+    | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/e/$id'
+    | '/app/e/$id/plan-de-table/accueil'
+    | '/app/e/$id/plan-de-table/impressions'
   id:
     | '__root__'
     | '/'
@@ -770,9 +1155,12 @@ export interface FileRouteTypes {
     | '/conditions-generales-de-vente'
     | '/contact'
     | '/dashboard'
+    | '/evenements'
     | '/forgot-password'
+    | '/guide'
     | '/invitation'
     | '/login'
+    | '/mariages'
     | '/mentions-legales'
     | '/onboarding'
     | '/politique-de-confidentialite'
@@ -780,7 +1168,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/sitemap.xml'
+    | '/tarifs'
     | '/termes-et-conditions'
+    | '/themes'
     | '/verify-email'
     | '/admin/activity'
     | '/admin/blog'
@@ -788,16 +1178,26 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/login'
     | '/admin/payments'
+    | '/admin/revenus'
     | '/admin/settings'
     | '/admin/support'
+    | '/admin/tarifs'
+    | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
+    | '/app/facturation'
     | '/app/guestbook'
     | '/app/help'
+    | '/app/installer'
     | '/app/notifications'
+    | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
     | '/blog/$slug'
+    | '/creer/date'
+    | '/creer/noms'
+    | '/creer/pret'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -807,18 +1207,26 @@ export interface FileRouteTypes {
     | '/dashboard/share'
     | '/dashboard/stats'
     | '/dashboard/vue'
+    | '/dev/ui'
     | '/e/$slug'
+    | '/evenements_/entreprise'
+    | '/invitation_/$slug'
+    | '/livre-or/$slug'
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
     | '/onboarding/theme'
     | '/payment/callback'
+    | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin/'
     | '/blog/'
+    | '/creer/'
     | '/dashboard/'
+    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
+    | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
     | '/guestbook/print/$id'
@@ -828,9 +1236,21 @@ export interface FileRouteTypes {
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
     | '/api/public/webhooks/paystack'
+    | '/app/e/$id/accueil'
+    | '/app/e/$id/edition'
+    | '/app/e/$id/invites'
+    | '/app/e/$id/livre-or'
+    | '/app/e/$id/page'
+    | '/app/e/$id/partage'
+    | '/app/e/$id/plan-de-table'
+    | '/app/e/$id/programme'
+    | '/app/e/$id/statistiques'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/app/e/$id/'
+    | '/app/e/$id/plan-de-table_/accueil'
+    | '/app/e/$id/plan-de-table_/impressions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -840,9 +1260,12 @@ export interface RootRouteChildren {
   ConditionsGeneralesDeVenteRoute: typeof ConditionsGeneralesDeVenteRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  EvenementsRoute: typeof EvenementsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  GuideRoute: typeof GuideRoute
   InvitationRoute: typeof InvitationRoute
   LoginRoute: typeof LoginRoute
+  MariagesRoute: typeof MariagesRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PolitiqueDeConfidentialiteRoute: typeof PolitiqueDeConfidentialiteRoute
@@ -850,20 +1273,36 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TarifsRoute: typeof TarifsRoute
   TermesEtConditionsRoute: typeof TermesEtConditionsRoute
+  ThemesRoute: typeof ThemesRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  AppFacturationRoute: typeof AppFacturationRoute
   AppGuestbookRoute: typeof AppGuestbookRoute
   AppHelpRoute: typeof AppHelpRoute
+  AppInstallerRoute: typeof AppInstallerRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
+  AppNotificationsPrefsRoute: typeof AppNotificationsPrefsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSupportRoute: typeof AppSupportRoute
   BlogSlugRoute: typeof BlogSlugRoute
+  CreerDateRoute: typeof CreerDateRoute
+  CreerNomsRoute: typeof CreerNomsRoute
+  CreerPretRoute: typeof CreerPretRoute
+  CreerThemeRoute: typeof CreerThemeRoute
+  DevUiRoute: typeof DevUiRoute
   ESlugRoute: typeof ESlugRoute
+  EvenementsEntrepriseRoute: typeof EvenementsEntrepriseRoute
+  InvitationSlugRoute: typeof InvitationSlugRoute
+  LivreOrSlugRoute: typeof LivreOrSlugRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
+  TableSlugRoute: typeof TableSlugRoute
   ThemeThumbSlugRoute: typeof ThemeThumbSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  CreerIndexRoute: typeof CreerIndexRoute
   ApiPublicAdminAuthRoute: typeof ApiPublicAdminAuthRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  AppEIdRoute: typeof AppEIdRouteWithChildren
   GuestbookPrintIdRoute: typeof GuestbookPrintIdRoute
   ApiPublicBlogImageSplatRoute: typeof ApiPublicBlogImageSplatRoute
   ApiPublicHooksEmailAutomationsRoute: typeof ApiPublicHooksEmailAutomationsRoute
@@ -919,11 +1358,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/evenements': {
+      id: '/evenements'
+      path: '/evenements'
+      fullPath: '/evenements'
+      preLoaderRoute: typeof EvenementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitation': {
@@ -938,6 +1391,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mariages': {
+      id: '/mariages'
+      path: '/mariages'
+      fullPath: '/mariages'
+      preLoaderRoute: typeof MariagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mentions-legales': {
@@ -989,11 +1449,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tarifs': {
+      id: '/tarifs'
+      path: '/tarifs'
+      fullPath: '/tarifs'
+      preLoaderRoute: typeof TarifsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/termes-et-conditions': {
       id: '/termes-et-conditions'
       path: '/termes-et-conditions'
       fullPath: '/termes-et-conditions'
       preLoaderRoute: typeof TermesEtConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/themes': {
+      id: '/themes'
+      path: '/themes'
+      fullPath: '/themes'
+      preLoaderRoute: typeof ThemesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -1052,6 +1526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/revenus': {
+      id: '/admin/revenus'
+      path: '/revenus'
+      fullPath: '/admin/revenus'
+      preLoaderRoute: typeof AdminRevenusRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -1064,6 +1545,20 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/admin/support'
       preLoaderRoute: typeof AdminSupportRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tarifs': {
+      id: '/admin/tarifs'
+      path: '/tarifs'
+      fullPath: '/admin/tarifs'
+      preLoaderRoute: typeof AdminTarifsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/themes': {
+      id: '/admin/themes'
+      path: '/themes'
+      fullPath: '/admin/themes'
+      preLoaderRoute: typeof AdminThemesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/users': {
@@ -1080,6 +1575,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWeddingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/app/facturation': {
+      id: '/app/facturation'
+      path: '/app/facturation'
+      fullPath: '/app/facturation'
+      preLoaderRoute: typeof AppFacturationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/guestbook': {
       id: '/app/guestbook'
       path: '/app/guestbook'
@@ -1094,11 +1596,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/installer': {
+      id: '/app/installer'
+      path: '/app/installer'
+      fullPath: '/app/installer'
+      preLoaderRoute: typeof AppInstallerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/notifications': {
       id: '/app/notifications'
       path: '/app/notifications'
       fullPath: '/app/notifications'
       preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/notifications-prefs': {
+      id: '/app/notifications-prefs'
+      path: '/app/notifications-prefs'
+      fullPath: '/app/notifications-prefs'
+      preLoaderRoute: typeof AppNotificationsPrefsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/profile': {
@@ -1127,6 +1643,41 @@ declare module '@tanstack/react-router' {
       path: '/blog/$slug'
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creer/': {
+      id: '/creer/'
+      path: '/creer'
+      fullPath: '/creer/'
+      preLoaderRoute: typeof CreerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creer/date': {
+      id: '/creer/date'
+      path: '/creer/date'
+      fullPath: '/creer/date'
+      preLoaderRoute: typeof CreerDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creer/noms': {
+      id: '/creer/noms'
+      path: '/creer/noms'
+      fullPath: '/creer/noms'
+      preLoaderRoute: typeof CreerNomsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creer/pret': {
+      id: '/creer/pret'
+      path: '/creer/pret'
+      fullPath: '/creer/pret'
+      preLoaderRoute: typeof CreerPretRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/creer/theme': {
+      id: '/creer/theme'
+      path: '/creer/theme'
+      fullPath: '/creer/theme'
+      preLoaderRoute: typeof CreerThemeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -1199,11 +1750,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardVueRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dev/ui': {
+      id: '/dev/ui'
+      path: '/dev/ui'
+      fullPath: '/dev/ui'
+      preLoaderRoute: typeof DevUiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/e/$slug': {
       id: '/e/$slug'
       path: '/e/$slug'
       fullPath: '/e/$slug'
       preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/evenements_/entreprise': {
+      id: '/evenements_/entreprise'
+      path: '/evenements/entreprise'
+      fullPath: '/evenements/entreprise'
+      preLoaderRoute: typeof EvenementsEntrepriseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitation_/$slug': {
+      id: '/invitation_/$slug'
+      path: '/invitation/$slug'
+      fullPath: '/invitation/$slug'
+      preLoaderRoute: typeof InvitationSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/livre-or/$slug': {
+      id: '/livre-or/$slug'
+      path: '/livre-or/$slug'
+      fullPath: '/livre-or/$slug'
+      preLoaderRoute: typeof LivreOrSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/dates': {
@@ -1241,12 +1820,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaymentCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/table/$slug': {
+      id: '/table/$slug'
+      path: '/table/$slug'
+      fullPath: '/table/$slug'
+      preLoaderRoute: typeof TableSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/theme-thumb/$slug': {
       id: '/theme-thumb/$slug'
       path: '/theme-thumb/$slug'
       fullPath: '/theme-thumb/$slug'
       preLoaderRoute: typeof ThemeThumbSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/campaigns/report': {
+      id: '/admin/campaigns/report'
+      path: '/report'
+      fullPath: '/admin/campaigns/report'
+      preLoaderRoute: typeof AdminCampaignsReportRouteImport
+      parentRoute: typeof AdminCampaignsRoute
     }
     '/api/public/admin-auth': {
       id: '/api/public/admin-auth'
@@ -1260,6 +1853,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/health'
       fullPath: '/api/public/health'
       preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/e/$id': {
+      id: '/app/e/$id'
+      path: '/app/e/$id'
+      fullPath: '/app/e/$id'
+      preLoaderRoute: typeof AppEIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/ceremonies/$id': {
@@ -1325,6 +1925,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksPaystackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/e/$id/': {
+      id: '/app/e/$id/'
+      path: '/'
+      fullPath: '/app/e/$id/'
+      preLoaderRoute: typeof AppEIdIndexRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/accueil': {
+      id: '/app/e/$id/accueil'
+      path: '/accueil'
+      fullPath: '/app/e/$id/accueil'
+      preLoaderRoute: typeof AppEIdAccueilRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/edition': {
+      id: '/app/e/$id/edition'
+      path: '/edition'
+      fullPath: '/app/e/$id/edition'
+      preLoaderRoute: typeof AppEIdEditionRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/invites': {
+      id: '/app/e/$id/invites'
+      path: '/invites'
+      fullPath: '/app/e/$id/invites'
+      preLoaderRoute: typeof AppEIdInvitesRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/livre-or': {
+      id: '/app/e/$id/livre-or'
+      path: '/livre-or'
+      fullPath: '/app/e/$id/livre-or'
+      preLoaderRoute: typeof AppEIdLivreOrRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/page': {
+      id: '/app/e/$id/page'
+      path: '/page'
+      fullPath: '/app/e/$id/page'
+      preLoaderRoute: typeof AppEIdPageRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/partage': {
+      id: '/app/e/$id/partage'
+      path: '/partage'
+      fullPath: '/app/e/$id/partage'
+      preLoaderRoute: typeof AppEIdPartageRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/plan-de-table': {
+      id: '/app/e/$id/plan-de-table'
+      path: '/plan-de-table'
+      fullPath: '/app/e/$id/plan-de-table'
+      preLoaderRoute: typeof AppEIdPlanDeTableRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/programme': {
+      id: '/app/e/$id/programme'
+      path: '/programme'
+      fullPath: '/app/e/$id/programme'
+      preLoaderRoute: typeof AppEIdProgrammeRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/statistiques': {
+      id: '/app/e/$id/statistiques'
+      path: '/statistiques'
+      fullPath: '/app/e/$id/statistiques'
+      preLoaderRoute: typeof AppEIdStatistiquesRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -1346,18 +2016,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/e/$id/plan-de-table_/accueil': {
+      id: '/app/e/$id/plan-de-table_/accueil'
+      path: '/plan-de-table/accueil'
+      fullPath: '/app/e/$id/plan-de-table/accueil'
+      preLoaderRoute: typeof AppEIdPlanDeTableAccueilRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
+    '/app/e/$id/plan-de-table_/impressions': {
+      id: '/app/e/$id/plan-de-table_/impressions'
+      path: '/plan-de-table/impressions'
+      fullPath: '/app/e/$id/plan-de-table/impressions'
+      preLoaderRoute: typeof AppEIdPlanDeTableImpressionsRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
   }
 }
+
+interface AdminCampaignsRouteChildren {
+  AdminCampaignsReportRoute: typeof AdminCampaignsReportRoute
+}
+
+const AdminCampaignsRouteChildren: AdminCampaignsRouteChildren = {
+  AdminCampaignsReportRoute: AdminCampaignsReportRoute,
+}
+
+const AdminCampaignsRouteWithChildren = AdminCampaignsRoute._addFileChildren(
+  AdminCampaignsRouteChildren,
+)
 
 interface AdminRouteChildren {
   AdminActivityRoute: typeof AdminActivityRoute
   AdminBlogRoute: typeof AdminBlogRoute
-  AdminCampaignsRoute: typeof AdminCampaignsRoute
+  AdminCampaignsRoute: typeof AdminCampaignsRouteWithChildren
   AdminEmailsRoute: typeof AdminEmailsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminRevenusRoute: typeof AdminRevenusRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
+  AdminTarifsRoute: typeof AdminTarifsRoute
+  AdminThemesRoute: typeof AdminThemesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWeddingsRoute: typeof AdminWeddingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1366,12 +2065,15 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminActivityRoute: AdminActivityRoute,
   AdminBlogRoute: AdminBlogRoute,
-  AdminCampaignsRoute: AdminCampaignsRoute,
+  AdminCampaignsRoute: AdminCampaignsRouteWithChildren,
   AdminEmailsRoute: AdminEmailsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminRevenusRoute: AdminRevenusRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,
+  AdminTarifsRoute: AdminTarifsRoute,
+  AdminThemesRoute: AdminThemesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWeddingsRoute: AdminWeddingsRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -1442,6 +2144,39 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
   OnboardingRouteChildren,
 )
 
+interface AppEIdRouteChildren {
+  AppEIdAccueilRoute: typeof AppEIdAccueilRoute
+  AppEIdEditionRoute: typeof AppEIdEditionRoute
+  AppEIdInvitesRoute: typeof AppEIdInvitesRoute
+  AppEIdLivreOrRoute: typeof AppEIdLivreOrRoute
+  AppEIdPageRoute: typeof AppEIdPageRoute
+  AppEIdPartageRoute: typeof AppEIdPartageRoute
+  AppEIdPlanDeTableRoute: typeof AppEIdPlanDeTableRoute
+  AppEIdProgrammeRoute: typeof AppEIdProgrammeRoute
+  AppEIdStatistiquesRoute: typeof AppEIdStatistiquesRoute
+  AppEIdIndexRoute: typeof AppEIdIndexRoute
+  AppEIdPlanDeTableAccueilRoute: typeof AppEIdPlanDeTableAccueilRoute
+  AppEIdPlanDeTableImpressionsRoute: typeof AppEIdPlanDeTableImpressionsRoute
+}
+
+const AppEIdRouteChildren: AppEIdRouteChildren = {
+  AppEIdAccueilRoute: AppEIdAccueilRoute,
+  AppEIdEditionRoute: AppEIdEditionRoute,
+  AppEIdInvitesRoute: AppEIdInvitesRoute,
+  AppEIdLivreOrRoute: AppEIdLivreOrRoute,
+  AppEIdPageRoute: AppEIdPageRoute,
+  AppEIdPartageRoute: AppEIdPartageRoute,
+  AppEIdPlanDeTableRoute: AppEIdPlanDeTableRoute,
+  AppEIdProgrammeRoute: AppEIdProgrammeRoute,
+  AppEIdStatistiquesRoute: AppEIdStatistiquesRoute,
+  AppEIdIndexRoute: AppEIdIndexRoute,
+  AppEIdPlanDeTableAccueilRoute: AppEIdPlanDeTableAccueilRoute,
+  AppEIdPlanDeTableImpressionsRoute: AppEIdPlanDeTableImpressionsRoute,
+}
+
+const AppEIdRouteWithChildren =
+  AppEIdRoute._addFileChildren(AppEIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
@@ -1449,9 +2184,12 @@ const rootRouteChildren: RootRouteChildren = {
   ConditionsGeneralesDeVenteRoute: ConditionsGeneralesDeVenteRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  EvenementsRoute: EvenementsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  GuideRoute: GuideRoute,
   InvitationRoute: InvitationRoute,
   LoginRoute: LoginRoute,
+  MariagesRoute: MariagesRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   OnboardingRoute: OnboardingRouteWithChildren,
   PolitiqueDeConfidentialiteRoute: PolitiqueDeConfidentialiteRoute,
@@ -1459,20 +2197,36 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TarifsRoute: TarifsRoute,
   TermesEtConditionsRoute: TermesEtConditionsRoute,
+  ThemesRoute: ThemesRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  AppFacturationRoute: AppFacturationRoute,
   AppGuestbookRoute: AppGuestbookRoute,
   AppHelpRoute: AppHelpRoute,
+  AppInstallerRoute: AppInstallerRoute,
   AppNotificationsRoute: AppNotificationsRoute,
+  AppNotificationsPrefsRoute: AppNotificationsPrefsRoute,
   AppProfileRoute: AppProfileRoute,
   AppSupportRoute: AppSupportRoute,
   BlogSlugRoute: BlogSlugRoute,
+  CreerDateRoute: CreerDateRoute,
+  CreerNomsRoute: CreerNomsRoute,
+  CreerPretRoute: CreerPretRoute,
+  CreerThemeRoute: CreerThemeRoute,
+  DevUiRoute: DevUiRoute,
   ESlugRoute: ESlugRoute,
+  EvenementsEntrepriseRoute: EvenementsEntrepriseRoute,
+  InvitationSlugRoute: InvitationSlugRoute,
+  LivreOrSlugRoute: LivreOrSlugRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
+  TableSlugRoute: TableSlugRoute,
   ThemeThumbSlugRoute: ThemeThumbSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
+  CreerIndexRoute: CreerIndexRoute,
   ApiPublicAdminAuthRoute: ApiPublicAdminAuthRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
+  AppEIdRoute: AppEIdRouteWithChildren,
   GuestbookPrintIdRoute: GuestbookPrintIdRoute,
   ApiPublicBlogImageSplatRoute: ApiPublicBlogImageSplatRoute,
   ApiPublicHooksEmailAutomationsRoute: ApiPublicHooksEmailAutomationsRoute,

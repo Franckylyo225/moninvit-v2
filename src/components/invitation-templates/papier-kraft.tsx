@@ -117,14 +117,14 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
             className="mt-4 text-center leading-tight"
             style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)', color: "#3b2617" }}
           >
-            <span className="block text-5xl italic">{couple.brideName}</span>
+            <span className="block text-5xl italic">{couple.partner1Name}</span>
             <span
               className="my-2 block text-2xl"
               style={{ color: accent, fontFamily: 'var(--wedding-font-body, "Special Elite", monospace)' }}
             >
               + 
             </span>
-            <span className="block text-5xl italic">{couple.groomName}</span>
+            <span className="block text-5xl italic">{couple.partner2Name}</span>
           </h1>
 
           {couple.heroImageUrl ? (
@@ -160,7 +160,7 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
               className="text-center text-sm uppercase tracking-[0.3em]"
               style={{ color: accent }}
             >
-              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.weddingDate)}</span>
+              <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
             </p>
             <span className="h-px" style={{ background: `${accent}66` }} />
           </div>
@@ -177,7 +177,7 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -240,7 +240,7 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
               color: accent,
             }}
           >
-            {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+            {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>

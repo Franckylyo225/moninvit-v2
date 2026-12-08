@@ -13,15 +13,20 @@ export const Route = createFileRoute("/admin")({
 });
 
 const CRUMB: Record<string, string> = {
-  "/admin": "Vue d'ensemble",
+  "/admin": "Tableau de bord",
   "/admin/users": "Utilisateurs",
-  "/admin/weddings": "Événements",
+  "/admin/events": "Événements",
   "/admin/payments": "Paiements",
+  "/admin/tarifs": "Tarifs V2",
+  "/admin/revenus": "Revenus V2",
+  "/admin/themes": "Thèmes V2",
   "/admin/blog": "Blog",
-  "/admin/emails": "Emails",
+  "/admin/emails": "E-mails",
+  "/admin/campaigns": "Campagnes",
+  "/admin/campaigns/report": "Rapport de campagne",
   "/admin/activity": "Activité",
   "/admin/support": "Support",
-  "/admin/settings": "Paramètres",
+  "/admin/settings": "Réglages",
 };
 
 function AdminLayout() {
@@ -50,18 +55,6 @@ function AdminLayout() {
           return;
         }
         setUser(data.user);
-
-        // Source de vérité : RPC has_role côté client (jeton utilisateur).
-        const [adminRole, ownerRole] = await Promise.all([
-          supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" }),
-          supabase.rpc("has_role", { _user_id: data.user.id, _role: "owner" }),
-        ]);
-        if (cancelled) return;
-        if (!adminRole.error && !ownerRole.error) {
-          setStatus(adminRole.data || ownerRole.data ? "ok" : "denied");
-          return;
-        }
-        // Repli : vérification côté serveur si le RPC échoue.
         try {
           const role = await check();
           if (!cancelled) setStatus(role.isAdmin ? "ok" : "denied");
@@ -81,23 +74,23 @@ function AdminLayout() {
 
   if (status === "checking") {
     return (
-      <div className="grid min-h-screen place-items-center bg-background">
-        <p className="font-mono text-[10px] uppercase tracking-[0.3em] opacity-40">Chargement…</p>
+      <div className="grid min-h-screen place-items-center bg-greige">
+        <p className="font-ui text-[11px] uppercase tracking-[0.3em] text-encre-400">Chargement…</p>
       </div>
     );
   }
 
   if (status === "denied") {
     return (
-      <div className="grid min-h-screen place-items-center bg-background px-6 text-center">
+      <div className="grid min-h-screen place-items-center bg-greige px-6 text-center font-ui">
         <div className="max-w-sm space-y-3">
-          <h1 className="font-serif text-2xl">Accès refusé</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-titre text-[24px] font-semibold text-encre-900">Accès refusé</h1>
+          <p className="text-[14px] text-encre-500">
             Cette section est réservée aux administrateurs de la plateforme.
           </p>
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground"
+            className="inline-flex items-center gap-2 rounded-bouton bg-framboise-500 px-5 py-2.5 text-[14px] font-bold text-white transition hover:bg-framboise-600"
           >
             <ArrowLeft size={16} /> Retour au tableau de bord
           </Link>
@@ -116,24 +109,24 @@ function AdminLayout() {
   return (
     <SidebarProvider>
       <AdminSidebar email={user?.email} />
-      <SidebarInset className="bg-[#f6f6f7]">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-white/80 px-4 backdrop-blur-xl">
-          <SidebarTrigger className="rounded-lg" />
+      <SidebarInset className="bg-greige font-ui">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-encre-100 bg-greige/95 px-4 backdrop-blur">
+          <SidebarTrigger className="rounded-champ text-encre-500" />
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="rounded-champ bg-encre-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-encre-500">
               Admin
             </span>
-            <span className="text-muted-foreground/50">/</span>
-            <span className="font-serif text-[15px]">{title}</span>
+            <span className="text-encre-300">/</span>
+            <span className="font-titre text-[15px] font-semibold text-encre-900">{title}</span>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <span className="hidden max-w-[220px] truncate rounded-full bg-secondary/70 px-3 py-1.5 text-[12px] text-muted-foreground sm:inline">
+            <span className="hidden max-w-[220px] truncate rounded-pilule bg-encre-100 px-3 py-1.5 text-[12px] text-encre-500 sm:inline">
               {user?.email}
             </span>
             <button
               onClick={handleLogout}
               title="Se déconnecter"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-white px-3 py-1.5 text-[12px] shadow-sm transition hover:bg-secondary"
+              className="inline-flex items-center gap-1.5 rounded-bouton border border-encre-200 bg-white px-3 py-1.5 text-[12px] font-bold text-encre-600 transition hover:bg-encre-50"
             >
               <LogOut size={13} /> Sortir
             </button>
@@ -146,4 +139,3 @@ function AdminLayout() {
     </SidebarProvider>
   );
 }
-

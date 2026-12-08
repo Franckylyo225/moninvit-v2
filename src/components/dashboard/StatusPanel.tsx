@@ -22,7 +22,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** People confirmed through the public form during the last 7 days (one headcount per guest). */
 function confirmedThisWeek(rsvps: PublicRsvpRow[]): number {
   const since = Date.now() - WEEK_MS;
   const perGuest = new Map<string, number>();
@@ -36,7 +35,6 @@ function confirmedThisWeek(rsvps: PublicRsvpRow[]): number {
   return total;
 }
 
-/** Flips to true right after mount so width / stroke transitions animate from 0. */
 function useMounted() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -46,9 +44,8 @@ function useMounted() {
   return mounted;
 }
 
-/** Event identity (names, date, city) followed by three at-a-glance stats, in a single card. */
 export function StatusPanel({ onEditDate }: { onEditDate?: () => void }) {
-  const { couple, ceremonies, weddings } = useWedding();
+  const { couple, ceremonies, events } = useWedding();
   const { allGuests, publicRsvps, loading } = useAllGuests();
 
   const confirmed = useMemo(() => confirmedHeadcount(allGuests), [allGuests]);
@@ -59,32 +56,32 @@ export function StatusPanel({ onEditDate }: { onEditDate?: () => void }) {
   return (
     <section
       aria-label="Vue d'ensemble de votre événement"
-      className="rounded-xl border border-border bg-gradient-to-b from-secondary/50 to-card px-3 pb-4 pt-5"
+      className="rounded-carte border border-encre-100 bg-gradient-to-b from-rose-poudre/50 to-white px-3 pb-4 pt-5"
     >
       <header className="px-1 text-center">
-        <p className="text-balance font-serif text-[26px] italic leading-tight">
-          {couple.brideName || "Prénom A"}
-          <span className="mx-1 text-primary">&amp;</span>
-          {couple.groomName || "Prénom B"}
+        <p className="text-balance font-titre text-[26px] font-semibold leading-tight text-encre-900">
+          {couple.partner1Name || "Prénom A"}
+          <span className="mx-1 text-framboise-500">&amp;</span>
+          {couple.partner2Name || "Prénom B"}
         </p>
-        {couple.weddingDate ? (
-          <p className="mt-1.5 text-[12px] text-muted-foreground">
-            {formatFrenchDate(couple.weddingDate)}
+        {couple.eventDate ? (
+          <p className="mt-1.5 text-[12px] text-encre-500">
+            {formatFrenchDate(couple.eventDate)}
             {couple.city ? <> · {couple.city}</> : null}
           </p>
         ) : (
           <button
             type="button"
             onClick={onEditDate}
-            className="mt-1.5 text-[12px] italic text-muted-foreground underline underline-offset-2"
+            className="mt-1.5 text-[12px] text-encre-400 underline underline-offset-2"
           >
             Date à définir
           </button>
         )}
-        {weddings.length > 1 ? (
+        {events.length > 1 ? (
           <Link
             to="/dashboard/events"
-            className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground"
+            className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-encre-400 transition hover:text-encre-900"
           >
             <LayoutList size={11} strokeWidth={1.75} />
             <span>Mes événements</span>
@@ -92,8 +89,8 @@ export function StatusPanel({ onEditDate }: { onEditDate?: () => void }) {
         ) : null}
       </header>
 
-      <div className="mt-4 grid grid-cols-3 divide-x divide-border/70 border-t border-border/70 pt-4">
-        <Countdown weddingDate={couple.weddingDate} />
+      <div className="mt-4 grid grid-cols-3 divide-x divide-encre-100 border-t border-encre-100 pt-4">
+        <Countdown eventDate={couple.eventDate} />
         <Confirmations
           confirmed={confirmed}
           quota={quota}
@@ -107,7 +104,6 @@ export function StatusPanel({ onEditDate }: { onEditDate?: () => void }) {
   );
 }
 
-/** One stat: a fixed-height value area (keeps the three cells aligned) and a small icon + label under it. */
 function Stat({
   value,
   icon,
@@ -122,7 +118,7 @@ function Stat({
   return (
     <div className="flex min-w-0 flex-col items-center px-1.5 text-center">
       <div className="flex h-12 w-full flex-col items-center justify-center">{value}</div>
-      <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+      <p className="mt-1.5 flex items-center gap-1 text-[11px] text-encre-400">
         {icon}
         {label}
       </p>
@@ -131,25 +127,25 @@ function Stat({
   );
 }
 
-function Countdown({ weddingDate }: { weddingDate?: string | null }) {
-  const past = isPastEvent(weddingDate);
-  const days = weddingDate ? daysUntil(weddingDate) : 0;
-  const animated = useCountUp(past || !weddingDate ? 0 : days);
+function Countdown({ eventDate }: { eventDate?: string | null }) {
+  const past = isPastEvent(eventDate);
+  const days = eventDate ? daysUntil(eventDate) : 0;
+  const animated = useCountUp(past || !eventDate ? 0 : days);
   const icon = <CalendarClock className="size-3 shrink-0" />;
 
-  if (weddingDate && past) {
+  if (eventDate && past) {
     return (
       <Stat
-        value={<PartyPopper className="size-7 text-primary" strokeWidth={1.75} />}
+        value={<PartyPopper className="size-7 text-framboise-500" strokeWidth={1.75} />}
         icon={icon}
         label="grand jour passé"
       />
     );
   }
-  if (weddingDate && days === 0) {
+  if (eventDate && days === 0) {
     return (
       <Stat
-        value={<span className="text-[17px] font-semibold text-primary">Aujourd'hui</span>}
+        value={<span className="text-[17px] font-bold text-framboise-500">Aujourd'hui</span>}
         icon={icon}
         label="c'est le grand jour"
       />
@@ -158,8 +154,8 @@ function Countdown({ weddingDate }: { weddingDate?: string | null }) {
   return (
     <Stat
       value={
-        <span className="text-2xl font-semibold leading-none tabular-nums text-primary">
-          {weddingDate ? animated : "—"}
+        <span className="text-2xl font-bold leading-none tabular-nums text-framboise-500">
+          {eventDate ? animated : "—"}
         </span>
       }
       icon={icon}
@@ -197,7 +193,7 @@ function Confirmations({
         value={
           <Link
             to="/dashboard/guests"
-            className="text-[12px] leading-snug text-muted-foreground underline underline-offset-2"
+            className="text-[12px] leading-snug text-encre-400 underline underline-offset-2"
           >
             Activer les RSVP
           </Link>
@@ -214,8 +210,8 @@ function Confirmations({
         value={
           <>
             <p className="whitespace-nowrap leading-none tabular-nums">
-              <span className="text-2xl font-semibold text-primary">{animated}</span>
-              <span className="ml-1 text-[12px] text-muted-foreground">/ {quota}</span>
+              <span className="text-2xl font-bold text-framboise-500">{animated}</span>
+              <span className="ml-1 text-[12px] text-encre-400">/ {quota}</span>
             </p>
             <div
               role="progressbar"
@@ -223,10 +219,10 @@ function Confirmations({
               aria-valuemin={0}
               aria-valuemax={quota}
               aria-valuenow={Math.min(confirmed, quota)}
-              className="mt-2 h-1.5 w-full max-w-[5.5rem] overflow-hidden rounded-full bg-muted"
+              className="mt-2 h-1.5 w-full max-w-[5.5rem] overflow-hidden rounded-pilule bg-encre-100"
             >
               <div
-                className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                className="h-full rounded-pilule bg-framboise-500 transition-[width] duration-700 ease-out motion-reduce:transition-none"
                 style={{ width: (mounted ? pct : 0) + "%" }}
               />
             </div>
@@ -241,7 +237,7 @@ function Confirmations({
   return (
     <Stat
       value={
-        <span className="text-2xl font-semibold leading-none tabular-nums text-primary">
+        <span className="text-2xl font-bold leading-none tabular-nums text-framboise-500">
           {animated}
         </span>
       }
@@ -249,7 +245,7 @@ function Confirmations({
       label={label}
       extra={
         weekly > 0 ? (
-          <p className="mt-1 inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-medium text-emerald-700">
+          <p className="mt-1 inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-bold text-emerald-700">
             <TrendingUp className="size-3" />+{weekly} cette semaine
           </p>
         ) : null
@@ -281,7 +277,7 @@ function SetupRing({ done, total }: { done: number; total: number }) {
               r={RING_R}
               fill="none"
               strokeWidth="5"
-              className="stroke-muted"
+              className="stroke-encre-100"
             />
             <circle
               cx="24"
@@ -293,12 +289,12 @@ function SetupRing({ done, total }: { done: number; total: number }) {
               strokeDasharray={RING_C}
               strokeDashoffset={RING_C * (1 - (mounted ? frac : 0))}
               className={
-                (complete ? "stroke-emerald-600" : "stroke-primary") +
+                (complete ? "stroke-emerald-600" : "stroke-framboise-500") +
                 " transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
               }
             />
           </svg>
-          <span className="absolute inset-0 grid place-items-center text-[12px] font-semibold tabular-nums">
+          <span className="absolute inset-0 grid place-items-center text-[12px] font-bold tabular-nums text-encre-900">
             {done}/{total}
           </span>
         </div>

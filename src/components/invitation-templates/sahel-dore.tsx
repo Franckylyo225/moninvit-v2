@@ -41,7 +41,7 @@ export function SahelDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
-              targetDate={couple.weddingDate}
+              targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
               tone={{
@@ -97,7 +97,7 @@ export function SahelDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
             <span className="h-px w-20" style={{ background: accent }} />
           </div>
           <p className="mt-3 text-[10px] uppercase tracking-[0.4em] opacity-60">
-            {couple.hashtag ?? `${couple.brideName} & ${couple.groomName}`}
+            {couple.hashtag ?? `${couple.partner1Name} & ${couple.partner2Name}`}
           </p>
         </footer>
       </article>
@@ -113,10 +113,10 @@ export function SahelDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
  */
 function SahelHero({ couple, accent }: { couple: TemplateProps["couple"]; accent: string }) {
   const arcId = useId();
-  const initials = [couple.brideName, couple.groomName]
+  const initials = [couple.partner1Name, couple.partner2Name]
     .map((n) => (n || "").trim().charAt(0).toUpperCase())
     .join("");
-  const year = couple.weddingDate ? new Date(couple.weddingDate + "T00:00:00").getFullYear() : null;
+  const year = couple.eventDate ? new Date(couple.eventDate + "T00:00:00").getFullYear() : null;
   const eventLabel = eventTypeMeta[couple.eventType ?? "mariage"].label.toLowerCase();
   const welcome = (couple.caption || "Welcome to our").toUpperCase();
 
@@ -197,16 +197,16 @@ function SahelHero({ couple, accent }: { couple: TemplateProps["couple"]; accent
           className="mt-2 text-center font-semibold uppercase leading-[0.95] tracking-tight"
           style={{ fontFamily: 'var(--wedding-font-heading, "Cormorant Garamond", serif)' }}
         >
-          <span className="block text-[2.6rem]">{couple.brideName}</span>
+          <span className="block text-[2.6rem]">{couple.partner1Name}</span>
           <span className="block text-[2.6rem]">
             <span style={{ color: accent }}>&amp;</span>
-            {couple.groomName}
+            {couple.partner2Name}
           </span>
         </h1>
 
-        {couple.weddingDate ? (
+        {couple.eventDate ? (
           <p className="mt-3 text-sm tracking-[0.3em]" style={{ color: accent }}>
-            {formatDotDate(couple.weddingDate)}
+            {formatDotDate(couple.eventDate)}
           </p>
         ) : null}
       </div>

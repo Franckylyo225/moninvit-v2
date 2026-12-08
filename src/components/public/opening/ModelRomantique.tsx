@@ -2,8 +2,8 @@ import { OpeningHint } from "./OpeningHint";
 import type { OpeningModelProps } from "./types";
 
 export function ModelRomantique({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   photoUrl,
@@ -31,7 +31,7 @@ export function ModelRomantique({
         className="relative text-center text-[36px] italic leading-none sm:text-[44px]"
         style={{ fontFamily: fontHeading, color: accent }}
       >
-        {brideName}
+        {partner1Name}
       </p>
 
       <div className="relative mt-5 w-[62vw] max-w-[260px] overflow-hidden rounded-t-full rounded-b-[999px] border border-[#3A2E28]/15 bg-white/50">
@@ -44,7 +44,7 @@ export function ModelRomantique({
         className="relative mt-5 text-center text-[36px] italic leading-none sm:text-[44px]"
         style={{ fontFamily: fontHeading, color: accent }}
       >
-        {groomName}
+        {partner2Name}
       </p>
 
       {showDate && (dateLabel || city) ? (

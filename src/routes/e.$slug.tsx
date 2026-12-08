@@ -2,12 +2,11 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { usePageView } from "@/hooks/use-page-view";
 import { InvitationNotFound } from "@/components/public/InvitationNotFound";
-import { supabase } from "@/integrations/supabase/client";
 import { OpeningPage } from "@/components/public/opening/OpeningPage";
 import { resolveOpening } from "@/components/public/opening/config";
 
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getPublicWedding } from "@/lib/public-wedding.functions";
+import { getGuestByInviteToken, getPublicWedding } from "@/lib/public-wedding.functions";
 import { componentForTheme } from "@/components/invitation-templates";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
@@ -44,8 +43,8 @@ const publicWeddingQuery = (slug: string) =>
 export const Route = createFileRoute("/e/$slug")({
   head: ({ params, loaderData }) => {
     const w = (loaderData as { wedding?: Record<string, unknown> | null } | undefined)?.wedding;
-    const bride = (w?.bride_name as string | undefined) ?? "";
-    const groom = (w?.groom_name as string | undefined) ?? "";
+    const bride = (w?.partner1_name as string | undefined) ?? "";
+    const groom = (w?.partner2_name as string | undefined) ?? "";
     const names = bride && groom ? `${bride} & ${groom}` : "";
     const shareTitle =
       (w?.share_title as string | undefined) ||
@@ -86,34 +85,33 @@ export const Route = createFileRoute("/e/$slug")({
 type GuestPrefill = {
   id: string;
   name: string;
-  phone?: string | null;
-  guestType?: string | null;
 };
 
-/** Identifie l'invité à partir du token présent dans le lien personnel (?g=...). */
+/**
+ * Identifie l'invité à partir du token présent dans le lien personnel (?g=...).
+ *
+ * La recherche passe par une fonction serveur, et plus par un appel direct à
+ * la base depuis le navigateur : `guests` est une table privée, et seul le
+ * token — secret, propre à une personne — en ouvre une ligne.
+ */
 function useGuestFromInviteToken(slug: string) {
   const [guest, setGuest] = useState<GuestPrefill | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const token = new URLSearchParams(window.location.search).get("g");
-    if (!token) return;
+    const found = new URLSearchParams(window.location.search).get("g");
+    if (!found) return;
     let cancelled = false;
-    void supabase
-      .rpc("guest_by_invite_token", { _slug: slug, _token: token })
-      .then(({ data, error }) => {
-        if (cancelled || error) return;
-        const row = Array.isArray(data) ? data[0] : data;
-        if (!row) return;
-        setToken(token);
-        setGuest({
-          id: row.id as string,
-          name: (row.name as string) ?? "",
-          phone: (row.phone as string | null) ?? null,
-          guestType: (row.guest_type as string | null) ?? null,
-        });
-      });
+    void getGuestByInviteToken({ data: { slug, token: found } })
+      .then(({ guest: row }) => {
+        if (cancelled || !row) return;
+        setToken(found);
+        setGuest({ id: row.id, name: row.name ?? "" });
+      })
+      // Un token invalide ou expiré n'est pas une erreur de page : l'invitation
+      // s'affiche, simplement sans l'accueil nominatif.
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -126,7 +124,7 @@ function PublicInvitationPage() {
   const { slug } = Route.useParams();
   const { data } = useSuspenseQuery(publicWeddingQuery(slug));
   const [rsvpBurst, setRsvpBurst] = useState(false);
-  const weddingId = data.wedding?.id ?? null;
+  const eventId = data.wedding?.id ?? null;
   const [showSplash, setShowSplash] = useState(false);
   const { token: inviteToken, guest: guestPrefill } = useGuestFromInviteToken(slug);
   const [contentRevealed, setContentRevealed] = useState(false);
@@ -135,13 +133,13 @@ function PublicInvitationPage() {
     (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false;
 
   useEffect(() => {
-    if (!weddingId || typeof window === "undefined") return;
+    if (!eventId || typeof window === "undefined") return;
     if (splashOff) {
       setContentRevealed(true);
       return;
     }
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const key = `splash_seen_${weddingId}`;
+    const key = `splash_seen_${eventId}`;
     let seen = false;
     try {
       seen = window.sessionStorage.getItem(key) !== null;
@@ -158,7 +156,7 @@ function PublicInvitationPage() {
       /* ignore */
     }
     setShowSplash(true);
-  }, [weddingId, splashOff]);
+  }, [eventId, splashOff]);
 
   const handleSplashOpenStart = useCallback(() => {
     // Révèle la page derrière les deux moitiés qui s'écartent
@@ -170,15 +168,15 @@ function PublicInvitationPage() {
     setContentRevealed(true);
   }, []);
 
-  usePageView(weddingId);
+  usePageView(eventId);
 
   if (!data.wedding) throw notFound();
 
   const w = data.wedding;
   const couple: Couple = {
-    brideName: w.bride_name,
-    groomName: w.groom_name,
-    weddingDate: w.wedding_date ?? "",
+    partner1Name: w.partner1_name,
+    partner2Name: w.partner2_name,
+    eventDate: w.event_date ?? "",
     city: w.city ?? "Abidjan",
     introMessage: w.intro_message ?? "",
     coupleStory: w.couple_story ?? undefined,
@@ -384,7 +382,7 @@ function PublicInvitationPage() {
     <TemplateRsvpForm
       theme={coupleTheme.theme}
       slug={slug}
-      weddingId={w.id}
+      eventId={w.id}
       ceremonies={ceremonies}
       onConfirmed={() => {
         if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);
@@ -398,9 +396,9 @@ function PublicInvitationPage() {
         <OpeningPage
           opening={opening}
           greeting={guestPrefill?.name ? `Hello ${guestPrefill.name.split(" ")[0]}` : null}
-          brideName={coupleTheme.brideName}
-          groomName={coupleTheme.groomName}
-          weddingDate={coupleTheme.weddingDate}
+          partner1Name={coupleTheme.partner1Name}
+          partner2Name={coupleTheme.partner2Name}
+          eventDate={coupleTheme.eventDate}
           city={coupleTheme.city}
           theme={resolved}
           onDone={handleSplashDone}
@@ -435,9 +433,9 @@ function PublicInvitationPage() {
         </RevealOnScroll>
         {coupleTheme.hasGuestbook ? (
           <GuestbookFab
-            weddingId={w.id}
-            brideName={coupleTheme.brideName}
-            groomName={coupleTheme.groomName}
+            eventId={w.id}
+            partner1Name={coupleTheme.partner1Name}
+            partner2Name={coupleTheme.partner2Name}
           />
         ) : null}
         <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />
@@ -445,4 +443,3 @@ function PublicInvitationPage() {
     </>
   );
 }
-

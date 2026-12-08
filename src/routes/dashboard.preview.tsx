@@ -36,7 +36,7 @@ export const Route = createFileRoute("/dashboard/preview")({
 });
 
 function PreviewPage() {
-  const { couple, ceremonies, weddingId } = useWedding();
+  const { couple, ceremonies, eventId } = useWedding();
   const { mode, toggle, setMode } = useEditMode();
   const { setCenterNode, setActionBarNode, setOptions } = usePageChrome();
   const navigate = useNavigate();
@@ -141,7 +141,7 @@ function PreviewPage() {
           rsvpSlot={
             <TemplateRsvpForm
               theme={coupleTheme.theme}
-              weddingId={coupleTheme.isPublished && weddingId ? weddingId : undefined}
+              eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
               ceremonies={ceremonies}
             />
           }

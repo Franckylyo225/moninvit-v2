@@ -8,8 +8,8 @@ import type { OpeningModelProps } from "./types";
  * lieu en petites capitales espacées en bas.
  */
 export function ModelPrenomsXxl({
-  brideName,
-  groomName,
+  partner1Name,
+  partner2Name,
   dateLabel,
   city,
   photoUrl,
@@ -35,7 +35,7 @@ export function ModelPrenomsXxl({
       </div>
 
       <div className="flex flex-col items-center">
-        <p className={name}>{brideName}</p>
+        <p className={name}>{partner1Name}</p>
         <div className="-my-[0.06em] w-[54%] max-w-[210px] overflow-hidden bg-black/5">
           <div className="aspect-[3/4] w-full">
             {photoUrl ? (
@@ -48,7 +48,7 @@ export function ModelPrenomsXxl({
             ) : null}
           </div>
         </div>
-        <p className={name}>{groomName}</p>
+        <p className={name}>{partner2Name}</p>
       </div>
 
       {showDate && (dateLabel || city) ? (

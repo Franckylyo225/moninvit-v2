@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getActiveBanner } from "@/lib/public-content.functions";
 
 /** Habillage du bandeau. Le ton porte le message autant que le texte. */
 export type SiteBannerVariant = "promo" | "info" | "alerte";
@@ -22,8 +22,6 @@ export interface SiteBanner {
   updatedAt: string;
 }
 
-const SELECT = "id,message,link_label,link_href,variant,audience,is_dismissible,updated_at";
-
 const VARIANTS: SiteBannerVariant[] = ["promo", "info", "alerte"];
 const AUDIENCES: SiteBannerAudience[] = ["tous", "visiteurs", "connectes"];
 
@@ -44,38 +42,30 @@ function asAudience(value: string): SiteBannerAudience {
  * Le bandeau à afficher, ou `null` s'il n'y en a aucun. Quand plusieurs sont
  * actifs, le plus récemment modifié gagne.
  *
- * La fenêtre de diffusion est filtrée ici en plus de la RLS : la politique qui
- * autorise l'administration à gérer ses bandeaux lui donne aussi le droit de
- * les lire tous, et sans ce filtre un administrateur verrait sur la vitrine un
- * bandeau qu'il vient de programmer pour plus tard.
+ * La fenêtre de diffusion est filtrée côté serveur : un bandeau programmé pour
+ * plus tard ne s'affiche pas, même à l'administrateur qui vient de le créer.
+ *
+ * Un échec ne remonte pas : pas de bandeau plutôt qu'une erreur en travers de
+ * toutes les pages, car un bandeau n'est jamais une raison de casser la page
+ * qui le porte.
  */
 export async function fetchActiveBanner(): Promise<SiteBanner | null> {
-  const now = new Date().toISOString();
-  const { data, error } = await supabase
-    .from("site_banners")
-    .select(SELECT)
-    .eq("is_active", true)
-    .or(`starts_at.is.null,starts_at.lte.${now}`)
-    .or(`ends_at.is.null,ends_at.gt.${now}`)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  // Pas de bandeau plutôt qu'une erreur en travers de toutes les pages : la
-  // table peut manquer (migration non encore appliquée) et un bandeau n'est
-  // jamais une raison de casser la page qui le porte.
-  if (error || !data) return null;
-
-  return {
-    id: data.id,
-    message: data.message,
-    linkLabel: data.link_label,
-    linkHref: data.link_href,
-    variant: asVariant(data.variant),
-    audience: asAudience(data.audience),
-    isDismissible: data.is_dismissible,
-    updatedAt: data.updated_at,
-  };
+  try {
+    const { banner } = await getActiveBanner();
+    if (!banner) return null;
+    return {
+      id: banner.id,
+      message: banner.message,
+      linkLabel: banner.link_label,
+      linkHref: banner.link_href,
+      variant: asVariant(banner.variant),
+      audience: asAudience(banner.audience),
+      isDismissible: banner.is_dismissible,
+      updatedAt: banner.updated_at,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -91,15 +91,15 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
                 ? { bottom: vv.keyboardHeight, maxHeight: Math.max(vv.visibleHeight - 12, 240) }
                 : undefined
             }
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-3xl border border-b-0 border-border bg-background outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-feuille border border-b-0 border-encre-100 bg-greige outline-none"
           >
             <Drawer.Title className="sr-only">Nouvel invité</Drawer.Title>
             <div className="flex items-center justify-center pt-3">
-              <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+              <div className="h-1 w-10 rounded-full bg-encre-300" />
             </div>
             <header className="px-5 pb-2 pt-4">
               <h2 className="font-serif text-xl">Nouvel invité</h2>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">
+              <p className="mt-0.5 text-[12px] text-encre-500">
                 Nom et numéro WhatsApp suffisent. Le reste se règle ensuite depuis sa fiche.
               </p>
             </header>
@@ -112,7 +112,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
               }}
             >
               {added.length > 0 ? (
-                <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
+                <p className="flex items-center gap-1.5 rounded-champ bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
                   <CircleCheck className="size-4 shrink-0" />
                   <span className="min-w-0 truncate">
                     {added[added.length - 1]} ajouté
@@ -124,7 +124,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
               <div>
                 <label
                   htmlFor="quick-guest-name"
-                  className="mb-1.5 block text-[12px] font-medium text-muted-foreground"
+                  className="mb-1.5 block text-[12px] font-medium text-encre-500"
                 >
                   Nom complet
                 </label>
@@ -136,7 +136,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Prénom et nom"
                   autoComplete="off"
-                  className="w-full rounded-lg border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full rounded-champ border border-encre-200 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-framboise-500"
                 />
                 {duplicate ? (
                   <p className="mt-1 text-[12px] text-amber-700">
@@ -146,7 +146,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
               </div>
 
               <div>
-                <p className="mb-1.5 text-[12px] font-medium text-muted-foreground">
+                <p className="mb-1.5 text-[12px] font-medium text-encre-500">
                   Téléphone WhatsApp
                 </p>
                 <PhoneField
@@ -158,20 +158,20 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
                 />
               </div>
 
-              <p className="text-[12px] text-muted-foreground">
+              <p className="text-[12px] text-encre-500">
                 {ceremonies.length > 0
                   ? `Invité à ${ceremonies.length === 1 ? "votre étape" : `vos ${ceremonies.length} étapes`} · modifiable depuis sa fiche.`
                   : "Aucune étape créée pour l'instant : ajoutez-en une depuis Programme."}
               </p>
 
-              {error ? <p className="text-[13px] text-destructive">{error}</p> : null}
+              {error ? <p className="text-[13px] text-red-600">{error}</p> : null}
 
               <div className="space-y-2 pt-1">
                 <button
                   type="button"
                   disabled={saving}
                   onClick={() => void save(false)}
-                  className="w-full rounded-lg bg-primary py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                  className="w-full rounded-champ bg-framboise-500 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
                 >
                   Enregistrer
                 </button>
@@ -179,7 +179,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
                   type="submit"
                   disabled={saving}
                   className={cn(
-                    "w-full rounded-lg border border-border bg-card py-3 text-sm font-medium transition hover:bg-secondary/40 disabled:opacity-60",
+                    "w-full rounded-champ border border-encre-100 bg-white py-3 text-sm font-medium transition hover:bg-encre-50 disabled:opacity-60",
                   )}
                 >
                   Enregistrer et ajouter un autre
@@ -187,7 +187,7 @@ export function GuestQuickAddSheet({ existing, onClose, onImport }: Props) {
                 <button
                   type="button"
                   onClick={onImport}
-                  className="mx-auto flex items-center gap-1.5 pt-2 text-[13px] text-muted-foreground underline underline-offset-2"
+                  className="mx-auto flex items-center gap-1.5 pt-2 text-[13px] text-encre-500 underline underline-offset-2"
                 >
                   <Upload className="size-3.5" />
                   Importer plusieurs invités

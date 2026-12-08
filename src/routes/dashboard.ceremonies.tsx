@@ -44,7 +44,7 @@ const newId = () => Math.random().toString(36).slice(2, 9);
 function CeremoniesPage() {
   const { ceremonies, addCeremony, updateCeremony, removeCeremony, couple } = useWedding();
   const { allGuests, loading: guestsLoading } = useAllGuests();
-  const isPast = isPastEvent(couple.weddingDate);
+  const isPast = isPastEvent(couple.eventDate);
   const navigate = useNavigate();
   const { edit } = Route.useSearch();
   const [editing, setEditing] = useState<Ceremony | null>(null);
@@ -107,7 +107,7 @@ function CeremoniesPage() {
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
+              className="bg-framboise-500 text-white inline-flex items-center gap-1.5 rounded-bouton px-4 py-2.5 text-sm font-semibold"
             >
               <Plus className="size-4" />
               Étape
@@ -117,19 +117,19 @@ function CeremoniesPage() {
       />
 
       {isPast ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12px] text-amber-900">
+        <p className="rounded-bouton border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12px] text-amber-900">
           Cet événement est passé — le programme est en lecture seule.
         </p>
       ) : null}
 
       {ceremonies.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-12 text-center">
+        <div className="flex flex-col items-center gap-4 rounded-carte border border-encre-100 bg-white px-6 py-12 text-center">
           <IconBadge className="size-14">
             <CalendarPlus className="size-6" strokeWidth={1.75} />
           </IconBadge>
           <div>
-            <p className="font-produit text-lg font-bold">Construisez votre programme</p>
-            <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted-foreground">
+            <p className="font-titre text-lg font-bold">Construisez votre programme</p>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] text-encre-500">
               Mariage civil, dot, réception… choisissez un type et l'étape est prête en deux taps.
             </p>
           </div>
@@ -137,7 +137,7 @@ function CeremoniesPage() {
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-semibold"
+              className="bg-framboise-500 text-white inline-flex items-center gap-1.5 rounded-bouton px-5 py-2.5 text-sm font-semibold"
             >
               <Plus className="size-4" />
               Ajouter ma première étape
@@ -149,7 +149,7 @@ function CeremoniesPage() {
           {days.map(([date, items]) => (
             <section key={date || "undated"}>
               <DayHeading date={date} />
-              <ol className="ml-1.5 border-l border-border">
+              <ol className="ml-1.5 border-l border-encre-100">
                 {items.map((c) => (
                   <CeremonyCard
                     key={c.id}
@@ -207,7 +207,7 @@ function CeremoniesPage() {
 
 function DayHeading({ date }: { date: string }) {
   if (!date) {
-    return <p className="mb-2 text-[13px] font-medium text-muted-foreground">Date à définir</p>;
+    return <p className="mb-2 text-[13px] font-medium text-encre-500">Date à définir</p>;
   }
   const past = isPastEvent(date);
   const n = daysUntil(date);
@@ -219,7 +219,7 @@ function DayHeading({ date }: { date: string }) {
       <span
         className={
           "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium " +
-          (past ? "bg-muted text-muted-foreground" : "bg-secondary text-secondary-foreground")
+          (past ? "bg-encre-100 text-encre-500" : "bg-rose-poudre text-framboise-500")
         }
       >
         {relative}
@@ -248,15 +248,15 @@ function CeremonyCard({
   const body = (
     <>
       <div className="flex items-baseline gap-2">
-        <p className="text-[13px] font-semibold tabular-nums text-primary">
+        <p className="text-[13px] font-semibold tabular-nums text-framboise-500">
           {start ? (c.timeEnd ? `${start} – ${c.timeEnd}` : start) : "Heure à définir"}
         </p>
-        <span className="truncate rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-primary">
+        <span className="truncate rounded-full bg-rose-poudre px-2 py-0.5 text-[11px] font-medium text-framboise-500">
           {c.label}
         </span>
       </div>
       <p className="mt-0.5 truncate font-serif text-lg leading-snug">{c.name}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-encre-500">
         {venue ? (
           <span className="flex min-w-0 items-center gap-1">
             <MapPin className="size-3.5 shrink-0" />
@@ -270,14 +270,14 @@ function CeremonyCard({
           </span>
         ) : null}
       </div>
-      <div className="mt-2 text-[12px] text-muted-foreground">
+      <div className="mt-2 text-[12px] text-encre-500">
         {stats === null ? (
           <Skeleton className="h-3.5 w-40" />
         ) : stats.total === 0 ? (
           "Aucun invité pour cette étape"
         ) : (
           <>
-            <span className="font-medium text-foreground">{stats.confirmés}</span> confirmé
+            <span className="font-medium text-encre-900">{stats.confirmés}</span> confirmé
             {stats.confirmés > 1 ? "s" : ""} · {stats.en_attente} en attente · {stats.déclinés}{" "}
             décliné{stats.déclinés > 1 ? "s" : ""}
           </>
@@ -290,10 +290,10 @@ function CeremonyCard({
     <li className="relative pb-3 pl-5">
       <span
         aria-hidden
-        className="absolute -left-[5px] top-4 size-2.5 rounded-full ring-2 ring-background"
+        className="absolute -left-[5px] top-4 size-2.5 rounded-full ring-2 ring-greige"
         style={{ backgroundColor: c.color }}
       />
-      <div className="flex items-stretch rounded-2xl border border-border bg-card">
+      <div className="flex items-stretch rounded-carte border border-encre-100 bg-white">
         {readOnly ? (
           <div className="min-w-0 flex-1 p-4">{body}</div>
         ) : (
@@ -302,7 +302,7 @@ function CeremonyCard({
               type="button"
               onClick={onEdit}
               aria-label={`Modifier ${c.name}`}
-              className="min-w-0 flex-1 rounded-l-2xl p-4 text-left transition hover:bg-secondary/30"
+              className="min-w-0 flex-1 rounded-l-2xl p-4 text-left transition hover:bg-encre-50"
             >
               {body}
             </button>
@@ -311,7 +311,7 @@ function CeremonyCard({
               onClick={onDuplicate}
               aria-label={`Dupliquer ${c.name}`}
               title="Dupliquer"
-              className="grid w-12 shrink-0 place-items-center rounded-r-2xl border-l border-border text-muted-foreground transition hover:bg-secondary/30 hover:text-foreground"
+              className="grid w-12 shrink-0 place-items-center rounded-r-2xl border-l border-encre-100 text-encre-500 transition hover:bg-encre-50 hover:text-encre-900"
             >
               <Copy className="size-4" />
             </button>

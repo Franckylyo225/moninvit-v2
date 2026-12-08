@@ -69,7 +69,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
                 onClick={() => selectPalette(p.slug)}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition",
-                  active ? "" : "border-border hover:border-foreground/30",
+                  active ? "" : "border-encre-100 hover:border-encre-900/30",
                 )}
                 style={active ? { borderColor: p.accent } : undefined}
               >
@@ -244,7 +244,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
           });
         }}
         disabled={!hasOverride}
-        className="w-full rounded-full border border-border bg-background py-3 text-center font-mono text-[11px] uppercase tracking-widest transition hover:border-foreground/40 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full rounded-full border border-encre-100 bg-white py-3 text-center font-mono text-[11px] uppercase tracking-widest transition hover:border-encre-900/40 hover:bg-encre-100/40 disabled:cursor-not-allowed disabled:opacity-40"
       >
         Revenir aux couleurs de la palette
       </button>
@@ -272,7 +272,7 @@ function ColorRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border">
+    <div className="rounded-2xl border border-encre-100">
       <button
         type="button"
         onClick={onToggle}
@@ -317,7 +317,7 @@ function ColorRow({
         </div>
       ) : null}
 
-      {expanded ? <div className="border-t border-border px-3 py-3">{children}</div> : null}
+      {expanded ? <div className="border-t border-encre-100 px-3 py-3">{children}</div> : null}
     </div>
   );
 }

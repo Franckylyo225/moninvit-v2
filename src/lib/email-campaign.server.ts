@@ -15,7 +15,8 @@
  * 2. Chaque email porte une clé d'idempotence propre au couple
  *    (campagne, destinataire), que Resend refuse de servir deux fois.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { db, schema } from "@/db/index.server";
 import { sendResendEmail } from "@/lib/email-resend.server";
 import { renderShellHtml } from "@/lib/email-templates/_layout";
 import { brand as EMAIL_BRAND, fonts as EMAIL_FONTS } from "@/lib/email-templates/_brand";
@@ -61,21 +62,32 @@ interface ProfileRow {
   deletion_requested_at: string | null;
 }
 
-/** Les profils, page par page : un plafond muet finirait par oublier des gens. */
-async function allProfiles(supabase: SupabaseClient): Promise<ProfileRow[]> {
-  const PAGE = 1000;
-  const rows: ProfileRow[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, email, user_first_name, display_name, deletion_requested_at")
-      .order("created_at", { ascending: true })
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    const page = (data ?? []) as ProfileRow[];
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
+const {
+  profiles: tProfiles,
+  events: tWeddings,
+  suppressedEmails: tSuppressed,
+  emailSendLog: tLog,
+} = schema;
+
+/**
+ * Tous les profils, en une requête.
+ *
+ * La pagination par tranches de mille n'avait de raison d'être que pour
+ * contourner le plafond de PostgREST. Une connexion directe n'a pas ce
+ * plafond.
+ */
+async function allProfiles(): Promise<ProfileRow[]> {
+  const rows = await db
+    .select({
+      id: tProfiles.id,
+      email: tProfiles.email,
+      user_first_name: tProfiles.userFirstName,
+      display_name: tProfiles.displayName,
+      deletion_requested_at: tProfiles.deletionRequestedAt,
+    })
+    .from(tProfiles)
+    .orderBy(tProfiles.createdAt);
+  return rows as ProfileRow[];
 }
 
 function firstNameOf(p: ProfileRow): string {
@@ -102,30 +114,25 @@ export interface AudienceResult {
  * qui s'en charge, pour que l'écran puisse montrer la taille du segment et le
  * reste à faire séparément.
  */
-export async function resolveAudience(
-  supabase: SupabaseClient,
-  segment: CampaignSegment,
-): Promise<AudienceResult> {
-  const profiles = await allProfiles(supabase);
+export async function resolveAudience(segment: CampaignSegment): Promise<AudienceResult> {
+  const profiles = await allProfiles();
 
-  const { data: weddings, error: wErr } = await supabase
-    .from("weddings")
-    .select("owner_id, is_published");
-  if (wErr) throw new Error(wErr.message);
-
-  const total = new Map<string, number>();
-  const published = new Map<string, number>();
-  for (const w of (weddings ?? []) as { owner_id: string; is_published: boolean }[]) {
-    total.set(w.owner_id, (total.get(w.owner_id) ?? 0) + 1);
-    if (w.is_published) published.set(w.owner_id, (published.get(w.owner_id) ?? 0) + 1);
-  }
+  // Les deux comptages par propriétaire sont faits en base, en une requête.
+  const compteurs = await db
+    .select({
+      owner_id: tWeddings.ownerId,
+      total: sql<number>`count(*)::int`,
+      publies: sql<number>`count(*) filter (where ${tWeddings.isPublished})::int`,
+    })
+    .from(tWeddings)
+    .groupBy(tWeddings.ownerId);
+  const total = new Map(compteurs.map((c) => [c.owner_id, c.total]));
+  const published = new Map(compteurs.map((c) => [c.owner_id, c.publies]));
 
   // La liste de suppression existait sans être lue par personne : une campagne
   // est précisément le moment où elle doit compter.
-  const { data: suppressed } = await supabase.from("suppressed_emails").select("email");
-  const blocked = new Set(
-    ((suppressed ?? []) as { email: string }[]).map((s) => s.email.trim().toLowerCase()),
-  );
+  const suppressed = await db.select({ email: tSuppressed.email }).from(tSuppressed);
+  const blocked = new Set(suppressed.map((s) => s.email.trim().toLowerCase()));
 
   const excluded = {
     sansEmail: 0,
@@ -181,21 +188,12 @@ export function templateNameFor(key: string): string {
 }
 
 /** Les adresses déjà servies par cette campagne, d'après le journal d'envoi. */
-export async function alreadySent(supabase: SupabaseClient, key: string): Promise<Set<string>> {
-  const PAGE = 1000;
-  const done = new Set<string>();
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("email_send_log")
-      .select("recipient_email")
-      .eq("template_name", templateNameFor(key))
-      .eq("status", "sent")
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    const page = (data ?? []) as { recipient_email: string }[];
-    for (const r of page) done.add(r.recipient_email.trim().toLowerCase());
-    if (page.length < PAGE) return done;
-  }
+export async function alreadySent(key: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ email: tLog.recipientEmail })
+    .from(tLog)
+    .where(and(eq(tLog.templateName, templateNameFor(key)), eq(tLog.status, "sent")));
+  return new Set(rows.map((r) => r.email.trim().toLowerCase()));
 }
 
 /* ---------------------------------------------------------------- rendu --- */
