@@ -1,9 +1,10 @@
-import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Home, Users, Share2, FileText, X, BookOpen, CreditCard, Bell, HelpCircle, LogOut, ChevronDown, User, LayoutGrid } from "lucide-react";
+import { Home, Users, Share2, FileText, X, BookOpen, CreditCard, Bell, HelpCircle, LogOut, ChevronDown, User, LayoutGrid, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getEditorEvent } from "@/lib/event.functions";
 import { EventCtx } from "@/lib/event-editor-context";
+import { useNotifications } from "@/hooks/use-notifications";
 import { EventSwitcher, familyLabel as labelForFamily } from "@/components/app/EventSwitcher";
 
 function EventErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
@@ -37,6 +38,13 @@ function EventErrorComponent({ error, reset }: { error: unknown; reset: () => vo
 
 export const Route = createFileRoute("/app/e/$id")({
   head: () => ({ meta: [{ title: "MonInvit" }] }),
+  // La session Supabase vit dans le navigateur : rendu côté serveur, l'appel
+  // partirait sans jeton et serait refusé. On charge donc côté client.
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/login" });
+  },
   loader: async ({ params }) => {
     const data = await getEditorEvent({ data: { eventId: params.id } });
     if (!data || !data.event) throw new Error("event-not-found");
@@ -68,11 +76,16 @@ function AppEventLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const { unreadCount } = useNotifications(userId);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) navigate({ to: "/login" });
-      else setUserEmail(user.email ?? null);
+      else {
+        setUserEmail(user.email ?? null);
+        setUserId(user.id);
+      }
     });
   }, [navigate]);
 
@@ -93,11 +106,9 @@ function AppEventLayout() {
 
   const familyLabel = labelForFamily(event.family);
 
-  const editing = useRouterState({
-    select: (s) =>
-      s.location.pathname.endsWith("/page") && (s.location.search as { edit?: boolean }).edit === true,
-  });
-  const isEdition = editing;
+  // « Ma page » est plein écran : ni en-tête ni barre d'onglets, seulement le
+  // bouton retour que la page affiche elle-même.
+  const isEdition = pathname === `/app/e/${id}/page` || pathname === `/app/e/${id}/page/`;
 
   // V3-07 : Accueil · Organisation · Invités · Ma page. Programme, partage,
   // plan de table, livre d'or, budget et planning vivent dans Organisation.
@@ -124,8 +135,9 @@ function AppEventLayout() {
   ];
 
   const drawerAccountItems = [
+    { label: "Tous mes événements", Icon: CalendarDays, to: "/app" },
     { label: "Profil", Icon: User, to: "/app/profile" },
-    { label: "Facturation et reçus", Icon: CreditCard, to: "/app/billing" },
+    { label: "Facturation et reçus", Icon: CreditCard, to: "/app/facturation" },
     { label: "Notifications", Icon: Bell, to: "/app/notifications" },
     { label: "Aide sur WhatsApp", Icon: HelpCircle, to: "/app/help" },
   ];
@@ -287,20 +299,26 @@ function AppEventLayout() {
                   <ChevronDown size={16} strokeWidth={2.4} />
                 </span>
               </button>
-              <button
-                type="button"
-                className="relative grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
-                aria-label="Notifications"
+              <Link
+                to="/app/notifications"
+                className="relative grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications, ${unreadCount} non lue${unreadCount > 1 ? "s" : ""}`
+                    : "Notifications"
+                }
               >
                 <Bell size={20} strokeWidth={1.8} />
-                <span className="absolute top-2.5 right-2.5 size-2 rounded-pilule border-2 border-white bg-framboise-500" />
-              </button>
+                {unreadCount > 0 && (
+                  <span className="absolute top-2 right-2 size-2.5 rounded-pilule border-2 border-white bg-framboise-500" />
+                )}
+              </Link>
             </div>
           </header>
         )}
 
         {/* Main content */}
-        <main className="mx-auto w-full max-w-xl flex-1 pb-28">
+        <main className={`mx-auto w-full max-w-xl flex-1 ${isEdition ? "" : "pb-28"}`}>
           <Outlet />
         </main>
 

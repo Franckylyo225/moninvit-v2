@@ -159,6 +159,7 @@ function PreviewPage() {
             size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
             colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
             accentColor: resolved.accent,
+            ornamentColor: resolved.ornament,
           }}
           burstOnMount={coupleTheme.particleTriggerOpen ? 24 : 0}
           loop={!!coupleTheme.particleTriggerLoop}

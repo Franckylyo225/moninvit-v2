@@ -26,11 +26,11 @@ export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetPr
   const selectTheme = (slug: ThemeId) => {
     onPatch({
       theme: slug,
-      accentColor: undefined,
-      backgroundBase: undefined,
-      secondaryColor: undefined,
-      ornamentColor: undefined,
-      textColor: undefined,
+      accentColor: "",
+      backgroundBase: "",
+      secondaryColor: "",
+      ornamentColor: "",
+      textColor: "",
     });
   };
 

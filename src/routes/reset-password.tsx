@@ -1,19 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AuthLayout, Field, inputClass } from "@/components/auth/auth-layout";
-import {
-  PasswordChecklist,
-  validatePassword,
-} from "@/components/auth/password-strength";
+import { Loader2 } from "lucide-react";
+import { AuthLayout, Field, inkLink, inputClass } from "@/components/auth/auth-layout";
+import { PasswordChecklist, validatePassword } from "@/components/auth/password-strength";
+import { Notice, PasswordInput, primaryButton } from "@/components/app/account-ui";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Nouveau mot de passe — MonInvit.com" },
+      { title: "Nouveau mot de passe — MonInvit" },
       {
         name: "description",
-        content: "Choisissez un nouveau mot de passe pour votre compte MonInvit.com.",
+        content: "Choisissez un nouveau mot de passe pour votre compte MonInvit.",
       },
     ],
   }),
@@ -56,9 +55,7 @@ function ResetPasswordPage() {
         const type = url.searchParams.get("type");
         const errorDesc =
           url.searchParams.get("error_description") ||
-          new URLSearchParams(window.location.hash.replace(/^#/, "")).get(
-            "error_description",
-          );
+          new URLSearchParams(window.location.hash.replace(/^#/, "")).get("error_description");
 
         if (errorDesc) {
           markInvalid();
@@ -66,8 +63,7 @@ function ResetPasswordPage() {
         }
 
         if (code) {
-          const { error: err } =
-            await supabase.auth.exchangeCodeForSession(code);
+          const { error: err } = await supabase.auth.exchangeCodeForSession(code);
           if (err) {
             markInvalid();
             return;
@@ -127,14 +123,13 @@ function ResetPasswordPage() {
     };
   }, []);
 
-
   const check = useMemo(() => validatePassword(password), [password]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!check.valid) {
-      setError("Votre mot de passe ne respecte pas tous les critères.");
+      setError("Votre mot de passe ne respecte pas encore tous les critères.");
       return;
     }
     if (password !== confirm) {
@@ -145,18 +140,22 @@ function ResetPasswordPage() {
     const { error: err } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (err) {
-      setError(err.message);
+      setError(
+        /different|same/i.test(err.message)
+          ? "Choisissez un mot de passe différent de l'ancien."
+          : "Mise à jour impossible pour l'instant. Réessayez dans un instant.",
+      );
       return;
     }
     setDone(true);
-    setTimeout(() => navigate({ to: "/dashboard" }), 1500);
+    setTimeout(() => navigate({ to: "/dashboard", replace: true }), 1500);
   };
 
   const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setOtpError(null);
     if (otpCode.length < 6) {
-      setOtpError("Le code doit contenir au moins 6 chiffres.");
+      setOtpError("Le code contient au moins 6 chiffres.");
       return;
     }
     setOtpLoading(true);
@@ -167,120 +166,98 @@ function ResetPasswordPage() {
     });
     setOtpLoading(false);
     if (err) {
-      setOtpError("Code invalide ou expiré. Demandez un nouveau lien.");
+      setOtpError("Ce code est incorrect ou a expiré. Demandez un nouveau lien.");
       return;
     }
     setInvalid(false);
     setReady(true);
   };
 
-
   return (
     <AuthLayout
-      eyebrow="Nouveau mot de passe"
-      title={
-        <>
-          Choisissez un <em className="text-[#E82050]">nouveau mot de passe.</em>
-        </>
+      title={invalid ? "Ce lien ne fonctionne plus" : "Nouveau mot de passe"}
+      subtitle={
+        invalid
+          ? "Il a expiré ou a déjà servi. Saisissez le code à 6 chiffres reçu dans le même e-mail, ou demandez un nouveau lien."
+          : "Il vous servira à vous reconnecter à votre espace MonInvit."
       }
-      subtitle="Il vous servira à vous reconnecter à votre espace MonInvit.com."
-    >
-      {invalid ? (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-[#F1E3C6]/70 bg-white/70 p-5 text-sm text-[#201A1C]">
-            <p className="font-serif text-lg italic">Lien expiré ou invalide</p>
-            <p className="mt-2 text-[#5A4F52]">
-              Saisissez votre email et le code à 6 chiffres reçu par email pour
-              continuer, ou demandez un nouveau lien.
-            </p>
-          </div>
-          <form onSubmit={submitCode} className="space-y-4">
-            <Field label="Adresse email">
-              <input
-                type="email"
-                required
-                value={otpEmail}
-                onChange={(e) => setOtpEmail(e.target.value)}
-                className={inputClass}
-                placeholder="vous@exemple.ci"
-                autoComplete="email"
-              />
-            </Field>
-            <Field label="Code reçu par email">
-              <input
-                inputMode="numeric"
-                required
-                value={otpCode}
-                onChange={(e) =>
-                  setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
-                className={inputClass}
-                placeholder="123456"
-                autoComplete="one-time-code"
-              />
-            </Field>
-            {otpError ? (
-              <p className="text-xs text-destructive">{otpError}</p>
-            ) : null}
-            <button
-              type="submit"
-              disabled={otpLoading}
-              className="btn-brand-gradient w-full rounded-xl px-4 py-3.5 text-sm font-semibold"
-            >
-              {otpLoading ? "Vérification…" : "Valider le code"}
-            </button>
-          </form>
-          <Link
-            to="/forgot-password"
-            className="inline-block text-xs font-medium text-[#E82050] hover:underline"
-          >
+      footer={
+        invalid ? (
+          <Link to="/forgot-password" className={inkLink}>
             Demander un nouveau lien
           </Link>
-        </div>
-
-      ) : done ? (
-        <div className="rounded-2xl border border-[#F1E3C6]/70 bg-white/70 p-5 text-sm text-[#201A1C]">
-          <p className="font-serif text-lg italic">Mot de passe mis à jour ✿</p>
-          <p className="mt-2 text-[#5A4F52]">
-            Redirection vers votre espace…
-          </p>
-        </div>
-      ) : !ready ? (
-        <p className="text-sm text-[#5A4F52]">Vérification du lien…</p>
-      ) : (
-        <form onSubmit={submit} className="space-y-4">
-          <Field label="Nouveau mot de passe">
+        ) : undefined
+      }
+    >
+      {invalid ? (
+        <form onSubmit={submitCode} className="flex flex-col gap-4" noValidate>
+          <Field label="E-mail" htmlFor="otp-email">
             <input
-              type="password"
+              id="otp-email"
+              type="email"
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              inputMode="email"
+              value={otpEmail}
+              onChange={(e) => setOtpEmail(e.target.value)}
               className={inputClass}
+              placeholder="aya.kouassi@exemple.ci"
+              autoComplete="email"
+            />
+          </Field>
+          <Field label="Code reçu par e-mail" htmlFor="otp-code">
+            <input
+              id="otp-code"
+              inputMode="numeric"
+              required
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              className={`${inputClass} h-[66px] text-center text-[28px] font-bold tracking-[0.45em] tabular-nums pl-[calc(1rem+0.45em)]`}
+              placeholder="000000"
+              autoComplete="one-time-code"
+            />
+          </Field>
+          {otpError && <Notice tone="error">{otpError}</Notice>}
+          <button type="submit" disabled={otpLoading} className={primaryButton}>
+            {otpLoading && <Loader2 size={17} className="animate-spin" />}
+            {otpLoading ? "Vérification…" : "Valider le code"}
+          </button>
+        </form>
+      ) : done ? (
+        <Notice tone="success" title="Mot de passe mis à jour">
+          Ouverture de votre espace…
+        </Notice>
+      ) : !ready ? (
+        <div className="flex items-center gap-3 text-[15px] text-v3-muted" role="status">
+          <Loader2 size={18} className="animate-spin" />
+          Vérification du lien…
+        </div>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+          <Field label="Nouveau mot de passe" htmlFor="pw">
+            <PasswordInput
+              id="pw"
+              value={password}
+              onChange={setPassword}
               placeholder="Votre nouveau mot de passe"
               autoComplete="new-password"
-              maxLength={128}
+              autoFocus
             />
           </Field>
           <PasswordChecklist password={password} />
-          <Field label="Confirmer le mot de passe">
-            <input
-              type="password"
-              required
+          <Field label="Confirmez le mot de passe" htmlFor="pw2">
+            <PasswordInput
+              id="pw2"
               value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className={inputClass}
+              onChange={setConfirm}
               placeholder="Retapez le même mot de passe"
               autoComplete="new-password"
-              maxLength={128}
+              invalid={!!confirm && confirm !== password}
             />
           </Field>
-          {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-brand-gradient w-full rounded-xl px-4 py-3.5 text-sm font-semibold"
-          >
-            {loading ? "Mise à jour…" : "Mettre à jour"}
+          {error && <Notice tone="error">{error}</Notice>}
+          <button type="submit" disabled={loading} className={primaryButton}>
+            {loading && <Loader2 size={17} className="animate-spin" />}
+            {loading ? "Mise à jour…" : "Enregistrer le mot de passe"}
           </button>
         </form>
       )}

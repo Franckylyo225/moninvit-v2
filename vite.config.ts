@@ -75,6 +75,14 @@ export default defineConfig({
     prerender: { enabled: true, autoStaticPathsDiscovery: false },
   },
   nitro: {
-    ...(isVercel ? { preset: "vercel" } : {}),
+    ...(isVercel
+      ? {
+          preset: "vercel",
+          // Fonctions à Francfort, à côté de la base Neon (eu-central-1). Sans
+          // ce réglage, Vercel les place aux États-Unis (iad1) et chaque
+          // requête SQL traverse l'Atlantique.
+          vercel: { functions: { regions: ["fra1"] } },
+        }
+      : {}),
   },
 });

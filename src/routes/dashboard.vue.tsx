@@ -16,10 +16,7 @@ import type {
 
 export const Route = createFileRoute("/dashboard/vue")({
   head: () => ({
-    meta: [
-      { title: "Aperçu visiteur — MonInvit.com" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Aperçu visiteur — MonInvit.com" }, { name: "robots", content: "noindex" }],
   }),
   component: FullscreenPreview,
 });
@@ -34,12 +31,7 @@ function FullscreenPreview() {
   const Template = componentForTheme(coupleTheme.theme);
 
   return (
-    <ThemeRoot
-      couple={couple}
-      className="fixed inset-0 z-50 overflow-y-auto"
-    >
-
-
+    <ThemeRoot couple={couple} className="fixed inset-0 z-50 overflow-y-auto">
       {coupleTheme.particleEffectSlug ? (
         <ParticleCanvas
           config={{
@@ -49,6 +41,7 @@ function FullscreenPreview() {
             size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
             colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
             accentColor: resolved.accent,
+            ornamentColor: resolved.ornament,
           }}
           burstOnMount={coupleTheme.particleTriggerOpen ? 24 : 0}
           loop={!!coupleTheme.particleTriggerLoop}
@@ -58,6 +51,7 @@ function FullscreenPreview() {
       {rsvpBurst ? (
         <RsvpBurstOverlay
           accentColor={resolved.accent}
+          ornamentColor={resolved.ornament}
           onDone={() => setRsvpBurst(false)}
         />
       ) : null}
@@ -78,7 +72,6 @@ function FullscreenPreview() {
       />
 
       <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />
-
 
       <button
         type="button"

@@ -1,120 +1,218 @@
-import { useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import { useAutosaveContext } from "@/lib/autosave-context";
-import { useMorphPhase } from "@/hooks/use-morph-phase";
+import { EventCtx } from "@/lib/event-editor-context";
+import { getOfferPrices } from "@/lib/offer.functions";
 import { SaveIndicator } from "./SaveIndicator";
 import { HeroPhotoSheet } from "./HeroPhotoSheet";
 import { PhotoGridSheet } from "./PhotoGridSheet";
 import { ThemeBlockSheet } from "./ThemeBlockSheet";
 import { StorySheet } from "@/components/editor/StorySheet";
 import { ColorPicker } from "./ColorPicker";
-import { ThemeSheet } from "./ThemeSheet";
 import { ParticleSheet } from "./ParticleSheet";
 import { MusicSheet } from "./MusicSheet";
 import { SplashSheet } from "./SplashSheet";
-import { OPENING_EFFECTS, openingModelMeta } from "@/components/public/opening/types";
 import { useResolvedTheme } from "@/components/theme/ThemeRoot";
-import { PARTICLE_STYLES } from "@/lib/particles/styles";
-import { findTrack } from "@/lib/music/tracks";
-import {
-  Lock,
-  Type,
-  Users,
-  Calendar,
-  X,
-  ImageIcon,
-  Timer,
-  Info,
-  BookHeart,
-  Images,
-  Gift,
-  Palette,
-  Shirt,
-  Stars,
-  Music2,
-  Sparkles,
-  Plus,
-  Trash2,
-  Pencil,
-} from "lucide-react";
+import { EditorDock } from "./v3/EditorDock";
+import { ThemeTab, type ThemeSnapshot } from "./v3/ThemeTab";
+import { ColorsTab } from "./v3/ColorsTab";
+import { PhotosTab } from "./v3/PhotosTab";
+import { SectionsTab } from "./v3/SectionsTab";
+import { TextsTab } from "./v3/TextsTab";
+import { EffectsTab } from "./v3/EffectsTab";
+import { PremiumSheet } from "./v3/PremiumSheet";
+import type { EditorApi, EditorTab, SheetKey } from "./v3/types";
+import { Lock, X, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
-type Sheet =
-  | null
-  | "caption"
-  | "names"
-  | "date"
-  | "hero"
-  | "countdown"
-  | "practical"
-  | "dress"
-  | "registry"
-  | "story"
-  | "themeblock"
-  | "gallery"
-  | "theme"
-  | "particles"
-  | "music"
-  | "splash";
+type Sheet = null | SheetKey;
 
-const CAPTION_SUGGESTIONS = [
-  "Ils se disent oui",
-  "Save the date",
-  "Nous nous marions",
-  "Together forever",
+const SHEETS: SheetKey[] = [
+  "caption",
+  "names",
+  "date",
+  "hero",
+  "hero-crop",
+  "countdown",
+  "practical",
+  "dress",
+  "registry",
+  "story",
+  "themeblock",
+  "gallery",
+  "particles",
+  "music",
+  "splash",
+  "premium",
 ];
+const TABS: EditorTab[] = ["theme", "colors", "photos", "sections", "texts", "effects"];
+
+/** Feuilles qui modifient une section précise de la page. */
+const SHEET_ANCHOR: Partial<Record<SheetKey, string>> = {
+  countdown: "countdown",
+  practical: "practical",
+  dress: "dress",
+  registry: "registry",
+  story: "story",
+  themeblock: "themeblock",
+  gallery: "gallery",
+};
+
+/** Demande venue de la page : l'utilisateur a touché un élément de l'aperçu. */
+export interface EditorRequest {
+  target: string;
+  /** Change à chaque demande, pour pouvoir toucher deux fois le même élément. */
+  n: number;
+}
 
 interface EditorProps {
   mode: "preview" | "edit";
   /** Kept for API compatibility; the toggle now lives in the sticky action bar. */
   onToggle?: () => void;
-  /** Optional sheet to open automatically on mount (deep-link from other pages). */
+  /** Optional sheet or tab to open automatically on mount (deep-link from other pages). */
   initialSheet?: string;
   /** Set when the host already shows the save status. */
   hideSaveIndicator?: boolean;
+  request?: EditorRequest | null;
 }
 
-export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorProps) {
-  const { couple, updateCouple, eventId } = useWedding();
-  const [sheet, setSheet] = useState<Sheet>(null);
-  const { status, schedule } = useAutosaveContext();
-  const resolvedTheme = useResolvedTheme(couple);
-  // The chip bar takes over the action dock's anchor; both animate so the
-  // handover reads as one bar changing shape rather than two swapping.
-  const barPhase = useMorphPhase(mode === "edit");
-
-  // Open a deep-linked sheet once, when the editor mounts / prop changes.
-  useEffect(() => {
-    if (!initialSheet) return;
-    const allowed: Sheet[] = [
-      "hero",
-      "caption",
-      "names",
-      "date",
-      "countdown",
-      "practical",
-      "dress",
-      "registry",
-      "story",
-      "gallery",
-      "theme",
-      "particles",
-      "music",
-      "splash",
-    ];
-    if ((allowed as string[]).includes(initialSheet)) {
-      setSheet(initialSheet as Sheet);
+/** Fait défiler l'aperçu jusqu'à une section, en attendant qu'elle apparaisse. */
+function revealInPreview(key: string) {
+  if (typeof window === "undefined") return;
+  if (key === "top") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  let tries = 0;
+  const attempt = () => {
+    const el = document.querySelector<HTMLElement>(`[data-editable="${key}"]`);
+    if (!el) {
+      if (++tries < 12) setTimeout(attempt, 60);
+      return;
     }
-  }, [initialSheet]);
+    const top = el.getBoundingClientRect().top + window.scrollY - 88;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    el.classList.remove("editor-flash");
+    void el.offsetWidth;
+    el.classList.add("editor-flash");
+    setTimeout(() => el.classList.remove("editor-flash"), 900);
+  };
+  attempt();
+}
 
-  // Local drafts (updated live in UI, persisted debounced)
-  const [caption, setCaption] = useState(couple.caption ?? "");
-  const [bride, setBride] = useState(couple.partner1Name);
-  const [groom, setGroom] = useState(couple.partner2Name);
-  const [date, setDate] = useState(couple.eventDate);
-  const [city, setCity] = useState(couple.city);
+export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }: EditorProps) {
+  const { couple, eventId } = useWedding();
+  const editorCtx = useContext(EventCtx);
+  const navigate = useNavigate();
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [tab, setTab] = useState<EditorTab>("theme");
+  const [collapsed, setCollapsed] = useState(true);
+  const [focusCaption, setFocusCaption] = useState(0);
+  const [themeUndo, setThemeUndo] = useState<ThemeSnapshot | null>(null);
+  const { status, persistCouple: persist, flush } = useAutosaveContext();
+  const resolvedTheme = useResolvedTheme(couple);
+
+  const family = editorCtx?.event.family ?? "mariage";
+  const isPremium = editorCtx?.event.tier === "premium";
+  const [prices, setPrices] = useState<{ standard: number | null; premium: number | null }>({
+    standard: null,
+    premium: null,
+  });
+  useEffect(() => {
+    let alive = true;
+    getOfferPrices({ data: { family } })
+      .then((p) => {
+        if (!alive || !p) return;
+        setPrices({ standard: p.standard ?? null, premium: p.premium ?? null });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [family]);
+
+  const reveal = useCallback((key: string) => revealInPreview(key), []);
+
+  const openSheet = useCallback((s: SheetKey) => {
+    setSheet(s);
+    const anchor = SHEET_ANCHOR[s];
+    if (anchor) revealInPreview(anchor);
+  }, []);
+
+  const goTo = useCallback(
+    (page: "programme" | "livre-or") => {
+      if (!eventId) return;
+      void flush().finally(() =>
+        navigate({
+          to: `/app/e/$id/${page}` as "/app/e/$id/programme",
+          params: { id: eventId },
+        }),
+      );
+    },
+    [eventId, flush, navigate],
+  );
+
+  /** Ouvre ce que l'utilisateur a demandé : une feuille, un onglet ou une page. */
+  const handleTarget = useCallback(
+    (target: string) => {
+      if (target === "caption") {
+        setTab("texts");
+        setCollapsed(false);
+        setFocusCaption((n) => n + 1);
+        return;
+      }
+      if (target === "program") {
+        goTo("programme");
+        return;
+      }
+      if (target === "theme-sheet") {
+        setTab("theme");
+        setCollapsed(false);
+        return;
+      }
+      if ((TABS as string[]).includes(target)) {
+        setTab(target as EditorTab);
+        setCollapsed(false);
+        return;
+      }
+      if ((SHEETS as string[]).includes(target)) {
+        openSheet(target as SheetKey);
+        return;
+      }
+      // Rien de précis sous le doigt : on montre les réglages.
+      setCollapsed(false);
+    },
+    [goTo, openSheet],
+  );
+
+  // Lien profond depuis une autre page (?sheet=…), une fois au montage.
+  const initialHandled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialSheet || initialHandled.current === initialSheet) return;
+    initialHandled.current = initialSheet;
+    handleTarget(initialSheet);
+  }, [initialSheet, handleTarget]);
+
+  // Élément touché dans l'aperçu.
+  useEffect(() => {
+    if (request) handleTarget(request.target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request?.n]);
+
+  const api: EditorApi = {
+    couple,
+    persist,
+    openSheet,
+    reveal,
+    goTo,
+    isPremium,
+    eventId,
+    prices,
+  };
+
   // Practical info drafts
   const [practicalParking, setPracticalParking] = useState(couple.practicalParking ?? "");
   const [practicalAccommodation, setPracticalAccommodation] = useState(
@@ -180,25 +278,8 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
       .filter((s) => s.name.length > 0);
     persist({ registryStores: cleaned });
   };
-  const registryStoreCount = registryStores.filter((s) => (s.name ?? "").trim().length > 0).length;
   const practicalEnabled = couple.practicalInfoEnabled ?? false;
-  const practicalFilledCount =
-    [
-      practicalParking,
-      practicalAccommodation,
-      practicalContactName || practicalContactPhone,
-    ].filter((v) => v && v.trim().length > 0).length +
-    practicalCustomFields.filter(
-      (f) => (f.label ?? "").trim().length > 0 && (f.value ?? "").trim().length > 0,
-    ).length;
   const dressCodeEnabled = couple.dressCodeEnabled ?? false;
-  const dressPhotoCount = (couple.dressCodeImages ?? []).filter(
-    (u) => u && u.trim().length > 0,
-  ).length;
-  const dressFilledCount =
-    (dressCodeNote.trim().length > 0 ? 1 : 0) +
-    (dressColors.some((c) => c.trim().length > 0) ? 1 : 0) +
-    (dressPhotoCount > 0 ? 1 : 0);
   const countdownEnabled = couple.countdownEnabled ?? true;
   const countdownUnits: CountdownUnit[] =
     couple.countdownUnits && couple.countdownUnits.length > 0
@@ -231,226 +312,41 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
     persist({ countdownUnits: ordered });
   };
 
-  const persist = (patch: Parameters<typeof updateCouple>[0]) => {
-    schedule(async () => {
-      await updateCouple(patch);
-    });
-  };
+  const closeSheet = (o: boolean) => !o && setSheet(null);
 
   return (
     <>
-      {/* Bottom edit bar — replaces the action dock, same anchor. */}
-      {barPhase !== "hidden" && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
-          <div
-            className={cn(
-              "pointer-events-auto mx-auto max-w-xl rounded-t-[30px] bg-white pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] font-site text-v3-ink",
-              barPhase === "out" ? "animate-dock-out" : "animate-dock-in",
-            )}
-            style={{ boxShadow: "0 -18px 40px rgba(22,17,15,.12)" }}
-          >
-            <div className="mx-auto mb-3 h-[5px] w-10 rounded-[5px] bg-[#E0D8D2]" />
-            <p className="mx-4 mb-2.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-v3-muted">
-              <Pencil className="size-3.5" />
-              Choisissez un élément de la page à modifier
-            </p>
-            <div
-              role="toolbar"
-              aria-label="Outils d'édition"
-              className="flex w-full items-stretch gap-1.5 overflow-x-auto px-4 pb-0.5 scrollbar-none"
-            >
-              <EditChip
-                icon={<Palette className="size-4" />}
-                label="Thème & couleurs"
-                value={themeChipValue(couple)}
-                onClick={() => setSheet("theme")}
-              />
-              <EditChip
-                icon={<Sparkles className="size-4" />}
-                label="Page d'ouverture"
-                value={openingChipValue(couple)}
-                onClick={() => setSheet("splash")}
-              />
-              <EditChip
-                icon={<ImageIcon className="size-4" />}
-                label="Photo couverture"
-                value={couple.heroImageUrl ? "Photo choisie" : "Ajouter"}
-                onClick={() => setSheet("hero")}
-              />
-              <EditChip
-                icon={<Type className="size-4" />}
-                label="Petit texte"
-                value={caption || "Ils se disent oui"}
-                onClick={() => setSheet("caption")}
-              />
-              {!couple.isLocked && (
-                <EditChip
-                  icon={<Users className="size-4" />}
-                  label="Prénoms"
-                  value={`${bride} & ${groom}`}
-                  onClick={() => setSheet("names")}
-                />
-              )}
-              <EditChip
-                icon={<Calendar className="size-4" />}
-                label="Date & lieu"
-                value={`${date || "—"} · ${city}`}
-                onClick={() => setSheet("date")}
-              />
-              <EditChip
-                icon={<Timer className="size-4" />}
-                label="Compte à rebours"
-                value={
-                  weddingPast
-                    ? "Masqué (date passée)"
-                    : !countdownEnabled
-                      ? "Désactivé"
-                      : countdownUnits
-                          .map((u) => ({ days: "J", hours: "H", minutes: "M", seconds: "S" })[u])
-                          .join(" · ")
-                }
-                onClick={() => setSheet("countdown")}
-              />
-              <EditChip
-                icon={<BookHeart className="size-4" />}
-                label="Notre histoire"
-                value={
-                  couple.storyEnabled === false
-                    ? "Désactivé"
-                    : (couple.storySteps?.length ?? 0) === 0
-                      ? "À compléter"
-                      : `${couple.storySteps?.length ?? 0} étape${(couple.storySteps?.length ?? 0) > 1 ? "s" : ""}`
-                }
-                onClick={() => setSheet("story")}
-              />
-              <EditChip
-                icon={<Palette className="size-4" />}
-                label="Thème du mariage"
-                value={
-                  !(couple.themeBlockEnabled ?? false)
-                    ? "Désactivé"
-                    : !couple.themeBlockTitle && !couple.themeBlockBody
-                      ? "À compléter"
-                      : "Personnalisé"
-                }
-                onClick={() => setSheet("themeblock")}
-              />
-              <EditChip
-                icon={<Images className="size-4" />}
-                label="Galerie"
-                value={
-                  !(couple.galleryEnabled ?? false)
-                    ? "Désactivée"
-                    : (couple.galleryImages?.length ?? 0) === 0
-                      ? "À compléter"
-                      : `${couple.galleryImages?.length ?? 0} photo${(couple.galleryImages?.length ?? 0) > 1 ? "s" : ""}`
-                }
-                onClick={() => setSheet("gallery")}
-              />
-              <EditChip
-                icon={<Gift className="size-4" />}
-                label="Liste de mariage"
-                value={
-                  !registryEnabled
-                    ? "Désactivée"
-                    : registryStoreCount === 0
-                      ? "À compléter"
-                      : `${registryStoreCount} magasin${registryStoreCount > 1 ? "s" : ""}`
-                }
-                onClick={() => setSheet("registry")}
-              />
-              <EditChip
-                icon={<Shirt className="size-4" />}
-                label="Dress code"
-                value={
-                  !dressCodeEnabled
-                    ? "Désactivé"
-                    : dressFilledCount === 0
-                      ? "À compléter"
-                      : `${dressFilledCount} élément${dressFilledCount > 1 ? "s" : ""}`
-                }
-                onClick={() => setSheet("dress")}
-              />
-              <EditChip
-                icon={<Info className="size-4" />}
-                label="Infos pratiques"
-                value={
-                  !practicalEnabled
-                    ? "Désactivé"
-                    : practicalFilledCount === 0
-                      ? "À compléter"
-                      : `${practicalFilledCount} info${practicalFilledCount > 1 ? "s" : ""}`
-                }
-                onClick={() => setSheet("practical")}
-              />
-              <EditChip
-                icon={<Stars className="size-4" />}
-                label="Effet de particules"
-                value={
-                  couple.particleEffectSlug
-                    ? PARTICLE_STYLES[couple.particleEffectSlug].name
-                    : "Aucun"
-                }
-                onClick={() => setSheet("particles")}
-              />
-              <EditChip
-                icon={<Music2 className="size-4" />}
-                label="Musique d'ambiance"
-                value={
-                  couple.musicEnabled && couple.musicSlug
-                    ? (findTrack(couple.musicSlug)?.name ?? "Choisie")
-                    : "Aucune"
-                }
-                onClick={() => setSheet("music")}
-              />
-            </div>
-          </div>
-        </div>
+      {mode === "edit" && (
+        <EditorDock
+          tab={tab}
+          collapsed={collapsed}
+          onTabChange={setTab}
+          onCollapsedChange={setCollapsed}
+        >
+          {tab === "theme" && (
+            <ThemeTab
+              api={api}
+              dbThemes={editorCtx?.themes ?? null}
+              undo={themeUndo}
+              onUndoChange={setThemeUndo}
+            />
+          )}
+          {tab === "colors" && <ColorsTab api={api} />}
+          {tab === "photos" && <PhotosTab api={api} />}
+          {tab === "sections" && <SectionsTab api={api} onSeePremium={() => setSheet("premium")} />}
+          {tab === "texts" && <TextsTab api={api} focusCaption={focusCaption} />}
+          {tab === "effects" && <EffectsTab api={api} />}
+        </EditorDock>
       )}
 
       {!hideSaveIndicator && <SaveIndicator status={status} />}
 
-      {/* Caption sheet */}
-      <BottomSheet
-        open={sheet === "caption"}
-        onOpenChange={(o) => !o && setSheet(null)}
-        title="Petit texte au-dessus des prénoms"
-      >
-        <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-          Texte affiché
-        </label>
-        <input
-          type="text"
-          value={caption}
-          maxLength={40}
-          placeholder="Ils se disent oui"
-          onChange={(e) => {
-            setCaption(e.target.value);
-            persist({ caption: e.target.value });
-          }}
-          className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none font-semibold focus:border-v3-ink"
-        />
-        <p className="mt-1 text-right text-[10px] opacity-40">{caption.length}/40</p>
-
-        <p className="mt-6 mb-2 text-[13px] font-bold text-[#4A423E]">
-          Suggestions
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {CAPTION_SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                setCaption(s);
-                persist({ caption: s });
-              }}
-              className="rounded-full border border-v3-border-soft bg-v3-border-soft px-3 py-1.5 text-[13px] transition hover:bg-v3-ink hover:text-white font-bold"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </BottomSheet>
+      <PremiumSheet
+        open={sheet === "premium"}
+        onOpenChange={closeSheet}
+        photoUrl={couple.heroImageUrl}
+        prices={prices}
+      />
 
       {/* Names sheet */}
       <BottomSheet
@@ -467,19 +363,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
           <div className="space-y-4">
             <Field
               label="Prénom 1"
-              value={bride}
-              onChange={(v) => {
-                setBride(v);
-                persist({ partner1Name: v });
-              }}
+              value={couple.partner1Name}
+              onChange={(v) => persist({ partner1Name: v })}
             />
             <Field
               label="Prénom 2"
-              value={groom}
-              onChange={(v) => {
-                setGroom(v);
-                persist({ partner2Name: v });
-              }}
+              value={couple.partner2Name}
+              onChange={(v) => persist({ partner2Name: v })}
             />
           </div>
         )}
@@ -498,22 +388,12 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             </label>
             <input
               type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                persist({ eventDate: e.target.value });
-              }}
+              value={couple.eventDate}
+              onChange={(e) => persist({ eventDate: e.target.value })}
               className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
             />
           </div>
-          <Field
-            label="Ville"
-            value={city}
-            onChange={(v) => {
-              setCity(v);
-              persist({ city: v });
-            }}
-          />
+          <Field label="Ville" value={couple.city} onChange={(v) => persist({ city: v })} />
         </div>
       </BottomSheet>
 
@@ -565,9 +445,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
                 !countdownEnabled && "pointer-events-none opacity-40",
               )}
             >
-              <p className="text-[13px] font-bold text-[#4A423E]">
-                Unités affichées
-              </p>
+              <p className="text-[13px] font-bold text-[#4A423E]">Unités affichées</p>
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
@@ -741,9 +619,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             )}
           >
             <div>
-              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-                Parking
-              </label>
+              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">Parking</label>
               <textarea
                 value={practicalParking}
                 rows={2}
@@ -758,9 +634,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             </div>
 
             <div>
-              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-                Hébergement
-              </label>
+              <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">Hébergement</label>
               <textarea
                 value={practicalAccommodation}
                 rows={2}
@@ -775,9 +649,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             </div>
 
             <div className="rounded-[16px] border border-dashed border-v3-border-soft p-3">
-              <p className="mb-3 text-[13px] font-bold text-[#4A423E]">
-                Contact référent
-              </p>
+              <p className="mb-3 text-[13px] font-bold text-[#4A423E]">Contact référent</p>
               <div className="space-y-3">
                 <Field
                   label="Nom"
@@ -799,9 +671,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             </div>
 
             <div className="rounded-[16px] border border-dashed border-v3-border-soft p-3">
-              <p className="mb-3 text-[13px] font-bold text-[#4A423E]">
-                Autres informations
-              </p>
+              <p className="mb-3 text-[13px] font-bold text-[#4A423E]">Autres informations</p>
               <div className="space-y-3">
                 {practicalCustomFields.map((f, i) => (
                   <div key={i} className="rounded-lg border border-v3-border-soft p-3">
@@ -918,9 +788,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
             </div>
 
             <div className="space-y-2">
-              <p className="text-[13px] font-bold text-[#4A423E]">
-                Magasins
-              </p>
+              <p className="text-[13px] font-bold text-[#4A423E]">Magasins</p>
               {registryStores.length === 0 ? (
                 <p className="text-[11px] opacity-60">Ajoutez un premier magasin ci-dessous.</p>
               ) : (
@@ -930,9 +798,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
                     className="space-y-2 rounded-[16px] border border-dashed border-v3-border-soft p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold text-[#4A423E]">
-                        Magasin {i + 1}
-                      </span>
+                      <span className="text-[13px] font-bold text-[#4A423E]">Magasin {i + 1}</span>
                       <button
                         type="button"
                         onClick={() => removeStore(i)}
@@ -1089,19 +955,16 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
       />
 
       <HeroPhotoSheet
-        open={sheet === "hero"}
+        open={sheet === "hero" || sheet === "hero-crop"}
+        startInCrop={sheet === "hero-crop"}
         onOpenChange={(o) => !o && setSheet(null)}
         eventId={eventId}
         currentUrl={couple.heroImageUrl}
-        onUploaded={(url) => updateCouple({ heroImageUrl: url })}
-        onRemove={() => updateCouple({ heroImageUrl: "" })}
-      />
-
-      <ThemeSheet
-        open={sheet === "theme"}
-        onOpenChange={(o) => !o && setSheet(null)}
-        couple={couple}
-        onPatch={(patch) => persist(patch)}
+        onUploaded={async (url) => {
+          persist({ heroImageUrl: url });
+          await flush();
+        }}
+        onRemove={() => persist({ heroImageUrl: "" })}
       />
 
       <ParticleSheet
@@ -1113,8 +976,10 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
           speed: couple.particleSpeed ?? 1,
           size: couple.particleSize ?? "normal",
           colorMode: couple.particleColorMode ?? "auto",
-          accentColor: couple.accentColor ?? couple.accent ?? "#993556",
+          accentColor: resolvedTheme.accent,
+          ornamentColor: resolvedTheme.ornament,
         }}
+        background={resolvedTheme.bg}
         triggers={{
           open: couple.particleTriggerOpen ?? true,
           loop: couple.particleTriggerLoop ?? false,
@@ -1141,33 +1006,6 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator }: EditorP
       />
     </>
   );
-}
-
-function themeChipValue(couple: Couple): string {
-  const theme = couple.theme ?? "rose-elegance";
-  const themeName =
-    (
-      {
-        "rose-elegance": "Rose Élégance",
-        "ivoire-epure": "Ivoire Épuré",
-        "wax-dore": "Wax Doré",
-        "vert-sauge": "Vert Sauge",
-        "bleu-nuit": "Bleu Nuit",
-        "or-antique": "Or Antique",
-      } as Record<string, string>
-    )[theme] ?? "Personnalisé";
-  const custom = couple.accentColor || couple.backgroundBase || couple.textColor ? " ●" : "";
-  return `${themeName}${custom}`;
-}
-
-/** Names the chosen opening model + gesture, so the chip reflects what guests actually see. */
-function openingChipValue(couple: Couple): string {
-  if (couple.splashEnabled === false) return "Désactivée";
-  const model = openingModelMeta(couple.openingPageModel);
-  const effect =
-    OPENING_EFFECTS.find((e) => e.id === (couple.openingPageEffect ?? model.defaultEffect)) ??
-    OPENING_EFFECTS[0];
-  return `${model.label} · ${effect.label}`;
 }
 
 type StoryStyle = NonNullable<Couple["storyStyle"]>;
@@ -1238,37 +1076,6 @@ function StoryStyleControls({
   );
 }
 
-function EditChip({
-  icon,
-  label,
-  value,
-  onClick,
-  locked,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  onClick: () => void;
-  locked?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-[52px] max-w-[11rem] shrink-0 items-center gap-2 rounded-[18px] bg-v3-bg px-3.5 py-2 text-left transition active:scale-[0.97]"
-    >
-      <span className="shrink-0 text-v3-ink">{icon}</span>
-      <span className="flex min-w-0 flex-col">
-        <span className="flex items-center gap-1 whitespace-nowrap text-[13.5px] font-bold leading-tight">
-          {label}
-          {locked && <Lock className="size-3" />}
-        </span>
-        <span className="truncate text-[11.5px] font-semibold text-v3-muted">{value}</span>
-      </span>
-    </button>
-  );
-}
-
 function Field({
   label,
   value,
@@ -1280,9 +1087,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-        {label}
-      </label>
+      <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">{label}</label>
       <input
         type="text"
         value={value}

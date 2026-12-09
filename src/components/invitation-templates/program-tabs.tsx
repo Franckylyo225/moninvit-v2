@@ -32,7 +32,7 @@ export function CeremonyProgramTabs({ ceremonies, variant }: Props) {
   const hasProgram = Boolean(active.program?.length);
 
   return (
-    <div className="w-full" data-program-variant={variant}>
+    <div className="w-full" data-program-variant={variant} data-editable="program">
       {showTabs ? (
         <div
           className="flex gap-5 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"

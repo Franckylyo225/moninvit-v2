@@ -46,6 +46,7 @@ import { Route as AdminTarifsRouteImport } from './routes/admin.tarifs'
 import { Route as AdminThemesRouteImport } from './routes/admin.themes'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWeddingsRouteImport } from './routes/admin.weddings'
+import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppFacturationRouteImport } from './routes/app.facturation'
 import { Route as AppGuestbookRouteImport } from './routes/app.guestbook'
 import { Route as AppHelpRouteImport } from './routes/app.help'
@@ -301,6 +302,11 @@ const AdminWeddingsRoute = AdminWeddingsRouteImport.update({
   id: '/weddings',
   path: '/weddings',
   getParentRoute: () => AdminRoute,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/app/',
+  path: '/app/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppFacturationRoute = AppFacturationRouteImport.update({
   id: '/app/facturation',
@@ -721,6 +727,7 @@ export interface FileRoutesByFullPath {
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -826,6 +833,7 @@ export interface FileRoutesByTo {
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/app': typeof AppIndexRoute
   '/blog': typeof BlogIndexRoute
   '/creer': typeof CreerIndexRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -933,6 +941,7 @@ export interface FileRoutesById {
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -1042,6 +1051,7 @@ export interface FileRouteTypes {
     | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin/'
+    | '/app/'
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
@@ -1147,6 +1157,7 @@ export interface FileRouteTypes {
     | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin'
+    | '/app'
     | '/blog'
     | '/creer'
     | '/dashboard'
@@ -1253,6 +1264,7 @@ export interface FileRouteTypes {
     | '/table/$slug'
     | '/theme-thumb/$slug'
     | '/admin/'
+    | '/app/'
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
@@ -1334,6 +1346,7 @@ export interface RootRouteChildren {
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   TableSlugRoute: typeof TableSlugRoute
   ThemeThumbSlugRoute: typeof ThemeThumbSlugRoute
+  AppIndexRoute: typeof AppIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
   CreerIndexRoute: typeof CreerIndexRoute
   ApiPublicAdminAuthRoute: typeof ApiPublicAdminAuthRoute
@@ -1610,6 +1623,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/weddings'
       preLoaderRoute: typeof AdminWeddingsRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/app/': {
+      id: '/app/'
+      path: '/app'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/facturation': {
       id: '/app/facturation'
@@ -2285,6 +2305,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentCallbackRoute: PaymentCallbackRoute,
   TableSlugRoute: TableSlugRoute,
   ThemeThumbSlugRoute: ThemeThumbSlugRoute,
+  AppIndexRoute: AppIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
   CreerIndexRoute: CreerIndexRoute,
   ApiPublicAdminAuthRoute: ApiPublicAdminAuthRoute,

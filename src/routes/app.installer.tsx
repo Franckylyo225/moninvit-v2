@@ -1,47 +1,53 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, Smartphone, Share, MoreVertical, PlusSquare, Download, Check } from "lucide-react";
+import { Smartphone, Share, MoreVertical, PlusSquare, Download, Check } from "lucide-react";
+import { AccountPage, Notice, primaryButton } from "@/components/app/account-ui";
+import { Chip } from "@/components/editor/v3/ui";
 
 export const Route = createFileRoute("/app/installer")({
   head: () => ({
-    meta: [{ title: "Installer MonInvit — MonInvit.com" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Installer l'application — MonInvit" }, { name: "robots", content: "noindex" }],
   }),
   component: InstallerPage,
 });
 
 type Platform = "android" | "iphone";
 
-const STEPS: Record<Platform, Array<{ icon: React.ReactNode; title: string; description: string }>> = {
+const STEPS: Record<
+  Platform,
+  Array<{ icon: React.ReactNode; title: string; description: string }>
+> = {
   android: [
     {
-      icon: <MoreVertical size={20} strokeWidth={2} />,
+      icon: <MoreVertical size={18} strokeWidth={1.9} />,
       title: "Ouvrez le menu",
-      description: "Appuyez sur les 3 points ⋮ en haut à droite de Chrome.",
+      description: "Appuyez sur les trois points en haut à droite de Chrome.",
     },
     {
-      icon: <Download size={20} strokeWidth={2} />,
-      title: "« Installer l'application »",
+      icon: <Download size={18} strokeWidth={1.9} />,
+      title: "Installer l'application",
       description: "Cherchez l'option dans le menu et appuyez dessus.",
     },
     {
-      icon: <Check size={20} strokeWidth={2} />,
+      icon: <Check size={18} strokeWidth={1.9} />,
       title: "Confirmez",
       description: "Appuyez « Installer ». L'icône MonInvit apparaît sur votre écran d'accueil.",
     },
   ],
   iphone: [
     {
-      icon: <Share size={20} strokeWidth={2} />,
+      icon: <Share size={18} strokeWidth={1.9} />,
       title: "Appuyez sur Partager",
-      description: "Appuyez sur l'icône ↗ en bas de Safari (le carré avec la flèche).",
+      description:
+        "Appuyez sur l'icône de partage en bas de Safari : le carré avec une flèche vers le haut.",
     },
     {
-      icon: <PlusSquare size={20} strokeWidth={2} />,
-      title: "« Sur l'écran d'accueil »",
+      icon: <PlusSquare size={18} strokeWidth={1.9} />,
+      title: "Sur l'écran d'accueil",
       description: "Faites défiler et appuyez sur « Sur l'écran d'accueil ».",
     },
     {
-      icon: <Check size={20} strokeWidth={2} />,
+      icon: <Check size={18} strokeWidth={1.9} />,
       title: "Ajoutez",
       description: "Appuyez « Ajouter ». L'icône MonInvit apparaît sur votre écran d'accueil.",
     },
@@ -49,95 +55,80 @@ const STEPS: Record<Platform, Array<{ icon: React.ReactNode; title: string; desc
 };
 
 function InstallerPage() {
-  const [platform, setPlatform] = useState<Platform>("android");
+  const [platform, setPlatform] = useState<Platform>(() =>
+    typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      ? "iphone"
+      : "android",
+  );
   const [installed, setInstalled] = useState(false);
-
   const steps = STEPS[platform];
 
   return (
-    <div className="min-h-dvh bg-greige font-ui text-encre-900">
-      <header className="sticky top-0 z-30 border-b border-encre-100 bg-greige/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
-          <Link to="/app/profile" className="flex items-center gap-1.5 text-[13px] text-encre-500 transition hover:text-encre-900">
-            <ArrowLeft size={16} strokeWidth={1.75} />
-            Profil
-          </Link>
-        </div>
-      </header>
+    <AccountPage
+      title="Installer l'application"
+      subtitle="Ajoutez MonInvit à votre écran d'accueil : vous l'ouvrirez d'un geste, comme une application."
+    >
+      <div className="mt-5 flex items-center gap-3 rounded-[22px] border border-v3-border bg-white p-4">
+        <span className="grid size-12 shrink-0 place-items-center rounded-[16px] bg-v3-ink text-white">
+          <Smartphone size={22} strokeWidth={1.8} />
+        </span>
+        <span className="text-[14px] leading-[1.45] text-v3-muted">
+          Choisissez votre téléphone, puis suivez les trois étapes.
+        </span>
+      </div>
 
-      <main className="mx-auto max-w-md px-4 pb-10 pt-6">
-        {/* Hero */}
-        <div className="flex flex-col items-center text-center">
-          <div className="grid size-16 place-items-center rounded-feuille bg-framboise-500/10">
-            <Smartphone className="size-8 text-framboise-500" strokeWidth={1.75} />
-          </div>
-          <h1 className="mt-4 font-titre text-[24px] font-semibold">Installer MonInvit</h1>
-          <p className="mt-2 max-w-xs text-[14px] text-encre-500">
-            Ajoutez MonInvit à votre écran d'accueil pour un accès rapide, comme une vraie application.
-          </p>
-        </div>
+      <div className="mt-4 flex gap-2" role="radiogroup" aria-label="Votre téléphone">
+        <Chip active={platform === "android"} onClick={() => setPlatform("android")}>
+          Android
+        </Chip>
+        <Chip active={platform === "iphone"} onClick={() => setPlatform("iphone")}>
+          iPhone
+        </Chip>
+      </div>
 
-        {/* Platform toggle */}
-        <div className="mt-6 flex gap-2 rounded-bouton bg-white p-1 ring-1 ring-encre-100">
-          {(["android", "iphone"] as Platform[]).map((p) => (
-            <button
-              key={p}
-              onClick={() => setPlatform(p)}
-              className={`flex-1 rounded-champ py-2.5 text-[14px] font-bold transition ${platform === p ? "bg-framboise-500 text-white shadow-sm" : "text-encre-500 hover:bg-encre-50"}`}
-            >
-              {p === "android" ? "Android" : "iPhone"}
-            </button>
-          ))}
-        </div>
+      <ol className="mt-4 flex flex-col gap-2.5">
+        {steps.map((step, i) => (
+          <li
+            key={step.title}
+            className="flex items-start gap-3.5 rounded-[22px] border border-v3-border bg-white p-4"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex items-center gap-2">
+                <b className="text-[15.5px]">{step.title}</b>
+                <span className="text-v3-muted" aria-hidden="true">
+                  {step.icon}
+                </span>
+              </span>
+              <span className="mt-0.5 text-[14px] leading-[1.45] text-v3-muted">
+                {step.description}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
 
-        {/* Steps */}
-        <div className="mt-6 space-y-4">
-          {steps.map((step, i) => (
-            <div key={i} className="flex items-start gap-4 rounded-carte bg-white p-4 ring-1 ring-encre-100">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-framboise-500/10 text-framboise-500">
-                <span className="font-titre text-[16px] font-semibold">{i + 1}</span>
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-encre-500">{step.icon}</span>
-                  <h3 className="text-[14px] font-bold">{step.title}</h3>
-                </div>
-                <p className="mt-1 text-[13px] leading-relaxed text-encre-500">{step.description}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="mt-4">
+        <Notice>
+          Vos listes d'invités restent consultables hors connexion. Les nouvelles réponses arrivent
+          dès que vous êtes en ligne.
+        </Notice>
+      </div>
 
-        {/* Info note */}
-        <p className="mt-4 rounded-champ bg-champagne-500/10 px-4 py-3 text-[12px] text-champagne-700">
-          L'application fonctionne hors connexion pour consulter vos listes d'invités. Les nouvelles réponses se synchronisent dès que vous êtes en ligne.
-        </p>
-
-        {/* CTA */}
-        <div className="mt-6 flex gap-3">
-          {installed ? (
-            <div className="flex h-[48px] flex-1 items-center justify-center gap-2 rounded-bouton bg-green-600 text-[15px] font-extrabold text-white">
-              <Check size={18} />
-              Installé !
-            </div>
-          ) : (
-            <>
-              <button
-                onClick={() => setInstalled(true)}
-                className="h-[48px] flex-1 rounded-bouton bg-framboise-500 text-[15px] font-extrabold text-white transition hover:bg-framboise-600"
-              >
-                J'ai installé
-              </button>
-              <Link
-                to="/app/profile"
-                className="flex h-[48px] flex-1 items-center justify-center rounded-bouton border border-encre-200 bg-white text-[15px] font-bold transition hover:bg-encre-50"
-              >
-                Plus tard
-              </Link>
-            </>
-          )}
-        </div>
-      </main>
-    </div>
+      <div className="mt-6">
+        {installed ? (
+          <Notice tone="success" title="C'est fait">
+            MonInvit est maintenant sur votre écran d'accueil.
+          </Notice>
+        ) : (
+          <button type="button" onClick={() => setInstalled(true)} className={primaryButton}>
+            <Check size={18} strokeWidth={2.2} />
+            J'ai installé l'application
+          </button>
+        )}
+      </div>
+    </AccountPage>
   );
 }

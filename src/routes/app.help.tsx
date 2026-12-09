@@ -1,32 +1,36 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
-  ArrowLeft,
-  Search,
-  MessageCircle,
-  Sparkles,
-  Share,
-  Users,
+  ChevronDown,
   CreditCard,
-  ShieldCheck,
-  Image,
-  Music,
-  Smartphone,
   HelpCircle,
+  Image,
+  MessageCircle,
+  Music,
+  Search,
+  Share,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Users,
+  X,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { whatsappSupportUrl } from "@/lib/support-contact";
+import {
+  AccountPage,
+  Card,
+  EmptyState,
+  Row,
+  SectionLabel,
+  WhatsAppCard,
+  v3Input,
+} from "@/components/app/account-ui";
+import { Chip } from "@/components/editor/v3/ui";
 
 export const Route = createFileRoute("/app/help")({
   head: () => ({
-    meta: [
-      { title: "Aide & FAQ — MonInvit.com" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Aide — MonInvit" }, { name: "robots", content: "noindex" }],
   }),
   component: HelpPage,
 });
@@ -34,42 +38,78 @@ export const Route = createFileRoute("/app/help")({
 const CATEGORIES = [
   {
     key: "creation",
-    label: "Création & édition",
+    label: "Création",
     Icon: Sparkles,
     faqs: [
-      { q: "Comment créer mon invitation ?", a: "Depuis votre tableau de bord, cliquez sur « Nouvel événement », choisissez le type de cérémonie, renseignez les informations de base. Vous accéderez ensuite à l'éditeur visuel pour personnaliser le texte, les couleurs et les photos." },
-      { q: "Puis-je modifier le thème et les couleurs ?", a: "Oui. Dans l'éditeur, ouvrez l'onglet « Thème » pour choisir un style, puis « Couleurs » pour régler les couleurs d'accent et de fond. Les modifications sont visibles en temps réel." },
-      { q: "Quelle taille d'image utiliser ?", a: "JPEG ou PNG, en paysage (16:9 ou 4:3), d'au moins 1200 px de large. Le système compresse automatiquement pour un affichage rapide sur mobile." },
-      { q: "Comment gérer les blocs (story, galerie, programme) ?", a: "Chaque bloc est géré dans l'éditeur inline. Activez ou désactivez les sections, réorganisez-les, et remplissez le contenu directement." },
+      {
+        q: "Comment créer mon invitation ?",
+        a: "Depuis « Mes événements », touchez « Créer un nouvel événement », choisissez le type d'événement et renseignez les informations de base. Ouvrez ensuite « Ma page », puis « Modifier », pour personnaliser les textes, les couleurs et les photos.",
+      },
+      {
+        q: "Puis-je modifier le thème et les couleurs ?",
+        a: "Oui. Dans « Ma page », touchez « Modifier » : l'onglet Thème change le style, l'onglet Couleurs règle l'accent et le fond. L'aperçu se met à jour en direct.",
+      },
+      {
+        q: "Quelle taille d'image utiliser ?",
+        a: "JPEG ou PNG, en paysage (16:9 ou 4:3), d'au moins 1200 px de large. Le système compresse automatiquement pour un affichage rapide sur mobile.",
+      },
+      {
+        q: "Comment gérer les blocs (story, galerie, programme) ?",
+        a: "Dans l'éditeur, l'onglet Sections affiche, masque et réordonne chaque bloc. Touchez un bloc dans l'aperçu pour ouvrir directement son réglage.",
+      },
     ],
   },
   {
     key: "publication",
-    label: "Publication & promo",
+    label: "Publication",
     Icon: Image,
     faqs: [
-      { q: "Comment publier mon invitation ?", a: "Rendez-vous sur « Publier ». Choisissez votre offre (Standard ou Premium), procédez au paiement et cliquez sur « Publier ». Le lien public est généré immédiatement." },
-      { q: "L'invitation reste-t-elle modifiable après ?", a: "Oui, vous pouvez continuer à modifier le contenu. Les modifications sont appliquées en temps réel sur la page partagée." },
-      { q: "Puis-je repasser en brouillon ?", a: "Oui, le lien public devient inaccessible. Republiez à tout moment pour le réactiver." },
+      {
+        q: "Comment publier mon invitation ?",
+        a: "Dans « Ma page », touchez « Publier ». Choisissez votre offre (Standard ou Premium), réglez le paiement : le lien public est créé aussitôt.",
+      },
+      {
+        q: "L'invitation reste-t-elle modifiable après ?",
+        a: "Oui, vous pouvez continuer à modifier le contenu. Les modifications sont appliquées en temps réel sur la page partagée.",
+      },
+      {
+        q: "Puis-je repasser en brouillon ?",
+        a: "Oui, le lien public devient inaccessible. Republiez à tout moment pour le réactiver.",
+      },
     ],
   },
   {
     key: "partage",
-    label: "Liens & partage",
+    label: "Partage",
     Icon: Share,
     faqs: [
-      { q: "Comment partager mon invitation ?", a: "Copiez le lien public depuis la page « Partage ». Envoyez-le par WhatsApp, SMS, email ou réseaux sociaux. Les invités n'ont pas besoin de compte." },
-      { q: "Comment connaître le nombre de vues ?", a: "La page « Statistiques » affiche les vues, confirmations, refus et réponses en attente, en temps réel." },
+      {
+        q: "Comment partager mon invitation ?",
+        a: "Copiez le lien public depuis « Partager ». Envoyez-le par WhatsApp, SMS, e-mail ou sur les réseaux sociaux. Les invités n'ont pas besoin de compte.",
+      },
+      {
+        q: "Comment connaître le nombre de vues ?",
+        a: "La page « Statistiques » affiche les vues, confirmations, refus et réponses en attente, en temps réel.",
+      },
     ],
   },
   {
     key: "rsvp",
-    label: "Invités & RSVP",
+    label: "Invités",
     Icon: Users,
     faqs: [
-      { q: "Comment ajouter des invités ?", a: "Dans « Liste des invités », cliquez sur « Ajouter » ou importez un fichier CSV. Renseignez nom, téléphone et nombre de places." },
-      { q: "Les invités peuvent-ils confirmer en ligne ?", a: "Oui, via le formulaire RSVP sur la page publique. Vous recevez une notification et les statistiques se mettent à jour." },
-      { q: "Comment exporter la liste ?", a: "Depuis la liste des invités, cliquez sur « Exporter ». Le fichier contient noms, statuts et numéros." },
+      {
+        q: "Comment ajouter des invités ?",
+        a: "Dans l'onglet « Invités », touchez « Ajouter » ou importez un fichier CSV. Renseignez le nom, le téléphone et le nombre de places.",
+      },
+      {
+        q: "Les invités peuvent-ils confirmer en ligne ?",
+        a: "Oui, via le formulaire RSVP sur la page publique. Vous recevez une notification et les statistiques se mettent à jour.",
+      },
+      {
+        q: "Comment exporter la liste ?",
+        a: "Depuis l'onglet « Invités », touchez « Exporter ». Le fichier contient les noms, les réponses et les numéros.",
+      },
     ],
   },
   {
@@ -77,17 +117,29 @@ const CATEGORIES = [
     label: "Musique",
     Icon: Music,
     faqs: [
-      { q: "Comment ajouter une musique d'ambiance ?", a: "Dans l'éditeur, activez « Musique d'ambiance » et choisissez un morceau. La lecture démarre manuellement sur la page publique." },
+      {
+        q: "Comment ajouter une musique d'ambiance ?",
+        a: "Dans l'éditeur, activez « Musique d'ambiance » et choisissez un morceau. La lecture démarre manuellement sur la page publique.",
+      },
     ],
   },
   {
     key: "compte",
-    label: "Compte & sécurité",
+    label: "Compte",
     Icon: ShieldCheck,
     faqs: [
-      { q: "Comment confirmer mon email ?", a: "Un code est envoyé à l'inscription. Vérifiez vos spams ou cliquez « Renvoyer le code » si besoin." },
-      { q: "Mot de passe oublié ?", a: "Sur la page de connexion, cliquez « Mot de passe oublié ». Vous recevrez un lien par email." },
-      { q: "Mon compte est-il sécurisé ?", a: "Oui : chiffrement SSL, authentification sécurisée, et règles de sécurité au niveau de la base de données." },
+      {
+        q: "Comment confirmer mon email ?",
+        a: "Un code est envoyé à l'inscription. Regardez dans les courriers indésirables, ou touchez « Renvoyer un code ».",
+      },
+      {
+        q: "Mot de passe oublié ?",
+        a: "Sur la page de connexion, touchez « Mot de passe oublié ». Vous recevrez un lien par e-mail.",
+      },
+      {
+        q: "Mon compte est-il sécurisé ?",
+        a: "Oui : chiffrement SSL, authentification sécurisée, et règles de sécurité au niveau de la base de données.",
+      },
     ],
   },
   {
@@ -95,9 +147,18 @@ const CATEGORIES = [
     label: "Paiement",
     Icon: CreditCard,
     faqs: [
-      { q: "Quels sont les tarifs ?", a: "Mariage : 9 900 F (Standard) ou 14 900 F (Premium). Autres événements : 3 900 F ou 6 900 F. Les tarifs incluent la publication et la gestion des invités." },
-      { q: "Comment obtenir une facture ?", a: "Après paiement, téléchargez la facture PDF depuis la page « Facturation » de votre profil." },
-      { q: "Les paiements sont-ils sécurisés ?", a: "Les transactions sont traitées par des prestataires certifiés. Nous ne stockons jamais les numéros de carte." },
+      {
+        q: "Quels sont les tarifs ?",
+        a: "Mariage : 9 900 F (Standard) ou 14 900 F (Premium). Autres événements : 3 900 F ou 6 900 F. Les tarifs incluent la publication et la gestion des invités.",
+      },
+      {
+        q: "Comment obtenir une facture ?",
+        a: "Après paiement, téléchargez la facture PDF depuis « Facturation et reçus », dans votre profil.",
+      },
+      {
+        q: "Les paiements sont-ils sécurisés ?",
+        a: "Les transactions sont traitées par des prestataires certifiés. Nous ne stockons jamais les numéros de carte.",
+      },
     ],
   },
   {
@@ -105,8 +166,14 @@ const CATEGORIES = [
     label: "Mobile",
     Icon: Smartphone,
     faqs: [
-      { q: "MonInvit fonctionne-t-il sur mobile ?", a: "Oui, l'application est responsive et fonctionne sur tous les navigateurs modernes (Chrome, Safari, Samsung Internet, Opera Mini)." },
-      { q: "Images qui ne s'affichent pas ?", a: "Les images trop lourdes peuvent poser problème. Notre outil compresse automatiquement. Si le problème persiste, essayez une image plus légère." },
+      {
+        q: "MonInvit fonctionne-t-il sur mobile ?",
+        a: "Oui, l'application est responsive et fonctionne sur tous les navigateurs modernes (Chrome, Safari, Samsung Internet, Opera Mini).",
+      },
+      {
+        q: "Images qui ne s'affichent pas ?",
+        a: "Les images trop lourdes peuvent poser problème. Notre outil compresse automatiquement. Si le problème persiste, essayez une image plus légère.",
+      },
     ],
   },
 ];
@@ -114,7 +181,12 @@ const CATEGORIES = [
 function HelpPage() {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
+  }, []);
 
   const filteredCategories = useMemo(() => {
     return CATEGORIES.map((cat) => ({
@@ -135,123 +207,113 @@ function HelpPage() {
   );
 
   return (
-    <div className="min-h-dvh bg-greige font-ui text-encre-900">
-      <header className="sticky top-0 z-30 border-b border-encre-100 bg-greige/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
-          <Link to="/app/profile" className="flex items-center gap-1.5 text-[13px] text-encre-500 transition hover:text-encre-900">
-            <ArrowLeft size={16} strokeWidth={1.75} />
-            Profil
-          </Link>
-        </div>
-      </header>
+    <AccountPage
+      title="Aide"
+      subtitle="Une question ? Écrivez-nous sur WhatsApp, ou trouvez la réponse ci-dessous."
+    >
+      <div className="mt-5">
+        <WhatsAppCard
+          href={whatsappSupportUrl(email)}
+          title="Écrire sur WhatsApp"
+          text="Le plus rapide pour joindre l'équipe MonInvit."
+        />
+      </div>
 
-      <main className="mx-auto max-w-md px-4 pb-10 pt-6">
-        <h1 className="font-titre text-[24px] font-semibold">Aide & FAQ</h1>
-        <p className="mt-1 text-[13px] text-encre-500">Retrouvez les réponses aux questions fréquentes.</p>
-
-        {/* Search */}
-        <div className="relative mt-5">
-          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-encre-400" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher (ex. : publication, RSVP)…"
-            className="w-full rounded-champ border border-encre-200 bg-white py-3 pl-10 pr-4 text-[14px] outline-none transition focus:border-framboise-500 focus:ring-2 focus:ring-framboise-500/20"
-          />
-          {query && (
-            <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-encre-400 hover:text-encre-900">
-              Effacer
-            </button>
-          )}
-        </div>
-
-        {/* Category pills */}
-        <div className="mt-4 flex flex-wrap gap-2">
+      <SectionLabel>Questions fréquentes</SectionLabel>
+      <div className="relative">
+        <Search
+          size={19}
+          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-muted"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Rechercher : publication, invités…"
+          aria-label="Rechercher dans l'aide"
+          className={`${v3Input} pr-12 pl-11 font-medium [&::-webkit-search-cancel-button]:hidden`}
+        />
+        {query && (
           <button
-            onClick={() => setActiveCategory(null)}
-            className={`rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${activeCategory === null ? "bg-framboise-500 text-white" : "bg-white text-encre-600 ring-1 ring-encre-200 hover:bg-encre-50"}`}
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="Effacer la recherche"
+            className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-pilule text-v3-muted"
           >
-            Tout
+            <X size={18} />
           </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.key}
-              onClick={() => setActiveCategory((p) => (p === cat.key ? null : cat.key))}
-              className={`flex items-center gap-1.5 rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${activeCategory === cat.key ? "bg-framboise-500 text-white" : "bg-white text-encre-600 ring-1 ring-encre-200 hover:bg-encre-50"}`}
-            >
-              <cat.Icon size={12} strokeWidth={2} />
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {normalizedQuery && (
-          <p className="mt-3 text-[12px] text-encre-400">
-            {totalFaqs} résultat{totalFaqs > 1 ? "s" : ""} pour « {query} »
-          </p>
         )}
+      </div>
 
-        {/* FAQ sections */}
-        <div className="mt-5 space-y-4">
-          {filteredCategories.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-carte bg-white px-6 py-12 text-center ring-1 ring-encre-100">
-              <div className="grid size-14 place-items-center rounded-full bg-encre-50">
-                <HelpCircle className="size-6 text-encre-400" strokeWidth={1.75} />
+      <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <Chip active={activeCategory === null} onClick={() => setActiveCategory(null)}>
+          Tout
+        </Chip>
+        {CATEGORIES.map((cat) => (
+          <Chip
+            key={cat.key}
+            active={activeCategory === cat.key}
+            onClick={() => setActiveCategory((p) => (p === cat.key ? null : cat.key))}
+          >
+            <cat.Icon size={15} strokeWidth={2} />
+            {cat.label}
+          </Chip>
+        ))}
+      </div>
+
+      {normalizedQuery && (
+        <p className="mt-3 px-1 text-[13.5px] text-v3-muted" role="status">
+          {totalFaqs} résultat{totalFaqs > 1 ? "s" : ""} pour « {query.trim()} »
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-col gap-3">
+        {filteredCategories.length === 0 ? (
+          <EmptyState
+            icon={<HelpCircle size={26} strokeWidth={1.7} />}
+            title="Aucune réponse trouvée"
+            text="Reformulez votre recherche, ou posez directement votre question sur WhatsApp."
+          />
+        ) : (
+          filteredCategories.map((cat) => (
+            <section
+              key={cat.key}
+              className="overflow-hidden rounded-[22px] border border-v3-border bg-white"
+            >
+              <div className="flex items-center gap-3 px-4 pt-4 pb-1">
+                <span className="grid size-9 place-items-center rounded-[12px] bg-v3-bg">
+                  <cat.Icon size={17} strokeWidth={1.8} />
+                </span>
+                <h2 className="text-[15px] font-bold">{cat.label}</h2>
               </div>
-              <p className="font-titre text-[18px] font-semibold">Aucune réponse trouvée</p>
-              <p className="max-w-xs text-[13px] text-encre-500">Reformulez votre recherche ou contactez le support.</p>
-            </div>
-          ) : (
-            filteredCategories.map((cat) => (
-              <section key={cat.key} className="rounded-carte bg-white p-4 ring-1 ring-encre-100">
-                <div className="mb-3 flex items-center gap-3">
-                  <div className="grid size-9 place-items-center rounded-full bg-encre-50">
-                    <cat.Icon size={16} className="text-encre-600" strokeWidth={1.75} />
-                  </div>
-                  <h2 className="text-[14px] font-bold">{cat.label}</h2>
-                </div>
-                <Accordion type="multiple" className="w-full">
-                  {cat.faqs.map((faq, index) => (
-                    <AccordionItem key={`${cat.key}-${index}`} value={`${cat.key}-${index}`}>
-                      <AccordionTrigger className="text-[14px] font-bold text-encre-900">
-                        {faq.q}
-                      </AccordionTrigger>
-                      <AccordionContent className="text-[13px] leading-relaxed text-encre-500">
-                        {faq.a}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </section>
-            ))
-          )}
-        </div>
+              <div className="[&>*+*]:border-t [&>*+*]:border-v3-border">
+                {cat.faqs.map((faq) => (
+                  <details key={faq.q} className="group" open={!!normalizedQuery && totalFaqs <= 3}>
+                    <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[15px] leading-[1.35] font-semibold [&::-webkit-details-marker]:hidden">
+                      <span className="flex-1">{faq.q}</span>
+                      <ChevronDown
+                        size={18}
+                        className="shrink-0 text-v3-muted transition-transform duration-200 group-open:rotate-180"
+                      />
+                    </summary>
+                    <p className="px-4 pb-4 text-[14.5px] leading-[1.55] text-v3-muted">{faq.a}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))
+        )}
+      </div>
 
-        {/* Contact CTA */}
-        <div className="mt-6 rounded-carte bg-framboise-500 p-5 text-white">
-          <h3 className="font-titre text-[18px] font-semibold">Vous ne trouvez pas de réponse ?</h3>
-          <p className="mt-1 text-[13px] text-white/80">Notre équipe vous répond sous 24h ouvrées.</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link
-              to="/app/support"
-              className="flex items-center gap-2 rounded-bouton bg-white px-4 py-2.5 text-[13px] font-extrabold text-framboise-500 transition hover:bg-white/90"
-            >
-              <MessageCircle size={16} />
-              Nous écrire
-            </Link>
-            <a
-              href="https://wa.me/2250700000000"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-bouton border border-white/30 px-4 py-2.5 text-[13px] font-extrabold text-white transition hover:bg-white/10"
-            >
-              <MessageCircle size={16} />
-              WhatsApp
-            </a>
-          </div>
-        </div>
-      </main>
-    </div>
+      <SectionLabel>Toujours bloqué ?</SectionLabel>
+      <Card>
+        <Row
+          icon={<MessageCircle size={18} strokeWidth={1.8} />}
+          label="Écrire au support"
+          hint="Par message, réponse sous 24 h ouvrées"
+          to="/app/support"
+        />
+      </Card>
+    </AccountPage>
   );
 }

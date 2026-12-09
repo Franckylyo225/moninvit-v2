@@ -124,7 +124,7 @@ function SignupPage() {
               {emailStatus === "used" && (
                 <p className="flex items-center gap-1.5 text-[12px] text-erreur">
                   Cette adresse est déjà utilisée.{" "}
-                  <Link to="/login" className="font-bold text-framboise-600 underline">Se connecter</Link>
+                  <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">Se connecter</Link>
                 </p>
               )}
             </div>
@@ -168,16 +168,16 @@ function SignupPage() {
 
             <p className="text-[12.5px] leading-[1.45] text-v3-muted">
               En créant un compte, vous acceptez les{" "}
-              <Link to="/conditions-generales-de-vente" className="font-bold text-framboise-600 hover:underline">conditions d'utilisation</Link>
+              <Link to="/conditions-generales-de-vente" className="font-bold text-v3-ink underline underline-offset-[3px]">conditions d'utilisation</Link>
               {" "}et la{" "}
-              <Link to="/politique-de-confidentialite" className="font-bold text-framboise-600 hover:underline">politique de confidentialité</Link>.
+              <Link to="/politique-de-confidentialite" className="font-bold text-v3-ink underline underline-offset-[3px]">politique de confidentialité</Link>.
             </p>
           </form>
         </div>
 
         <div className="mt-auto pt-10 text-center text-[14px] text-v3-muted">
           Déjà un compte ?{" "}
-          <Link to="/login" className="font-extrabold text-framboise-600 hover:underline">Se connecter</Link>
+          <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">Se connecter</Link>
         </div>
       </div>
     </div>

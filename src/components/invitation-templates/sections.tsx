@@ -340,7 +340,7 @@ export function Countdown({
     : t.numberClass;
 
   return (
-    <section aria-label="Compte à rebours" className={`grid ${gridColsClass} gap-2 sm:gap-3`}>
+    <section aria-label="Compte à rebours" data-editable="countdown" className={`grid ${gridColsClass} gap-2 sm:gap-3`}>
       {activeUnits.map((u, i) => {
         const v = valueMap[u];
         return (
@@ -554,7 +554,7 @@ export function DressCodeSection({
   if (!cleanNote && swatches.length === 0 && photos.length === 0) return null;
   const heading = title?.trim() || "Dress code";
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="dress">
       <SectionTitle eyebrow="Tenue" title={heading} accent={accent} />
       <div className={`mt-6 space-y-4 ${style.card} bg-white/5 p-5`}>
         <div className="flex items-start gap-3">
@@ -646,7 +646,7 @@ export function PracticalInfoSection({
   if (!parking && !accommodation && !hasContact && extras.length === 0) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="practical">
       <SectionTitle eyebrow="Bon à savoir" title="Infos pratiques" accent={accent} />
       <ul className="mt-6 space-y-3">
         {parking ? (
@@ -760,7 +760,7 @@ export function RegistrySection({
   const title = couple.registryTitle?.trim() || "Liste de mariage";
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="registry">
       <SectionTitle eyebrow="Vos cadeaux" title={title} accent={accent} />
       <div className={`mt-6 ${style.card} bg-white/5 p-5`}>
         <div className="flex items-start gap-3">
@@ -862,7 +862,7 @@ export function OurStorySection({ couple, accent }: { couple: Couple; accent?: s
     gold: accent ?? "#C6A15B",
   };
   return (
-    <section className="mt-14 opacity-95">
+    <section className="mt-14 opacity-95" data-editable="story">
       <StoryHeader title={title} theme={{ ...theme, text: "currentColor" }} />
       <div style={{ opacity: 0.95 }}>
         <StoryTimeline
@@ -1014,7 +1014,7 @@ export function ThemeBlockSection({ couple, accent }: { couple: Couple; accent?:
   const bodyAlignClass = style.align === "left" ? "text-left" : "text-center";
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="themeblock">
       {/* En-tête identique aux autres sections (histoire, galerie, programme) :
           filet de 10px puis titre serif italique. */}
       <div className="mb-6 text-center">
@@ -1127,7 +1127,7 @@ export function GallerySection({
   const accentSoft = (accent ?? "#999") + "80";
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="gallery">
       <div className="mb-6 text-center">
         <span className="mx-auto mb-3 block h-px w-10" style={{ backgroundColor: accentSoft }} />
         <h2 className="font-serif text-2xl italic">{title}</h2>

@@ -418,14 +418,20 @@ function PublicInvitationPage() {
               size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
               colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
               accentColor: resolved.accent,
+              ornamentColor: resolved.ornament,
             }}
             burstOnMount={coupleTheme.particleTriggerOpen ? 24 : 0}
             loop={!!coupleTheme.particleTriggerLoop}
+            active={contentRevealed}
           />
         ) : null}
 
         {rsvpBurst ? (
-          <RsvpBurstOverlay accentColor={resolved.accent} onDone={() => setRsvpBurst(false)} />
+          <RsvpBurstOverlay
+            accentColor={resolved.accent}
+            ornamentColor={resolved.ornament}
+            onDone={() => setRsvpBurst(false)}
+          />
         ) : null}
 
         <RevealOnScroll>

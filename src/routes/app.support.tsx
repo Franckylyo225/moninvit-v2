@@ -1,10 +1,23 @@
-import { IconBadge, PageHeader } from "@/components/dashboard/premium";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { markOwnNotificationsReadFn } from "@/lib/dashboard.functions";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, MessageCircle, Plus, Send } from "lucide-react";
+import { Loader2, MessageCircle, Plus, Send } from "lucide-react";
+import { whatsappSupportUrl } from "@/lib/support-contact";
+import {
+  AccountPage,
+  EmptyState,
+  Field,
+  SectionLabel,
+  Sheet,
+  WhatsAppCard,
+  primaryButton,
+  v3Input,
+  v3Textarea,
+} from "@/components/app/account-ui";
+import { Chip } from "@/components/editor/v3/ui";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listMyTickets,
@@ -18,7 +31,7 @@ import {
 export const Route = createFileRoute("/app/support")({
   head: () => ({
     meta: [
-      { title: "Contacter le support — MonInvit.com" },
+      { title: "Contacter le support — MonInvit" },
       { name: "description", content: "Ouvrez un ticket et échangez avec l'équipe MonInvit." },
       { name: "robots", content: "noindex" },
     ],
@@ -33,36 +46,19 @@ const STATUS_LABEL: Record<string, string> = {
   closed: "Fermé",
 };
 const STATUS_COLOR: Record<string, string> = {
-  open: "bg-emerald-100 text-emerald-700",
-  pending: "bg-amber-100 text-amber-700",
-  resolved: "bg-sky-100 text-sky-700",
-  closed: "bg-neutral-200 text-neutral-600",
+  open: "bg-[#E6F6EC] text-[#1F8A55]",
+  pending: "bg-[#FFF4E0] text-[#9A6512]",
+  resolved: "bg-[#EAF1FA] text-[#2C5A8C]",
+  closed: "bg-v3-bg text-v3-muted",
 };
 
 const CATEGORIES = [
   { value: "general", label: "Question générale" },
-  { value: "billing", label: "Paiement & facturation" },
+  { value: "billing", label: "Paiement et facture" },
   { value: "technical", label: "Problème technique" },
-  { value: "account", label: "Compte & connexion" },
-  { value: "feature", label: "Suggestion / autre" },
+  { value: "account", label: "Compte et connexion" },
+  { value: "feature", label: "Suggestion" },
 ];
-
-const WHATSAPP_BUSINESS_NUMBER = "2250718525502";
-
-function whatsappSupportUrl(userEmail?: string | null) {
-  const message = userEmail
-    ? `Bonjour, j'ai besoin d'aide sur MonInvit (compte : ${userEmail}).`
-    : "Bonjour, j'ai besoin d'aide sur MonInvit.";
-  return `https://wa.me/${WHATSAPP_BUSINESS_NUMBER}?text=${encodeURIComponent(message)}`;
-}
-
-function WhatsAppIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
-    </svg>
-  );
-}
 
 function fmt(iso: string) {
   try {
@@ -103,7 +99,7 @@ function SupportPage() {
     setLoading(true);
     listFn()
       .then((r) => setTickets(r.tickets))
-      .catch((e) => toast.error(e instanceof Error ? e.message : "Erreur"))
+      .catch((e) => toast.error("Action impossible pour l'instant. Réessayez dans un instant."))
       .finally(() => setLoading(false));
   }, [listFn]);
 
@@ -124,7 +120,7 @@ function SupportPage() {
       setMsgLoading(true);
       getFn({ data: { ticketId: id } })
         .then((r) => setMessages(r.messages))
-        .catch((e) => toast.error(e instanceof Error ? e.message : "Erreur"))
+        .catch((e) => toast.error("Action impossible pour l'instant. Réessayez dans un instant."))
         .finally(() => setMsgLoading(false));
     },
     [getFn],
@@ -150,13 +146,13 @@ function SupportPage() {
     setCreating(true);
     try {
       const r = await createFn({ data: { ...form, subject, message } });
-      toast.success("Ticket créé");
+      toast.success("Message envoyé. Nous vous répondons au plus vite.");
       setShowNew(false);
       setForm({ subject: "", category: "general", message: "" });
       reload();
       openTicket(r.ticket.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erreur");
+      toast.error("Action impossible pour l'instant. Réessayez dans un instant.");
     } finally {
       setCreating(false);
     }
@@ -172,232 +168,201 @@ function SupportPage() {
       openTicket(selectedId);
       reload();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Erreur");
+      toast.error("Action impossible pour l'instant. Réessayez dans un instant.");
     } finally {
       setSending(false);
     }
   }
 
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-6 pb-24">
-      <Link
-        to="/dashboard"
-        className="mb-5 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+  const categoryLabel = (v: string) => CATEGORIES.find((c) => c.value === v)?.label ?? v;
+
+  if (selected) {
+    return (
+      <AccountPage
+        title={selected.subject}
+        subtitle={`${STATUS_LABEL[selected.status] ?? selected.status} · ${categoryLabel(selected.category)}`}
+        onBack={() => setSelectedId(null)}
       >
-        <ArrowLeft size={16} /> Retour
-      </Link>
+        <div className="mt-5 flex flex-col gap-2.5 pb-40">
+          {msgLoading ? (
+            <div className="flex items-center gap-2 py-6 text-[14px] text-v3-muted" role="status">
+              <Loader2 size={16} className="animate-spin" />
+              Chargement de la conversation…
+            </div>
+          ) : (
+            messages.map((m) => {
+              const admin = m.author_role === "admin";
+              return (
+                <div
+                  key={m.id}
+                  className={cn(
+                    "max-w-[85%] rounded-[20px] px-4 py-2.5 text-[15px] leading-[1.45]",
+                    admin
+                      ? "self-start rounded-bl-[6px] border border-v3-border bg-white"
+                      : "self-end rounded-br-[6px] bg-v3-ink text-white",
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "mb-0.5 text-[12px] font-semibold",
+                      admin ? "text-v3-muted" : "text-white/65",
+                    )}
+                  >
+                    {admin ? "Équipe MonInvit" : "Vous"} · {fmt(m.created_at)}
+                  </p>
+                  <p className="whitespace-pre-wrap">{m.body}</p>
+                </div>
+              );
+            })
+          )}
+        </div>
 
-      <div className="mb-6">
-        <PageHeader
-          kicker="Support"
-          title="Contacter le support"
-          subtitle="Notre équipe vous répond en général sous 24h ouvrées."
-          actions={
-            <button
-              onClick={() => setShowNew((v) => !v)}
-              className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold"
-            >
-              <Plus size={16} /> Nouveau ticket
-            </button>
-          }
-        />
-      </div>
-
-      <a
-        href={whatsappSupportUrl(userEmail)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mb-6 flex items-center gap-3 rounded-2xl border border-whatsapp/40 bg-whatsapp/10 p-4 transition hover:bg-whatsapp/15"
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-whatsapp text-white">
-          <WhatsAppIcon className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold text-foreground">
-            Discuter sur WhatsApp
-          </span>
-          <span className="block text-[12px] text-muted-foreground">
-            Une question urgente ? Écrivez-nous directement sur notre WhatsApp Business.
-          </span>
-        </span>
-        <Send size={16} className="shrink-0 text-whatsapp" aria-hidden="true" />
-      </a>
-
-      {showNew && (
-        <form
-          onSubmit={submitNew}
-          className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
-        >
-          <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
-              Sujet
-            </label>
-            <input
-              value={form.subject}
-              onChange={(e) => setForm({ ...form, subject: e.target.value })}
-              minLength={3}
-              maxLength={140}
-              required
-
-              className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-[14px] outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Décrivez votre problème en quelques mots"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
-              Catégorie
-            </label>
-            <select
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-[14px] outline-none focus:ring-2 focus:ring-ring"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
-              Message
-            </label>
+        {selected.status !== "closed" ? (
+          <form
+            onSubmit={submitReply}
+            className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-xl items-end gap-2 border-t border-v3-border bg-v3-bg/95 px-5 pt-3 backdrop-blur"
+            style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
+          >
             <textarea
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-              rows={5}
-              minLength={5}
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              rows={1}
               maxLength={5000}
-              required
-
-              className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-[14px] outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Décrivez précisément votre besoin, les étapes déjà tentées, l'appareil utilisé…"
+              placeholder="Votre message…"
+              aria-label="Votre réponse"
+              className={cn(v3Textarea, "max-h-36 min-h-[52px] py-3")}
             />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowNew(false)}
-              className="rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium transition hover:bg-secondary/40"
-            >
-              Annuler
-            </button>
             <button
               type="submit"
-              disabled={creating}
-              className="btn-accent-gradient inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold"
+              disabled={sending || !reply.trim()}
+              aria-label="Envoyer"
+              className="grid size-[52px] shrink-0 place-items-center rounded-pilule bg-v3-ink text-white transition active:scale-95 disabled:opacity-40"
             >
-              {creating ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}{" "}
-              Envoyer
+              {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
             </button>
-          </div>
-        </form>
+          </form>
+        ) : (
+          <p className="mt-2 text-center text-[13.5px] text-v3-muted">
+            Cette conversation est fermée. Écrivez un nouveau message si besoin.
+          </p>
+        )}
+      </AccountPage>
+    );
+  }
+
+  return (
+    <AccountPage
+      title="Contacter le support"
+      subtitle="Notre équipe vous répond en général sous 24 h ouvrées."
+    >
+      <div className="mt-5 flex flex-col gap-3">
+        <WhatsAppCard
+          href={whatsappSupportUrl(userEmail)}
+          title="Discuter sur WhatsApp"
+          text="Une question urgente ? Écrivez-nous directement."
+        />
+        <button type="button" onClick={() => setShowNew(true)} className={primaryButton}>
+          <Plus size={18} strokeWidth={2.2} />
+          Écrire un message
+        </button>
+      </div>
+
+      <SectionLabel>Mes messages</SectionLabel>
+      {loading ? (
+        <div className="flex flex-col gap-2.5" aria-busy="true">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-[76px] animate-pulse rounded-[22px] bg-white" />
+          ))}
+        </div>
+      ) : tickets.length === 0 ? (
+        <EmptyState
+          icon={<MessageCircle size={26} strokeWidth={1.7} />}
+          title="Aucun message pour l'instant"
+          text="Vos échanges avec l'équipe MonInvit apparaîtront ici."
+        />
+      ) : (
+        <ul className="flex flex-col gap-2.5">
+          {tickets.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => openTicket(t.id)}
+                className="flex w-full items-center gap-3 rounded-[22px] border border-v3-border bg-white p-4 text-left transition active:scale-[0.99]"
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <b className="line-clamp-1 text-[15.5px]">{t.subject}</b>
+                  <span className="text-[13px] text-v3-muted">
+                    Dernier message : {fmt(t.last_message_at)}
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    "inline-flex h-[24px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold",
+                    STATUS_COLOR[t.status] ?? "bg-v3-bg text-v3-muted",
+                  )}
+                >
+                  {STATUS_LABEL[t.status] ?? t.status}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <div className="grid gap-4 md:grid-cols-[320px_1fr]">
-        <div className="space-y-2">
-          <h2 className="mb-2 text-[15px] font-semibold">Mes tickets</h2>
-          {loading ? (
-            <p className="text-[13px] text-muted-foreground">Chargement…</p>
-          ) : tickets.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-8 text-center">
-              <IconBadge className="size-12">
-                <MessageCircle size={22} strokeWidth={1.75} />
-              </IconBadge>
-              <p className="text-[13px] text-muted-foreground">Aucun ticket pour l'instant.</p>
-            </div>
-          ) : (
-            tickets.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => openTicket(t.id)}
-                className={
-                  "w-full rounded-2xl border p-3.5 text-left transition " +
-                  (selectedId === t.id
-                    ? "border-primary/50 bg-secondary/40 ring-1 ring-primary/20"
-                    : "border-border bg-card hover:bg-secondary/30")
-                }
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="line-clamp-1 text-[13px] font-semibold">{t.subject}</p>
-                  <span
-                    className={
-                      "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium " +
-                      (STATUS_COLOR[t.status] ?? "")
-                    }
+      {showNew && (
+        <Sheet
+          title="Écrire au support"
+          description="Décrivez votre besoin : nous vous répondons ici et par e-mail."
+          onClose={() => setShowNew(false)}
+          dismissible={!creating}
+        >
+          <form onSubmit={submitNew} className="flex flex-col gap-4">
+            <Field label="Sujet" htmlFor="t-subject">
+              <input
+                id="t-subject"
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                minLength={3}
+                maxLength={140}
+                required
+                className={v3Input}
+                placeholder="En quelques mots"
+              />
+            </Field>
+            <div className="flex flex-col gap-2">
+              <span className="text-[13px] font-bold text-[#4A423E]">Catégorie</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Catégorie">
+                {CATEGORIES.map((c) => (
+                  <Chip
+                    key={c.value}
+                    active={form.category === c.value}
+                    onClick={() => setForm({ ...form, category: c.value })}
                   >
-                    {STATUS_LABEL[t.status] ?? t.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">{fmt(t.last_message_at)}</p>
-              </button>
-            ))
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-border bg-card">
-          {!selected ? (
-            <div className="grid h-full min-h-[240px] place-items-center p-6 text-center text-[13px] text-muted-foreground">
-              Sélectionnez un ticket ou créez-en un nouveau.
-            </div>
-          ) : (
-            <div className="flex flex-col">
-              <div className="border-b border-border p-4">
-                <p className="font-produit text-lg font-bold">{selected.subject}</p>
-                <p className="mt-0.5 text-[12px] text-muted-foreground">
-                  {STATUS_LABEL[selected.status]} · {selected.category}
-                </p>
+                    {c.label}
+                  </Chip>
+                ))}
               </div>
-              <div className="max-h-[420px] space-y-3 overflow-y-auto p-4">
-                {msgLoading ? (
-                  <p className="text-[13px] text-muted-foreground">Chargement…</p>
-                ) : (
-                  messages.map((m) => (
-                    <div
-                      key={m.id}
-                      className={
-                        "max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] " +
-                        (m.author_role === "admin"
-                          ? "bg-primary/10 text-foreground"
-                          : "ml-auto bg-secondary text-foreground")
-                      }
-                    >
-                      <p className="mb-0.5 text-[11px] opacity-60">
-                        {m.author_role === "admin" ? "Support MonInvit" : "Vous"} ·{" "}
-                        {fmt(m.created_at)}
-                      </p>
-                      <p className="whitespace-pre-wrap">{m.body}</p>
-                    </div>
-                  ))
-                )}
-              </div>
-              {selected.status !== "closed" && (
-                <form
-                  onSubmit={submitReply}
-                  className="flex items-end gap-2 border-t border-border p-3"
-                >
-                  <textarea
-                    value={reply}
-                    onChange={(e) => setReply(e.target.value)}
-                    rows={2}
-                    maxLength={5000}
-                    placeholder="Votre message…"
-                    className="flex-1 resize-none rounded-xl border border-input bg-background px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-ring"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sending || !reply.trim()}
-                    className="btn-accent-gradient inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold"
-                  >
-                    {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  </button>
-                </form>
-              )}
             </div>
-          )}
-        </div>
-      </div>
-    </div>
+            <Field label="Message" htmlFor="t-message">
+              <textarea
+                id="t-message"
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                rows={5}
+                minLength={5}
+                maxLength={5000}
+                required
+                className={v3Textarea}
+                placeholder="Ce qui se passe, ce que vous avez déjà essayé, le téléphone utilisé…"
+              />
+            </Field>
+            <button type="submit" disabled={creating} className={primaryButton}>
+              {creating ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
+              {creating ? "Envoi…" : "Envoyer"}
+            </button>
+          </form>
+        </Sheet>
+      )}
+    </AccountPage>
   );
 }

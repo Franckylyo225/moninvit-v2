@@ -2,6 +2,7 @@ import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { verifyClaimsCached } from "@/lib/claims-cache";
 
 // Variante projet du middleware d'auth : identique au middleware généré, mais
 // avec un repli sur les variables VITE_* (inlinées au build) lorsque les
@@ -57,12 +58,12 @@ export const requireAuth = createMiddleware({ type: "function" }).server(async (
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 
-  const { data, error } = await supabase.auth.getClaims(token);
-  if (error || !data?.claims?.sub) {
+  const claims = await verifyClaimsCached(supabase, token);
+  if (!claims?.sub) {
     throw new Error("Unauthorized: Invalid token");
   }
 
   return next({
-    context: { supabase, userId: data.claims.sub as string, claims: data.claims },
+    context: { supabase, userId: claims.sub, claims },
   });
 });

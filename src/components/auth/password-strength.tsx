@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Check } from "lucide-react";
 
 export type PasswordCheck = {
   length: boolean;
@@ -19,34 +20,30 @@ export function validatePassword(pw: string): PasswordCheck {
 export function PasswordChecklist({ password }: { password: string }) {
   const c = useMemo(() => validatePassword(password), [password]);
   const items: Array<{ ok: boolean; label: string }> = [
-    { ok: c.length, label: "Au moins 8 caractères" },
-    { ok: c.upper, label: "Une lettre majuscule (A-Z)" },
-    { ok: c.lower, label: "Une lettre minuscule (a-z)" },
-    { ok: c.digit, label: "Un chiffre (0-9)" },
+    { ok: c.length, label: "8 caractères" },
+    { ok: c.upper, label: "Une majuscule" },
+    { ok: c.lower, label: "Une minuscule" },
+    { ok: c.digit, label: "Un chiffre" },
   ];
   return (
-    <ul
-      aria-label="Critères du mot de passe"
-      className="space-y-1.5 rounded-xl border border-[#F1E3C6]/60 bg-white/50 px-4 py-3"
-    >
+    <ul aria-label="Critères du mot de passe" className="grid grid-cols-2 gap-2">
       {items.map((it) => (
         <li
           key={it.label}
-          className={`flex items-center gap-2 text-xs transition ${
-            it.ok ? "text-[#4d7a3a]" : "text-[#7A6D70]"
+          className={`flex h-10 items-center gap-2 rounded-pilule px-3 text-[13px] font-semibold transition ${
+            it.ok ? "bg-[#E6F6EC] text-[#1F6B43]" : "bg-white text-v3-muted"
           }`}
         >
           <span
-            aria-hidden
-            className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] leading-none ${
-              it.ok
-                ? "border-[#4d7a3a] bg-[#e6f0dc] text-[#4d7a3a]"
-                : "border-[#F1E3C6] bg-white text-[#7A6D70]"
+            aria-hidden="true"
+            className={`grid size-[18px] shrink-0 place-items-center rounded-pilule transition ${
+              it.ok ? "bg-[#1F8A55] text-white" : "border-[1.5px] border-v3-border-soft"
             }`}
           >
-            {it.ok ? "✓" : "•"}
+            {it.ok && <Check size={12} strokeWidth={3} />}
           </span>
-          <span>{it.label}</span>
+          {it.label}
+          <span className="sr-only">{it.ok ? " : respecté" : " : à compléter"}</span>
         </li>
       ))}
     </ul>

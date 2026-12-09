@@ -1,0 +1,38 @@
+import type { Couple } from "@/lib/wedding-store";
+
+export type EditorTab = "theme" | "colors" | "photos" | "sections" | "texts" | "effects";
+
+/** Feuilles de détail ouvertes par-dessus le dock. */
+export type SheetKey =
+  | "caption"
+  | "names"
+  | "date"
+  | "hero"
+  | "hero-crop"
+  | "countdown"
+  | "practical"
+  | "dress"
+  | "registry"
+  | "story"
+  | "themeblock"
+  | "gallery"
+  | "particles"
+  | "music"
+  | "splash"
+  | "premium";
+
+/** Ce que chaque onglet du dock reçoit pour lire et modifier la page. */
+export interface EditorApi {
+  couple: Couple;
+  /** Aperçu immédiat, enregistrement groupé une demi-seconde plus tard. */
+  persist: (patch: Partial<Couple>) => void;
+  openSheet: (sheet: SheetKey) => void;
+  /** Fait défiler l'aperçu jusqu'à une section (`data-editable`). */
+  reveal: (key: string) => void;
+  /** Ouvre une autre page de l'espace (programme, livre d'or). */
+  goTo: (page: "programme" | "livre-or") => void;
+  isPremium: boolean;
+  eventId: string | null;
+  /** Prix affichés dans l'offre, ou null si la grille est indisponible. */
+  prices: { standard: number | null; premium: number | null };
+}

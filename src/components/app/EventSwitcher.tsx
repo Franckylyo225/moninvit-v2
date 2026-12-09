@@ -24,7 +24,7 @@ const FAMILY_LABEL: Record<string, string> = {
   autres: "Événement",
 };
 
-const FAMILY_TINT: Record<string, string> = {
+export const FAMILY_TINT: Record<string, string> = {
   mariage: "linear-gradient(135deg,#E9C9B8,#B9806A)",
   anniversaire: "linear-gradient(135deg,#F4D58D,#E0884B)",
   bapteme: "linear-gradient(135deg,#CFE0F2,#7F9FC9)",

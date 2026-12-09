@@ -34,39 +34,36 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Destination directe dans le nouvel espace, sans passer par l'ancien
+  // tableau de bord : aucune page intermédiaire ne s'affiche.
   const routeAfterAuth = async () => {
-    const { data: userRes } = await supabase.auth.getUser();
-    const userId = userRes.user?.id;
-    if (userId) {
-      let events: Awaited<ReturnType<typeof getOwnWeddings>>["events"] = [];
-      try {
-        events = (await getOwnWeddings()).events;
-      } catch {
-        navigate({ to: "/dashboard" });
-        return;
-      }
-      if (events.length >= 2) {
-        navigate({ to: "/dashboard/events" });
-        return;
-      }
-      if (events.length === 1) {
-        const row = events[0];
-        const resume = onboardingResumePath(row.onboarding_step as number | null, {
-          hasNames: Boolean(
-            String(row.partner1_name ?? "").trim() && String(row.partner2_name ?? "").trim(),
-          ),
-        });
-        if (resume) {
-          navigate({ to: resume });
-          return;
-        }
-      }
-      if (events.length === 0) {
-        navigate({ to: FIRST_ONBOARDING_STEP });
-        return;
-      }
+    let events: Awaited<ReturnType<typeof getOwnWeddings>>["events"] = [];
+    try {
+      events = (await getOwnWeddings()).events;
+    } catch {
+      // La liste se recharge elle-même et propose de réessayer.
+      navigate({ to: "/app", replace: true });
+      return;
     }
-    navigate({ to: "/dashboard" });
+    if (events.length === 0) {
+      navigate({ to: FIRST_ONBOARDING_STEP, replace: true });
+      return;
+    }
+    if (events.length >= 2) {
+      navigate({ to: "/app", replace: true });
+      return;
+    }
+    const row = events[0];
+    const resume = onboardingResumePath(row.onboarding_step as number | null, {
+      hasNames: Boolean(
+        String(row.partner1_name ?? "").trim() && String(row.partner2_name ?? "").trim(),
+      ),
+    });
+    if (resume) {
+      navigate({ to: resume, replace: true });
+      return;
+    }
+    navigate({ to: "/app/e/$id/accueil", params: { id: String(row.id) }, replace: true });
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -74,11 +71,12 @@ function LoginPage() {
     setError(null);
     setLoading(true);
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
     if (err) {
+      setLoading(false);
       setError("Ce mot de passe ne correspond pas à ce compte. Réessayez ou réinitialisez-le.");
       return;
     }
+    // Le bouton reste en attente jusqu'à l'arrivée dans l'espace.
     await routeAfterAuth();
   };
 

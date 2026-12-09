@@ -3,10 +3,8 @@ import Cropper, { type Area } from "react-easy-crop";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Camera, ImageIcon, Loader2, RotateCw, Trash2 } from "lucide-react";
+import { Camera, Crop, ImageIcon, Loader2, RotateCw, Trash2 } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
-
-
 
 interface HeroPhotoSheetProps {
   open: boolean;
@@ -15,6 +13,8 @@ interface HeroPhotoSheetProps {
   currentUrl?: string;
   onUploaded: (url: string) => void | Promise<void>;
   onRemove: () => void | Promise<void>;
+  /** Ouvre directement le recadrage de la photo actuelle. */
+  startInCrop?: boolean;
 }
 
 type Step = "source" | "crop" | "uploading";
@@ -30,6 +30,7 @@ export function HeroPhotoSheet({
   currentUrl,
   onUploaded,
   onRemove,
+  startInCrop,
 }: HeroPhotoSheetProps) {
   const [step, setStep] = useState<Step>("source");
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -113,12 +114,42 @@ export function HeroPhotoSheet({
       setStep("crop");
     } catch (err) {
       console.error("[hero] handleFile", err);
-      setError(
-        "Impossible d'ouvrir cette photo. Essayez une autre image ou reprenez-la en JPEG.",
-      );
+      setError("Impossible d'ouvrir cette photo. Essayez une autre image ou reprenez-la en JPEG.");
     }
   };
 
+  // Recadrer la photo déjà en ligne : on la recharge dans l'outil de recadrage.
+  const [loadingCurrent, setLoadingCurrent] = useState(false);
+  const recropCurrent = async () => {
+    if (!currentUrl) return;
+    setError(null);
+    setLoadingCurrent(true);
+    try {
+      const res = await fetch(currentUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      await handleFile(new File([blob], "hero.jpg", { type: blob.type || "image/jpeg" }));
+    } catch (err) {
+      console.error("[hero] recrop", err);
+      setError(
+        "Impossible de recharger la photo actuelle. Choisissez-la à nouveau depuis vos photos.",
+      );
+    } finally {
+      setLoadingCurrent(false);
+    }
+  };
+  const recropRequested = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      recropRequested.current = false;
+      return;
+    }
+    if (startInCrop && currentUrl && !recropRequested.current) {
+      recropRequested.current = true;
+      void recropCurrent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, startInCrop, currentUrl]);
 
   const onCropComplete = useCallback((_: Area, pixels: Area) => {
     setCroppedArea(pixels);
@@ -139,10 +170,12 @@ export function HeroPhotoSheet({
       // 2. Compress (best-effort — fall back to original if it fails)
       let toUpload: Blob = blob;
       try {
-        toUpload = await imageCompression(
-          new File([blob], "hero.jpg", { type: "image/jpeg" }),
-          { maxSizeMB: 1.5, maxWidthOrHeight: 2000, useWebWorker: true, fileType: "image/jpeg" },
-        );
+        toUpload = await imageCompression(new File([blob], "hero.jpg", { type: "image/jpeg" }), {
+          maxSizeMB: 1.5,
+          maxWidthOrHeight: 2000,
+          useWebWorker: true,
+          fileType: "image/jpeg",
+        });
       } catch (compErr) {
         console.warn("[hero] compression failed, uploading original", compErr);
       }
@@ -232,6 +265,27 @@ export function HeroPhotoSheet({
           {currentUrl && (
             <button
               type="button"
+              onClick={() => void recropCurrent()}
+              disabled={loadingCurrent}
+              className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98] disabled:opacity-60"
+            >
+              <span className="grid size-10 place-items-center rounded-[16px] bg-v3-bg text-v3-ink">
+                {loadingCurrent ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <Crop className="size-5" />
+                )}
+              </span>
+              <div>
+                <p className="text-sm font-medium">Recadrer cette photo</p>
+                <p className="text-[11px] opacity-60">Ajuster le cadrage sans la remplacer</p>
+              </div>
+            </button>
+          )}
+
+          {currentUrl && (
+            <button
+              type="button"
               onClick={async () => {
                 await onRemove();
                 onOpenChange(false);
@@ -251,6 +305,15 @@ export function HeroPhotoSheet({
           {!eventId && (
             <p className="text-[11px] text-amber-600">
               Terminez d'abord votre profil pour uploader une photo.
+            </p>
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-[14px] bg-red-500/10 px-3 py-2.5 text-[13px] font-semibold text-red-600"
+            >
+              {error}
             </p>
           )}
         </div>
@@ -314,9 +377,7 @@ export function HeroPhotoSheet({
           </div>
 
           {error && (
-            <p className="rounded-lg bg-red-500/10 px-3 py-2 text-[11px] text-red-500">
-              {error}
-            </p>
+            <p className="rounded-lg bg-red-500/10 px-3 py-2 text-[11px] text-red-500">{error}</p>
           )}
         </div>
       )}
@@ -324,9 +385,7 @@ export function HeroPhotoSheet({
       {step === "uploading" && (
         <div className="grid place-items-center gap-3 py-16">
           <Loader2 className="size-8 animate-spin opacity-50" />
-          <p className="text-[13px] font-bold text-[#4A423E]">
-            Envoi de la photo…
-          </p>
+          <p className="text-[13px] font-bold text-[#4A423E]">Envoi de la photo…</p>
         </div>
       )}
     </BottomSheet>
@@ -346,13 +405,8 @@ function safeUuid(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-
 /** Draw the cropped area at native resolution as JPEG blob. */
-async function renderCroppedBlob(
-  src: string,
-  area: Area,
-  rotation: number,
-): Promise<Blob> {
+async function renderCroppedBlob(src: string, area: Area, rotation: number): Promise<Blob> {
   const image = await loadImage(src);
   const rad = (rotation * Math.PI) / 180;
 

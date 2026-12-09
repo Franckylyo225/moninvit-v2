@@ -1,13 +1,28 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, MessageCircle, BookOpen, AlertTriangle, Calendar, Megaphone, Trash2 } from "lucide-react";
+import {
+  Bell,
+  MessageCircle,
+  BookOpen,
+  AlertTriangle,
+  Calendar,
+  Megaphone,
+  Trash2,
+  History,
+} from "lucide-react";
+import { AccountPage, Card, IconTile, Row, SectionLabel } from "@/components/app/account-ui";
+import { Toggle } from "@/components/editor/v3/ui";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnProfile, saveOwnProfile } from "@/lib/dashboard.functions";
 
 export const Route = createFileRoute("/app/notifications-prefs")({
   head: () => ({
-    meta: [{ title: "Notifications — MonInvit.com" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: "Réglages des notifications — MonInvit" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: NotificationPrefsPage,
 });
@@ -20,12 +35,42 @@ interface ToggleItem {
 }
 
 const NOTIFICATION_TYPES: ToggleItem[] = [
-  { key: "rsvp", icon: <MessageCircle size={16} strokeWidth={1.75} />, label: "Réponse d'un invité", description: "Quand un invité confirme ou décline" },
-  { key: "guestbook", icon: <BookOpen size={16} strokeWidth={1.75} />, label: "Livre d'or", description: "Nouveau message dans le livre d'or" },
-  { key: "unpublished", icon: <AlertTriangle size={16} strokeWidth={1.75} />, label: "Page non publiée", description: "Rappel si votre page n'est pas encore en ligne" },
-  { key: "deadline", icon: <Calendar size={16} strokeWidth={1.75} />, label: "Date limite", description: "Quand la date de l'événement approche" },
-  { key: "removal", icon: <Trash2 size={16} strokeWidth={1.75} />, label: "Retrait de page", description: "Quand votre page arrive en fin de vie" },
-  { key: "news", icon: <Megaphone size={16} strokeWidth={1.75} />, label: "Nouveautés MonInvit", description: "Nouvelles fonctionnalités et mises à jour" },
+  {
+    key: "rsvp",
+    icon: <MessageCircle size={18} strokeWidth={1.8} />,
+    label: "Réponse d'un invité",
+    description: "Quand un invité confirme ou décline",
+  },
+  {
+    key: "guestbook",
+    icon: <BookOpen size={18} strokeWidth={1.8} />,
+    label: "Livre d'or",
+    description: "Nouveau message dans le livre d'or",
+  },
+  {
+    key: "unpublished",
+    icon: <AlertTriangle size={18} strokeWidth={1.8} />,
+    label: "Page non publiée",
+    description: "Rappel si votre page n'est pas encore en ligne",
+  },
+  {
+    key: "deadline",
+    icon: <Calendar size={18} strokeWidth={1.8} />,
+    label: "Date limite",
+    description: "Quand la date de l'événement approche",
+  },
+  {
+    key: "removal",
+    icon: <Trash2 size={18} strokeWidth={1.8} />,
+    label: "Retrait de page",
+    description: "Quand votre page arrive en fin de vie",
+  },
+  {
+    key: "news",
+    icon: <Megaphone size={18} strokeWidth={1.8} />,
+    label: "Nouveautés MonInvit",
+    description: "Nouvelles fonctionnalités et mises à jour",
+  },
 ];
 
 type Frequency = "each" | "daily";
@@ -40,7 +85,12 @@ function NotificationPrefsPage() {
     (async () => {
       const { data } = await supabase.auth.getUser();
       if (!data.user) return;
-      const { profile } = await getOwnProfile();
+      let profile: unknown = null;
+      try {
+        ({ profile } = await getOwnProfile());
+      } catch (e) {
+        console.error(e);
+      }
       const prof = profile as { email_notifications?: boolean } | null;
       const enabled = prof?.email_notifications !== false;
       setMasterEnabled(enabled);
@@ -55,7 +105,7 @@ function NotificationPrefsPage() {
     try {
       await saveOwnProfile({ data: { patch } });
     } catch {
-      toast.error("Enregistrement impossible");
+      toast.error("Enregistrement impossible. Réessayez dans un instant.");
     }
   };
 
@@ -65,7 +115,7 @@ function NotificationPrefsPage() {
     for (const t of NOTIFICATION_TYPES) updated[t.key] = on;
     setToggles(updated);
     await save({ email_notifications: on });
-    toast.success(on ? "Notifications activées" : "Notifications désactivées");
+    toast.success(on ? "Notifications activées." : "Notifications désactivées.");
   };
 
   const toggleOne = async (key: string, on: boolean) => {
@@ -82,118 +132,114 @@ function NotificationPrefsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-greige font-ui">
-        <div className="mx-auto max-w-md space-y-4 px-4 py-16">
-          <div className="h-8 w-32 animate-pulse rounded-champ bg-encre-100" />
-          <div className="h-40 w-full animate-pulse rounded-carte bg-encre-100" />
+      <AccountPage title="Notifications par e-mail">
+        <div className="mt-6 flex flex-col gap-3" aria-busy="true">
+          <div className="h-[76px] animate-pulse rounded-[22px] bg-white" />
+          <div className="h-[380px] animate-pulse rounded-[22px] bg-white" />
         </div>
-      </div>
+      </AccountPage>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-greige font-ui text-encre-900">
-      <header className="sticky top-0 z-30 border-b border-encre-100 bg-greige/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-md items-center gap-3 px-4">
-          <Link to="/app/profile" className="flex items-center gap-1.5 text-[13px] text-encre-500 transition hover:text-encre-900">
-            <ArrowLeft size={16} strokeWidth={1.75} />
-            Profil
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-md px-4 pb-10 pt-6">
-        <h1 className="font-titre text-[24px] font-semibold">Notifications</h1>
-        <p className="mt-1 text-[13px] text-encre-500">Choisissez les alertes que vous recevez par email.</p>
-
-        {/* Master toggle */}
-        <div className="mt-5 flex items-center justify-between rounded-carte bg-white p-4 ring-1 ring-encre-100">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 shrink-0 place-items-center rounded-full bg-framboise-500/10">
-              <Bell size={18} className="text-framboise-500" strokeWidth={1.75} />
-            </div>
-            <div>
-              <p className="text-[14px] font-bold">Notifications par email</p>
-              <p className="text-[12px] text-encre-500">{masterEnabled ? "Activées" : "Désactivées"}</p>
-            </div>
-          </div>
-          <Toggle on={masterEnabled} onChange={toggleMaster} />
-        </div>
-
-        {/* Individual toggles */}
-        <p className="mb-2 mt-6 px-1 text-[11px] font-bold uppercase tracking-wider text-encre-400">Type de notification</p>
-        <div className="overflow-hidden rounded-carte bg-white ring-1 ring-encre-100">
-          {NOTIFICATION_TYPES.map((item, i) => (
-            <div key={item.key}>
-              {i > 0 && <div className="mx-4 border-t border-encre-100/60" />}
-              <div className="flex items-center gap-3 px-4 py-3.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-encre-50 text-encre-600">
-                  {item.icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-bold">{item.label}</p>
-                  <p className="text-[12px] text-encre-500">{item.description}</p>
-                </div>
-                <Toggle
-                  on={toggles[item.key] ?? true}
-                  onChange={(on) => toggleOne(item.key, on)}
-                  disabled={!masterEnabled && !(toggles[item.key] ?? true)}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Frequency */}
-        <p className="mb-2 mt-6 px-1 text-[11px] font-bold uppercase tracking-wider text-encre-400">Fréquence</p>
-        <div className="overflow-hidden rounded-carte bg-white ring-1 ring-encre-100">
-          {([
-            { value: "each" as const, label: "À chaque réponse", description: "Un email par confirmation" },
-            { value: "daily" as const, label: "Résumé du soir", description: "Un récapitulatif quotidien à 20h" },
-          ]).map((opt, i) => (
-            <div key={opt.value}>
-              {i > 0 && <div className="mx-4 border-t border-encre-100/60" />}
-              <button
-                type="button"
-                onClick={() => setFrequency(opt.value)}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-encre-50"
-              >
-                <span className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${frequency === opt.value ? "border-framboise-500" : "border-encre-300"}`}>
-                  {frequency === opt.value && <span className="size-2.5 rounded-full bg-framboise-500" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-bold">{opt.label}</p>
-                  <p className="text-[12px] text-encre-500">{opt.description}</p>
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {/* Link to notification history */}
-        <Link
-          to="/app/notifications"
-          className="mt-6 flex items-center justify-center gap-2 text-[13px] font-bold text-framboise-500"
-        >
-          <Bell size={14} />
-          Voir l'historique des notifications
-        </Link>
-      </main>
-    </div>
-  );
-}
-
-function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-pilule transition ${on ? "bg-framboise-500" : "bg-encre-200"} ${disabled ? "opacity-40" : ""}`}
+    <AccountPage
+      title="Notifications par e-mail"
+      subtitle="Choisissez les alertes que vous recevez dans votre boîte mail."
     >
-      <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition ${on ? "left-[22px]" : "left-0.5"}`} />
-    </button>
+      <div className="mt-5 flex items-center gap-3 rounded-[22px] border border-v3-border bg-white px-4 py-3.5">
+        <IconTile tone={masterEnabled ? "ink" : "neutral"}>
+          <Bell size={18} strokeWidth={1.8} />
+        </IconTile>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="text-[15.5px]">Recevoir des e-mails</b>
+          <span className="text-[13px] text-v3-muted">
+            {masterEnabled ? "Activés" : "Désactivés"}
+          </span>
+        </span>
+        <Toggle
+          checked={masterEnabled}
+          onChange={(on) => void toggleMaster(on)}
+          label="Recevoir des e-mails"
+        />
+      </div>
+
+      <SectionLabel>Ce qui vous est envoyé</SectionLabel>
+      <Card className={cn(!masterEnabled && "opacity-60")}>
+        {NOTIFICATION_TYPES.map((item) => (
+          <Row
+            key={item.key}
+            icon={item.icon}
+            label={item.label}
+            hint={item.description}
+            trailing={
+              <Toggle
+                checked={toggles[item.key] ?? true}
+                onChange={(on) => void toggleOne(item.key, on)}
+                label={item.label}
+              />
+            }
+          />
+        ))}
+      </Card>
+
+      <SectionLabel>Fréquence</SectionLabel>
+      <Card>
+        {(
+          [
+            {
+              value: "each" as const,
+              label: "À chaque réponse",
+              description: "Un e-mail par réponse d'invité",
+            },
+            {
+              value: "daily" as const,
+              label: "Résumé du soir",
+              description: "Un récapitulatif quotidien à 20 h",
+            },
+          ] as const
+        ).map((opt) => {
+          const on = frequency === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setFrequency(opt.value)}
+              className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left transition active:bg-v3-bg"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="text-[15.5px]">{opt.label}</b>
+                <span className="text-[13px] text-v3-muted">{opt.description}</span>
+              </span>
+              <span
+                className={cn(
+                  "grid size-[22px] shrink-0 place-items-center rounded-pilule border-2",
+                  on ? "border-v3-ink" : "border-[#CFC6C0]",
+                )}
+                aria-hidden="true"
+              >
+                <i
+                  className={cn(
+                    "size-2.5 rounded-pilule bg-v3-ink transition",
+                    on ? "opacity-100" : "opacity-0",
+                  )}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </Card>
+
+      <div className="mt-6">
+        <Card>
+          <Row
+            icon={<History size={18} strokeWidth={1.8} />}
+            label="Historique des notifications"
+            to="/app/notifications"
+          />
+        </Card>
+      </div>
+    </AccountPage>
   );
 }

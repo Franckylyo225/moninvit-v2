@@ -584,12 +584,56 @@
   }
 }
 
-/* Editable zone highlight — used in edit mode on preview page */
+/* Editable zone highlight — used in edit mode on preview page (V3-17 .eo) */
 @utility preview-editable {
-  outline: 1.5px dashed #d97706;
+  outline: 1.5px dashed rgba(232, 32, 80, 0.55);
   outline-offset: -4px;
-  border-radius: 4px;
-  transition: outline-color 200ms ease;
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    outline-color 200ms ease,
+    background-color 200ms ease;
+}
+
+/* Retour visuel quand on touche un élément de l'aperçu. */
+@keyframes editorFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 32, 80, 0);
+    background-color: rgba(232, 32, 80, 0);
+  }
+  30% {
+    box-shadow: 0 0 0 4px rgba(232, 32, 80, 0.35);
+    background-color: rgba(232, 32, 80, 0.06);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 32, 80, 0);
+    background-color: rgba(232, 32, 80, 0);
+  }
+}
+.editor-flash {
+  animation: editorFlash 700ms var(--ease-out-expo) both;
+  border-radius: 12px;
+}
+
+/* Changement d'onglet dans le dock de l'éditeur. */
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-panel-in {
+  animation: panelIn 240ms var(--ease-out-expo) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-flash,
+  .animate-panel-in {
+    animation: none;
+  }
 }
 
 /* When the user explicitly picks a background color in the theme editor,

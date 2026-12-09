@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronLeft, ImagePlus, Lock } from "lucide-react";
-import { getPublicEvent, submitGuestbookMessage } from "@/lib/event.functions";
+import { getPublicEvent } from "@/lib/event.functions";
+import { submitGuestbookMessage } from "@/lib/guestbook.functions";
 import type { PublicEvent } from "@/lib/event.functions";
 
 export const Route = createFileRoute("/livre-or/$slug")({
@@ -22,6 +23,7 @@ function LivreOrPublic() {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!data?.event) {
     return (
@@ -39,15 +41,25 @@ function LivreOrPublic() {
   const handleSubmit = async () => {
     if (!name.trim() || !message.trim()) return;
     setSending(true);
-    await submitGuestbookMessage({
-      data: {
-        eventId: ev.id,
-        authorName: name.trim(),
-        message: message.trim(),
-      },
-    });
-    setSending(false);
-    setSent(true);
+    setError(null);
+    try {
+      await submitGuestbookMessage({
+        data: {
+          eventId: ev.id,
+          authorName: name.trim(),
+          message: message.trim(),
+        },
+      });
+      setSent(true);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Votre message n'a pas pu être envoyé. Réessayez dans un instant.",
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   if (sent) {
@@ -96,6 +108,7 @@ function LivreOrPublic() {
         <input
           type="text"
           value={name}
+          maxLength={80}
           onChange={(e) => setName(e.target.value)}
           className="mt-1 h-12 w-full rounded-[10px] border border-[#D9CFC5] bg-white px-4 text-[15px] text-[#3A2520] outline-none focus:border-[#C6A15B] focus:ring-2 focus:ring-[#C6A15B]/20"
         />
@@ -103,6 +116,7 @@ function LivreOrPublic() {
         <label className="mt-4 block text-[14px] font-bold text-[#3A2520]">Votre message</label>
         <textarea
           value={message}
+          maxLength={600}
           onChange={(e) => setMessage(e.target.value)}
           rows={5}
           className="mt-1 w-full rounded-[10px] border border-[#D9CFC5] bg-white px-4 py-3 text-[15px] text-[#3A2520] outline-none focus:border-[#C6A15B] focus:ring-2 focus:ring-[#C6A15B]/20"
@@ -127,6 +141,11 @@ function LivreOrPublic() {
         >
           {sending ? "Envoi..." : "Envoyer mon mot"}
         </button>
+        {error && (
+          <p role="alert" className="mt-3 text-center text-[14px] text-[#B3261E]">
+            {error}
+          </p>
+        )}
 
         <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#8B7D75]">
           <Lock className="size-3" />

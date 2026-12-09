@@ -37,11 +37,11 @@ export function PalettePanel({ couple, onPatch }: Props) {
     setOpen(null);
     onPatch({
       palette: slug,
-      accentColor: undefined,
-      backgroundBase: undefined,
-      secondaryColor: undefined,
-      ornamentColor: undefined,
-      textColor: undefined,
+      accentColor: "",
+      backgroundBase: "",
+      secondaryColor: "",
+      ornamentColor: "",
+      textColor: "",
     });
   };
 
@@ -121,7 +121,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
               onChange={(v) => onPatch({ backgroundBase: v })}
               onClose={() => setOpen(null)}
               onRemove={
-                couple.backgroundBase ? () => onPatch({ backgroundBase: undefined }) : undefined
+                couple.backgroundBase ? () => onPatch({ backgroundBase: "" }) : undefined
               }
               label="Couleur de fond"
               helper="Le texte passe automatiquement en clair ou en foncé selon ce fond."
@@ -149,7 +149,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
               value={resolved.accent}
               onChange={(v) => onPatch({ accentColor: v })}
               onClose={() => setOpen(null)}
-              onRemove={couple.accentColor ? () => onPatch({ accentColor: undefined }) : undefined}
+              onRemove={couple.accentColor ? () => onPatch({ accentColor: "" }) : undefined}
               label="Couleur d'accent"
               helper="Boutons, petits titres et liens."
             />
@@ -167,7 +167,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
               onChange={(v) => onPatch({ secondaryColor: v })}
               onClose={() => setOpen(null)}
               onRemove={
-                couple.secondaryColor ? () => onPatch({ secondaryColor: undefined }) : undefined
+                couple.secondaryColor ? () => onPatch({ secondaryColor: "" }) : undefined
               }
               label="Couleur secondaire"
               helper="Bandeaux, voiles sur les photos et pied de page."
@@ -204,7 +204,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
                 onChange={(v) => onPatch({ ornamentColor: v })}
                 onClose={() => setOpen(null)}
                 onRemove={
-                  couple.ornamentColor ? () => onPatch({ ornamentColor: undefined }) : undefined
+                  couple.ornamentColor ? () => onPatch({ ornamentColor: "" }) : undefined
                 }
                 label="Couleur d'ornement"
                 helper="Filets, cadres et filigranes. Jamais utilisée pour du texte : un métal lisible n'est plus un métal."
@@ -222,7 +222,7 @@ export function PalettePanel({ couple, onPatch }: Props) {
                 value={resolved.textPrimary}
                 onChange={(v) => onPatch({ textColor: v })}
                 onClose={() => setOpen(null)}
-                onRemove={couple.textColor ? () => onPatch({ textColor: undefined }) : undefined}
+                onRemove={couple.textColor ? () => onPatch({ textColor: "" }) : undefined}
                 label="Couleur du texte"
                 helper="Laissez vide pour que le texte s'adapte tout seul au fond."
               />
@@ -236,11 +236,11 @@ export function PalettePanel({ couple, onPatch }: Props) {
         onClick={() => {
           setOpen(null);
           onPatch({
-            accentColor: undefined,
-            backgroundBase: undefined,
-            secondaryColor: undefined,
-            ornamentColor: undefined,
-            textColor: undefined,
+            accentColor: "",
+            backgroundBase: "",
+            secondaryColor: "",
+            ornamentColor: "",
+            textColor: "",
           });
         }}
         disabled={!hasOverride}

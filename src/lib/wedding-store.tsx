@@ -357,6 +357,10 @@ interface WeddingState {
   signOut: () => Promise<void>;
   setOnboardingStep: (n: Account["onboardingStep"]) => Promise<void>;
   updateCouple: (patch: Partial<Couple>) => Promise<void>;
+  /** Applique un changement à l'aperçu sans l'enregistrer (édition en direct). */
+  previewCouple: (patch: Partial<Couple>) => void;
+  /** Enregistre un changement ; contrairement à `updateCouple`, rejette en cas d'échec. */
+  saveCouple: (patch: Partial<Couple>) => Promise<void>;
   addCeremony: (c: Omit<Ceremony, "id" | "publicSlug">) => Promise<Ceremony>;
   updateCeremony: (id: string, patch: Partial<Ceremony>) => Promise<void>;
   removeCeremony: (id: string) => Promise<void>;
@@ -1125,27 +1129,35 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     [eventId],
   );
 
-  const updateCouple = useCallback<WeddingState["updateCouple"]>(
+  const previewCouple = useCallback<WeddingState["previewCouple"]>((patch) => {
+    setCouple((c) => ({ ...c, ...patch }));
+  }, []);
+
+  const saveCouple = useCallback<WeddingState["saveCouple"]>(
     async (patch) => {
       setCouple((c) => ({ ...c, ...patch }));
       const row = coupleToRow(patch);
-      if (eventId && Object.keys(row).length > 0) {
-        const save = coupleSaveQueue.current.then(async () => {
-          // La file garde l'ordre des enregistrements : deux frappes successives
-          // ne doivent pas arriver à l'envers.
-          try {
-            await saveOwnWedding({
-              data: { eventId, patch: row as Record<string, unknown> },
-            });
-          } catch (e) {
-            console.error("updateCouple", e);
-          }
-        });
-        coupleSaveQueue.current = save.catch(() => undefined);
-        await save;
-      }
+      if (!eventId || Object.keys(row).length === 0) return;
+      // La file garde l'ordre des enregistrements : deux frappes successives
+      // ne doivent pas arriver à l'envers.
+      const save = coupleSaveQueue.current.then(() =>
+        saveOwnWedding({ data: { eventId, patch: row as Record<string, unknown> } }).then(() => undefined),
+      );
+      coupleSaveQueue.current = save.catch(() => undefined);
+      await save;
     },
     [eventId],
+  );
+
+  const updateCouple = useCallback<WeddingState["updateCouple"]>(
+    async (patch) => {
+      try {
+        await saveCouple(patch);
+      } catch (e) {
+        console.error("updateCouple", e);
+      }
+    },
+    [saveCouple],
   );
 
   const addCeremony = useCallback<WeddingState["addCeremony"]>(
@@ -1519,6 +1531,8 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       signOut,
       setOnboardingStep,
       updateCouple,
+      previewCouple,
+      saveCouple,
       addCeremony,
       updateCeremony,
       removeCeremony,
@@ -1547,6 +1561,8 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       signOut,
       setOnboardingStep,
       updateCouple,
+      previewCouple,
+      saveCouple,
       addCeremony,
       updateCeremony,
       removeCeremony,
