@@ -1,0 +1,28 @@
+import { Link } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
+
+const TARGETS = {
+  accueil: { to: "/app/e/$id/accueil", label: "Retour à l'accueil" },
+  organisation: { to: "/app/e/$id/organisation", label: "Retour à l'organisation" },
+  "plan-de-table": { to: "/app/e/$id/plan-de-table", label: "Retour au plan de table" },
+} as const;
+
+export type BackTarget = keyof typeof TARGETS;
+
+/**
+ * Bouton retour des pages plein écran de l'espace événement : il remonte
+ * toujours vers la page parente, quel que soit le chemin d'arrivée.
+ */
+export function BackLink({ id, to }: { id: string; to: BackTarget }) {
+  const target = TARGETS[to];
+  return (
+    <Link
+      to={target.to}
+      params={{ id }}
+      aria-label={target.label}
+      className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
+    >
+      <ChevronLeft size={20} strokeWidth={1.8} />
+    </Link>
+  );
+}

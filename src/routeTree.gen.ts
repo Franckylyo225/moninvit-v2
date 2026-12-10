@@ -103,6 +103,7 @@ import { Route as AppEIdBudgetRouteImport } from './routes/app/e/$id/budget'
 import { Route as AppEIdEditionRouteImport } from './routes/app/e/$id/edition'
 import { Route as AppEIdInvitesRouteImport } from './routes/app/e/$id/invites'
 import { Route as AppEIdLivreOrRouteImport } from './routes/app/e/$id/livre-or'
+import { Route as AppEIdOffreRouteImport } from './routes/app/e/$id/offre'
 import { Route as AppEIdOrganisationRouteImport } from './routes/app/e/$id/organisation'
 import { Route as AppEIdPageRouteImport } from './routes/app/e/$id/page'
 import { Route as AppEIdPartageRouteImport } from './routes/app/e/$id/partage'
@@ -591,6 +592,11 @@ const AppEIdLivreOrRoute = AppEIdLivreOrRouteImport.update({
   path: '/livre-or',
   getParentRoute: () => AppEIdRoute,
 } as any)
+const AppEIdOffreRoute = AppEIdOffreRouteImport.update({
+  id: '/offre',
+  path: '/offre',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const AppEIdOrganisationRoute = AppEIdOrganisationRouteImport.update({
   id: '/organisation',
   path: '/organisation',
@@ -749,6 +755,7 @@ export interface FileRoutesByFullPath {
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/offre': typeof AppEIdOffreRoute
   '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
@@ -854,6 +861,7 @@ export interface FileRoutesByTo {
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/offre': typeof AppEIdOffreRoute
   '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
@@ -963,6 +971,7 @@ export interface FileRoutesById {
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
+  '/app/e/$id/offre': typeof AppEIdOffreRoute
   '/app/e/$id/organisation': typeof AppEIdOrganisationRoute
   '/app/e/$id/page': typeof AppEIdPageRoute
   '/app/e/$id/partage': typeof AppEIdPartageRoute
@@ -1073,6 +1082,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/offre'
     | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
@@ -1178,6 +1188,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/offre'
     | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
@@ -1286,6 +1297,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/edition'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
+    | '/app/e/$id/offre'
     | '/app/e/$id/organisation'
     | '/app/e/$id/page'
     | '/app/e/$id/partage'
@@ -2023,6 +2035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEIdLivreOrRouteImport
       parentRoute: typeof AppEIdRoute
     }
+    '/app/e/$id/offre': {
+      id: '/app/e/$id/offre'
+      path: '/offre'
+      fullPath: '/app/e/$id/offre'
+      preLoaderRoute: typeof AppEIdOffreRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/app/e/$id/organisation': {
       id: '/app/e/$id/organisation'
       path: '/organisation'
@@ -2227,6 +2246,7 @@ interface AppEIdRouteChildren {
   AppEIdEditionRoute: typeof AppEIdEditionRoute
   AppEIdInvitesRoute: typeof AppEIdInvitesRoute
   AppEIdLivreOrRoute: typeof AppEIdLivreOrRoute
+  AppEIdOffreRoute: typeof AppEIdOffreRoute
   AppEIdOrganisationRoute: typeof AppEIdOrganisationRoute
   AppEIdPageRoute: typeof AppEIdPageRoute
   AppEIdPartageRoute: typeof AppEIdPartageRoute
@@ -2245,6 +2265,7 @@ const AppEIdRouteChildren: AppEIdRouteChildren = {
   AppEIdEditionRoute: AppEIdEditionRoute,
   AppEIdInvitesRoute: AppEIdInvitesRoute,
   AppEIdLivreOrRoute: AppEIdLivreOrRoute,
+  AppEIdOffreRoute: AppEIdOffreRoute,
   AppEIdOrganisationRoute: AppEIdOrganisationRoute,
   AppEIdPageRoute: AppEIdPageRoute,
   AppEIdPartageRoute: AppEIdPartageRoute,

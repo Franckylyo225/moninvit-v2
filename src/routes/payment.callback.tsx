@@ -24,7 +24,14 @@ const ENCRE = "#201A1C";
 const UI_FONT = "'Quicksand', ui-sans-serif, system-ui, sans-serif";
 const TITLE_FONT = "'Cormorant Garamond', ui-serif, Georgia, serif";
 
-type Phase = "loading" | "success" | "failed";
+/** `pending` : Paystack n'a pas encore confirmé ; rien n'est affiché comme réussi. */
+type Phase = "loading" | "success" | "failed" | "pending";
+
+interface OfferInfo {
+  target: "standard" | "premium";
+  returnTo: string;
+  published: boolean;
+}
 
 interface WeddingInfo {
   partner1Name: string;
@@ -140,6 +147,9 @@ function PaymentCallbackPage() {
   const [wedding, setWedding] = useState<WeddingInfo | null>(null);
   const [amount, setAmount] = useState<number | null>(null);
   const [paymentType, setPaymentType] = useState<string>("publication");
+  const [offer, setOffer] = useState<OfferInfo | null>(null);
+  const [eventId, setEventId] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   const [progress, setProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
@@ -171,7 +181,7 @@ function PaymentCallbackPage() {
   /* Polling (logique inchangée) */
 
   useEffect(() => {
-    if (started.current) return;
+    if (round === 0 && started.current) return;
     started.current = true;
 
     const params = new URLSearchParams(window.location.search);
@@ -196,6 +206,8 @@ function PaymentCallbackPage() {
           if (res.wedding) setWedding(res.wedding);
           if (res.amountFcfa) setAmount(res.amountFcfa);
           if (res.paymentType) setPaymentType(res.paymentType);
+          if (res.offer) setOffer(res.offer);
+          if (res.eventId) setEventId(res.eventId);
 
           if (res.status === "success") {
             finish = setTimeout(() => setPhase("success"), 600);
@@ -212,8 +224,8 @@ function PaymentCallbackPage() {
       if (attempts < maxAttempts) {
         timer = setTimeout(poll, delayFor(attempts));
       } else {
-        // Timeout optimiste — le webhook finira d'activer.
-        finish = setTimeout(() => setPhase("success"), 400);
+        // Pas de succès supposé : tant que Paystack n'a pas confirmé, on le dit.
+        setPhase("pending");
       }
     };
 
@@ -223,7 +235,12 @@ function PaymentCallbackPage() {
       clearTimeout(finish);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [round]);
+
+  const checkAgain = () => {
+    setPhase("loading");
+    setRound((r) => r + 1);
+  };
 
   /* Animation des étapes */
   useEffect(() => {
@@ -269,6 +286,20 @@ function PaymentCallbackPage() {
       toast.error("Copie impossible.");
     }
   }, [reference]);
+
+  // Paiement d'une offre, ou attente prolongée : écran V3, qui ramène
+  // l'utilisateur là où il était.
+  if (offer || phase === "pending") {
+    return (
+      <OfferResult
+        phase={phase}
+        offer={offer}
+        eventId={eventId}
+        reference={reference}
+        onCheckAgain={checkAgain}
+      />
+    );
+  }
 
   if (phase === "failed") {
     return (
@@ -705,6 +736,118 @@ function PaymentFailed({
       >
         Contacter le support
       </Link>
+    </div>
+  );
+}
+
+/* ---------------- Offres (V3) ---------------- */
+function OfferResult({
+  phase,
+  offer,
+  eventId,
+  reference,
+  onCheckAgain,
+}: {
+  phase: Phase;
+  offer: OfferInfo | null;
+  eventId: string | null;
+  reference: string | null;
+  onCheckAgain: () => void;
+}) {
+  const back = offer?.returnTo ?? (eventId ? `/app/e/${eventId}/accueil` : "/app");
+  const retry = eventId ? `/app/e/${eventId}/offre` : "/app";
+
+  // Confirmé : retour automatique là où l'utilisateur était.
+  useEffect(() => {
+    if (phase !== "success") return;
+    const t = setTimeout(() => window.location.assign(back), 2500);
+    return () => clearTimeout(t);
+  }, [phase, back]);
+
+  const offerName = offer?.target === "premium" ? "Premium" : "Standard";
+  let title: string;
+  let text: string;
+  if (phase === "success") {
+    title = `${offerName} est actif`;
+    text = offer?.published
+      ? "Le paiement est confirmé. Votre page est en ligne."
+      : "Le paiement est confirmé. L'offre est active sur cet événement.";
+  } else if (phase === "failed") {
+    title = "Le paiement n'a pas abouti";
+    text =
+      "Aucune offre n'a été activée. Vous pouvez réessayer. Si un montant a été débité, écrivez-nous avec la référence ci-dessous.";
+  } else if (phase === "pending") {
+    title = "Confirmation en cours";
+    text =
+      "Paystack n'a pas encore confirmé le paiement. Cela peut prendre quelques minutes : l'offre s'activera d'elle-même. Inutile de payer à nouveau.";
+  } else {
+    title = "Confirmation du paiement";
+    text = "Nous attendons la confirmation de Paystack. Gardez cette page ouverte.";
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-white px-5 pt-[calc(48px+env(safe-area-inset-top))] pb-[calc(20px+env(safe-area-inset-bottom))] font-site text-v3-ink">
+      <div className="flex-1">
+        <span
+          className={`grid size-14 place-items-center rounded-pilule ${
+            phase === "success" ? "bg-[#E6F6EC] text-[#1F8A55]" : "bg-v3-bg text-v3-ink"
+          }`}
+          aria-hidden="true"
+        >
+          {phase === "success" ? (
+            <Check size={26} strokeWidth={2.4} />
+          ) : phase === "loading" ? (
+            <span className="size-6 rounded-pilule border-[2.5px] border-v3-border border-t-v3-ink motion-safe:animate-spin" />
+          ) : (
+            <span className="text-[22px] font-bold">{phase === "failed" ? "×" : "…"}</span>
+          )}
+        </span>
+        <h1 className="mt-5 text-[28px] leading-[1.1] font-bold tracking-tight" aria-live="polite">
+          {title}
+        </h1>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-v3-muted">{text}</p>
+        {reference && phase !== "success" && (
+          <p className="mt-5 text-[12.5px] text-v3-muted">
+            Référence : <span className="font-mono">{reference}</span>
+          </p>
+        )}
+      </div>
+
+      {phase === "success" && (
+        <a
+          href={back}
+          className="flex h-[56px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white"
+        >
+          Continuer
+        </a>
+      )}
+      {phase === "pending" && (
+        <>
+          <button
+            type="button"
+            onClick={onCheckAgain}
+            className="flex h-[56px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white"
+          >
+            Vérifier à nouveau
+          </button>
+          <a href={back} className="mt-1 flex h-12 items-center justify-center text-[14px] font-bold text-v3-muted">
+            Revenir à mon événement
+          </a>
+        </>
+      )}
+      {phase === "failed" && (
+        <>
+          <a
+            href={retry}
+            className="flex h-[56px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white"
+          >
+            Réessayer
+          </a>
+          <a href={back} className="mt-1 flex h-12 items-center justify-center text-[14px] font-bold text-v3-muted">
+            Revenir à mon événement
+          </a>
+        </>
+      )}
     </div>
   );
 }

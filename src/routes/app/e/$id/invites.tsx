@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { guestsQuery, useInvalidateEvent } from "@/lib/event-queries";
+import { Bone, GuestListSkeleton } from "@/components/app/skeletons";
 import {
   Search,
   Plus,
@@ -16,16 +19,22 @@ import {
 } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import {
-  getEventGuests,
   deleteGuest,
 } from "@/lib/event.functions";
 import type { Guest, RsvpRow, EditorCeremony } from "@/lib/event.functions";
 import { GuestSheet } from "@/components/guests/GuestSheet";
 import { GuestImportSheet } from "@/components/guests/GuestImportSheet";
 import { GuestDetailSheet } from "@/components/guests/GuestDetailSheet";
+import { BackLink } from "@/components/app/back-link";
+
+const EMPTY_GUESTS: Guest[] = [];
+const EMPTY_RSVPS: RsvpRow[] = [];
 
 export const Route = createFileRoute("/app/e/$id/invites")({
   head: () => ({ meta: [{ title: "Invités — MonInvit" }] }),
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(guestsQuery(params.id));
+  },
   component: InvitesPage,
 });
 
@@ -66,9 +75,11 @@ function InvitesPage() {
   const { event, ceremonies } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [guests, setGuests] = useState<Guest[]>([]);
-  const [rsvps, setRsvps] = useState<RsvpRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const guestsData = useQuery(guestsQuery(id));
+  const guests: Guest[] = guestsData.data?.guests ?? EMPTY_GUESTS;
+  const rsvps: RsvpRow[] = guestsData.data?.rsvps ?? EMPTY_RSVPS;
+  const loading = guestsData.isPending;
+  const invalidate = useInvalidateEvent(id);
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState<RsvpStatus | "all">("all");
@@ -78,17 +89,9 @@ function InvitesPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const isSelectMode = selectedIds.size > 0;
 
-  const loadGuests = useCallback(async () => {
-    setLoading(true);
-    const data = await getEventGuests({ data: { eventId: event.id } });
-    if (data) {
-      setGuests(data.guests);
-      setRsvps(data.rsvps);
-    }
-    setLoading(false);
-  }, [event.id]);
-
-  useEffect(() => { loadGuests(); }, [loadGuests]);
+  // Après un ajout, une modification ou une suppression : invités, tableau de
+  // bord et statistiques sont relus ensemble.
+  const loadGuests = useCallback(() => invalidate(), [invalidate]);
 
   const filtered = useMemo(() => {
     let list = guests;
@@ -148,10 +151,11 @@ function InvitesPage() {
   const totalBar = stats.confirmed + stats.pending + stats.declined || 1;
 
   return (
-    <div className="px-5 pt-11">
+    <div className="px-5 pt-2 pb-28">
       {/* V3 Header */}
       <div className="flex h-16 items-center gap-3">
-        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Invités</h1>
+        <BackLink id={id} to="accueil" />
+        <h1 className="flex-1 text-[26px] font-bold tracking-tight">Invités</h1>
         <button
           type="button"
           onClick={() => setShowSearch(!showSearch)}
@@ -184,7 +188,21 @@ function InvitesPage() {
         </div>
       )}
 
-      {/* Summary card */}
+      {/* Summary card : en squelette tant que les chiffres ne sont pas là. */}
+      {loading ? (
+        <div aria-hidden="true" className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
+          <div className="flex items-end gap-2">
+            <Bone className="h-10 w-12" />
+            <Bone className="mb-1 h-3.5 w-48" />
+          </div>
+          <Bone className="mt-3.5 h-2.5 rounded-[10px]" />
+          <div className="mt-2.5 flex gap-4">
+            <Bone className="h-3 w-20" />
+            <Bone className="h-3 w-24" />
+            <Bone className="h-3 w-12" />
+          </div>
+        </div>
+      ) : (
       <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
         <div className="flex items-baseline gap-2">
           <b className="text-[40px] leading-none tracking-tighter">{stats.totalHeads}</b>
@@ -239,6 +257,7 @@ function InvitesPage() {
           </button>
         )}
       </div>
+      )}
 
       {/* Filter chips */}
       <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1.5 scrollbar-none">
@@ -279,13 +298,7 @@ function InvitesPage() {
 
       {/* Guest list */}
       <div className="mt-2">
-        {loading && (
-          <div className="flex flex-col gap-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 animate-pulse rounded-feuille bg-v3-border" />
-            ))}
-          </div>
-        )}
+        {loading && <GuestListSkeleton />}
 
         {!loading && filtered.length === 0 && (
           <div className="rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
@@ -370,7 +383,7 @@ function InvitesPage() {
         className="fixed z-20 grid size-[58px] place-items-center rounded-pilule bg-framboise-500 text-white"
         style={{
           right: 20,
-          bottom: 104,
+          bottom: "calc(max(16px, env(safe-area-inset-bottom)) + 8px)",
           boxShadow: "0 14px 30px rgba(232,32,80,.35)",
         }}
         aria-label="Ajouter des invités"

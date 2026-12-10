@@ -1,12 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useCallback, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Download, Lock } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getStatsData } from "@/lib/event.functions";
-import type { StatsData } from "@/lib/event.functions";
+import { statsQuery } from "@/lib/event-queries";
+import { StatsSkeleton } from "@/components/app/skeletons";
+import { BackLink } from "@/components/app/back-link";
 
 export const Route = createFileRoute("/app/e/$id/statistiques")({
   head: () => ({ meta: [{ title: "Statistiques — MonInvit" }] }),
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(statsQuery(params.id));
+  },
   component: StatistiquesPage,
 });
 
@@ -14,16 +18,7 @@ function StatistiquesPage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [data, setData] = useState<StatsData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    const res = await getStatsData({ data: { eventId: id } });
-    setData(res as StatsData | null);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
+  const { data, isPending: loading } = useQuery(statsQuery(id));
 
   const isPremium = event.tier === "premium";
   const title = event.partner1Name && event.partner2Name
@@ -35,11 +30,7 @@ function StatistiquesPage() {
     : null;
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
+    return <StatsSkeleton />;
   }
 
   if (!data) return null;
@@ -49,14 +40,15 @@ function StatistiquesPage() {
     : null;
 
   return (
-    <div className="px-5 pt-11 pb-28">
+    <div className="px-5 pt-2 pb-12">
       {/* Header */}
       <div className="flex h-16 items-center gap-3">
-        <div className="flex-1">
-          <span className="text-[12px] font-bold uppercase tracking-wider text-v3-muted-light">
+        <BackLink id={id} to="accueil" />
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-[12px] font-bold uppercase tracking-wider text-v3-muted-light">
             {title.toUpperCase()} {daysUntil !== null ? `· J-${daysUntil}` : ""}
           </span>
-          <h1 className="text-[28px] font-bold tracking-tight">Réponses</h1>
+          <h1 className="text-[26px] leading-tight font-bold tracking-tight">Réponses</h1>
         </div>
       </div>
 

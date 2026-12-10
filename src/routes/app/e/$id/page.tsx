@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Eye, ImageIcon, Loader2, Pencil, Share2, X, AlertCircle } from "lucide-react";
 import { formatFrenchDate, useWedding, type Couple } from "@/lib/wedding-store";
@@ -15,6 +15,8 @@ import type {
   ParticleSlug,
 } from "@/lib/particles/types";
 import { cn } from "@/lib/utils";
+import { useEditorEvent } from "@/lib/event-editor-context";
+import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
 export const Route = createFileRoute("/app/e/$id/page")({
   validateSearch: (search: Record<string, unknown>): { edit?: true; sheet?: string } => ({
@@ -36,10 +38,16 @@ function MaPage() {
 
   if (eventId !== id) {
     return (
-      <div className="px-5 pt-4">
-        <div className="h-8 w-40 animate-pulse rounded-pilule bg-v3-border" />
-        <div className="mt-4 h-[520px] animate-pulse rounded-[30px] bg-v3-border" />
-      </div>
+      <SkeletonRegion>
+        <div className="flex h-16 items-center gap-3 px-5" style={{ marginTop: "env(safe-area-inset-top)" }}>
+          <Bone className="size-11 shrink-0 rounded-pilule" />
+          <Bone className="h-5 w-28" />
+          <Bone className="ml-auto h-[26px] w-20 rounded-pilule" />
+        </div>
+        <div className="px-5">
+          <Bone className="h-[min(560px,68dvh)] rounded-[30px]" />
+        </div>
+      </SkeletonRegion>
     );
   }
 
@@ -54,7 +62,7 @@ function PageEditor() {
   const { id } = Route.useParams();
   const { edit, sheet } = Route.useSearch();
   const navigate = useNavigate();
-  const router = useRouter();
+  const { reload } = useEditorEvent();
   const { couple, ceremonies, eventId } = useWedding();
   const { status, flush, retry } = useAutosaveContext();
   const resolved = useResolvedTheme(couple);
@@ -84,8 +92,8 @@ function PageEditor() {
       search: on ? { edit: true } : {},
       replace: true,
     });
-    // The layout reads the event from its own loader: refresh it after editing.
-    if (!on) void router.invalidate();
+    // Le gabarit et les écrans en cache lisent l'événement : on les rafraîchit.
+    if (!on) reload();
   };
 
   const ask = useCallback(
@@ -289,7 +297,9 @@ function PageEditor() {
             </Link>
           ) : (
             <Link
-              to="/publish"
+              to="/app/e/$id/offre"
+              params={{ id }}
+              search={{ intent: "publish", from: `/app/e/${id}/page` }}
               className="flex h-11 flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[14px] font-bold text-white"
             >
               Publier

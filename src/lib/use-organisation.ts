@@ -1,41 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getOrganisationData, saveBudget, savePlanning } from "@/lib/organisation.functions";
+import { useCallback, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { saveBudget, savePlanning } from "@/lib/organisation.functions";
 import type { OrganisationData } from "@/lib/organisation.functions";
 import { defaultBudget } from "@/lib/organisation";
 import type { BudgetData, PlanningData } from "@/lib/organisation";
+import { organisationQuery } from "@/lib/event-queries";
 
 type Status = "loading" | "ready" | "error";
 
 /**
  * Données d'organisation d'un événement, avec écriture optimiste.
  *
+ * La lecture passe par le cache partagé : Organisation, Budget et Planning
+ * lisent la même entrée, et revenir sur l'une de ces pages est instantané.
  * Les sauvegardes partent l'une après l'autre (file d'attente) pour que la
  * dernière modification soit toujours celle qui reste en base. En cas
- * d'échec, l'état revient à la dernière version enregistrée.
+ * d'échec, les données sont relues depuis le serveur.
  */
 export function useOrganisation(eventId: string, family: string) {
-  const [status, setStatus] = useState<Status>("loading");
-  const [data, setData] = useState<OrganisationData | null>(null);
+  const queryClient = useQueryClient();
+  const options = organisationQuery(eventId);
+  const query = useQuery(options);
   const [saveError, setSaveError] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const saved = useRef<OrganisationData | null>(null);
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const res = await getOrganisationData({ data: { eventId } });
-      saved.current = res;
-      setData(res);
-      setStatus("ready");
-    } catch (e) {
-      console.error(e);
-      setStatus("error");
-    }
-  }, [eventId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const status: Status = query.isPending ? "loading" : query.isError ? "error" : "ready";
+  const data = query.data ?? null;
 
   const budget: BudgetData = data?.budget ?? defaultBudget(family);
   const planning: PlanningData = data?.planning ?? { tasks: [] };
@@ -43,25 +33,28 @@ export function useOrganisation(eventId: string, family: string) {
   const persist = useCallback(
     (next: Partial<Pick<OrganisationData, "budget" | "planning">>) => {
       setSaveError(false);
-      setData((d) => (d ? { ...d, ...next } : d));
+      // Une relecture en cours ne doit pas écraser la modification affichée.
+      void queryClient.cancelQueries({ queryKey: options.queryKey });
+      queryClient.setQueryData(options.queryKey, (d) => (d ? { ...d, ...next } : d));
       queue.current = queue.current.then(async () => {
         try {
           if (next.budget) await saveBudget({ data: { eventId, budget: next.budget } });
           if (next.planning) await savePlanning({ data: { eventId, planning: next.planning } });
-          if (saved.current) saved.current = { ...saved.current, ...next };
         } catch (e) {
           console.error(e);
           setSaveError(true);
-          setData(saved.current);
+          await queryClient.invalidateQueries({ queryKey: options.queryKey });
         }
       });
     },
-    [eventId],
+    // `options.queryKey` ne dépend que de eventId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eventId, queryClient],
   );
 
   return {
     status,
-    reload: load,
+    reload: () => void query.refetch(),
     saveError,
     stats: data?.stats ?? null,
     budget,

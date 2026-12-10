@@ -1,11 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState, useCallback, useEffect } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Copy, Check, QrCode, Eye } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getSharingData } from "@/lib/event.functions";
+import { sharingQuery } from "@/lib/event-queries";
+import { SharingSkeleton } from "@/components/app/skeletons";
+import { BackLink } from "@/components/app/back-link";
 
 export const Route = createFileRoute("/app/e/$id/partage")({
   head: () => ({ meta: [{ title: "Partage — MonInvit" }] }),
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(sharingQuery(params.id));
+  },
   component: PartagePage,
 });
 
@@ -13,25 +19,8 @@ function PartagePage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [sharing, setSharing] = useState<{
-    slug: string | null;
-    title: string;
-    eventDate: string;
-    city: string | null;
-    family: string;
-    tier: string | null;
-    isPublished: boolean;
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: sharing, isPending: loading } = useQuery(sharingQuery(id));
   const [copied, setCopied] = useState(false);
-
-  const load = useCallback(async () => {
-    const res = await getSharingData({ data: { eventId: id } });
-    setSharing(res);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
 
   const isMariage = event.family === "mariage";
   const title = event.partner1Name && event.partner2Name
@@ -53,18 +42,15 @@ function PartagePage() {
   const whatsappLink = `https://wa.me/?text=${encodeURIComponent(`${title} vous invite. Répondez ici : ${fullUrl}`)}`;
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
+    return <SharingSkeleton />;
   }
 
   return (
-    <div className="px-5 pt-11 pb-28">
+    <div className="px-5 pt-2 pb-12">
       {/* Header */}
       <div className="flex h-16 items-center gap-3">
-        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Partager</h1>
+        <BackLink id={id} to="organisation" />
+        <h1 className="flex-1 text-[26px] font-bold tracking-tight">Partager</h1>
         <span className={`inline-flex h-[26px] items-center gap-1.5 rounded-pilule px-2.5 text-[12px] font-bold ${
           sharing?.isPublished
             ? "bg-[#E6F6EC] text-[#1F8A55]"
@@ -76,6 +62,24 @@ function PartagePage() {
           {sharing?.isPublished ? "En ligne" : "Brouillon"}
         </span>
       </div>
+
+      {/* Pas encore en ligne : le lien ne mène nulle part tant que la page n'est pas publiée. */}
+      {sharing && !sharing.isPublished && (
+        <div className="mt-1.5 mb-3 rounded-feuille border border-v3-border bg-white p-[18px]">
+          <b className="block text-[17px] tracking-tight">Votre page n'est pas encore en ligne</b>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-v3-muted">
+            Publiez-la pour que vos invités puissent l'ouvrir et répondre.
+          </p>
+          <Link
+            to="/app/e/$id/offre"
+            params={{ id }}
+            search={{ intent: "publish", from: `/app/e/${id}/partage` }}
+            className="mt-3.5 flex h-[52px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[15px] font-bold text-white transition active:scale-[0.98]"
+          >
+            Publier ma page
+          </Link>
+        </div>
+      )}
 
       {/* Link card */}
       <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-[18px]">

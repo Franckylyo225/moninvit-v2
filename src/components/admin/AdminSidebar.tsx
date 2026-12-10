@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   LifeBuoy,
   Newspaper,
-  Heart,
   TrendingUp,
   Tag,
   Palette,
@@ -98,11 +97,11 @@ export function AdminSidebar({ email }: { email?: string | null }) {
     <Sidebar collapsible="icon" className="border-r-0 bg-[#201A1C] [&>div]:bg-[#201A1C]">
       <SidebarHeader className="border-b border-white/10">
         <div className="flex items-center gap-2.5 px-2 py-2">
-          <span className="grid size-9 place-items-center rounded-[12px] bg-framboise-500">
-            <Heart size={16} className="text-white" fill="white" />
+          <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-white">
+            <img src="/media/d10bd409-logo-heart.png" alt="" className="size-6" />
           </span>
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="font-titre text-[15px] font-semibold text-white">MonInvit</p>
+            <img src="/media/logo-moninvit-blanc.png" alt="MonInvit" className="h-[18px] w-auto" />
             <p className="text-[10px] uppercase tracking-widest text-white/40">
               Administration
             </p>

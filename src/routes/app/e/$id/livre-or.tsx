@@ -1,34 +1,49 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getGuestbookMessages, toggleGuestbookApproval } from "@/lib/event.functions";
+import { toggleGuestbookApproval } from "@/lib/event.functions";
+import { guestbookQuery, useInvalidateEvent } from "@/lib/event-queries";
+import { GuestbookSkeleton } from "@/components/app/skeletons";
 import type { GuestbookMessage } from "@/lib/event.functions";
+import { BackLink } from "@/components/app/back-link";
+import { PremiumPill } from "@/components/organisation/ui";
+import { PremiumGate, parentIsPremium } from "@/components/app/premium-gate";
 
 export const Route = createFileRoute("/app/e/$id/livre-or")({
   head: () => ({ meta: [{ title: "Livre d'or — MonInvit" }] }),
-  component: LivreOrPage,
+  loader: async ({ context, params, parentMatchPromise }) => {
+    if (!(await parentIsPremium(parentMatchPromise))) return;
+    void context.queryClient.prefetchQuery(guestbookQuery(params.id));
+  },
+  component: GatedLivreOrPage,
 });
 
 type FilterTab = "all" | "new" | "hidden";
+
+const EMPTY_MESSAGES: GuestbookMessage[] = [];
+
+function GatedLivreOrPage() {
+  return (
+    <PremiumGate feature="livre-or" back="organisation">
+      <LivreOrPage />
+    </PremiumGate>
+  );
+}
 
 function LivreOrPage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [messages, setMessages] = useState<GuestbookMessage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateEvent(id);
+  const query = useQuery(guestbookQuery(id));
+  const messages: GuestbookMessage[] = query.data?.messages ?? EMPTY_MESSAGES;
+  const loading = query.isPending;
   const [filter, setFilter] = useState<FilterTab>("all");
 
   const isPremium = event.tier === "premium";
-
-  const load = useCallback(async () => {
-    const res = await getGuestbookMessages({ data: { eventId: id } });
-    if (res) setMessages(res.messages);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
 
   const newCount = useMemo(() => {
     const twoDaysAgo = Date.now() - 2 * 86_400_000;
@@ -48,9 +63,16 @@ function LivreOrPage() {
 
   const handleToggle = async (msgId: string, currentApproved: boolean) => {
     await toggleGuestbookApproval({ data: { messageId: msgId, isApproved: !currentApproved } });
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msgId ? { ...m, isApproved: !currentApproved } : m))
+    queryClient.setQueryData(guestbookQuery(id).queryKey, (prev) =>
+      prev
+        ? {
+            messages: prev.messages.map((m) =>
+              m.id === msgId ? { ...m, isApproved: !currentApproved } : m,
+            ),
+          }
+        : prev,
     );
+    void invalidate();
   };
 
   const formatDate = (dateStr: string) => {
@@ -64,25 +86,16 @@ function LivreOrPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
+    return <GuestbookSkeleton />;
   }
 
   return (
-    <div className="px-5 pt-11 pb-28">
+    <div className="px-5 pt-2 pb-12">
       {/* Header */}
       <div className="flex h-16 items-center gap-3">
-        <div className="flex-1">
-          {!isPremium && (
-            <span className="rounded-pilule bg-v3-gold/15 px-2.5 py-0.5 text-[10px] font-bold text-[#9A6512]">
-              Premium
-            </span>
-          )}
-          <h1 className="text-[28px] font-bold tracking-tight">Livre d'or</h1>
-        </div>
+        <BackLink id={id} to="organisation" />
+        <h1 className="flex-1 text-[26px] font-bold tracking-tight">Livre d'or</h1>
+        {!isPremium && <PremiumPill />}
       </div>
       <p className="text-[13px] text-v3-muted">
         {messages.length} message{messages.length > 1 ? "s" : ""}. Vous seuls les lisez.

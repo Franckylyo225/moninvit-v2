@@ -15,6 +15,9 @@ import type { EventFamily, OfferTier } from "@/server/types";
  */
 
 const NOT_FOUND = "Événement introuvable.";
+/** Refus d'une fonction Premium sur un événement qui ne l'a pas. */
+const PREMIUM_ONLY = "Cette fonction est incluse dans l'offre Premium.";
+type Gate = { premium?: boolean };
 const uuid = z.string().uuid();
 const eventIdInput = z.object({ eventId: uuid });
 
@@ -24,53 +27,76 @@ const eventIdInput = z.object({ eventId: uuid });
  * (Une requête Drizzle s'exécute dès qu'on l'attend : on renvoie donc la
  * condition construite, jamais le constructeur de requête lui-même.)
  */
-async function inOwnedEvents(column: Parameters<typeof import("drizzle-orm").eq>[0], userId: string) {
+async function inOwnedEvents(
+  column: Parameters<typeof import("drizzle-orm").eq>[0],
+  userId: string,
+  gate: Gate = {},
+) {
   const { db, schema } = await import("@/db/index.server");
-  const { eq, inArray } = await import("drizzle-orm");
+  const { and, eq, inArray } = await import("drizzle-orm");
   return inArray(
     column,
-    db.select({ id: schema.events.id }).from(schema.events).where(eq(schema.events.ownerId, userId)),
+    db
+      .select({ id: schema.events.id })
+      .from(schema.events)
+      .where(
+        and(
+          eq(schema.events.ownerId, userId),
+          gate.premium ? eq(schema.events.tier, "premium") : undefined,
+        ),
+      ),
   );
 }
 
 /** Lève une erreur si l'événement n'existe pas ou n'appartient pas à l'utilisateur. */
-async function assertOwnsEvent(eventId: string, userId: string): Promise<void> {
+async function assertOwnsEvent(eventId: string, userId: string, gate: Gate = {}): Promise<void> {
   const { db, schema } = await import("@/db/index.server");
   const { and, eq } = await import("drizzle-orm");
   const [row] = await db
-    .select({ id: schema.events.id })
+    .select({ id: schema.events.id, tier: schema.events.tier })
     .from(schema.events)
     .where(and(eq(schema.events.id, eventId), eq(schema.events.ownerId, userId)))
     .limit(1);
   if (!row) throw new Error(NOT_FOUND);
+  if (gate.premium && row.tier !== "premium") throw new Error(PREMIUM_ONLY);
 }
 
 /** Invité de l'utilisateur, avec son événement ; erreur sinon. */
-async function ownedGuest(guestId: string, userId: string): Promise<{ id: string; eventId: string }> {
+async function ownedGuest(
+  guestId: string,
+  userId: string,
+  gate: Gate = {},
+): Promise<{ id: string; eventId: string }> {
   const { db, schema } = await import("@/db/index.server");
   const { and, eq } = await import("drizzle-orm");
   const [row] = await db
-    .select({ id: schema.guests.id, eventId: schema.guests.eventId })
+    .select({ id: schema.guests.id, eventId: schema.guests.eventId, tier: schema.events.tier })
     .from(schema.guests)
     .innerJoin(schema.events, eq(schema.events.id, schema.guests.eventId))
     .where(and(eq(schema.guests.id, guestId), eq(schema.events.ownerId, userId)))
     .limit(1);
   if (!row) throw new Error("Invité introuvable.");
-  return row;
+  if (gate.premium && row.tier !== "premium") throw new Error(PREMIUM_ONLY);
+  return { id: row.id, eventId: row.eventId };
 }
 
 /** Table de l'utilisateur, avec son événement ; erreur sinon. */
-async function ownedTable(tableId: string, userId: string): Promise<{ id: string; eventId: string }> {
+async function ownedTable(
+  tableId: string,
+  userId: string,
+  gate: Gate = {},
+): Promise<{ id: string; eventId: string }> {
   const { db, schema } = await import("@/db/index.server");
   const { and, eq } = await import("drizzle-orm");
   const [row] = await db
-    .select({ id: schema.seatingTables.id, eventId: schema.seatingTables.eventId })
+    .select({ id: schema.seatingTables.id, eventId: schema.seatingTables.eventId, tier: schema.events.tier })
     .from(schema.seatingTables)
     .innerJoin(schema.events, eq(schema.events.id, schema.seatingTables.eventId))
     .where(and(eq(schema.seatingTables.id, tableId), eq(schema.events.ownerId, userId)))
     .limit(1);
   if (!row) throw new Error("Table introuvable.");
-  return row;
+  if (gate.premium && row.tier !== "premium") throw new Error(PREMIUM_ONLY);
+  return { id: row.id, eventId: row.eventId };
 }
 
 /**
@@ -360,6 +386,17 @@ export const getPublicEvent = createServerFn({ method: "GET" })
 
     if (!event) return null;
 
+    // Sans Premium, la page en ligne ne montre pas ce que Premium ajoute,
+    // même si l'organisateur l'a essayé dans l'aperçu.
+    const { stripPremium } = await import("@/lib/offers");
+    const premiumThemes =
+      event.tier === "premium"
+        ? null
+        : await (await import("@/lib/offers.server")).readPremiumThemeIds();
+    const visible = premiumThemes
+      ? stripPremium(event, event.tier, (t) => premiumThemes.has(t))
+      : event;
+
     const ceremonies = await db
       .select({
         id: schema.ceremonies.id,
@@ -378,7 +415,7 @@ export const getPublicEvent = createServerFn({ method: "GET" })
       .orderBy(schema.ceremonies.sortOrder);
 
     return {
-      event: event as unknown as PublicEvent,
+      event: visible as unknown as PublicEvent,
       ceremonies: ceremonies as unknown as PublicCeremony[],
     };
   });
@@ -764,7 +801,7 @@ export const getSeatingTables = createServerFn({ method: "GET" })
     const { eq, asc } = await import("drizzle-orm");
 
     const [, tables, guests] = await Promise.all([
-      assertOwnsEvent(data.eventId, context.userId),
+      assertOwnsEvent(data.eventId, context.userId, { premium: true }),
       db
         .select()
         .from(schema.seatingTables)
@@ -808,7 +845,7 @@ export const createSeatingTable = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
     const { eq, sql } = await import("drizzle-orm");
-    await assertOwnsEvent(data.eventId, context.userId);
+    await assertOwnsEvent(data.eventId, context.userId, { premium: true });
 
     const [maxRow] = await db
       .select({ maxNum: sql<number>`coalesce(max(${schema.seatingTables.number}), 0)` })
@@ -868,7 +905,7 @@ export const updateSeatingTable = createServerFn({ method: "POST" })
       .where(
         and(
           eq(schema.seatingTables.id, data.tableId),
-          await inOwnedEvents(schema.seatingTables.eventId, context.userId),
+          await inOwnedEvents(schema.seatingTables.eventId, context.userId, { premium: true }),
         ),
       )
       .returning({ id: schema.seatingTables.id });
@@ -883,7 +920,7 @@ export const deleteSeatingTable = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
     const { eq } = await import("drizzle-orm");
-    const table = await ownedTable(data.tableId, context.userId);
+    const table = await ownedTable(data.tableId, context.userId, { premium: true });
 
     await db
       .update(schema.guests)
@@ -905,8 +942,8 @@ export const assignGuestToTable = createServerFn({ method: "POST" })
 
     // L'invité et la table doivent appartenir au même événement de l'utilisateur.
     const [guest, table] = await Promise.all([
-      ownedGuest(data.guestId, context.userId),
-      data.tableId ? ownedTable(data.tableId, context.userId) : Promise.resolve(null),
+      ownedGuest(data.guestId, context.userId, { premium: true }),
+      data.tableId ? ownedTable(data.tableId, context.userId, { premium: true }) : Promise.resolve(null),
     ]);
     if (table && table.eventId !== guest.eventId) throw new Error("Table introuvable.");
 
@@ -942,7 +979,7 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
     const { eq } = await import("drizzle-orm");
-    await assertOwnsEvent(data.eventId, context.userId);
+    await assertOwnsEvent(data.eventId, context.userId, { premium: true });
 
     const tables = await db
       .select()
@@ -1056,13 +1093,15 @@ export const findGuestTable = createServerFn({ method: "GET" })
         city: schema.events.city,
         family: schema.events.family,
         isPublished: schema.events.isPublished,
+        tier: schema.events.tier,
         settings: schema.events.settings,
       })
       .from(schema.events)
       .where(eq(schema.events.slug, data.slug))
       .limit(1);
 
-    if (!event || !event.isPublished) return null;
+    // Le plan de table public fait partie de Premium.
+    if (!event || !event.isPublished || event.tier !== "premium") return null;
 
     const settings = (event.settings ?? {}) as Record<string, unknown>;
     const openAt = settings.seatingOpenAt as string | undefined;
@@ -1159,11 +1198,12 @@ export const getSeatingOpenAt = createServerFn({ method: "GET" })
     const { db, schema } = await import("@/db/index.server");
     const { and, eq } = await import("drizzle-orm");
     const [event] = await db
-      .select({ settings: schema.events.settings })
+      .select({ settings: schema.events.settings, tier: schema.events.tier })
       .from(schema.events)
       .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
       .limit(1);
     if (!event) throw new Error(NOT_FOUND);
+    if (event.tier !== "premium") throw new Error(PREMIUM_ONLY);
     const settings = (event.settings ?? {}) as Record<string, unknown>;
     return { seatingOpenAt: (settings.seatingOpenAt as string) ?? null };
   });
@@ -1185,7 +1225,11 @@ export const updateSeatingOpenAt = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
     const { and, eq, sql } = await import("drizzle-orm");
-    const mine = and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId));
+    const mine = and(
+      eq(schema.events.id, data.eventId),
+      eq(schema.events.ownerId, context.userId),
+      eq(schema.events.tier, "premium"),
+    );
     const updated = await db
       .update(schema.events)
       .set({
@@ -1211,7 +1255,7 @@ export const getAccueilData = createServerFn({ method: "GET" })
     const { eq } = await import("drizzle-orm");
 
     const [, guests, tables, rsvps] = await Promise.all([
-      assertOwnsEvent(data.eventId, context.userId),
+      assertOwnsEvent(data.eventId, context.userId, { premium: true }),
       db
         .select()
         .from(schema.guests)
@@ -1266,7 +1310,7 @@ export const checkInGuest = createServerFn({ method: "POST" })
       .where(
         and(
           eq(schema.guests.id, data.guestId),
-          await inOwnedEvents(schema.guests.eventId, context.userId),
+          await inOwnedEvents(schema.guests.eventId, context.userId, { premium: true }),
         ),
       )
       .returning({ id: schema.guests.id });
@@ -1296,6 +1340,7 @@ export const getSeatingPrintData = createServerFn({ method: "GET" })
           city: schema.events.city,
           family: schema.events.family,
           slug: schema.events.slug,
+          tier: schema.events.tier,
         })
         .from(schema.events)
         .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
@@ -1314,6 +1359,7 @@ export const getSeatingPrintData = createServerFn({ method: "GET" })
     ]);
 
     if (!event) return null;
+    if (event.tier !== "premium") throw new Error(PREMIUM_ONLY);
 
     const rsvpByName = new Map<string, number>();
     for (const r of rsvps) {
@@ -1568,7 +1614,7 @@ export const getGuestbookMessages = createServerFn({ method: "GET" })
     const { eq, desc } = await import("drizzle-orm");
 
     const [, messages] = await Promise.all([
-      assertOwnsEvent(data.eventId, context.userId),
+      assertOwnsEvent(data.eventId, context.userId, { premium: true }),
       db
         .select()
         .from(schema.guestbookMessages)
@@ -1594,7 +1640,7 @@ export const toggleGuestbookApproval = createServerFn({ method: "POST" })
       .where(
         and(
           eq(schema.guestbookMessages.id, data.messageId),
-          await inOwnedEvents(schema.guestbookMessages.eventId, context.userId),
+          await inOwnedEvents(schema.guestbookMessages.eventId, context.userId, { premium: true }),
         ),
       )
       .returning({ id: schema.guestbookMessages.id });

@@ -452,8 +452,7 @@ function ContentStep({
         {/* Email preview mock */}
         <div className={`mx-auto rounded-carte bg-[#161012] p-6 ring-1 ring-encre-200 ${previewMode === "mobile" ? "max-w-[375px]" : "max-w-[600px]"}`}>
           <div className="mb-4 flex items-center gap-2">
-            <span className="text-framboise-500">❤</span>
-            <span className="font-titre text-[14px] font-semibold text-white">MonInvit</span>
+            <img src="/media/logo-moninvit-blanc.png" alt="MonInvit" className="h-5 w-auto" />
           </div>
           <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-framboise-400">
             Tout le mois de novembre

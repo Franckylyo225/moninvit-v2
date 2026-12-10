@@ -7,6 +7,9 @@ import { BASE_PRICE_XOF, GUESTBOOK_ADDON_XOF } from "@/lib/pricing";
 
 export { BASE_PRICE_XOF, GUESTBOOK_ADDON_XOF };
 
+/** Ancien parcours de paiement V1, fermé depuis les offres Standard et Premium. */
+const LEGACY_CHECKOUT_ENABLED = false;
+
 interface InitInput {
   eventId: string;
   paymentType: PaystackPaymentType;
@@ -26,6 +29,12 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: InitInput) => data)
   .handler(async ({ data, context }) => {
+    // Ancien tarif unique (V1). Il encaissait sans poser d'offre sur
+    // l'événement : les paiements passent désormais par `startOfferCheckout`.
+    // Le code reste en place pour les paiements déjà commencés et leur suivi.
+    if (!LEGACY_CHECKOUT_ENABLED) {
+      throw new Error("Le paiement se fait désormais depuis la page Offre de votre événement.");
+    }
     const secretKey = process.env["PAYSTACK_SECRET_KEY"];
     if (!secretKey) {
       throw new Error(
@@ -170,7 +179,7 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
     // Borné au porteur du paiement : une référence devinée ne renseigne pas
     // sur le paiement d'un autre.
     const { readOwnPaymentStatus } = await import("@/lib/payments.server");
-    const row = await readOwnPaymentStatus(context.userId, data.reference);
+    let row = await readOwnPaymentStatus(context.userId, data.reference);
 
     if (!row) return { found: false as const };
 
@@ -188,7 +197,14 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
           );
           const json = (await res.json().catch(() => null)) as {
             status?: boolean;
-            data?: { status?: string; id?: number; channel?: string; metadata?: any };
+            data?: {
+              status?: string;
+              id?: number;
+              channel?: string;
+              metadata?: any;
+              amount?: number;
+              currency?: string;
+            };
           } | null;
           const trx = json?.data;
           if (json?.status && trx?.status === "success") {
@@ -197,9 +213,16 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
               id: trx.id,
               channel: trx.channel ?? null,
               metadata: trx.metadata ?? null,
+              amount: typeof trx.amount === "number" ? trx.amount : null,
+              currency: trx.currency ?? null,
             });
 
-            status = "success";
+            // L'activation peut refuser (montant non conforme) : on relit.
+            const fresh = await readOwnPaymentStatus(context.userId, data.reference);
+            if (fresh) {
+              row = fresh;
+              status = fresh.status as string;
+            }
           } else if (trx?.status === "failed" || trx?.status === "abandoned") {
             status = trx.status;
           }
@@ -229,9 +252,23 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
       };
     }
 
+    // Paiement d'une offre : où revenir, et ce qui a été acheté. Le chemin est
+    // revérifié ici, il ne sert qu'à une navigation interne.
+    const meta = (row.metadata ?? {}) as Record<string, unknown>;
+    const { safeReturnTo } = await import("@/lib/offers");
+    const offer =
+      meta["target_tier"] === "standard" || meta["target_tier"] === "premium"
+        ? {
+            target: meta["target_tier"] as "standard" | "premium",
+            returnTo: safeReturnTo(meta["return_to"], row.event_id ? `/app/e/${row.event_id}/accueil` : "/app"),
+            published: !!row.is_published,
+          }
+        : null;
+
     return {
       found: true as const,
       status,
+      offer,
       paymentType: row.payment_type as PaystackPaymentType,
       eventId: row.event_id as string | null,
       amountFcfa: (row.amount_fcfa as number | null) ?? null,

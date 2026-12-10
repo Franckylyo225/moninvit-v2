@@ -30,7 +30,13 @@ import { verifySecret } from "@/lib/app-secrets.server";
 
 const { payments, events, notifications } = schema;
 
-export type ActivationResult = "activated" | "already" | "not_found" | "unauthorized";
+export type ActivationResult =
+  | "activated"
+  | "already"
+  | "not_found"
+  | "unauthorized"
+  /** Paiement reçu mais non conforme (montant, devise) : rien n'est accordé. */
+  | "rejected";
 
 /** La translittération de `unaccent_fallback`, à l'identique. */
 const ACCENTS = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ";
@@ -56,6 +62,9 @@ export interface ChargeData {
   id?: string | number;
   channel?: string | null;
   metadata?: Record<string, unknown> | null;
+  /** En plus petite unité, comme Paystack le rend (FCFA × 100). */
+  amount?: number | null;
+  currency?: string | null;
 }
 
 /**
@@ -85,6 +94,14 @@ export async function activatePayment(
       .for("update");
     if (!paiement) return "not_found";
     if (paiement.status === "success") return "already";
+
+    // Paiement d'une offre : les instructions sont lues en base, telles que
+    // le serveur les a écrites au départ, jamais dans les métadonnées que
+    // Paystack renvoie.
+    const metaBase = (paiement.metadata ?? {}) as Record<string, unknown>;
+    if (metaBase["target_tier"] === "standard" || metaBase["target_tier"] === "premium") {
+      return activateOfferPayment(tx, paiement, metaBase, charge);
+    }
 
     await tx
       .update(payments)
@@ -184,6 +201,104 @@ export async function activatePayment(
   });
 }
 
+/**
+ * Active une offre payée.
+ *
+ * L'événement est verrouillé avant d'être lu : deux confirmations du même
+ * paiement, ou de deux paiements du même événement, passent l'une après
+ * l'autre. La seconde trouve l'offre déjà acquise et ne l'accorde pas deux
+ * fois ; le paiement est noté à rembourser.
+ */
+async function activateOfferPayment(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  paiement: typeof payments.$inferSelect,
+  meta: Record<string, unknown>,
+  charge: ChargeData,
+): Promise<ActivationResult> {
+  const { grantTierLocked, publishLockedEvent } = await import("@/lib/offers.server");
+  const { readSnapshot, tierRank } = await import("@/lib/offers");
+  const target = meta["target_tier"] as "standard" | "premium";
+  const attendu = paiement.amountFcfa;
+
+  const noter = (status: "success" | "failed", extra: Record<string, unknown>) =>
+    tx
+      .update(payments)
+      .set({
+        status,
+        paystackTransactionId: charge.id != null ? String(charge.id) : paiement.paystackTransactionId,
+        paymentMethod: charge.channel ?? paiement.paymentMethod,
+        metadata: { ...meta, ...extra } as Json,
+        confirmedAt: status === "success" ? sql`now()` : paiement.confirmedAt,
+        updatedAt: sql`now()`,
+      } as never)
+      .where(eq(payments.id, paiement.id));
+
+  // Le montant et la devise viennent de Paystack ; s'ils manquent ou ne
+  // correspondent pas, rien n'est accordé.
+  const recu = typeof charge.amount === "number" ? charge.amount : null;
+  const devise = (charge.currency ?? "").toUpperCase();
+  if (recu === null || recu !== attendu * 100 || devise !== "XOF") {
+    console.error("[paystack] montant ou devise non conformes", paiement.paystackReference, recu, devise);
+    await noter("failed", { amount_mismatch: true, received_amount: recu, received_currency: devise });
+    return "rejected";
+  }
+
+  if (!paiement.eventId) {
+    await noter("success", { needs_refund: true, reason: "event_deleted" });
+    return "activated";
+  }
+  const [ev] = await tx
+    .select()
+    .from(events)
+    .where(eq(events.id, paiement.eventId))
+    .limit(1)
+    .for("update");
+  if (!ev) {
+    await noter("success", { needs_refund: true, reason: "event_deleted" });
+    return "activated";
+  }
+
+  // Déjà acquis (double paiement, ou code appliqué entre-temps).
+  if (tierRank(ev.tier as "standard" | "premium" | null) >= tierRank(target)) {
+    console.error("[paystack] offre déjà acquise, paiement à rembourser", paiement.paystackReference);
+    await noter("success", { needs_refund: true, reason: "already_owned" });
+    return "already";
+  }
+  // Un passage en Premium suppose Standard ; un achat direct suppose rien.
+  const attenduKind = ev.tier ? "upgrade" : "publication";
+  if (paiement.kind !== attenduKind) {
+    await noter("success", { needs_refund: true, reason: "offer_changed" });
+    return "already";
+  }
+
+  await noter("success", {});
+  const granted = await grantTierLocked(tx, ev, {
+    target,
+    amount: attendu,
+    snapshot: readSnapshot(meta["snapshot"]),
+  });
+
+  let slug = ev.slug;
+  if (meta["publish_after"] === true && !ev.isPublished) {
+    slug = (await publishLockedEvent(tx, granted, { slug: (meta["slug"] as string | null) ?? null })).slug;
+  }
+
+  if (paiement.userId) {
+    await tx.insert(notifications).values({
+      userId: paiement.userId,
+      eventId: ev.id,
+      type: "offer_activated",
+      title: target === "premium" ? "Premium est actif" : "Standard est actif",
+      body:
+        meta["publish_after"] === true
+          ? "Le paiement est confirmé : votre invitation est en ligne."
+          : "Le paiement est confirmé : votre offre est active sur cet événement.",
+      data: { reference: paiement.paystackReference, tier: target, slug } as Json,
+    } as never);
+  }
+  return "activated";
+}
+
 /** Marque un paiement en échec ou abandon. N'agit que sur un paiement en attente. */
 export async function markPaymentFailed(
   reference: string,
@@ -250,6 +365,8 @@ export async function readOwnPaymentStatus(userId: string, reference: string) {
     .select({
       status: payments.status,
       payment_type: payments.paymentType,
+      metadata: payments.metadata,
+      is_published: events.isPublished,
       event_id: payments.eventId,
       amount_fcfa: payments.amountFcfa,
       partner1_name: events.partner1Name,

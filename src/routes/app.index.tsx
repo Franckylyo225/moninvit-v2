@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
 import { ArrowRight, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import { useWedding } from "@/lib/wedding-store";
-import { listMyEvents, type SwitcherEvent } from "@/lib/event-switcher.functions";
+import type { SwitcherEvent } from "@/lib/event-switcher.functions";
+import { myEventsQuery } from "@/lib/event-queries";
 import { getOwnProfile } from "@/lib/dashboard.functions";
 import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
 import { daysBetween, todayIso } from "@/lib/organisation";
@@ -55,9 +57,6 @@ function responses(e: SwitcherEvent): string | null {
 function MyEventsPage() {
   const navigate = useNavigate();
   const { loading, account, switchActiveWedding, createNewWedding, deleteWedding } = useWedding();
-  const [events, setEvents] = useState<SwitcherEvent[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [firstName, setFirstName] = useState<string | null>(null);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SwitcherEvent | null>(null);
@@ -69,23 +68,19 @@ function MyEventsPage() {
     if (!loading && !account.isAuthenticated) navigate({ to: "/login", replace: true });
   }, [loading, account.isAuthenticated, navigate]);
 
-  const load = useCallback(() => {
-    setFailed(false);
-    listMyEvents()
-      .then(setEvents)
-      .catch((e) => {
-        console.error(e);
-        setFailed(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    load();
-    getOwnProfile()
-      .then(({ profile }) => setFirstName(profile?.user_first_name?.trim() || null))
-      .catch(() => undefined);
-  }, [ready, load]);
+  // Liste et prénom en cache : revenir ici depuis un événement est instantané.
+  const queryClient = useQueryClient();
+  const eventsQuery = useQuery({ ...myEventsQuery(), enabled: ready });
+  const events = eventsQuery.data ?? null;
+  const failed = eventsQuery.isError && !events;
+  const load = () => void eventsQuery.refetch();
+  const profileQuery = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: () => getOwnProfile(),
+    enabled: ready,
+    staleTime: 5 * 60_000,
+  });
+  const firstName = profileQuery.data?.profile?.user_first_name?.trim() || null;
 
   const { upcoming, past } = useMemo(() => {
     const list = events ?? [];
@@ -136,7 +131,9 @@ function MyEventsPage() {
     const ok = await deleteWedding(pendingDelete.id);
     setDeleting(false);
     if (ok) {
-      setEvents((list) => list?.filter((e) => e.id !== pendingDelete.id) ?? null);
+      queryClient.setQueryData(myEventsQuery().queryKey, (list) =>
+        list?.filter((e) => e.id !== pendingDelete.id),
+      );
       toast.success("Brouillon supprimé.");
     } else {
       toast.error("Suppression impossible. Réessayez dans un instant.");

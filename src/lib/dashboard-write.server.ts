@@ -90,17 +90,61 @@ const resultat = (n: number): WriteResult => ({ ok: n > 0, affected: n });
  * Modifie un mariage de l'utilisateur.
  *
  * Sert à tout ce que l'éditeur enregistre : l'autosave des champs du couple,
- * l'étape d'onboarding, la publication et la dépublication. Le patch est filtré
+ * l'étape d'onboarding, la dépublication. La publication n'y passe plus : elle
+ * dépend de l'offre, voir `offers.server.ts`. Le patch est filtré
  * contre le schéma, donc une colonne inventée est ignorée plutôt que de faire
  * échouer tout l'enregistrement.
  */
+/**
+ * Colonnes qu'aucun patch venu du navigateur ne peut écrire, en plus de
+ * l'identité de la ligne.
+ *
+ * Ce sont les droits achetés et l'état de publication. Ils ne bougent que par
+ * le serveur : la confirmation d'un paiement, un code d'accès, ou
+ * `publishEventNow`, qui vérifie l'offre avant de mettre en ligne. Les laisser
+ * passer ici rendrait le paiement facultatif.
+ *
+ * Elles sont ignorées, pas refusées : l'autosave de l'éditeur renvoie l'état
+ * complet de l'événement, publication comprise, et ne doit pas échouer pour
+ * autant.
+ */
+const COLONNES_SERVEUR = [
+  "id",
+  "owner_id",
+  "created_at",
+  "updated_at",
+  "tier",
+  "price_paid",
+  "price_grid_snapshot",
+  "online_until",
+  "is_published",
+  "published_at",
+  "is_locked",
+  "paywall_reached_at",
+  "slug",
+];
+
 export async function updateOwnWedding(
   userId: string,
   eventId: string,
   patch: Record<string, Json>,
 ) {
-  const values = sanitizePatch(events, patch);
+  const values = sanitizePatch(events, patch, COLONNES_SERVEUR);
+  // Seule exception : retirer sa page de la ligne. Les droits achetés restent
+  // sur l'événement, la remise en ligne repasse par le serveur.
+  if (patch.is_published === false) values.isPublished = false;
   if (!Object.keys(values).length) return resultat(0);
+  // La famille fixe la grille de prix. Une fois une offre acquise, en changer
+  // reviendrait à payer le prix d'une famille et publier dans une autre.
+  if ("family" in values) {
+    const [row] = await db
+      .select({ tier: events.tier })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .limit(1);
+    if (row?.tier) delete values.family;
+    if (!Object.keys(values).length) return resultat(0);
+  }
   // `updated_at` était entretenu par un déclencheur sur Supabase ; il n'existe
   // pas sur Neon, donc on le pose ici.
   values.updatedAt = sql`now()`;
@@ -114,7 +158,7 @@ export async function updateOwnWedding(
 
 /** Crée un mariage vide pour l'utilisateur, et le rend actif. */
 export async function createOwnWedding(userId: string, defaults: Record<string, Json>) {
-  const values = sanitizePatch(events, defaults);
+  const values = sanitizePatch(events, defaults, COLONNES_SERVEUR);
   const [created] = await db
     .insert(events)
     .values({ ...values, ownerId: userId } as never)
@@ -175,6 +219,11 @@ const NON_COPIABLES = [
   "is_locked",
   "paywall_reached_at",
   "event_date",
+  // Les droits se paient par événement : une copie repart sans offre.
+  "tier",
+  "price_paid",
+  "price_grid_snapshot",
+  "online_until",
 ];
 
 /**

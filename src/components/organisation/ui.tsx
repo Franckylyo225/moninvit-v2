@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
+import { OrganisationSkeleton } from "@/components/app/skeletons";
+import { BackLink } from "@/components/app/back-link";
 
 export const inputClass =
   "h-12 w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[16px] text-v3-ink outline-none transition placeholder:text-v3-muted-light focus:border-v3-ink";
@@ -30,14 +31,7 @@ export function GoldDot({ size = 20 }: { size?: number }) {
 export function SubPageHeader({ id, title, premium }: { id: string; title: string; premium: boolean }) {
   return (
     <div className="flex h-16 items-center gap-3">
-      <Link
-        to="/app/e/$id/organisation"
-        params={{ id }}
-        className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
-        aria-label="Retour à l'organisation"
-      >
-        <ChevronLeft size={20} strokeWidth={1.8} />
-      </Link>
+      <BackLink id={id} to="organisation" />
       <h1 className="flex-1 text-[26px] font-bold tracking-tight">{title}</h1>
       {premium && <PremiumPill />}
     </div>
@@ -90,11 +84,7 @@ export function ChoiceChips<T extends string | null>({
 }
 
 export function LoadingState() {
-  return (
-    <div className="flex min-h-[60dvh] items-center justify-center">
-      <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-    </div>
-  );
+  return <OrganisationSkeleton />;
 }
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
@@ -122,7 +112,7 @@ export function SaveErrorBanner({ show }: { show: boolean }) {
   );
 }
 
-/** Bouton d'action flottant, posé au-dessus du menu du bas. */
+/** Bouton d'action flottant, en bas de l'écran (ces pages n'ont pas de menu du bas). */
 export function Dock({ children }: { children: ReactNode }) {
   return (
     <div
@@ -130,7 +120,7 @@ export function Dock({ children }: { children: ReactNode }) {
       style={{
         left: 16,
         right: 16,
-        bottom: "calc(max(22px, env(safe-area-inset-bottom)) + 78px)",
+        bottom: "max(22px, env(safe-area-inset-bottom))",
         maxWidth: 480,
         marginInline: "auto",
       }}

@@ -197,8 +197,7 @@ function FindMyTable() {
         {/* Footer */}
         <p className="flex items-center justify-center gap-1.5 py-4 text-[11px] text-[#B8AD9E]">
           Invitation créée avec
-          <img src="/media/d10bd409-logo-heart.png" alt="" className="inline-block size-3 opacity-50" />
-          <span className="font-bold">MonInvit</span>
+          <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
         </p>
 
         <div className="h-2 bg-gradient-to-r from-[#8B4513] via-[#C6A15B] to-[#8B4513]" />
@@ -293,8 +292,7 @@ function FindMyTable() {
       {/* Footer */}
       <p className="flex items-center justify-center gap-1.5 py-4 text-[11px] text-[#B8AD9E]">
         Invitation créée avec
-        <img src="/media/d10bd409-logo-heart.png" alt="" className="inline-block size-3 opacity-50" />
-        <span className="font-bold">MonInvit</span>
+        <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
       </p>
 
       <div className="h-2 bg-gradient-to-r from-[#8B4513] via-[#C6A15B] to-[#8B4513]" />

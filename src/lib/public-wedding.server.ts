@@ -50,6 +50,7 @@ const json = <T extends AnyColumn>(col: T) => sql<Json>`${col}`;
 /** Les colonnes du mariage que la page publique affiche. */
 const WEDDING_PUBLIC_COLUMNS = {
   id: events.id,
+  tier: events.tier,
   partner1_name: events.partner1Name,
   partner2_name: events.partner2Name,
   event_date: events.eventDate,
@@ -207,13 +208,22 @@ async function confirmedSeats(eventId: string): Promise<number> {
  * quoi elle révélerait l'existence d'invitations encore privées.
  */
 export async function readPublicWedding(slug: string) {
-  const [wedding] = await db
+  let [wedding] = await db
     .select(WEDDING_PUBLIC_COLUMNS)
     .from(events)
     .where(and(eq(events.slug, slug), eq(events.isPublished, true)))
     .limit(1);
 
   if (!wedding) return { wedding: null, ceremonies: [], storySteps: [], rsvpCount: 0 };
+
+  // Sans Premium, la page en ligne ne montre pas ce que Premium ajoute, même
+  // si l'organisateur l'a essayé dans l'aperçu.
+  if (wedding.tier !== "premium") {
+    const { readPremiumThemeIds } = await import("@/lib/offers.server");
+    const { stripPremium } = await import("@/lib/offers");
+    const premiumThemes = await readPremiumThemeIds();
+    wedding = stripPremium(wedding, wedding.tier, (t) => premiumThemes.has(t));
+  }
 
   // Les deux listes ne dépendent pas l'une de l'autre : autant les demander
   // ensemble, la page attend les deux pour s'afficher.
@@ -276,6 +286,7 @@ export async function readPublicGuestbook(eventId: string) {
         eq(guestbookMessages.isApproved, true),
         eq(events.isPublished, true),
         eq(events.hasGuestbook, true),
+        eq(events.tier, "premium"),
       ),
     )
     .orderBy(desc(guestbookMessages.createdAt))
@@ -650,12 +661,18 @@ export async function addGuestbookMessage(input: {
 
   return db.transaction(async (tx) => {
     const [wedding] = await tx
-      .select({ id: events.id, ownerId: events.ownerId, hasGuestbook: events.hasGuestbook })
+      .select({
+        id: events.id,
+        ownerId: events.ownerId,
+        hasGuestbook: events.hasGuestbook,
+        tier: events.tier,
+      })
       .from(events)
       .where(and(eq(events.id, input.eventId), eq(events.isPublished, true)))
       .limit(1);
     if (!wedding) return "not_found";
-    if (!wedding.hasGuestbook) return "closed";
+    // Le livre d'or fait partie de Premium.
+    if (!wedding.hasGuestbook || wedding.tier !== "premium") return "closed";
 
     const [row] = await tx
       .insert(guestbookMessages)

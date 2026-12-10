@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
 import {
   Bell,
@@ -56,6 +57,7 @@ type SheetKey = null | "firstName" | "phone" | "email" | "password" | "logout" |
 
 function ProfilePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +114,8 @@ function ProfilePage() {
     const res = await saveOwnProfile({ data: { patch: patch as Record<string, unknown> } });
     if (!res.ok) throw new Error("Enregistrement impossible.");
     setProfile((p) => (p ? { ...p, ...patch } : p));
+    // Le prénom sert au bonjour de « Mes événements », qui le garde en cache.
+    void queryClient.invalidateQueries({ queryKey: ["my-profile"] });
   };
 
   const close = () => setOpenSheet(null);

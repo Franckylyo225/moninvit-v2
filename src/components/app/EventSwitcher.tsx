@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Drawer } from "vaul";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Plus, X } from "lucide-react";
-import { listMyEvents } from "@/lib/event-switcher.functions";
+import { useQueryClient } from "@tanstack/react-query";
+import { myEventsQuery } from "@/lib/event-queries";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
 import { useWedding } from "@/lib/wedding-store";
 import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
@@ -69,7 +70,11 @@ export function EventSwitcher({
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { switchActiveWedding, createNewWedding } = useWedding();
-  const [events, setEvents] = useState<SwitcherEvent[] | null>(null);
+  const queryClient = useQueryClient();
+  // Liste partagée avec « Mes événements » : déjà en cache, elle s'affiche aussitôt.
+  const [events, setEvents] = useState<SwitcherEvent[] | null>(
+    () => queryClient.getQueryData(myEventsQuery().queryKey) ?? null,
+  );
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [picked, setPicked] = useState(currentId);
@@ -78,7 +83,8 @@ export function EventSwitcher({
 
   const load = () => {
     setFailed(false);
-    listMyEvents()
+    queryClient
+      .fetchQuery(myEventsQuery())
       .then((list) => {
         setEvents(list);
         const current = list.find((e) => e.id === currentId);

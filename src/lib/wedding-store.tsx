@@ -1364,37 +1364,30 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     [eventId],
   );
 
+  // La publication dépend de l'offre de l'événement : c'est le serveur qui
+  // vérifie qu'elle est acquise, choisit le lien et fixe la durée en ligne.
   const publish = useCallback<WeddingState["publish"]>(
     async (opts) => {
-      const baseSlug =
-        opts?.slug || couple.slug || slugify(`${couple.partner1Name}-et-${couple.partner2Name}`) || uid();
-      const patch: Partial<Couple> = {
-        slug: baseSlug,
+      if (!eventId) return;
+      const { publishEventNow } = await import("@/lib/offers.functions");
+      const out = await publishEventNow({
+        data: { eventId, slug: opts?.slug || couple.slug || null },
+      });
+      setCouple((c) => ({
+        ...c,
+        slug: out.slug ?? c.slug,
         isPublished: true,
         isLocked: true,
-        publishedAt: new Date().toISOString(),
-        hasEnvelopeAnimation: opts?.envelopeAnimation ?? couple.hasEnvelopeAnimation ?? false,
-      };
-      setCouple((c) => ({ ...c, ...patch }));
-      if (eventId) {
-        try {
-          await saveOwnWedding({
-            data: { eventId, patch: coupleToRow(patch) as Record<string, unknown> },
-          });
-        } catch (e) {
-          console.error("publish", e);
-        }
-      }
+      }));
     },
-    [eventId, couple.slug, couple.partner1Name, couple.partner2Name, couple.hasEnvelopeAnimation],
+    [eventId, couple.slug],
   );
 
   const unpublish = useCallback<WeddingState["unpublish"]>(async () => {
-    const patch: Partial<Couple> = { isPublished: false, isLocked: false };
-    setCouple((c) => ({ ...c, ...patch }));
+    setCouple((c) => ({ ...c, isPublished: false }));
     if (eventId) {
       await saveOwnWedding({
-        data: { eventId, patch: coupleToRow(patch) as Record<string, unknown> },
+        data: { eventId, patch: { is_published: false } },
       });
     }
   }, [eventId]);

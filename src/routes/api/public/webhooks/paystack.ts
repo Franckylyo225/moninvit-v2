@@ -48,6 +48,8 @@ export const Route = createFileRoute("/api/public/webhooks/paystack")({
           id: event.data?.id,
           channel: event.data?.channel ?? null,
           metadata: event.data?.metadata ?? null,
+          amount: typeof event.data?.amount === "number" ? event.data.amount : null,
+          currency: event.data?.currency ?? null,
         });
 
         if (result === "not_found") {
@@ -60,12 +62,21 @@ export const Route = createFileRoute("/api/public/webhooks/paystack")({
 
         // Email « votre page est en ligne » (best-effort, jamais bloquant)
         const meta = event.data?.metadata ?? {};
+        // Le courriel suit l'état réel de l'événement, pas les métadonnées
+        // Paystack : un achat Premium sans publication n'envoie rien.
         if (result === "activated" && meta?.payment_type === "publication" && meta?.event_id) {
           try {
+            const { db, schema } = await import("@/db/index.server");
+            const { eq } = await import("drizzle-orm");
+            const [ev] = await db
+              .select({ isPublished: schema.events.isPublished })
+              .from(schema.events)
+              .where(eq(schema.events.id, String(meta.event_id)))
+              .limit(1);
             const { triggerAutomationForWedding } = await import(
               "@/lib/email-automation.server"
             );
-            await triggerAutomationForWedding("published_success", meta.event_id);
+            if (ev?.isPublished) await triggerAutomationForWedding("published_success", meta.event_id);
           } catch (e) {
             console.error("[paystack] published_success email failed", e);
           }

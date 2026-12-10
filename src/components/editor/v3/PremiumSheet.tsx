@@ -1,5 +1,5 @@
 import { Drawer } from "vaul";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { CalendarClock, Globe, LayoutGrid, Palette, Rows3, Users, X } from "lucide-react";
 import { formatPrice } from "@/lib/offer.functions";
 import { PremiumPill } from "@/components/organisation/ui";
@@ -14,7 +14,7 @@ const BENEFITS = [
     text: "Toute l'organisation au même endroit",
   },
   { icon: Users, title: "Invités illimités", text: "Et relances WhatsApp" },
-  { icon: Globe, title: "En ligne 12 mois", text: "Votre page reste accessible après le jour J" },
+  { icon: Globe, title: "En ligne plus longtemps", text: "Votre page reste accessible après le jour J" },
 ];
 
 interface Props {
@@ -22,10 +22,13 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   photoUrl?: string;
   prices: { standard: number | null; premium: number | null };
+  /** L'événement ouvert dans l'éditeur ; sans lui, pas de lien vers l'offre. */
+  eventId: string | null;
 }
 
 /** Écran Premium V3-23, ouvert depuis l'éditeur. */
-export function PremiumSheet({ open, onOpenChange, photoUrl, prices }: Props) {
+export function PremiumSheet({ open, onOpenChange, photoUrl, prices, eventId }: Props) {
+  const from = useRouterState({ select: (s) => s.location.href });
   const premium = formatPrice(prices.premium);
   const standard = formatPrice(prices.standard);
 
@@ -67,7 +70,7 @@ export function PremiumSheet({ open, onOpenChange, photoUrl, prices }: Props) {
             <div className="-mt-6 px-5">
               <PremiumPill />
               <h2 className="mt-3 text-[26px] leading-[1.1] font-bold tracking-tight">
-                Tout ce qu'il faut pour un mariage inoubliable
+                Tout ce qu'il faut pour un événement inoubliable
               </h2>
 
               <ul className="mt-5 space-y-3.5">
@@ -88,21 +91,25 @@ export function PremiumSheet({ open, onOpenChange, photoUrl, prices }: Props) {
                 {premium ? (
                   <p className="text-[15px] font-semibold text-v3-muted">
                     <b className="text-[24px] font-bold tracking-tight text-v3-ink">{premium}</b>{" "}
-                    paiement unique, à la publication
+                    paiement unique, pour cet événement
                   </p>
                 ) : (
                   <p className="text-[15px] font-semibold text-v3-muted">
-                    Paiement unique, à la publication
+                    Paiement unique, pour cet événement
                   </p>
                 )}
               </div>
 
-              <Link
-                to="/publish"
-                className="mt-4 flex h-[56px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98]"
-              >
-                Passer en Premium
-              </Link>
+              {eventId && (
+                <Link
+                  to="/app/e/$id/offre"
+                  params={{ id: eventId }}
+                  search={{ target: "premium", from }}
+                  className="mt-4 flex h-[56px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98]"
+                >
+                  Passer en Premium
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}

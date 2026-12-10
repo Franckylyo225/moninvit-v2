@@ -29,6 +29,9 @@ interface PublishInput {
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 
+/** Ancienne publication gratuite par code (V1), fermée depuis les offres. */
+const LEGACY_PROMO_PUBLISH_ENABLED = false;
+
 /**
  * Free publication with a 100 % promo code. A valid, fully-discounted code is
  * mandatory: without it the only way to publish is the paid flow, which is
@@ -38,6 +41,11 @@ export const publishWithPromo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: PublishInput) => data)
   .handler(async ({ data, context }) => {
+    // Publication sans offre (V1). Un code s'applique désormais à une offre,
+    // depuis la page Offre : voir `redeemOfferCode`.
+    if (!LEGACY_PROMO_PUBLISH_ENABLED) {
+      throw new Error("Les codes s'utilisent désormais depuis la page Offre de votre événement.");
+    }
     const raw = normalizePromoCode(data.code ?? "");
     if (!raw) throw new Error("Un code promo valide est nécessaire pour publier sans paiement.");
     if (typeof data.slug !== "string" || !SLUG_RE.test(data.slug)) {

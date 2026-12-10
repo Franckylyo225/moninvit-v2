@@ -346,6 +346,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         onOpenChange={closeSheet}
         photoUrl={couple.heroImageUrl}
         prices={prices}
+        eventId={editorCtx?.event.id ?? null}
       />
 
       {/* Names sheet */}

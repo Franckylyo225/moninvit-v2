@@ -25,15 +25,28 @@ import {
   SubPageHeader,
   inputClass,
 } from "@/components/organisation/ui";
+import { organisationQuery } from "@/lib/event-queries";
+import { PremiumGate } from "@/components/app/premium-gate";
 
 export const Route = createFileRoute("/app/e/$id/budget")({
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(organisationQuery(params.id));
+  },
   head: () => ({ meta: [{ title: "Budget — MonInvit" }] }),
-  component: BudgetPage,
+  component: GatedBudgetPage,
 });
 
 type Sheet =
   | { kind: "expense"; expenseId?: string; categoryId?: string }
   | { kind: "category"; categoryId?: string };
+
+function GatedBudgetPage() {
+  return (
+    <PremiumGate feature="budget" back="organisation">
+      <BudgetPage />
+    </PremiumGate>
+  );
+}
 
 function BudgetPage() {
   const { id } = Route.useParams();

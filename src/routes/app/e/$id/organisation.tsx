@@ -5,8 +5,14 @@ import { useEditorEvent } from "@/lib/event-editor-context";
 import { useOrganisation } from "@/lib/use-organisation";
 import { autoTasks, daysBetween, planningProgress, summarizeBudget, todayIso } from "@/lib/organisation";
 import { ErrorState, GoldDot, LoadingState } from "@/components/organisation/ui";
+import { offerQuery, organisationQuery } from "@/lib/event-queries";
+import { useQuery } from "@tanstack/react-query";
+import { formatPrice } from "@/lib/offer.functions";
 
 export const Route = createFileRoute("/app/e/$id/organisation")({
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(organisationQuery(params.id));
+  },
   head: () => ({ meta: [{ title: "Organisation — MonInvit" }] }),
   component: OrganisationPage,
 });
@@ -36,13 +42,16 @@ function OrganisationPage() {
   const { id } = Route.useParams();
   const { event, ceremonies } = useEditorEvent();
   const org = useOrganisation(id, event.family);
+  const { data: offer } = useQuery(offerQuery(id));
 
   if (org.status === "loading") return <LoadingState />;
 
   const today = todayIso();
   const stats = org.stats;
   const isPremium = event.tier === "premium";
-  const price = event.family === "mariage" ? "29 900" : "6 900";
+  const premiumPrice = formatPrice(
+    offer ? (offer.tier === "standard" ? offer.upgradePrice : offer.prices.premium) : null,
+  );
   const daysLeft = event.eventDate ? daysBetween(today, event.eventDate) : null;
 
   const guestCount = stats?.guestCount ?? 0;
@@ -148,7 +157,7 @@ function OrganisationPage() {
             <h2 className="flex-1 text-[17px] font-bold">Premium</h2>
             <span className="flex items-center gap-1.5 text-[12px] font-semibold text-v3-muted">
               <GoldDot />
-              {isPremium ? "Inclus dans votre offre" : `Inclus à ${price} F`}
+              {isPremium ? "Inclus dans votre offre" : premiumPrice ? `Avec Premium · ${premiumPrice}` : "Avec Premium"}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2.5 pb-4">

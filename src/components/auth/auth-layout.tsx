@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { v3Input } from "@/components/app/account-ui";
+import { Logo } from "@/components/site/SiteChrome";
 
 /** Champ de saisie V3, partagé par les pages d'authentification et l'onboarding. */
 export const inputClass = v3Input;
@@ -61,6 +62,9 @@ export function AuthLayout({
           className="grid size-11 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
         >
           <ArrowLeft size={20} strokeWidth={1.9} />
+        </Link>
+        <Link to="/" aria-label="MonInvit — accueil" className="ml-3">
+          <Logo variant="framboise" className="h-6" />
         </Link>
       </header>
 

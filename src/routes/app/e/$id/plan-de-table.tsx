@@ -1,30 +1,52 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { seatingOpenAtQuery, seatingQuery, useInvalidateEvent } from "@/lib/event-queries";
+import { SeatingSkeleton } from "@/components/app/skeletons";
 import { Plus, Search, ChevronRight, ChevronLeft, Lock, Sparkles, LayoutGrid, Printer, UserCheck, Clock } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import {
-  getSeatingTables,
   createSeatingTable,
   assignGuestToTable,
-  getSeatingOpenAt,
   updateSeatingOpenAt,
 } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
 import { TableSheet } from "@/components/seating/TableSheet";
 import { AutoDistributeSheet } from "@/components/seating/AutoDistributeSheet";
+import { BackLink } from "@/components/app/back-link";
+import { PremiumGate, parentIsPremium } from "@/components/app/premium-gate";
+
+const EMPTY_TABLES: SeatingTableWithGuests[] = [];
+const EMPTY_GUESTS: Guest[] = [];
 
 export const Route = createFileRoute("/app/e/$id/plan-de-table")({
   head: () => ({ meta: [{ title: "Plan de table — MonInvit" }] }),
-  component: PlanDeTable,
+  loader: async ({ context, params, parentMatchPromise }) => {
+    if (!(await parentIsPremium(parentMatchPromise))) return;
+    void context.queryClient.prefetchQuery(seatingQuery(params.id));
+    void context.queryClient.prefetchQuery(seatingOpenAtQuery(params.id));
+  },
+  component: GatedPlanDeTable,
 });
+
+function GatedPlanDeTable() {
+  return (
+    <PremiumGate feature="plan-de-table" back="organisation">
+      <PlanDeTable />
+    </PremiumGate>
+  );
+}
 
 function PlanDeTable() {
   const { event, ceremonies } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [tables, setTables] = useState<SeatingTableWithGuests[]>([]);
-  const [unplaced, setUnplaced] = useState<Guest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const seating = useQuery(seatingQuery(id));
+  const openAtQuery = useQuery(seatingOpenAtQuery(id));
+  const tables: SeatingTableWithGuests[] = seating.data?.tables ?? EMPTY_TABLES;
+  const unplaced: Guest[] = seating.data?.unplacedGuests ?? EMPTY_GUESTS;
+  const loading = seating.isPending;
+  const invalidate = useInvalidateEvent(id);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "plan">("plan");
   const [editTable, setEditTable] = useState<SeatingTableWithGuests | null>(null);
@@ -33,21 +55,15 @@ function PlanDeTable() {
   const [seatingOpenAt, setSeatingOpenAt] = useState<string>("");
   const [savingOpen, setSavingOpen] = useState(false);
 
-  const reload = useCallback(async () => {
-    const data = await getSeatingTables({ data: { eventId: id } });
-    if (data) {
-      setTables(data.tables);
-      setUnplaced(data.unplacedGuests);
-    }
-    setLoading(false);
-  }, [id]);
+  // Après une modification : plan, accueil du jour J, impressions et tableau
+  // de bord sont relus ensemble.
+  const reload = useCallback(() => invalidate(), [invalidate]);
 
+  // L'heure d'ouverture est éditée localement : on l'amorce depuis le serveur.
+  const serverOpenAt = openAtQuery.data?.seatingOpenAt;
   useEffect(() => {
-    reload();
-    getSeatingOpenAt({ data: { eventId: id } }).then((r) => {
-      if (r?.seatingOpenAt) setSeatingOpenAt(r.seatingOpenAt);
-    });
-  }, [reload, id]);
+    if (serverOpenAt) setSeatingOpenAt(serverOpenAt);
+  }, [serverOpenAt]);
 
   const totalPlaces = useMemo(() => tables.reduce((s, t) => s + t.capacity, 0), [tables]);
   const totalPlaced = useMemo(() => tables.reduce((s, t) => s + t.guests.length, 0), [tables]);
@@ -87,27 +103,16 @@ function PlanDeTable() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
+    return <SeatingSkeleton />;
   }
 
   const isPremium = event.tier === "premium";
 
   return (
-    <div className="px-5 pt-2 pb-28">
+    <div className="px-5 pt-2 pb-12">
       {/* Header */}
       <div className="flex h-16 items-center gap-3">
-        <Link
-          to="/app/e/$id/organisation"
-          params={{ id }}
-          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
-          aria-label="Retour à l'organisation"
-        >
-          <ChevronLeft size={20} strokeWidth={1.8} />
-        </Link>
+        <BackLink id={id} to="organisation" />
         <h1 className="flex-1 text-[24px] font-bold tracking-tight">Plan de table</h1>
         {!isPremium && (
           <span className="inline-flex h-[26px] items-center gap-1 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
@@ -326,6 +331,7 @@ function PlanDeTable() {
                   onClick={async () => {
                     setSavingOpen(true);
                     await updateSeatingOpenAt({ data: { eventId: id, seatingOpenAt: seatingOpenAt || null } });
+                    void invalidate();
                     setSavingOpen(false);
                   }}
                   className="flex h-[50px] shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white disabled:opacity-50"

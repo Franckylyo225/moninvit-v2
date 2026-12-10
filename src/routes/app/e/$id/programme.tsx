@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Clock, MapPin, Plus, Eye } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import type { EditorCeremony } from "@/lib/event.functions";
+import { BackLink } from "@/components/app/back-link";
 
 export const Route = createFileRoute("/app/e/$id/programme")({
   head: () => ({ meta: [{ title: "Programme — MonInvit" }] }),
@@ -27,10 +28,11 @@ function ProgrammePage() {
   const isEntreprise = event.family === "entreprise";
 
   return (
-    <div className="px-5 pt-11 pb-28">
+    <div className="px-5 pt-2 pb-12">
       {/* Header */}
       <div className="flex h-16 items-center gap-3">
-        <h1 className="flex-1 text-[28px] font-bold tracking-tight">Programme</h1>
+        <BackLink id={id} to="organisation" />
+        <h1 className="flex-1 text-[26px] font-bold tracking-tight">Programme</h1>
         <button
           type="button"
           className="inline-flex h-10 items-center gap-1.5 rounded-pilule border border-v3-border-soft bg-white px-4 text-[14px] font-semibold"

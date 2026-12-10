@@ -1,12 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useCallback, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Eye, Sparkles, Pencil, BookOpen, Share2, QrCode, MoreHorizontal } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getDashboardData } from "@/lib/event.functions";
-import type { DashboardData } from "@/lib/event.functions";
+import { dashboardQuery, offerQuery } from "@/lib/event-queries";
+import { formatPrice } from "@/lib/offer.functions";
+import { ChecklistSkeleton, SkeletonRegion, StatTilesSkeleton } from "@/components/app/skeletons";
 
 export const Route = createFileRoute("/app/e/$id/accueil")({
   head: () => ({ meta: [{ title: "Tableau de bord — MonInvit" }] }),
+  // Préchargé dès le toucher du lien : les chiffres arrivent avec la page.
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(dashboardQuery(params.id));
+  },
   component: DashboardPage,
 });
 
@@ -20,16 +25,8 @@ function DashboardPage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    const res = await getDashboardData({ data: { eventId: id } });
-    setData(res as DashboardData | null);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
+  // L'en-tête vient du gabarit (déjà chargé) : seuls les chiffres attendent.
+  const { data, isPending: loading } = useQuery(dashboardQuery(id));
 
   const isMariage = event.family === "mariage";
   const title = event.partner1Name && event.partner2Name
@@ -50,19 +47,13 @@ function DashboardPage() {
     ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))
     : null;
 
-  const tier = event.tier || "standard";
-  const isPremium = tier === "premium";
-  const price = isMariage
-    ? (isPremium ? "29 900" : "9 900")
-    : (isPremium ? "6 900" : "3 900");
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
-  }
+  const isPremium = event.tier === "premium";
+  // Prix lus dans la grille tarifaire : Premium, ou la différence si Standard
+  // est déjà acquis.
+  const { data: offer } = useQuery(offerQuery(id));
+  const premiumPrice = formatPrice(
+    offer ? (offer.tier === "standard" ? offer.upgradePrice : offer.prices.premium) : null,
+  );
 
   const checklistSteps = data?.checklistSteps || [];
   const doneCount = checklistSteps.filter((s) => s.done).length;
@@ -156,11 +147,12 @@ function DashboardPage() {
                 style={{ width: `${checklistSteps.length > 0 ? (doneCount / checklistSteps.length) * 100 : 0}%` }}
               />
             </div>
-            <span className="text-[12.5px] font-bold">{doneCount}/{checklistSteps.length}</span>
+            {!loading && <span className="text-[12.5px] font-bold">{doneCount}/{checklistSteps.length}</span>}
             <Link
-              to="/app/e/$id/partage"
+              to="/app/e/$id/offre"
               params={{ id }}
-              className="ml-1 inline-flex h-[42px] items-center rounded-pilule bg-v3-ink px-4.5 text-[14px] font-bold text-white"
+              search={{ intent: "publish", from: `/app/e/${id}/accueil` }}
+              className="ml-1 inline-flex h-[44px] items-center rounded-pilule bg-v3-ink px-4.5 text-[14px] font-bold text-white"
             >
               Publier
             </Link>
@@ -169,6 +161,11 @@ function DashboardPage() {
       )}
 
       {/* Stats tiles */}
+      {loading && (
+        <SkeletonRegion className="mt-3.5">
+          <StatTilesSkeleton />
+        </SkeletonRegion>
+      )}
       {data && (
         <div className="mt-3.5 grid grid-cols-3 gap-2.5">
           <Link
@@ -216,7 +213,7 @@ function DashboardPage() {
           <span className="grid size-[18px] place-items-center rounded-pilule bg-v3-gold text-v3-ink">
             <Sparkles size={10} strokeWidth={2.4} />
           </span>
-          Premium · {price} F
+          {isPremium ? "Premium actif" : premiumPrice ? `Premium · ${premiumPrice}` : "Premium"}
         </span>
       </div>
       <div className="-mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1.5 scrollbar-none" style={{ scrollSnapType: "x mandatory", scrollPadding: "0 20px" }}>
@@ -241,6 +238,7 @@ function DashboardPage() {
       </div>
 
       {/* Preparation checklist */}
+      {loading && <ChecklistSkeleton />}
       {checklistSteps.length > 0 && (
         <>
           <div className="mt-6 flex items-center justify-between">

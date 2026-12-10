@@ -244,8 +244,7 @@ function MariageInvitation({
         {!ev.tier && (
           <p className="mt-16 flex items-center justify-center gap-1.5 text-[11px] text-[#B8AD9E]">
             Créé avec
-            <img src="/media/d10bd409-logo-heart.png" alt="" className="inline-block size-3 opacity-50" />
-            <span className="font-bold">MonInvit.com</span>
+            <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
           </p>
         )}
       </div>
@@ -358,8 +357,7 @@ function EntrepriseInvitation({
         {!ev.tier && (
           <p className="mt-16 flex items-center justify-center gap-1.5 text-[11px] text-encre-300">
             Créé avec
-            <img src="/media/d10bd409-logo-heart.png" alt="" className="inline-block size-3 opacity-40" />
-            <span className="font-bold">MonInvit.com</span>
+            <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
           </p>
         )}
       </div>

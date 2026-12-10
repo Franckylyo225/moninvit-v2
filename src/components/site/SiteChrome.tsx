@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight, ChevronUp, X, Menu, Clock } from "lucide-react";
 import { openConsentPreferences } from "@/lib/consent";
+import { cn } from "@/lib/utils";
 
 const EVENT_FAMILIES = [
   { label: "Anniversaire", to: "/evenements" },
@@ -12,14 +13,6 @@ const EVENT_FAMILIES = [
   { label: "Autres célébrations", to: "/evenements" },
 ] as const;
 
-function HeartLogo() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="#E82050" aria-hidden="true">
-      <path d="M12 21 4.7 14C3 12.4 2 10.6 2 8.6 2 5.5 4.4 3 7.4 3c1.8 0 3.4.9 4.6 2.3C13.2 3.9 14.8 3 16.6 3 19.6 3 22 5.5 22 8.6c0 2-1 3.8-2.7 5.4z" />
-    </svg>
-  );
-}
-
 export function Logo({ className = "", variant = "white" }: { className?: string; variant?: "white" | "framboise" }) {
   const src = variant === "framboise"
     ? "/media/a53d13c7-logo-moninvit.png"
@@ -28,7 +21,7 @@ export function Logo({ className = "", variant = "white" }: { className?: string
     <img
       src={src}
       alt="MonInvit.com"
-      className={`h-7 w-auto ${className}`}
+      className={cn("h-7 w-auto", className)}
     />
   );
 }
@@ -91,10 +84,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
         <div className={`mx-auto flex items-center justify-between gap-3 px-4 lg:px-6 ${light ? "h-[72px] max-w-[1228px]" : "h-16 max-w-6xl"}`}>
           <Link to="/" aria-label="MonInvit — accueil" className="shrink-0">
             {light ? (
-              <span className="flex items-center gap-2 font-marque text-[22px] font-bold">
-                <HeartLogo />
-                MonInvit
-              </span>
+              <Logo variant="framboise" className="h-8" />
             ) : (
               <Logo />
             )}
@@ -182,10 +172,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
           <div className={`relative z-10 flex flex-col h-full ${light ? "text-encre-900" : "text-white"}`}>
             <div className="flex items-center justify-between px-4 py-4">
               {light ? (
-                <span className="flex items-center gap-2 font-marque text-[20px] font-bold">
-                  <HeartLogo />
-                  MonInvit
-                </span>
+                <Logo variant="framboise" className="h-7" />
               ) : (
                 <Logo />
               )}

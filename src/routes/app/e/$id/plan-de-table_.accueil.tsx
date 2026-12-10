@@ -1,13 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { checkInQuery } from "@/lib/event-queries";
+import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 import { Search, Check, UserPlus, LayoutGrid, QrCode } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getAccueilData, checkInGuest } from "@/lib/event.functions";
+import { checkInGuest } from "@/lib/event.functions";
+import { PremiumGate, parentIsPremium } from "@/components/app/premium-gate";
 
 export const Route = createFileRoute("/app/e/$id/plan-de-table_/accueil")({
   head: () => ({ meta: [{ title: "Mode accueil — MonInvit" }] }),
-  component: ModeAccueil,
+  loader: async ({ context, params, parentMatchPromise }) => {
+    if (!(await parentIsPremium(parentMatchPromise))) return;
+    void context.queryClient.prefetchQuery(checkInQuery(params.id));
+  },
+  component: GatedModeAccueil,
 });
+
+const EMPTY_GUESTS: AccueilGuest[] = [];
 
 interface AccueilGuest {
   id: string;
@@ -18,27 +28,25 @@ interface AccueilGuest {
   arrived: boolean;
 }
 
+function GatedModeAccueil() {
+  return (
+    <PremiumGate feature="plan-de-table" back="organisation">
+      <ModeAccueil />
+    </PremiumGate>
+  );
+}
+
 function ModeAccueil() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [guests, setGuests] = useState<AccueilGuest[]>([]);
-  const [totalExpected, setTotalExpected] = useState(0);
-  const [totalArrived, setTotalArrived] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const checkIn = useQuery(checkInQuery(id));
+  const guests: AccueilGuest[] = checkIn.data?.guests ?? EMPTY_GUESTS;
+  const totalExpected = checkIn.data?.totalExpected ?? 0;
+  const totalArrived = checkIn.data?.totalArrived ?? 0;
+  const loading = checkIn.isPending;
   const [query, setQuery] = useState("");
-
-  const reload = useCallback(async () => {
-    const data = await getAccueilData({ data: { eventId: id } });
-    if (data) {
-      setGuests(data.guests);
-      setTotalExpected(data.totalExpected);
-      setTotalArrived(data.totalArrived);
-    }
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { reload(); }, [reload]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return guests;
@@ -47,11 +55,23 @@ function ModeAccueil() {
   }, [guests, query]);
 
   const handleCheckIn = async (guestId: string, arrived: boolean) => {
-    await checkInGuest({ data: { guestId, arrived } });
-    setGuests((prev) =>
-      prev.map((g) => (g.id === guestId ? { ...g, arrived } : g)),
+    // Affiché tout de suite ; en cas d'échec, la liste serveur est relue.
+    const key = checkInQuery(id).queryKey;
+    await queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData(key, (prev) =>
+      prev
+        ? {
+            ...prev,
+            guests: prev.guests.map((g) => (g.id === guestId ? { ...g, arrived } : g)),
+            totalArrived: prev.totalArrived + (arrived ? 1 : -1),
+          }
+        : prev,
     );
-    setTotalArrived((prev) => prev + (arrived ? 1 : -1));
+    try {
+      await checkInGuest({ data: { guestId, arrived } });
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: key });
+    }
   };
 
   const p1 = event.partner1Name || "";
@@ -70,14 +90,26 @@ function ModeAccueil() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-v3-ink">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
+      <SkeletonRegion className="min-h-dvh bg-v3-ink px-4 pt-4">
+        <div className="flex items-center justify-between">
+          <Bone className="h-5 w-32 bg-white/15" />
+          <Bone className="h-6 w-20 rounded-pilule bg-white/15" />
+        </div>
+        <Bone className="mt-2 h-3.5 w-48 bg-white/10" />
+        <Bone className="mt-4 h-9 w-28 bg-white/15" />
+        <Bone className="mt-3 h-2 rounded-pilule bg-white/10" />
+        <Bone className="mt-5 h-12 rounded-pilule bg-white/10" />
+        <div className="mt-4 flex flex-col gap-2">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Bone key={i} className="h-[64px] rounded-[18px] bg-white/[0.07]" />
+          ))}
+        </div>
+      </SkeletonRegion>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-v3-ink font-site text-white">
+    <div className="min-h-dvh bg-v3-ink font-site text-white" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* Header */}
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-center justify-between">

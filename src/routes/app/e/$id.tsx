@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Home, Users, Share2, FileText, X, BookOpen, CreditCard, Bell, HelpCircle, LogOut, ChevronDown, User, LayoutGrid, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +7,9 @@ import { getEditorEvent } from "@/lib/event.functions";
 import { EventCtx } from "@/lib/event-editor-context";
 import { useNotifications } from "@/hooks/use-notifications";
 import { EventSwitcher, familyLabel as labelForFamily } from "@/components/app/EventSwitcher";
+import { EventShellSkeleton } from "@/components/app/skeletons";
+import { eventKey } from "@/lib/event-queries";
+import { eventSection, showsEventChrome } from "@/lib/event-sections";
 
 function EventErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
@@ -50,6 +54,14 @@ export const Route = createFileRoute("/app/e/$id")({
     if (!data || !data.event) throw new Error("event-not-found");
     return data;
   },
+  // L'événement change peu entre deux onglets : on ne le relit pas à chaque
+  // navigation. Les écrans qui le modifient appellent router.invalidate().
+  staleTime: 60_000,
+  // Premier affichage : le gabarit en squelette, sans attendre une seconde
+  // d'écran vide ; s'il apparaît, il reste assez pour ne pas clignoter.
+  pendingComponent: EventShellSkeleton,
+  pendingMs: 120,
+  pendingMinMs: 250,
   component: AppEventLayout,
   errorComponent: EventErrorComponent,
 });
@@ -72,7 +84,8 @@ function AppEventLayout() {
   const navigate = useNavigate();
   const { id } = Route.useParams();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [reloadKey, setReloadKey] = useState(0);
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -106,9 +119,13 @@ function AppEventLayout() {
 
   const familyLabel = labelForFamily(event.family);
 
-  // « Ma page » est plein écran : ni en-tête ni barre d'onglets, seulement le
-  // bouton retour que la page affiche elle-même.
-  const isEdition = pathname === `/app/e/${id}/page` || pathname === `/app/e/${id}/page/`;
+  // En-tête et menu du bas ne s'affichent que sur Accueil et Organisation.
+  // Ailleurs (Ma page, invités, budget, plan de table...), la page est plein
+  // écran et affiche elle-même son bouton retour en haut à gauche.
+  const withChrome = showsEventChrome(pathname);
+  // Ma page et le mode accueil (fond sombre) gèrent eux-mêmes l'encoche.
+  const padSafeTop =
+    !withChrome && eventSection(pathname) !== "page" && !pathname.includes("/plan-de-table/accueil");
 
   // V3-07 : Accueil · Organisation · Invités · Ma page. Programme, partage,
   // plan de table, livre d'or, budget et planning vivent dans Organisation.
@@ -148,7 +165,10 @@ function AppEventLayout() {
         event,
         ceremonies,
         themes,
-        reload: () => setReloadKey((k) => k + 1),
+        reload: () => {
+          void router.invalidate();
+          void queryClient.invalidateQueries({ queryKey: eventKey(id) });
+        },
       }}
     >
       {/* V3 Drawer */}
@@ -273,7 +293,7 @@ function AppEventLayout() {
 
       <div className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink">
         {/* V3 Top header */}
-        {!isEdition && (
+        {withChrome && (
           <header className="sticky top-0 z-30 bg-v3-bg" style={{ paddingTop: "env(safe-area-inset-top)" }}>
             <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-5">
               <button
@@ -318,12 +338,15 @@ function AppEventLayout() {
         )}
 
         {/* Main content */}
-        <main className={`mx-auto w-full max-w-xl flex-1 ${isEdition ? "" : "pb-28"}`}>
+        <main
+          className={`mx-auto w-full max-w-xl flex-1 ${withChrome ? "pb-28" : ""}`}
+          style={padSafeTop ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
+        >
           <Outlet />
         </main>
 
         {/* V3 floating dark bottom nav */}
-        {!isEdition && (
+        {withChrome && (
           <nav
             className="fixed z-30 flex h-[66px] items-center justify-between rounded-pilule bg-v3-ink px-2.5"
             style={{

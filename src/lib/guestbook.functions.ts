@@ -54,6 +54,10 @@ export const listOwnGuestbook = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => ownerListSchema.parse(input))
   .handler(async ({ data, context }) => {
+    // Le livre d'or fait partie de Premium : le droit est vérifié ici, pas
+    // seulement dans l'interface.
+    const { assertPremium } = await import("@/lib/offers.server");
+    await assertPremium(context.userId, data.eventId);
     const { readOwnGuestbook } = await import("@/lib/dashboard.server");
     const messages = await readOwnGuestbook(context.userId, data.eventId);
     // `favoritesEnabled` disait si la colonne `is_favorite` existait déjà. Sur

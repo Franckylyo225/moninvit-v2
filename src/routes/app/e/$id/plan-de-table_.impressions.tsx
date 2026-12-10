@@ -1,12 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useRef, useEffect } from "react";
+import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { seatingPrintQuery } from "@/lib/event-queries";
+import { PageSkeleton } from "@/components/app/skeletons";
 import { ChevronLeft, Download, List, LayoutGrid, CreditCard, QrCode } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { getSeatingPrintData } from "@/lib/event.functions";
+import { BackLink } from "@/components/app/back-link";
+import { PremiumGate, parentIsPremium } from "@/components/app/premium-gate";
 
 export const Route = createFileRoute("/app/e/$id/plan-de-table_/impressions")({
   head: () => ({ meta: [{ title: "Impressions — MonInvit" }] }),
-  component: ImpressionsPage,
+  loader: async ({ context, params, parentMatchPromise }) => {
+    if (!(await parentIsPremium(parentMatchPromise))) return;
+    void context.queryClient.prefetchQuery(seatingPrintQuery(params.id));
+  },
+  component: GatedImpressionsPage,
 });
 
 type PrintType = "alphabetical" | "floor" | "cards" | "poster";
@@ -27,23 +35,25 @@ interface PrintData {
   }>;
 }
 
+function GatedImpressionsPage() {
+  return (
+    <PremiumGate feature="plan-de-table" back="organisation">
+      <ImpressionsPage />
+    </PremiumGate>
+  );
+}
+
 function ImpressionsPage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
 
-  const [data, setData] = useState<PrintData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const printQuery = useQuery(seatingPrintQuery(id));
+  const data = (printQuery.data ?? null) as PrintData | null;
+  const loading = printQuery.isPending;
   const [printType, setPrintType] = useState<PrintType>("alphabetical");
   const [showPersonCount, setShowPersonCount] = useState(true);
   const printRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    (async () => {
-      const res = await getSeatingPrintData({ data: { eventId: id } });
-      setData(res as PrintData | null);
-      setLoading(false);
-    })();
-  }, [id]);
 
   const handlePrint = () => {
     if (!printRef.current) return;
@@ -86,11 +96,7 @@ function ImpressionsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[60dvh] items-center justify-center">
-        <div className="size-6 animate-spin rounded-full border-2 border-framboise-500 border-t-transparent" />
-      </div>
-    );
+    return <PageSkeleton rows={5} avatar={false} />;
   }
 
   if (!data) {
@@ -120,13 +126,7 @@ function ImpressionsPage() {
     <div className="pb-24">
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-v3-border px-4 py-3">
-        <Link
-          to={"/app/e/$id/plan-de-table" as const}
-          params={{ id }}
-          className="grid size-9 place-items-center rounded-full text-v3-muted hover:bg-v3-bg"
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
+        <BackLink id={id} to="plan-de-table" />
         <div className="flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-v3-muted">Jour J</p>
           <h1 className="text-[20px] font-bold tracking-tight">Impressions pour l'accueil</h1>

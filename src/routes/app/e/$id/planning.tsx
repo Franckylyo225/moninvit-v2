@@ -26,10 +26,15 @@ import {
   SubPageHeader,
   inputClass,
 } from "@/components/organisation/ui";
+import { organisationQuery } from "@/lib/event-queries";
+import { PremiumGate } from "@/components/app/premium-gate";
 
 export const Route = createFileRoute("/app/e/$id/planning")({
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(organisationQuery(params.id));
+  },
   head: () => ({ meta: [{ title: "Planning — MonInvit" }] }),
-  component: PlanningPage,
+  component: GatedPlanningPage,
 });
 
 type Filter = "toutes" | "moi" | "partenaire" | "moninvit";
@@ -53,6 +58,14 @@ function initialsOf(name: string | null | undefined): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
+}
+
+function GatedPlanningPage() {
+  return (
+    <PremiumGate feature="planning" back="organisation">
+      <PlanningPage />
+    </PremiumGate>
+  );
 }
 
 function PlanningPage() {

@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnWeddings } from "@/lib/dashboard.functions";
 import { FIRST_ONBOARDING_STEP, onboardingResumePath } from "@/lib/onboarding-steps";
+import { Logo } from "@/components/site/SiteChrome";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -85,6 +86,9 @@ function LoginPage() {
       <header className="flex h-16 items-center px-5">
         <Link to="/" className="flex size-11 items-center justify-center rounded-pilule" aria-label="Retour">
           <ArrowLeft size={20} strokeWidth={1.8} />
+        </Link>
+        <Link to="/" aria-label="MonInvit — accueil" className="ml-1">
+          <Logo variant="framboise" className="h-6" />
         </Link>
       </header>
 

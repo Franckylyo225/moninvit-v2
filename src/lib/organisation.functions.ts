@@ -58,6 +58,8 @@ const planningSchema = z.object({
 const eventIdSchema = z.object({ eventId: z.string().uuid() });
 
 export interface OrganisationData {
+  /** L'offre de l'événement. Budget et planning ne sont rendus qu'en Premium. */
+  tier: "standard" | "premium" | null;
   budget: BudgetData | null;
   planning: PlanningData | null;
   stats: {
@@ -79,7 +81,7 @@ export const getOrganisationData = createServerFn({ method: "GET" })
     const { and, eq, desc } = await import("drizzle-orm");
 
     const [event] = await db
-      .select({ id: schema.events.id, settings: schema.events.settings })
+      .select({ id: schema.events.id, settings: schema.events.settings, tier: schema.events.tier })
       .from(schema.events)
       .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
       .limit(1);
@@ -120,12 +122,16 @@ export const getOrganisationData = createServerFn({ method: "GET" })
     }
 
     const settings = (event.settings ?? {}) as Record<string, unknown>;
+    // Budget, planning et livre d'or font partie de Premium : sans lui, leur
+    // contenu ne quitte pas le serveur.
+    const premium = event.tier === "premium";
     const budget = budgetSchema.safeParse(settings.budget);
     const planning = planningSchema.safeParse(settings.planning);
 
     return {
-      budget: budget.success ? budget.data : null,
-      planning: planning.success ? (planning.data as PlanningData) : null,
+      tier: (event.tier ?? null) as OrganisationData["tier"],
+      budget: premium && budget.success ? budget.data : null,
+      planning: premium && planning.success ? (planning.data as PlanningData) : null,
       stats: {
         guestCount: guests.length,
         confirmedCount,
@@ -133,11 +139,12 @@ export const getOrganisationData = createServerFn({ method: "GET" })
         tableCount: tables.length,
         placedCount: guests.filter((g) => g.tableId).length,
         guestbookCount: messages.length,
-        latestGuestbook: messages[0]?.message ?? null,
+        latestGuestbook: premium ? (messages[0]?.message ?? null) : null,
       },
     };
   });
 
+/** Écrit budget ou planning ; réservé aux événements Premium. */
 async function mergeSettings(userId: string, eventId: string, patch: Record<string, unknown>) {
   const { db, schema } = await import("@/db/index.server");
   const { and, eq, sql } = await import("drizzle-orm");
@@ -147,9 +154,19 @@ async function mergeSettings(userId: string, eventId: string, patch: Record<stri
       settings: sql`coalesce(${schema.events.settings}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb`,
       updatedAt: new Date().toISOString(),
     })
-    .where(and(eq(schema.events.id, eventId), eq(schema.events.ownerId, userId)))
+    .where(
+      and(
+        eq(schema.events.id, eventId),
+        eq(schema.events.ownerId, userId),
+        eq(schema.events.tier, "premium"),
+      ),
+    )
     .returning({ id: schema.events.id });
-  if (updated.length === 0) throw new Error("Événement introuvable.");
+  if (updated.length === 0) {
+    const { assertPremium } = await import("@/lib/offers.server");
+    await assertPremium(userId, eventId); // dit pourquoi : introuvable, ou pas Premium
+    throw new Error("Événement introuvable.");
+  }
 }
 
 export const saveBudget = createServerFn({ method: "POST" })
