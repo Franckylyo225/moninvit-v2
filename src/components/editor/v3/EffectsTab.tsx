@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { Chip, GroupLabel, Note, Rail } from "./ui";
 import type { EditorApi } from "./types";
 
+import { hasOpeningPage } from "@/lib/opening-pages";
+
 export function EffectsTab({ api }: { api: EditorApi }) {
   const { couple, persist, openSheet, isPremium } = api;
   const theme = resolveTheme(couple);
@@ -49,73 +51,75 @@ export function EffectsTab({ api }: { api: EditorApi }) {
       {!isPremium && <Note>Les effets sont inclus en Premium. Essayez-les dans l'aperçu.</Note>}
 
       {/* Page d'ouverture */}
-      <section>
-        <GroupLabel
-          aside={
+      {hasOpeningPage(api.family) && (
+        <section>
+          <GroupLabel
+            aside={
+              <button
+                type="button"
+                onClick={() => openSheet("splash")}
+                className="-my-2 inline-flex h-11 items-center gap-1 text-[13px] font-bold text-v3-ink"
+              >
+                <SlidersHorizontal size={14} strokeWidth={2.2} />
+                Réglages
+              </button>
+            }
+          >
+            Page d'ouverture · {OPENING_MODELS.length} modèles
+          </GroupLabel>
+          <Rail className="pt-1.5">
             <button
               type="button"
-              onClick={() => openSheet("splash")}
-              className="-my-2 inline-flex h-11 items-center gap-1 text-[13px] font-bold text-v3-ink"
+              aria-pressed={!opening.enabled}
+              onClick={() => persist(openingPatch(couple, { enabled: false }))}
+              className="w-[92px] shrink-0 text-left"
             >
-              <SlidersHorizontal size={14} strokeWidth={2.2} />
-              Réglages
-            </button>
-          }
-        >
-          Page d'ouverture · {OPENING_MODELS.length} modèles
-        </GroupLabel>
-        <Rail className="pt-1.5">
-          <button
-            type="button"
-            aria-pressed={!opening.enabled}
-            onClick={() => persist(openingPatch(couple, { enabled: false }))}
-            className="w-[92px] shrink-0 text-left"
-          >
-            <span
-              className="grid h-[164px] w-[92px] place-items-center rounded-[16px] bg-v3-bg text-center text-[12.5px] font-bold text-v3-muted transition-shadow"
-              style={{
-                boxShadow: !opening.enabled
-                  ? "0 0 0 3px #fff, 0 0 0 5px #16110F"
-                  : "0 0 0 1px #EEE8E3",
-              }}
-            >
-              Sans
-              <br />
-              ouverture
-            </span>
-            <span className="mt-2 block truncate text-[13px] font-bold">Aucune</span>
-          </button>
-          {OPENING_MODELS.map((m) => {
-            const active = opening.enabled && opening.model === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => persist(openingPatch(couple, { enabled: true, model: m.id }))}
-                className="w-[92px] shrink-0 text-left transition active:scale-[0.97]"
+              <span
+                className="grid h-[164px] w-[92px] place-items-center rounded-[16px] bg-v3-bg text-center text-[12.5px] font-bold text-v3-muted transition-shadow"
+                style={{
+                  boxShadow: !opening.enabled
+                    ? "0 0 0 3px #fff, 0 0 0 5px #16110F"
+                    : "0 0 0 1px #EEE8E3",
+                }}
               >
-                <span
-                  className="relative block w-[92px] overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
-                  style={{
-                    boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
-                  }}
+                Sans
+                <br />
+                ouverture
+              </span>
+              <span className="mt-2 block truncate text-[13px] font-bold">Aucune</span>
+            </button>
+            {OPENING_MODELS.map((m) => {
+              const active = opening.enabled && opening.model === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => persist(openingPatch(couple, { enabled: true, model: m.id }))}
+                  className="w-[92px] shrink-0 text-left transition active:scale-[0.97]"
                 >
-                  <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
-                  {active && (
-                    <span className="absolute bottom-2 left-2 grid size-6 place-items-center rounded-pilule bg-v3-ink text-white">
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                  )}
-                </span>
-                <span className="mt-2 block truncate text-[13px] leading-tight font-bold">
-                  {m.label}
-                </span>
-              </button>
-            );
-          })}
-        </Rail>
-      </section>
+                  <span
+                    className="relative block w-[92px] overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
+                    style={{
+                      boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
+                    }}
+                  >
+                    <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
+                    {active && (
+                      <span className="absolute bottom-2 left-2 grid size-6 place-items-center rounded-pilule bg-v3-ink text-white">
+                        <Check size={14} strokeWidth={3} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-2 block truncate text-[13px] leading-tight font-bold">
+                    {m.label}
+                  </span>
+                </button>
+              );
+            })}
+          </Rail>
+        </section>
+      )}
 
       {/* Particules */}
       <section>

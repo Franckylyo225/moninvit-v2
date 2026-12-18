@@ -1,4 +1,5 @@
 import { pgTable, index, foreignKey, uuid, text, timestamp, check, integer, boolean, unique, jsonb, uniqueIndex, date, smallint, real, bigserial, primaryKey, pgEnum } from "drizzle-orm/pg-core"
+import type { EventSpeaker, EventPerk, EventPartner } from "../src/lib/entreprise-sections"
 import { sql } from "drizzle-orm"
 
 export const appRole = pgEnum("app_role", ['admin', 'moderator', 'user', 'owner'])
@@ -490,6 +491,9 @@ export const events = pgTable("events", {
 	storySectionTitle: text("story_section_title").default('Notre Histoire'),
 	themeBlockEnabled: boolean("theme_block_enabled").default(false).notNull(),
 	themeBlockTitle: text("theme_block_title"),
+	speakers: jsonb().$type<EventSpeaker[]>().default([]).notNull(),
+	perks: jsonb().$type<EventPerk[]>().default([]).notNull(),
+	partners: jsonb().$type<EventPartner[]>().default([]).notNull(),
 	themeBlockBody: text("theme_block_body"),
 	themeBlockImages: text("theme_block_images").array().default(sql`'{}'::text[]`).notNull(),
 	themeBlockStyle: jsonb("theme_block_style").default({}).notNull(),
@@ -535,7 +539,6 @@ export const events = pgTable("events", {
 	check("events_secondary_color_check", sql`(secondary_color IS NULL) OR (secondary_color ~ '^#[0-9A-Fa-f]{6}$'::text)`),
 	check("events_story_layout_check", sql`story_layout = ANY (ARRAY['left'::text, 'center'::text, 'cards'::text])`),
 	check("events_story_photo_shape_check", sql`story_photo_shape = ANY (ARRAY['rounded'::text, 'circle'::text, 'square'::text])`),
-	check("events_theme_check", sql`theme = ANY (ARRAY['rose-elegance'::text, 'ivoire-epure'::text, 'or-antique'::text, 'vert-sauge'::text, 'jardin-sauvage'::text, 'terracotta-boheme'::text, 'wax-dore'::text, 'kente-royal'::text, 'sahel-dore'::text, 'bleu-nuit'::text, 'manuscrit'::text, 'monochrome'::text, 'aquarelle'::text, 'confetti'::text, 'papier-kraft'::text, 'indigo-adinkra'::text, 'kente-souverain'::text, 'bogolan-bordeaux'::text, 'wax-ivoire'::text, 'nuit-ebene'::text, 'zellige-emeraude'::text, 'mashrabiya-sable'::text, 'arabesque-bordeaux'::text, 'nacre-girih'::text, 'calligraphie-nuit'::text])`),
 	check("events_whatsapp_invite_template_length", sql`(char_length(whatsapp_invite_template) >= 1) AND (char_length(whatsapp_invite_template) <= 1000)`),
 ]);
 

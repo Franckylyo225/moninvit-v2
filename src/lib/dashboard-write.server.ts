@@ -108,6 +108,9 @@ const resultat = (n: number): WriteResult => ({ ok: n > 0, affected: n });
  * complet de l'événement, publication comprise, et ne doit pas échouer pour
  * autant.
  */
+/** Propriétés Drizzle des sections réservées à Premium (entreprise). */
+const SECTIONS_ENTREPRISE = ["speakers", "perks", "partners"] as const;
+
 const COLONNES_SERVEUR = [
   "id",
   "owner_id",
@@ -145,6 +148,22 @@ export async function updateOwnWedding(
     if (row?.tier) delete values.family;
     if (!Object.keys(values).length) return resultat(0);
   }
+  // Intervenants, avantages et partenaires : réservés aux événements
+  // d'entreprise Premium. Le refus est ici, pas seulement dans l'interface.
+  const touchesEntreprise = SECTIONS_ENTREPRISE.some((k) => k in values);
+  if (touchesEntreprise) {
+    const [row] = await db
+      .select({ tier: events.tier, family: events.family })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .limit(1);
+    if (!row) return resultat(0);
+    if (row.family !== "entreprise" || row.tier !== "premium") {
+      throw new Error(
+        "Les intervenants, avantages et partenaires sont inclus dans l'offre Premium des événements d'entreprise.",
+      );
+    }
+  }
   // `updated_at` était entretenu par un déclencheur sur Supabase ; il n'existe
   // pas sur Neon, donc on le pose ici.
   values.updatedAt = sql`now()`;
@@ -159,6 +178,8 @@ export async function updateOwnWedding(
 /** Crée un mariage vide pour l'utilisateur, et le rend actif. */
 export async function createOwnWedding(userId: string, defaults: Record<string, Json>) {
   const values = sanitizePatch(events, defaults, COLONNES_SERVEUR);
+  // Un événement neuf n'a aucune offre : rien de Premium à l'écriture.
+  for (const k of SECTIONS_ENTREPRISE) delete values[k];
   const [created] = await db
     .insert(events)
     .values({ ...values, ownerId: userId } as never)
@@ -177,13 +198,7 @@ export async function createOwnWedding(userId: string, defaults: Record<string, 
 export async function deleteOwnWedding(userId: string, eventId: string) {
   const rows = await db
     .delete(events)
-    .where(
-      and(
-        eq(events.id, eventId),
-        eq(events.ownerId, userId),
-        eq(events.isPublished, false),
-      ),
-    )
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId), eq(events.isPublished, false)))
     .returning({ id: events.id });
   return resultat(rows.length);
 }
@@ -447,12 +462,7 @@ export async function updateOwnStoryStep(
   const rows = await db
     .update(storySteps)
     .set(values as never)
-    .where(
-      and(
-        eq(storySteps.id, stepId),
-        inArray(storySteps.eventId, ownedWeddings(userId)),
-      ),
-    )
+    .where(and(eq(storySteps.id, stepId), inArray(storySteps.eventId, ownedWeddings(userId))))
     .returning({ id: storySteps.id });
   return resultat(rows.length);
 }
@@ -460,12 +470,7 @@ export async function updateOwnStoryStep(
 export async function deleteOwnStoryStep(userId: string, stepId: string) {
   const rows = await db
     .delete(storySteps)
-    .where(
-      and(
-        eq(storySteps.id, stepId),
-        inArray(storySteps.eventId, ownedWeddings(userId)),
-      ),
-    )
+    .where(and(eq(storySteps.id, stepId), inArray(storySteps.eventId, ownedWeddings(userId))))
     .returning({ id: storySteps.id });
   return resultat(rows.length);
 }
@@ -485,12 +490,7 @@ export async function reorderOwnStorySteps(userId: string, stepIds: string[]) {
       const rows = await tx
         .update(storySteps)
         .set({ sortOrder: index })
-        .where(
-          and(
-            eq(storySteps.id, id),
-            inArray(storySteps.eventId, ownedWeddings(userId)),
-          ),
-        )
+        .where(and(eq(storySteps.id, id), inArray(storySteps.eventId, ownedWeddings(userId))))
         .returning({ id: storySteps.id });
       n += rows.length;
     }

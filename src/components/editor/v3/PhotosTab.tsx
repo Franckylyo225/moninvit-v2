@@ -7,6 +7,8 @@ import type { EditorApi } from "./types";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 
+import { hasOpeningPage } from "@/lib/opening-pages";
+
 export function PhotosTab({ api }: { api: EditorApi }) {
   const { couple, openSheet, persist, reveal, isPremium } = api;
   const gallery = (couple.galleryImages ?? []).filter(Boolean);
@@ -16,7 +18,7 @@ export function PhotosTab({ api }: { api: EditorApi }) {
   const dressPhotos = (couple.dressCodeImages ?? []).filter(Boolean).length;
   const opening = resolveOpening(couple);
   const openingMeta = openingModelMeta(opening.model);
-  const openingTakesPhoto = openingMeta.fields.includes("photo");
+  const openingTakesPhoto = openingMeta.fields.includes("photo") && hasOpeningPage(api.family);
 
   const openGallery = () => {
     if (!galleryOn) {

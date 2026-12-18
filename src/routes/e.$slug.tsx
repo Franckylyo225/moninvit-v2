@@ -13,6 +13,15 @@ import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identifie
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
 import { AmbientMusicPlayer } from "@/components/music/AmbientMusicPlayer";
 import { GuestbookFab } from "@/components/invitation-templates/guestbook-fab";
+import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
+import { isV2Theme } from "@/lib/themes-v2";
+import { hasOpeningPage } from "@/lib/opening-pages";
+import {
+  readList,
+  type EventSpeaker,
+  type EventPerk,
+  type EventPartner,
+} from "@/lib/entreprise-sections";
 import { RevealOnScroll } from "@/components/site/RevealOnScroll";
 import type {
   BackgroundBase,
@@ -130,7 +139,8 @@ function PublicInvitationPage() {
   const [contentRevealed, setContentRevealed] = useState(false);
 
   const splashOff =
-    (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false;
+    (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false ||
+    !hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type);
 
   useEffect(() => {
     if (!eventId || typeof window === "undefined") return;
@@ -192,6 +202,9 @@ function PublicInvitationPage() {
     storyPhotoShape:
       ((w as { story_photo_shape?: string | null })
         .story_photo_shape as Couple["storyPhotoShape"]) ?? "rounded",
+    speakers: readList<EventSpeaker>((w as { speakers?: unknown }).speakers),
+    perks: readList<EventPerk>((w as { perks?: unknown }).perks),
+    partners: readList<EventPartner>((w as { partners?: unknown }).partners),
     themeBlockEnabled: (w as { theme_block_enabled?: boolean | null }).theme_block_enabled ?? false,
     themeBlockTitle: (w as { theme_block_title?: string | null }).theme_block_title ?? undefined,
     themeBlockBody: (w as { theme_block_body?: string | null }).theme_block_body ?? undefined,
@@ -356,6 +369,15 @@ function PublicInvitationPage() {
   const coupleTheme: Couple = { ...couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
 
+  // Thèmes V2 : le livre d'or est une section de la page. Les autres thèmes
+  // gardent le bouton flottant.
+  const guestbookSlot =
+    coupleTheme.hasGuestbook && isV2Theme(coupleTheme.theme) ? (
+      <V2GuestbookForm
+        eventId={w.id}
+        owners={[coupleTheme.partner1Name, coupleTheme.partner2Name].filter(Boolean).join(" & ")}
+      />
+    ) : null;
   const rsvpSlot = !rsvpEnabled ? null : quotaReached ? (
     quotaBehavior === "hide" ? null : (
       <section className="mt-12 w-full max-w-full px-5 py-8 text-center sm:px-8">
@@ -392,7 +414,9 @@ function PublicInvitationPage() {
 
   return (
     <>
-      {showSplash && opening.enabled ? (
+      {showSplash &&
+      opening.enabled &&
+      hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type) ? (
         <OpeningPage
           opening={opening}
           greeting={guestPrefill?.name ? `Hello ${guestPrefill.name.split(" ")[0]}` : null}
@@ -435,9 +459,14 @@ function PublicInvitationPage() {
         ) : null}
 
         <RevealOnScroll>
-          <Template couple={coupleTheme} ceremonies={ceremonies} rsvpSlot={rsvpSlot} />
+          <Template
+            couple={coupleTheme}
+            ceremonies={ceremonies}
+            rsvpSlot={rsvpSlot}
+            guestbookSlot={guestbookSlot}
+          />
         </RevealOnScroll>
-        {coupleTheme.hasGuestbook ? (
+        {coupleTheme.hasGuestbook && !isV2Theme(coupleTheme.theme) ? (
           <GuestbookFab
             eventId={w.id}
             partner1Name={coupleTheme.partner1Name}

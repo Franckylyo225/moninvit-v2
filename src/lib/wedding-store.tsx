@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { readList, type EventSpeaker, type EventPerk, type EventPartner } from "./entreprise-sections";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -83,7 +84,9 @@ export type ThemeId =
   | "frangipanier-blush"
   | "bougainvillier"
   | "encre-aquarelle"
-  | "carnaval-dore";
+  | "carnaval-dore"
+  // Thèmes V2 (maquettes 2026-12), voir lib/themes-v2.ts
+  | import("./themes-v2").V2ThemeId;
 
 export type BackgroundBaseSlug = "ivoire" | "creme" | "blanc" | "gris";
 // Either one of the 4 preset slugs, or a free hex color like "#RRGGBB".
@@ -290,6 +293,10 @@ export interface Couple {
   storyLayout?: StoryLayout;
   storyPhotoShape?: StoryPhotoShape;
   storySteps?: StoryStep[];
+  /** Événements d'entreprise (Premium) : intervenants, avantages, partenaires. */
+  speakers?: EventSpeaker[];
+  perks?: EventPerk[];
+  partners?: EventPartner[];
   themeBlockEnabled?: boolean;
   themeBlockTitle?: string;
   themeBlockBody?: string;
@@ -571,6 +578,9 @@ type WeddingRow = {
   story_style: Record<string, unknown> | null;
   story_layout?: string | null;
   story_photo_shape?: string | null;
+  speakers?: unknown;
+  perks?: unknown;
+  partners?: unknown;
   theme_block_enabled?: boolean | null;
   theme_block_title?: string | null;
   theme_block_body?: string | null;
@@ -690,6 +700,9 @@ function rowToCouple(w: WeddingRow): Couple {
     storyStyle: (w.story_style as Couple["storyStyle"]) ?? {},
     storyLayout: (w.story_layout as StoryLayout | null) ?? "left",
     storyPhotoShape: (w.story_photo_shape as StoryPhotoShape | null) ?? "rounded",
+    speakers: readList<EventSpeaker>(w.speakers),
+    perks: readList<EventPerk>(w.perks),
+    partners: readList<EventPartner>(w.partners),
     themeBlockEnabled: w.theme_block_enabled ?? false,
     themeBlockTitle: w.theme_block_title ?? undefined,
     themeBlockBody: w.theme_block_body ?? undefined,
@@ -809,6 +822,9 @@ function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
   if (p.storyStyle !== undefined) r.story_style = p.storyStyle ?? {};
   if (p.storyLayout !== undefined) r.story_layout = p.storyLayout ?? "left";
   if (p.storyPhotoShape !== undefined) r.story_photo_shape = p.storyPhotoShape ?? "rounded";
+  if (p.speakers !== undefined) r.speakers = p.speakers ?? [];
+  if (p.perks !== undefined) r.perks = p.perks ?? [];
+  if (p.partners !== undefined) r.partners = p.partners ?? [];
   if (p.themeBlockEnabled !== undefined) r.theme_block_enabled = p.themeBlockEnabled;
   if (p.themeBlockTitle !== undefined) r.theme_block_title = p.themeBlockTitle || null;
   if (p.themeBlockBody !== undefined) r.theme_block_body = p.themeBlockBody || null;

@@ -158,6 +158,9 @@ export const PREMIUM_VALUES = [
   { key: "ornamentColor", label: "Couleurs avancées" },
   { key: "backgroundBase", label: "Couleurs avancées" },
   { key: "customFontTitle", label: "Typographie des titres" },
+  { key: "speakers", label: "Intervenants" },
+  { key: "perks", label: "Avantages invités" },
+  { key: "partners", label: "Partenaires" },
 ] as const;
 
 /** Le thème qu'une page Standard affiche à la place d'un thème Premium. */
@@ -189,7 +192,7 @@ export function premiumItemsInUse(
   }
   for (const f of PREMIUM_VALUES) {
     const v = lire(row, f.key);
-    if (f.label && typeof v === "string" && v.trim()) out.add(f.label);
+    if (f.label && ((typeof v === "string" && v.trim()) || (Array.isArray(v) && v.length > 0))) out.add(f.label);
   }
   return [...out];
 }

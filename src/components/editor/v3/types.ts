@@ -19,6 +19,9 @@ export type SheetKey =
   | "particles"
   | "music"
   | "splash"
+  | "speakers"
+  | "perks"
+  | "partners"
   | "premium";
 
 /** Ce que chaque onglet du dock reçoit pour lire et modifier la page. */
@@ -32,6 +35,8 @@ export interface EditorApi {
   /** Ouvre une autre page de l'espace (programme, livre d'or). */
   goTo: (page: "programme" | "livre-or") => void;
   isPremium: boolean;
+  /** Famille de l'événement : les sections proposées en dépendent. */
+  family: string;
   eventId: string | null;
   /** Prix affichés dans l'offre, ou null si la grille est indisponible. */
   prices: { standard: number | null; premium: number | null };

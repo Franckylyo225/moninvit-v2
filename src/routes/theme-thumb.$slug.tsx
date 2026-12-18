@@ -1,9 +1,11 @@
+import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { componentForTheme } from "@/components/invitation-templates";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 import type { Ceremony, Couple, ThemeId } from "@/lib/wedding-store";
+import { V2_THEME_DEFS, type V2ThemeId } from "@/lib/themes-v2";
 import {
   couplePhotoForTheme,
   DEMO_BRIDE,
@@ -46,14 +48,71 @@ function ThemeThumbRoute() {
     [themeSlug],
   );
 
+  // Thèmes V2 : un événement complet, pour juger toutes les sections.
+  const isV2 = themeSlug in V2_THEME_DEFS;
+  const isEnt = isV2 && V2_THEME_DEFS[themeSlug as V2ThemeId].eventFamilies?.includes("entreprise");
+  const fullCouple = useMemo<Couple>(() => {
+    if (!isV2) return couple;
+    return {
+      ...couple,
+      ...(isEnt
+        ? { partner1Name: "Atlantis Partners", partner2Name: "La Nuit des Partenaires", introMessage: "Une soirée pour vous dire merci, et pour regarder l'année qui vient ensemble.", contactName: "Aminata Koné", contactPhone: "07 08 22 41 90" }
+        : {}),
+      rsvpDeadline: "2027-01-15",
+      storyEnabled: !isEnt,
+      storySteps: [
+        { id: "1", year: "2021", title: "La rencontre", text: "Un mariage d'amis à Grand-Bassam. Une danse, puis une autre." },
+        { id: "2", year: "2024", title: "Le premier voyage", text: "Dakar, la corniche, et l'envie de ne plus se quitter." },
+      ],
+      dressCodeEnabled: true,
+      dressCodeTitle: "Tenue de soirée",
+      dressCodeNote: "Couleurs vives, tissus légers.",
+      dressCodeColors: ["#E0407A", "#F7C948", "#3E7A4E"],
+      registryEnabled: true,
+      registryNote: "Votre présence est notre plus beau cadeau.",
+      practicalInfoEnabled: true,
+      practicalParking: "Parking gratuit sur place",
+      ...(isEnt
+        ? {
+            speakers: [
+              { id: "s1", nom: "Maïmouna Diallo", role: "Directrice générale, Atlantis Partners", quand: "9 h 30" },
+              { id: "s2", nom: "Kouadio Yao", role: "Économiste, BAD", quand: "11 h 00" },
+              { id: "s3", nom: "Sarah Mensah", role: "Fondatrice, Nova Capital", quand: "14 h 30" },
+            ],
+            perks: [
+              { id: "p1", v: "-20 %", t: "sur les prestations de l'année" },
+              { id: "p2", v: "Offert", t: "un audit de votre organisation" },
+              { id: "p3", v: "VIP", t: "accès au salon des partenaires" },
+            ],
+            partners: ["Atlantis", "Nova Capital", "BAD", "Orange", "Ivoire Tech", "Sahel Group"].map((nom, i) => ({ id: `n${i}`, nom })),
+          }
+        : {}),
+    };
+  }, [couple, isV2, isEnt]);
+  const v2Ceremonies = useMemo<Ceremony[]>(
+    () =>
+      isV2
+        ? ([
+            { id: "c1", type: "civile", label: isEnt ? "Accueil et cocktail" : "Mairie", name: "", date: "2027-02-14", timeStart: "15:00", venue: isEnt ? "Hôtel Ivoire" : "Mairie de Cocody", color: "", status: "publiée", publicSlug: "" },
+            { id: "c2", type: "reception", label: isEnt ? "Dîner de gala" : "Réception", name: "", date: "2027-02-14", timeStart: "19:00", venue: isEnt ? "Salle des congrès" : "Espace Les Rôniers", color: "", status: "publiée", publicSlug: "" },
+          ] as unknown as Ceremony[])
+        : [],
+    [isV2, isEnt],
+  );
+
   const resolved = useMemo(() => resolveTheme(couple), [couple]);
-  const themedCouple = { ...couple, accent: resolved.accent };
+  const themedCouple = { ...fullCouple, accent: resolved.accent };
   const Template = componentForTheme(themeSlug);
-  const ceremonies: Ceremony[] = [];
+  const ceremonies: Ceremony[] = v2Ceremonies;
 
   return (
     <ThemeRoot couple={couple}>
-      <Template couple={themedCouple} ceremonies={ceremonies} rsvpSlot={null} />
+      <Template
+        couple={themedCouple}
+        ceremonies={ceremonies}
+        rsvpSlot={null}
+        guestbookSlot={isV2 && !isEnt ? <V2GuestbookForm eventId="" owners="Aya & Konan" preview /> : null}
+      />
     </ThemeRoot>
   );
 }

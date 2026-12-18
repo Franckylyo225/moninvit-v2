@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, ChevronRight, Pencil } from "lucide-react";
+import { Check, ChevronRight, Lock, Pencil } from "lucide-react";
 import type { Couple } from "@/lib/wedding-store";
 import { formatPrice } from "@/lib/offer.functions";
 import { GoldDot } from "@/components/organisation/ui";
@@ -78,6 +78,85 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
 
 const isOn = (c: Couple, s: PremiumSection) => (c[s.flag] as boolean | undefined) ?? s.fallback;
 
+const ENTREPRISE_SECTIONS = [
+  {
+    key: "speakers",
+    title: "Intervenants",
+    unit: ["intervenant", "intervenants"],
+    description: "Qui prend la parole, et quand",
+  },
+  {
+    key: "perks",
+    title: "Avantages invités",
+    unit: ["avantage", "avantages"],
+    description: "Ce que vos invités obtiennent",
+  },
+  {
+    key: "partners",
+    title: "Partenaires",
+    unit: ["partenaire", "partenaires"],
+    description: "Les marques qui vous accompagnent",
+  },
+] as const;
+
+/**
+ * Événements d'entreprise : une page simple pour tous. Intervenants, avantages
+ * et partenaires se renseignent avec Premium ; sans Premium, la ligne mène à
+ * l'offre au lieu de s'ouvrir.
+ */
+function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
+  const { couple, openSheet, isPremium, prices } = api;
+  const premiumPrice = formatPrice(prices.premium);
+  return (
+    <section>
+      <GroupLabel>Sections de votre événement</GroupLabel>
+      <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
+        {ENTREPRISE_SECTIONS.map((s) => {
+          const n = (couple[s.key] ?? []).length;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => (isPremium ? openSheet(s.key) : onSeePremium())}
+              className="flex min-h-[68px] w-full items-center gap-3 py-2.5 pr-4 pl-4 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="flex items-center gap-1.5 text-[15px] leading-tight">
+                  {s.title}
+                  {!isPremium && <GoldDot size={16} />}
+                </b>
+                <span
+                  className={cn(
+                    "mt-0.5 block text-[13px] leading-snug font-semibold",
+                    isPremium && n > 0 ? "text-[#1F8A55]" : "text-v3-muted",
+                  )}
+                >
+                  {!isPremium
+                    ? "Réservé à Premium"
+                    : n > 0
+                      ? `${n} ${n > 1 ? s.unit[1] : s.unit[0]}`
+                      : s.description}
+                </span>
+              </span>
+              {isPremium ? (
+                <Pencil size={16} strokeWidth={2} className="shrink-0 text-v3-muted" />
+              ) : (
+                <Lock size={16} strokeWidth={2} className="shrink-0 text-v3-muted" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {!isPremium && (
+        <p className="mx-4 mt-3 text-[13px] leading-snug font-semibold text-v3-muted">
+          Votre page reste simple : accueil, programme, accès et réponses. Premium ajoute les
+          intervenants, les avantages et les partenaires{premiumPrice ? ` · ${premiumPrice}` : ""}.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
   const { couple, persist, openSheet, reveal, goTo, isPremium, prices } = api;
   const trialCount = PREMIUM_SECTIONS.filter((s) => isOn(couple, s)).length;
@@ -115,56 +194,64 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
         <BaseRow title="Réponses des invités" status="Toujours visible" />
       </section>
 
+      {api.family === "entreprise" && <EntrepriseSections api={api} onSeePremium={onSeePremium} />}
+
       {/* Sections Premium */}
-      <section>
-        <GroupLabel>
-          {isPremium ? "Sections Premium" : "Sections Premium · Essayez-les librement"}
-        </GroupLabel>
-        <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
-          {PREMIUM_SECTIONS.map((s) => {
-            const on = isOn(couple, s);
-            return (
-              <div key={s.flag} className="flex min-h-[68px] items-center gap-3 py-2.5 pr-3 pl-4">
-                <button
-                  type="button"
-                  onClick={() => (on ? edit(s) : toggle(s, true))}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <b className="flex items-center gap-1.5 text-[15px] leading-tight">
-                    {s.title}
-                    {!isPremium && <GoldDot size={16} />}
-                  </b>
-                  <span
-                    className={cn(
-                      "mt-0.5 block text-[13px] leading-snug font-semibold",
-                      on ? "text-[#1F8A55]" : "text-v3-muted",
-                    )}
-                  >
-                    {on
-                      ? isPremium
-                        ? "Visible sur votre page"
-                        : "En essai · visible dans l'aperçu"
-                      : s.description}
-                  </span>
-                </button>
-                {on && (
+      {api.family !== "entreprise" && (
+        <section>
+          <GroupLabel>
+            {isPremium ? "Sections Premium" : "Sections Premium · Essayez-les librement"}
+          </GroupLabel>
+          <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
+            {PREMIUM_SECTIONS.map((s) => {
+              const on = isOn(couple, s);
+              return (
+                <div key={s.flag} className="flex min-h-[68px] items-center gap-3 py-2.5 pr-3 pl-4">
                   <button
                     type="button"
-                    onClick={() => edit(s)}
-                    aria-label={`Modifier ${s.title}`}
-                    className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-ink transition active:scale-95"
+                    onClick={() => (on ? edit(s) : toggle(s, true))}
+                    className="min-w-0 flex-1 text-left"
                   >
-                    <Pencil size={16} strokeWidth={2} />
+                    <b className="flex items-center gap-1.5 text-[15px] leading-tight">
+                      {s.title}
+                      {!isPremium && <GoldDot size={16} />}
+                    </b>
+                    <span
+                      className={cn(
+                        "mt-0.5 block text-[13px] leading-snug font-semibold",
+                        on ? "text-[#1F8A55]" : "text-v3-muted",
+                      )}
+                    >
+                      {on
+                        ? isPremium
+                          ? "Visible sur votre page"
+                          : "En essai · visible dans l'aperçu"
+                        : s.description}
+                    </span>
                   </button>
-                )}
-                <Toggle checked={on} onChange={(v) => toggle(s, v)} label={`Afficher ${s.title}`} />
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                  {on && (
+                    <button
+                      type="button"
+                      onClick={() => edit(s)}
+                      aria-label={`Modifier ${s.title}`}
+                      className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-ink transition active:scale-95"
+                    >
+                      <Pencil size={16} strokeWidth={2} />
+                    </button>
+                  )}
+                  <Toggle
+                    checked={on}
+                    onChange={(v) => toggle(s, v)}
+                    label={`Afficher ${s.title}`}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-      {!isPremium && trialCount > 0 && (
+      {!isPremium && api.family !== "entreprise" && trialCount > 0 && (
         <div className="mx-4 flex items-center gap-3 rounded-[20px] bg-v3-ink p-4 text-white">
           <div className="min-w-0 flex-1">
             <b className="block text-[14.5px] leading-tight">

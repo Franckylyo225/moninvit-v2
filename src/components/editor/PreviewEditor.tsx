@@ -10,6 +10,7 @@ import { HeroPhotoSheet } from "./HeroPhotoSheet";
 import { PhotoGridSheet } from "./PhotoGridSheet";
 import { ThemeBlockSheet } from "./ThemeBlockSheet";
 import { StorySheet } from "@/components/editor/StorySheet";
+import { EntrepriseSheet } from "@/components/editor/EntrepriseSheet";
 import { ColorPicker } from "./ColorPicker";
 import { ParticleSheet } from "./ParticleSheet";
 import { MusicSheet } from "./MusicSheet";
@@ -46,6 +47,9 @@ const SHEETS: SheetKey[] = [
   "particles",
   "music",
   "splash",
+  "speakers",
+  "perks",
+  "partners",
   "premium",
 ];
 const TABS: EditorTab[] = ["theme", "colors", "photos", "sections", "texts", "effects"];
@@ -59,6 +63,9 @@ const SHEET_ANCHOR: Partial<Record<SheetKey, string>> = {
   story: "story",
   themeblock: "themeblock",
   gallery: "gallery",
+  speakers: "speakers",
+  perks: "perks",
+  partners: "partners",
 };
 
 /** Demande venue de la page : l'utilisateur a touché un élément de l'aperçu. */
@@ -209,6 +216,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
     reveal,
     goTo,
     isPremium,
+    family,
     eventId,
     prices,
   };
@@ -329,6 +337,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               dbThemes={editorCtx?.themes ?? null}
               undo={themeUndo}
               onUndoChange={setThemeUndo}
+              eventFamily={family}
             />
           )}
           {tab === "colors" && <ColorsTab api={api} />}
@@ -887,6 +896,18 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
           />
         }
       />
+
+      {(["speakers", "perks", "partners"] as const).map((k) => (
+        <EntrepriseSheet
+          key={k}
+          kind={k}
+          open={sheet === k}
+          onOpenChange={(o) => !o && setSheet(null)}
+          couple={couple}
+          persist={persist}
+          eventId={eventId}
+        />
+      ))}
 
       <StorySheet
         open={sheet === "story"}
