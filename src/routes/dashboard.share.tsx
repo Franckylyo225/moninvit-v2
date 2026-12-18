@@ -4,6 +4,7 @@ import imageCompression from "browser-image-compression";
 import { useWedding, slugify } from "@/lib/wedding-store";
 import { checkSlugAvailability } from "@/lib/public-wedding.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { photoPath } from "@/lib/photo-path";
 import {
   AtSign,
   Check,
@@ -153,7 +154,7 @@ function ShareUnlocked({
         useWebWorker: true,
         fileType: "image/webp",
       });
-      const path = `${eventId}/share/${crypto.randomUUID()}.webp`;
+      const path = await photoPath(eventId, "share", "webp");
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, compressed, { contentType: "image/webp", upsert: false });

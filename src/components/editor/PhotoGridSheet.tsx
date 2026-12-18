@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Camera, ImageIcon, Loader2, Trash2, Plus } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
@@ -117,7 +118,7 @@ export function PhotoGridSheet({
         } catch (compErr) {
           console.warn("[photo] compression failed, uploading original", compErr);
         }
-        const path = `${eventId}/${folder}/${safeUuid()}.jpg`;
+        const path = await photoPath(eventId, folder);
         const { error: upErr } = await supabase.storage
           .from("wedding-photos")
           .upload(path, payload, { contentType: "image/jpeg", upsert: false });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Camera, Crop, ImageIcon, Loader2, RotateCw, Trash2 } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
@@ -180,7 +181,7 @@ export function HeroPhotoSheet({
         console.warn("[hero] compression failed, uploading original", compErr);
       }
       // 3. Upload
-      const path = `${eventId}/hero/${safeUuid()}.jpg`;
+      const path = await photoPath(eventId, "hero");
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, toUpload, { contentType: "image/jpeg", upsert: false });

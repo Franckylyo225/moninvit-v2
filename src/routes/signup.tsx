@@ -62,7 +62,7 @@ function SignupPage() {
       email,
       password,
       options: {
-        emailRedirectTo: "https://moninvit.com/verify-email",
+        emailRedirectTo: `${window.location.origin}/verify-email`,
       },
     });
     setLoading(false);

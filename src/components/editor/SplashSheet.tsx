@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Camera, Check, Eye, ImageIcon, Info, Loader2, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
       } catch (compErr) {
         console.warn("[splash] compression failed, uploading original", compErr);
       }
-      const path = `${eventId}/splash/${safeUuid()}.jpg`;
+      const path = await photoPath(eventId, "splash");
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });

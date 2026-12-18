@@ -74,7 +74,9 @@ function LoginPage() {
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setLoading(false);
-      setError("Ce mot de passe ne correspond pas à ce compte. Réessayez ou réinitialisez-le.");
+      setError(
+        "Ce mot de passe ne correspond pas à ce compte. Réessayez, ou choisissez-en un nouveau avec « Mot de passe oublié », notamment si c'est votre première connexion sur cette version.",
+      );
       return;
     }
     // Le bouton reste en attente jusqu'à l'arrivée dans l'espace.
@@ -97,6 +99,15 @@ function LoginPage() {
           <h1 className="text-[30px] font-bold leading-[1.08] tracking-tight">Bon retour</h1>
           <p className="mt-2 text-[15.5px] text-v3-muted">
             Connectez-vous pour retrouver vos événements.
+          </p>
+          {/* Transition : les comptes de l'ancienne version ont été importés
+              sans leur mot de passe, qui n'a pas pu être exporté. */}
+          <p className="mt-4 rounded-2xl border border-v3-border-soft bg-white px-4 py-3 text-[14px] leading-[1.45] text-[#4A423E]">
+            MonInvit fait peau neuve. Première connexion sur cette version ?{" "}
+            <Link to="/forgot-password" className="font-bold text-v3-ink underline underline-offset-[3px]">
+              Choisissez un nouveau mot de passe
+            </Link>
+            , vos événements vous attendent.
           </p>
         </div>
 

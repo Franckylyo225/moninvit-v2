@@ -77,7 +77,7 @@ function VerifyEmailPage() {
     const { error: err } = await supabase.auth.resend({
       type: "signup",
       email: email.trim(),
-      options: { emailRedirectTo: "https://moninvit.com/verify-email" },
+      options: { emailRedirectTo: `${window.location.origin}/verify-email` },
     });
     setResending(false);
     if (err) {

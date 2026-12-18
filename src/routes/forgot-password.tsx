@@ -34,7 +34,7 @@ function ForgotPasswordPage() {
     }
     setLoading(true);
     const { error: err } = await supabase.auth.resetPasswordForEmail(trimmed, {
-      redirectTo: "https://moninvit.com/reset-password",
+      redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
     if (err) {

@@ -35,7 +35,7 @@ export async function executeAdminAuthAction(input: AdminAuthAction): Promise<vo
       break;
     case "reset_email":
       ({ error } = await supabaseAdmin.auth.resetPasswordForEmail(input.email, {
-        redirectTo: "https://moninvit.com/reset-password",
+        redirectTo: `${await appOrigin()}/reset-password`,
       }));
       break;
   }
@@ -55,4 +55,16 @@ export async function runAdminAuthAction(input: AdminAuthAction): Promise<void> 
   });
   const body = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(body.error || "L'action n'a pas pu être effectuée.");
+}
+
+/** L'adresse du site qui a fait la demande (domaine principal à défaut). */
+async function appOrigin(): Promise<string> {
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const origin = getRequest()?.headers.get("origin");
+    if (origin && /^https?:\/\/[^/]+$/.test(origin)) return origin;
+  } catch {
+    /* hors requête */
+  }
+  return "https://moninvit.com";
 }

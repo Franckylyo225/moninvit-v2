@@ -32,8 +32,8 @@ function connectionString(): string {
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error(
-      "DATABASE_URL manquant : la base Neon est inaccessible. " +
-        "Renseigner la variante *pooled* (hôte en `-pooler.`).",
+      "DATABASE_URL manquant : la base de données est inaccessible. " +
+        "Renseigner l’adresse du pooler (Supabase : mode transaction, port 6543).",
     );
   }
   return url;

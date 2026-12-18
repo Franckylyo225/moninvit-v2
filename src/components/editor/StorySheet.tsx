@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
+import { photoPath } from "@/lib/photo-path";
 import {
   createOwnStoryStepFn,
   deleteOwnStoryStepFn,
@@ -155,7 +156,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
       } catch {
         /* upload original */
       }
-      const path = `${eventId}/story-steps/${safeUuid()}.jpg`;
+      const path = await photoPath(eventId, "story-steps");
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });
