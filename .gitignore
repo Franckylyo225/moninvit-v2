@@ -4,7 +4,7 @@
 .env.production
 
 # Fichiers de référence / design (hors code)
-v2/
+/v2/
 moninvit-data.json
 
 # Logs

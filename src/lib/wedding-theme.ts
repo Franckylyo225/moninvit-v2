@@ -1,15 +1,29 @@
 import type { Couple, ThemeId, TemplateId } from "./wedding-store";
 import { findBodyFont, findTitleFont } from "./fonts";
 import { PALETTES, inkFor, mutedInkFor, isHex, isPaletteId } from "./wedding-palette";
+import { V2_THEME_DEFS, V2_THEME_IDS } from "./themes-v2";
 
 export type BackgroundSlug = "ivoire" | "creme" | "blanc" | "gris";
 
-export type ThemeFamilyId = "classique" | "traditionnel" | "moderne" | "botanique" | "illustre";
+export type ThemeFamilyId =
+  | "classique"
+  | "traditionnel"
+  | "moderne"
+  | "botanique"
+  | "illustre"
+  // Catalogue 2026-12 : nouvelles catégories, et « Classic » pour les anciens
+  // thèmes encore utilisés par des événements.
+  | "romantique"
+  | "heritage"
+  | "entreprise"
+  | "classic";
 
 export interface ThemeDef {
   slug: ThemeId;
   name: string;
   family: ThemeFamilyId;
+  /** Familles d'événements qui peuvent choisir ce thème ; toutes si absent. */
+  eventFamilies?: string[];
   mood: string;
   fontHeading: string;
   fontBody: string;
@@ -439,9 +453,15 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
     defaultAccent: "#7B4B94",
     defaultBg: "blanc",
   },
+  ...V2_THEME_DEFS,
 };
 
-export const THEME_ORDER: ThemeId[] = [
+/**
+ * Anciens thèmes gardés dans la catégorie « Classic » : seulement ceux qu'au
+ * moins un événement utilise (relevé du 2026-12-12). Les autres ne sont plus
+ * proposés, mais restent affichables si une page les porte encore.
+ */
+export const CLASSIC_THEMES: ThemeId[] = [
   "rose-elegance",
   "ivoire-epure",
   "or-antique",
@@ -456,7 +476,6 @@ export const THEME_ORDER: ThemeId[] = [
   "monochrome",
   "aquarelle",
   "confetti",
-  "papier-kraft",
   "indigo-adinkra",
   "kente-souverain",
   "bogolan-bordeaux",
@@ -467,12 +486,9 @@ export const THEME_ORDER: ThemeId[] = [
   "arabesque-bordeaux",
   "nacre-girih",
   "calligraphie-nuit",
-  "mangrove-emeraude",
-  "frangipanier-blush",
-  "bougainvillier",
-  "encre-aquarelle",
-  "carnaval-dore",
 ];
+
+export const THEME_ORDER: ThemeId[] = [...V2_THEME_IDS, ...CLASSIC_THEMES];
 
 export interface ThemeFamilyDef {
   id: ThemeFamilyId;
@@ -480,68 +496,27 @@ export interface ThemeFamilyDef {
   themes: ThemeId[];
 }
 
+const v2In = (f: ThemeFamilyId) => V2_THEME_IDS.filter((id) => V2_THEME_DEFS[id].family === f);
+
 export const THEME_FAMILIES: ThemeFamilyDef[] = [
-  {
-    id: "classique",
-    label: "Classique",
-    themes: [
-      "rose-elegance",
-      "ivoire-epure",
-      "or-antique",
-      "zellige-emeraude",
-      "arabesque-bordeaux",
-      "nacre-girih",
-    ],
-  },
-  {
-    id: "traditionnel",
-    label: "Traditionnel",
-    themes: [
-      "wax-dore",
-      "kente-royal",
-      "indigo-adinkra",
-      "kente-souverain",
-      "bogolan-bordeaux",
-      "wax-ivoire",
-    ],
-  },
-  {
-    id: "moderne",
-    label: "Moderne",
-    themes: [
-      "bleu-nuit",
-      "monochrome",
-      "manuscrit",
-      "nuit-ebene",
-      "sahel-dore",
-      "calligraphie-nuit",
-    ],
-  },
-  {
-    id: "botanique",
-    label: "Botanique",
-    themes: [
-      "vert-sauge",
-      "jardin-sauvage",
-      "terracotta-boheme",
-      "mangrove-emeraude",
-      "frangipanier-blush",
-      "bougainvillier",
-    ],
-  },
-  {
-    id: "illustre",
-    label: "Illustré",
-    themes: [
-      "aquarelle",
-      "confetti",
-      "papier-kraft",
-      "mashrabiya-sable",
-      "encre-aquarelle",
-      "carnaval-dore",
-    ],
-  },
+  { id: "romantique", label: "Romantique", themes: v2In("romantique") },
+  { id: "heritage", label: "Héritage africain", themes: v2In("heritage") },
+  { id: "moderne", label: "Moderne", themes: v2In("moderne") },
+  { id: "entreprise", label: "Entreprise", themes: v2In("entreprise") },
+  { id: "classic", label: "Classic", themes: CLASSIC_THEMES },
 ];
+
+/** Catégorie du catalogue où le thème est rangé. */
+export function catalogFamilyOf(id: ThemeId): ThemeFamilyId | null {
+  return THEME_FAMILIES.find((f) => f.themes.includes(id))?.id ?? null;
+}
+
+/** Le thème peut-il être proposé à un événement de cette famille ? */
+export function themeFitsFamily(id: ThemeId, family: string | null | undefined): boolean {
+  const fams = THEMES[id]?.eventFamilies;
+  if (!fams || !family) return true;
+  return fams.includes(family);
+}
 
 // ---- Mapping theme → template component (Phase 2) ----
 //
@@ -613,6 +588,7 @@ export const THEME_TO_TEMPLATE: Record<ThemeId, TemplateId> = {
   bougainvillier: "terracotta",
   "encre-aquarelle": "tropical",
   "carnaval-dore": "tropical",
+  ...(Object.fromEntries(V2_THEME_IDS.map((id) => [id, "terracotta"])) as Record<(typeof V2_THEME_IDS)[number], TemplateId>),
 };
 
 // Répartition résultante (15 thèmes / 5 templates) :

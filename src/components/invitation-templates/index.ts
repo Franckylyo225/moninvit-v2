@@ -23,6 +23,7 @@ import { AquarelleTemplate } from "./aquarelle";
 import { ConfettiTemplate } from "./confetti";
 import { PapierKraftTemplate } from "./papier-kraft";
 import { OrnateTemplate } from "./ornate";
+import { V2_TEMPLATES } from "./v2";
 
 export const templateComponents: Record<TemplateId, ComponentType<TemplateProps>> = {
   terracotta: TerracottaTemplate,
@@ -118,7 +119,7 @@ const themeRsvpTone: Partial<Record<ThemeId, "warm" | "dark" | "gold" | "tropica
 };
 
 export function componentForTheme(theme: ThemeId): ComponentType<TemplateProps> {
-  return themeComponents[theme] ?? templateComponents[templateForTheme(theme)];
+  return V2_TEMPLATES[theme] ?? themeComponents[theme] ?? templateComponents[templateForTheme(theme)];
 }
 
 export function rsvpToneForTheme(theme: ThemeId): "warm" | "dark" | "gold" | "tropical" | "deco" {

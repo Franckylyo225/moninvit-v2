@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Entreprise · Orange Vif</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F1EE}
+a{color:#FF4D12;text-decoration:none}a:hover{color:#D63A06}
+.sec{padding:52px 20px 0;display:flex;flex-direction:column;gap:14px}
+.lab{display:inline-flex;align-self:flex-start;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#FFE3D6;color:#B83508;font-weight:700;font-size:12px}
+.h2{margin:0;font-weight:800;font-size:34px;line-height:38px;letter-spacing:-.02em;color:#1A1A1A}
+.p{margin:0;font-size:15.5px;line-height:24px;color:#4A4744}
+.card{background:#FFFFFF;border-radius:26px;padding:18px}
+.cd{flex:1;background:#FF4D12;border-radius:20px;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;padding:14px 0}
+.cd b{font-weight:800;font-size:32px;line-height:34px}
+.cd span{font-size:12px;font-weight:600;opacity:.9}
+.day{display:inline-flex;align-self:flex-start;height:30px;padding:0 14px;border-radius:999px;background:#1A1A1A;color:#FFFFFF;font-weight:700;font-size:13px;align-items:center}
+.ag{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #EEEAE5}
+.ag b{flex:none;width:64px;height:40px;border-radius:12px;background:#C6F432;color:#1A1A1A;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ag strong{display:block;font-weight:700;font-size:15.5px;color:#1A1A1A}
+.ag span{font-size:13px;color:#7A7570}
+.sp{display:flex;flex-direction:column;gap:8px;flex:none;width:150px}
+.sp .im{height:170px;border-radius:22px;overflow:hidden;position:relative;background:linear-gradient(180deg,#E8E3DD 0,#FF6A2A 120%)}
+.sp strong{font-weight:700;font-size:15px;color:#1A1A1A}
+.sp span{font-size:12.5px;line-height:17px;color:#7A7570}
+.li{display:flex;gap:12px;align-items:center;font-size:15px;color:#1A1A1A}
+.li i{flex:none;width:36px;height:36px;border-radius:12px;background:#FFE3D6;color:#FF4D12;display:flex;align-items:center;justify-content:center}
+.lg{height:60px;border-radius:18px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#A8A29C}
+
+/* ===== Système de blocs MonInvit V3 ===== */
+.k-body{color:var(--tx);font-family:var(--body);font-size:var(--bs);-webkit-font-smoothing:antialiased}
+.k-body *{box-sizing:border-box}
+.k-sec{padding:88px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.k-eb{display:inline-flex;align-items:center;justify-content:center;gap:12px;font-family:var(--ebf);font-weight:600;font-size:12px;line-height:1.3;letter-spacing:.24em;text-transform:uppercase;color:var(--eb)}
+.k-eb::before,.k-eb::after{content:'';width:22px;height:1px;background:currentColor;opacity:.55;flex:none}
+.k-h2{margin:16px 0 0;font-family:var(--disp);font-weight:var(--dw);font-size:40px;line-height:1.08;letter-spacing:-.01em;color:var(--ink);max-width:342px;text-wrap:balance}
+.k-h3{margin:0;font-family:var(--disp);font-weight:var(--dw);font-size:26px;line-height:1.15;color:var(--ink)}
+.k-p{margin:16px 0 0;font-size:var(--bs);line-height:1.65;color:var(--tx);max-width:330px;text-wrap:pretty}
+.k-sig{margin-top:20px;font-family:var(--scr);font-size:var(--scrs);line-height:1.15;color:var(--acc)}
+.k-dates{margin-top:12px;font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.k-cite{margin:22px 0 0;font-family:var(--disp);font-style:italic;font-size:21px;line-height:1.4;color:var(--ink);max-width:320px}
+.k-card{width:100%;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--R);box-shadow:var(--sh);text-align:left;overflow:hidden}
+.k-pad{padding:24px 22px}
+.k-btn,.k-btn2{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;margin-top:22px;border-radius:999px;font-family:var(--body);font-weight:600;font-size:16px;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap}
+.k-btn{border:0;background:var(--acc);color:var(--on)}
+.k-btn:hover{color:var(--on);opacity:.92}
+.k-btn2{border:1.5px solid var(--line2);background:transparent;color:var(--ink)}
+.k-btn2:hover{color:var(--ink);border-color:var(--ink)}
+.k-btn3{flex:none;width:56px;height:56px;border-radius:999px;border:1.5px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.k-lnk{margin-top:14px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;opacity:.85}
+/* image */
+.k-fig{padding-top:56px}.k-fig figure{margin:0;width:100%}
+.k-img{height:260px;border-radius:var(--R);background:var(--ph);color:var(--phc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.k-fig figcaption{margin-top:12px;font-size:14px;line-height:1.4;color:var(--mu);font-style:italic}
+/* compte à rebours */
+.k-band{margin-top:88px;padding:76px 20px 72px;background:var(--band);color:var(--bink);display:flex;flex-direction:column;align-items:center;text-align:center}
+.k-band .k-eb{color:var(--bmu)}
+.k-cdbox{width:100%;max-width:350px;margin-top:30px}
+.k-cdd b{display:block;font-family:var(--digf);font-weight:var(--dw);font-size:calc(150px * var(--cdk,1));line-height:.86;letter-spacing:-.04em;color:var(--bink);font-variant-numeric:tabular-nums lining-nums}
+.k-cdd span{display:block;margin-top:16px;font-family:var(--ebf);font-weight:600;font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--bmu)}
+.k-cdd .k-jj{font-size:84px;letter-spacing:-.02em}
+.k-cdr{display:grid;grid-template-columns:repeat(3,1fr);margin-top:32px;padding-top:28px;border-top:1px solid var(--bline)}
+.k-cdr>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+.k-cdr>div+div{border-left:1px solid var(--bline)}
+.k-cdr b{font-family:var(--digf);font-weight:var(--dw);font-size:calc(74px * var(--cdk,1));line-height:1;letter-spacing:-.02em;color:var(--bink);font-variant-numeric:tabular-nums lining-nums}
+.k-cdr span{font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--bmu)}
+.k-cddate{margin-top:32px;font-family:var(--disp);font-weight:var(--dw);font-size:24px;line-height:1.3;color:var(--bink);text-transform:none}
+.k-cddate::first-letter{text-transform:uppercase}
+.cd-flap .k-cdd b{display:inline-block;padding:16px 20px 12px;border-radius:16px;background:var(--ink);color:#FFFFFF;font-size:128px;position:relative;box-shadow:0 18px 30px -18px rgba(0,0,0,.6)}
+.cd-flap .k-cdr{border-top:0;padding-top:0;gap:10px}.cd-flap .k-cdr>div+div{border-left:0}
+.cd-flap .k-cdr b{display:block;width:100%;padding:14px 0 12px;border-radius:14px;background:var(--ink);color:#FFFFFF;font-size:60px;position:relative}
+.cd-flap .k-cdd b::after,.cd-flap .k-cdr b::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.18)}
+/* programme */
+.k-tl{list-style:none;margin:30px 0 0;padding:8px 22px}
+.k-ev{display:grid;grid-template-columns:auto 12px 1fr;gap:0 16px;align-items:start;padding:18px 0;position:relative}
+.k-ev+.k-ev,.k-day+.k-ev{border-top:1px solid var(--line)}
+.k-ev time{min-width:64px;font-family:var(--disp);font-weight:var(--dw);font-size:22px;line-height:1.2;color:var(--acc);white-space:nowrap}
+.k-dot{width:12px;height:12px;margin-top:7px;border-radius:50%;border:2.5px solid var(--acc);background:var(--card)}
+.k-ev b{display:block;font-family:var(--body);font-weight:600;font-size:17px;line-height:1.3;color:var(--ink)}
+.k-ev div span{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--mu)}
+.k-day{list-style:none;padding:20px 0 4px;font-family:var(--ebf);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--eb)}
+.k-day+.k-ev{border-top:0}
+/* histoire */
+.k-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.k-chip{height:42px;padding:0 20px;border-radius:999px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);font-family:var(--body);font-weight:600;font-size:15px;cursor:pointer}
+.k-story .k-img-s{height:200px;border-radius:0}
+.k-story .k-p{margin-top:10px}
+/* lieu */
+.k-map{display:block;width:100%;height:170px}
+.k-map .m0{fill:var(--alt)}.k-map .m1{fill:var(--acc);opacity:.12}.k-map .m2{stroke:var(--card);stroke-width:9;fill:none;opacity:.9}.k-map .m3{stroke:var(--line2);stroke-width:2;fill:none}
+.k-map .m4{fill:var(--acc)}.k-map .m5{fill:var(--acc)}.k-map .m6{fill:var(--on)}
+.k-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-size:15.5px;line-height:1.45;color:var(--tx)}
+.k-row svg{flex:none;margin-top:1px;color:var(--acc)}
+.k-btns{display:flex;gap:10px;margin-top:10px}.k-btns .k-btn{margin-top:0}
+/* dress code */
+.k-sws{display:flex;gap:14px;margin-top:28px}
+.k-sw{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 4px var(--bg),0 0 0 5px var(--line2)}
+/* galerie */
+.k-gal{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:150px 150px;gap:10px;width:100%;margin-top:30px}
+.k-gal>div{border-radius:var(--R);background:var(--ph);color:var(--phc);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px;font-family:var(--body);font-weight:600;font-size:13px;text-align:left}
+.k-gal>div:first-child{grid-row:span 2}
+/* cadeaux, soutien */
+.k-gift{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 24px 26px}
+.k-ic{width:60px;height:60px;border-radius:50%;background:var(--tint);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.k-gift .k-p{margin-top:18px}
+/* réponse */
+.k-rsvp{width:100%;padding:44px 24px 30px;border-radius:calc(var(--R) + 6px);background:var(--acc);color:var(--on);display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:var(--rsh)}
+.k-rsvp .k-eb{color:var(--on);opacity:.8}
+.k-rsvp .k-h2{color:var(--on);font-size:44px}
+.k-rsvp .k-p{color:var(--on);opacity:.85}
+.k-rsvp .k-btn{margin-top:30px;background:var(--on);color:var(--acc)}
+.k-rsvp .k-btn:hover{color:var(--acc)}
+.k-rsvp .k-btn2{margin-top:12px;border-color:var(--onl);color:var(--on)}
+.k-ok{width:64px;height:64px;border-radius:50%;background:var(--on);color:var(--acc);display:flex;align-items:center;justify-content:center}
+/* livre d'or */
+.k-book label{display:block;font-family:var(--body);font-weight:600;font-size:14px;color:var(--ink)}
+.k-inp{margin-top:10px;height:120px;border-radius:18px;border:1.5px solid var(--line2);background:var(--bg);padding:16px;color:var(--mu);font-size:15.5px;line-height:1.5}
+.k-inp1{height:56px;display:flex;align-items:center}
+.k-book .k-btn{margin-top:16px}
+/* citation */
+.k-verse{text-align:center;padding:34px 26px}
+.k-vq{margin:0;font-family:var(--disp);font-weight:var(--dw);font-size:28px;line-height:1.3;color:var(--ink)}
+.k-verse .k-p{margin:14px auto 0}
+.k-ref{display:block;margin-top:16px;font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--eb)}
+/* entreprise */
+.k-quote{margin:30px 0 0;padding:28px 24px 24px;color:var(--acc)}
+.k-quote blockquote{margin:14px 0 0;font-family:var(--disp);font-weight:var(--dw);font-size:23px;line-height:1.4;color:var(--ink)}
+.k-quote figcaption{display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.k-av{width:50px;height:50px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none;font-family:var(--body);font-weight:700;font-size:16px;letter-spacing:.02em}
+.k-cn{display:flex;flex-direction:column;min-width:0;flex:1}
+.k-cn b,.k-quote figcaption b{font-family:var(--body);font-weight:600;font-size:16px;color:var(--ink)}
+.k-cn em,.k-quote figcaption em{font-style:normal;font-size:14px;color:var(--mu);margin-top:2px}
+.k-quote figcaption span:last-child{display:flex;flex-direction:column}
+.k-spk{list-style:none;margin:30px 0 0;padding:6px 0}
+.k-spk li{display:flex;align-items:center;gap:14px;padding:14px 20px}
+.k-spk li+li{border-top:1px solid var(--line)}
+.k-when{flex:none;height:30px;padding:0 12px;border-radius:999px;background:var(--tint);color:var(--acc);font-weight:600;font-size:12.5px;display:flex;align-items:center;white-space:nowrap}
+.k-avs{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:30px}
+.k-avs .k-card{margin-top:0;display:flex;align-items:center;gap:18px}
+.k-avs b{flex:none;min-width:84px;font-family:var(--disp);font-weight:var(--dw);font-size:36px;line-height:1;color:var(--acc)}
+.k-avs span{font-size:15.5px;line-height:1.45;color:var(--tx)}
+.k-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-top:26px}
+.k-parts span{height:66px;border-radius:calc(var(--R) / 2 + 4px);border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--body);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.k-contact{display:flex;align-items:center;gap:14px;padding:18px 18px 18px 20px}
+.k-ib{width:48px;height:48px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none}
+/* pied */
+.k-foot{padding:104px 24px 76px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.k-mark{width:1px;height:48px;background:var(--line2)}
+.k-fbig{font-family:var(--scr);font-size:var(--fbs);line-height:1.1;color:var(--ink)}
+.k-body{--bg:#F3F1EE;--ink:#1A1A1A;--tx:#4A4744;--mu:#7A7672;--on:#FFFFFF;--eb:#B83508;--card:#FFFFFF;--line:#E6E2DD;--line2:#C8C6C4;--alt:#E9E7E4;--band:#F05A1A;--bink:#FFFFFF;--bmu:#FFE1D2;--bline:#D2511A;--ph:linear-gradient(160deg,#F3DFD5 0%,#F2BEA6 100%);--phc:#F05A1A;--tint:#FEEEE8;--sh:0 1px 2px rgba(20,15,10,.04),0 22px 44px -30px rgba(20,15,10,.3);--rsh:0 34px 60px -34px #F05A1A;--onl:rgba(255,255,255,.4);--disp:'Plus Jakarta Sans',sans-serif;--body:'Plus Jakarta Sans',sans-serif;--ebf:'Plus Jakarta Sans',sans-serif;--digf:'Plus Jakarta Sans',sans-serif;--scr:'Plus Jakarta Sans',sans-serif;--scrs:24px;--fbs:34px;--dw:800;--R:24px;--bs:16px;--acc:#F05A1A}
+.k-body{--cdk:0.86}
+</style>
+</helmet>
+<div style="width:390px;position:relative;overflow:hidden;background:#F3F1EE;font-family:'Plus Jakarta Sans',sans-serif;color:#1A1A1A">
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="pp"><circle cx="75" cy="70" r="30" fill="#6E4630"/><path d="M48 62c0-24 12-36 28-36s28 12 26 34c-6-12-14-18-26-18s-22 8-28 20z" fill="#1E120C"/><path d="M10 170c4-44 30-70 65-70s61 26 65 70z" fill="#FF6A2A"/></g>
+  </defs></svg>
+
+  <!-- HERO -->
+  <div style="position:relative;height:800px;overflow:hidden;border-radius:0 0 36px 36px;background:linear-gradient(180deg,#D7D4D0 0,#C9C5C0 38%,#FF7A3A 64%,#FF4D12 100%)">
+    <div style="position:absolute;left:20px;right:20px;top:20px;height:1px;background:rgba(255,255,255,.7)"></div>
+    <div style="position:absolute;left:20px;top:34px;display:flex;align-items:center;gap:8px">
+      <span style="width:28px;height:28px;border-radius:8px;background:#FF4D12;color:#FFFFFF;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">K</span>
+      <span style="font-weight:600;font-size:14px;color:#3A3633">Kora Assurances</span>
+    </div>
+    <span style="position:absolute;right:20px;top:38px;font-size:12px;font-weight:600;color:#3A3633">{{k.dCourte}}</span>
+
+    <svg role="img" aria-label="Photo d'un participant" width="390" height="520" viewBox="0 0 390 520" style="position:absolute;left:0;top:90px">
+      <circle cx="195" cy="150" r="66" fill="#7A4E36"/>
+      <path d="M128 138c0-56 30-86 68-86s70 30 66 84c-14-28-36-40-66-40s-54 16-68 42z" fill="#1E120C"/>
+      <path d="M118 130c0-50 34-84 78-84s78 34 78 84" stroke="#F4F1EA" stroke-width="12" fill="none"/>
+      <rect x="104" y="122" width="26" height="48" rx="12" fill="#F4F1EA"/><rect x="260" y="122" width="26" height="48" rx="12" fill="#F4F1EA"/>
+      <path d="M30 520c10-180 76-290 165-290s155 110 165 290z" fill="#FF5A1F"/>
+      <path d="M150 238c14 20 30 30 45 30s31-10 45-30" stroke="#E04810" stroke-width="10" fill="none"/>
+    </svg>
+    <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(180deg,rgba(255,77,18,0) 0,#FF4D12 55%)"></div>
+
+    <div style="position:absolute;left:24px;right:24px;top:452px;text-align:center;color:#FFFFFF">
+      <span style="font-weight:600;font-size:13px;letter-spacing:.06em;opacity:.95">SÉMINAIRE ANNUEL · INVITATION</span>
+      <h1 style="margin:10px 0 0;font-weight:800;font-size:40px;line-height:44px;letter-spacing:-.02em">{{d.accroche}}</h1>
+    </div>
+
+    <div style="position:absolute;left:24px;right:24px;top:640px;display:flex;flex-direction:column;align-items:center">
+      <span style="width:44px;height:44px;border-radius:999px;border:3px solid #C6F432;overflow:hidden;background:#E8E3DD;position:relative;z-index:1;margin-bottom:-18px"><svg width="38" height="38" viewBox="0 0 150 170" aria-hidden="true"><use href="#pp"/></svg></span>
+      <div style="width:100%;height:76px;background:#F3F1EE;border-radius:26px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;box-sizing:border-box">
+        <div><strong style="display:block;font-weight:800;font-size:16px">{{d.ville}}</strong><span style="font-size:12.5px;color:#6E6964">{{d.lieu.nom}}</span></div>
+        <span aria-hidden="true" style="width:34px;height:34px;border-radius:999px;background:#C6F432;display:flex;align-items:center;justify-content:center;font-weight:800">›</span>
+        <div style="text-align:right"><strong style="display:block;font-weight:800;font-size:16px">2 jours</strong><span style="font-size:12.5px;color:#6E6964">{{k.dJour}}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CORPS · système de blocs V3 -->
+  <div class="k-body" style="--acc:{{k.acc}}">
+  <section class="k-sec ">
+    <span class="k-eb">Le mot d'accueil</span><sc-if value="{{k.hasMotTitre}}" hint-placeholder-val="{{false}}"><h2 class="k-h2">{{d.mot.titre}}</h2></sc-if><figure class="k-card k-quote"><svg width="30" height="24" viewBox="0 0 26 20" aria-hidden="true"><path d="M0 20V11C0 4 4 0 10 0v4C7 4 5 6 5 10h5v10zM16 20V11c0-7 4-11 10-11v4c-3 0-5 2-5 6h5v10z" fill="currentColor"/></svg><blockquote>{{d.mot.texte}}</blockquote><figcaption><span class="k-av">{{k.motIni}}</span><span><b>{{d.mot.auteur}}</b><em>{{d.mot.role}}</em></span></figcaption></figure>
+  </section>
+  <section class="k-sec k-fig"><figure><div class="k-img" role="img" aria-label="Emplacement image 1"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Image 1 · photo ou visuel</span></div><figcaption>Séminaire 2026, Grand-Bassam</figcaption></figure></section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-band" aria-label="Compte à rebours">
+    <span class="k-eb">{{d.cdLabel}}</span>
+    <sc-if value="{{k.live}}" hint-placeholder-val="{{true}}">
+    <div class="k-cdbox" role="timer" aria-label="{{k.cdLabel}}">
+      <div class="k-cdd"><b>{{k.cdD}}</b><span>{{k.cdDl}}</span></div>
+      <div class="k-cdr"><div><b>{{k.cdH}}</b><span>heures</span></div><div><b>{{k.cdM}}</b><span>minutes</span></div><div><b>{{k.cdS}}</b><span>secondes</span></div></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{k.done}}" hint-placeholder-val="{{false}}"><div class="k-cdbox k-cdd"><b class="k-jj">Jour J</b><span>Nous y sommes</span></div></sc-if>
+    <div class="k-cddate">{{d.dateLong}}</div>
+  </section></sc-if>
+  <section class="k-sec ">
+    <span class="k-eb">Agenda</span><h2 class="k-h2">Le déroulé</h2>
+    <ol class="k-card k-tl">
+      <sc-for list="{{k.prog}}" as="e">
+        <sc-if value="{{e.isDay}}" hint-placeholder-val="{{false}}"><li class="k-day">{{e.jour}}</li></sc-if>
+        <sc-if value="{{e.isEv}}" hint-placeholder-val="{{true}}"><li class="k-ev"><time>{{e.heure}}</time><span class="k-dot" aria-hidden="true"></span><div><b>{{e.titre}}</b><span>{{e.lieu}}</span></div></li></sc-if>
+      </sc-for>
+    </ol>
+    <a href="#" class="k-btn2"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13.5v4M10 15.5h4"/></svg>Ajouter à mon agenda</a>
+  </section>
+  <section class="k-sec k-fig"><figure><div class="k-img" role="img" aria-label="Emplacement image 2"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Image 2 · photo ou visuel</span></div><figcaption>La Fondation, salle plénière</figcaption></figure></section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Intervenants</span><h2 class="k-h2">Ils prendront la parole</h2>
+    <ul class="k-card k-spk"><sc-for list="{{k.spk}}" as="p"><li><span class="k-av">{{p.ini}}</span><span class="k-cn"><b>{{p.nom}}</b><em>{{p.role}}</em></span><span class="k-when">{{p.quand}}</span></li></sc-for></ul>
+  </section></sc-if>
+  <sc-if value="{{k.hasAv}}" hint-placeholder-val="{{false}}">
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Vos avantages</span><h2 class="k-h2">Ce jour-là uniquement</h2><div class="k-avs"><sc-for list="{{k.av}}" as="a"><div class="k-card k-pad"><b>{{a.v}}</b><span>{{a.t}}</span></div></sc-for></div>
+  </section></sc-if>
+  </sc-if>
+  <section class="k-sec ">
+    <span class="k-eb">Accès</span><h2 class="k-h2">{{d.lieu.nom}}</h2>
+    <div class="k-card k-venue"><svg class="k-map" viewBox="0 0 342 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="342" height="170" class="m0"/><path d="M-10 130C60 110 90 150 160 136S260 96 352 120V180H-10Z" class="m1"/><path d="M0 52H342M0 96H342M70 0V170M196 0V170M286 0V170" class="m2"/><path d="M-10 20 352 150M120 0 40 170" class="m3"/><g transform="translate(196 74)"><circle r="22" class="m4"><animate attributeName="r" values="10;26;10" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="2.6s" repeatCount="indefinite"/></circle><path d="M0 14S-12 3-12-5A12 12 0 0 1 12-5C12 3 0 14 0 14Z" class="m5"/><circle cy="-5" r="4.2" class="m6"/></g></svg><div class="k-pad">
+      <div class="k-row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>{{d.lieu.adresse}}</span></div>
+      <sc-for list="{{k.infos}}" as="i"><div class="k-row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>{{i.t}}</span></div></sc-for>
+      <div class="k-btns"><a href="#" class="k-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Itinéraire</a><a href="#" class="k-btn3" aria-label="Copier l'adresse"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></a></div>
+    </div></div>
+  </section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Partenaires</span><div class="k-parts"><sc-for list="{{k.parts}}" as="p"><span>Logo</span></sc-for></div>
+  </section></sc-if>
+  <section class="k-sec"><div class="k-rsvp">
+    <sc-if value="{{k.pending}}" hint-placeholder-val="{{true}}">
+      <span class="k-eb">Réponse avant le {{d.inscription.avant}}</span>
+      <h2 class="k-h2">Vous venez ?</h2><p class="k-p">{{d.inscription.note}}</p>
+      <button type="button" class="k-btn" onClick="{{k.yes}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Confirmer ma présence</button>
+      <button type="button" class="k-btn2" onClick="{{k.no}}">Je ne pourrai pas venir</button>
+    </sc-if>
+    <sc-if value="{{k.said}}" hint-placeholder-val="{{false}}">
+      <span class="k-ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+      <h2 class="k-h2">{{k.thTitle}}</h2><p class="k-p">{{k.thText}}</p>
+      <button type="button" class="k-lnk" onClick="{{k.reset}}">Modifier ma réponse</button>
+    </sc-if>
+  </div></section>
+  <section class="k-sec ">
+    <span class="k-eb">{{d.contact.titre}}</span><div class="k-card k-contact"><span class="k-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><span class="k-cn"><b>{{d.contact.nom}}</b><em>{{d.contact.tel}}</em></span><a href="#" class="k-ib" aria-label="Appeler"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></a></div>
+  </section>
+  <footer class="k-foot"><span class="k-mark" aria-hidden="true"></span><span class="k-fbig">{{d.titre}}</span><span class="k-eb">{{d.event}}</span></footer>
+  <sc-if value="{{k.std}}" hint-placeholder-val="{{false}}"><p style="margin:0;padding:6px 22px 30px;text-align:center;font-family:var(--body);font-size:13px;line-height:18px;color:var(--tx)">Créé avec <strong>MonInvit</strong></p></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#F05A1A", "options": ["#F05A1A", "#1F6FEB", "#0F8F6B"]}, "offre": {"editor": "enum", "options": ["premium", "standard"], "default": "premium"}, "$preview": {"width": 390, "height": 5200}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kNow: Date.now() };
+  }
+
+  componentDidMount() { this.kTimer = setInterval(() => this.setState({ kNow: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.kTimer); }
+  data() {
+    return {
+      "titre": "Kora Assurances",
+      "event": "Séminaire annuel · Leadership 2027",
+      "accroche": "Leadership 2027 : oser, décider, transmettre",
+      "dateISO": "2027-01-14T08:30:00Z",
+      "dateLong": "14 et 15 janvier 2027",
+      "ville": "Yamoussoukro",
+      "cdLabel": "Départ dans",
+      "mot": {
+        "titre": "Deux jours pour préparer l'année qui vient.",
+        "texte": "Nos 80 managers réunis pour partager les résultats, travailler en ateliers et repartir avec un plan clair pour 2027.",
+        "auteur": "Christelle Ahoua",
+        "role": "Directrice des ressources humaines"
+      },
+      "programme": [
+        {
+          "jour": "Jour 1 · jeudi 14"
+        },
+        {
+          "heure": "08:30",
+          "titre": "Accueil et badges",
+          "lieu": "Petit-déjeuner"
+        },
+        {
+          "heure": "09:30",
+          "titre": "Bilan 2026",
+          "lieu": "Direction générale"
+        },
+        {
+          "heure": "14:00",
+          "titre": "Ateliers par métier",
+          "lieu": "Six salles"
+        },
+        {
+          "jour": "Jour 2 · vendredi 15"
+        },
+        {
+          "heure": "09:00",
+          "titre": "Restitution des ateliers",
+          "lieu": "Plénière"
+        },
+        {
+          "heure": "12:30",
+          "titre": "Déjeuner et clôture",
+          "lieu": "Retour en car à 15 h"
+        }
+      ],
+      "intervenants": [
+        {
+          "nom": "Jean-Marc Djè",
+          "role": "Directeur général",
+          "quand": "J1 · 9 h 30"
+        },
+        {
+          "nom": "Christelle Ahoua",
+          "role": "DRH",
+          "quand": "J1 · 14 h"
+        },
+        {
+          "nom": "Salif Bamba",
+          "role": "Coach invité",
+          "quand": "J2"
+        }
+      ],
+      "lieu": {
+        "nom": "Fondation Félix Houphouët-Boigny",
+        "adresse": "Yamoussoukro"
+      },
+      "acces": [
+        "Car au départ du siège, Plateau, à 6 h 30",
+        "Badge et kit remis à l'arrivée",
+        "Tenue : business décontracté"
+      ],
+      "partenaires": 4,
+      "inscription": {
+        "avant": "20 décembre",
+        "note": "Nom, fonction et service vous seront demandés."
+      },
+      "contact": {
+        "titre": "Contact",
+        "nom": "Service RH · Mireille Tano",
+        "tel": "07 59 63 10 84"
+      },
+      "merci": {
+        "titre": "C'est noté !",
+        "texte": "Rendez-vous au siège à 6 h 30."
+      }
+    };
+  }
+  _base() { return { d: this.data() }; }
+
+  _k(b) {
+    const d = this.data(); const s = this.state || {}; const F = 'ENT'; const std = (this.props.offre ?? 'premium') === 'standard';
+    let ms = new Date(d.dateISO).getTime() - Date.now(); const live = ms > 0; ms = Math.max(0, ms);
+    const D = Math.floor(ms / 864e5); ms -= D * 864e5; const H = Math.floor(ms / 36e5); ms -= H * 36e5;
+    const M = Math.floor(ms / 6e4); ms -= M * 6e4; const S = Math.floor(ms / 1e3);
+    const p2 = n => String(n).padStart(2, '0');
+    const prog = (d.programme || []).map(e => e.jour ? { isDay: true, isEv: false, jour: e.jour } : Object.assign({ isDay: false, isEv: true }, e));
+    const hist = d.histoire || []; const si = Math.min(s.kStory || 0, Math.max(0, hist.length - 1));
+    const story = hist.map((x, i) => Object.assign({}, x, { pick: () => this.setState({ kStory: i }), st: i === si ? 'background:var(--acc);color:var(--on);border-color:var(--acc)' : '' }));
+    const r = s.kRsvp || null;
+    const dr = d.dress || d.tenue || {};
+    const colors = (dr.couleurs || []).map(h => ({ st: 'background:' + h }));
+    const lieu = d.lieu || {};
+    const infos = (F === 'ENT' ? (d.acces || []) : (lieu.infos || [])).map(t => ({ t }));
+    const g = d.galerie || [];
+    const ini = n => (n || '').replace(/^(Dr|M\.|Mme)\s+/, '').split(/\s+/).filter(w => /^[A-ZÀ-Ý]/.test(w)).slice(0, 2).map(w => w[0]).join('');
+    const mot = d.mot || {};
+    const sig = F === 'MAR' ? d.couple.a + ' & ' + d.couple.b : F === 'ANN' ? (mot.signe || d.prenom) : F === 'DEC' ? d.famille : d.titre;
+    const noTxt = F === 'DEC' ? 'Votre soutien compte. Vous pouvez laisser un mot dans le registre.' : F === 'ENT' ? 'Merci de nous avoir prévenus. À une prochaine fois.' : "Vous pouvez nous laisser un mot dans le livre d'or.";
+    return {
+      acc: (this.props.accent ?? '#F05A1A'), live, done: !live, prem: !std, std, jj: new Date(d.dateISO).toISOString().slice(8, 10), mm: new Date(d.dateISO).toISOString().slice(5, 7), yy: new Date(d.dateISO).toISOString().slice(2, 4), dCourte: new Date(d.dateISO).toISOString().slice(8, 10) + '.' + new Date(d.dateISO).toISOString().slice(5, 7) + '.' + new Date(d.dateISO).toISOString().slice(2, 4), dJour: (d.dateLong || '').split(' · ')[0], dHeure: (d.dateLong || '').split(' · ')[1] || '',
+      cdD: p2(D), cdDl: D === 1 ? 'jour' : 'jours', cdH: p2(H), cdM: p2(M), cdS: p2(S),
+      cdLabel: D + ' jours, ' + H + ' heures et ' + M + ' minutes',
+      prog, story, cur: hist[si] || {}, showStory: b.showStory !== false && hist.length > 0 && !std,
+      pending: !r, said: !!r,
+      yes: () => this.setState({ kRsvp: 'yes' }), no: () => this.setState({ kRsvp: 'no' }), reset: () => this.setState({ kRsvp: null }),
+      thTitle: r === 'no' ? 'Merci de nous avoir prévenus' : (d.merci || {}).titre, thText: r === 'no' ? (std && F !== 'ENT' ? (F === 'DEC' ? 'Votre soutien compte pour la famille.' : 'Merci, nous penserons à vous ce jour-là.') : noTxt) : (d.merci || {}).texte,
+      colors, infos, g0: g[0] || '', g1: g[1] || '', g2: g[2] || '', sig,
+      spk: (d.intervenants || []).map(x => Object.assign({ ini: ini(x.nom) }, x)),
+      parts: Array.from({ length: d.partenaires || 0 }, (_, i) => ({ n: i + 1 })),
+      av: d.avantages || [], hasAv: (d.avantages || []).length > 0,
+      motIni: ini(mot.auteur), hasMotTitre: !!mot.titre,
+    };
+  }
+  renderVals() {
+    const b = this._base();
+    return Object.assign({}, b, { k: this._k(b) });
+  }
+}
+</script>
+</body>
+</html>

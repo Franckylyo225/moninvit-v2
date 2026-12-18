@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import type { Couple, ThemeId } from "@/lib/wedding-store";
-import { THEMES, THEME_FAMILIES, THEME_ORDER, type ThemeFamilyId } from "@/lib/wedding-theme";
+import {
+  THEMES,
+  THEME_FAMILIES,
+  THEME_ORDER,
+  catalogFamilyOf,
+  themeFitsFamily,
+  type ThemeFamilyId,
+} from "@/lib/wedding-theme";
 import type { EditorTheme } from "@/lib/event.functions";
 import { ThemeThumbnail } from "../ThemeThumbnail";
 import { GoldDot } from "@/components/organisation/ui";
@@ -32,9 +39,11 @@ interface Props {
   dbThemes: EditorTheme[] | null;
   undo: ThemeSnapshot | null;
   onUndoChange: (s: ThemeSnapshot | null) => void;
+  /** Famille de l'événement : un mariage ne voit pas les thèmes d'entreprise. */
+  eventFamily?: string;
 }
 
-export function ThemeTab({ api, dbThemes, undo, onUndoChange }: Props) {
+export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Props) {
   const { couple, persist, isPremium } = api;
   const [family, setFamily] = useState<ThemeFamilyId | "all">("all");
   const railRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -44,19 +53,34 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange }: Props) {
     for (const t of dbThemes ?? []) map.set(t.id, t.tier);
     return map;
   }, [dbThemes]);
+  const familiesOf = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const t of dbThemes ?? []) map.set(t.id, t.families ?? []);
+    return map;
+  }, [dbThemes]);
+  // La base fait foi ; à défaut, la fiche du thème.
+  const fits = (id: ThemeId) => {
+    const fams = familiesOf.get(id);
+    if (fams && fams.length && eventFamily) return fams.includes(eventFamily);
+    return themeFitsFamily(id, eventFamily);
+  };
 
   // Les thèmes que l'administration a publiés ; tous si la liste manque.
   const available = useMemo(
-    () => THEME_ORDER.filter((id) => THEMES[id] && (tierOf.size === 0 || tierOf.has(id))),
-    [tierOf],
+    () =>
+      THEME_ORDER.filter(
+        (id) => THEMES[id] && (tierOf.size === 0 || tierOf.has(id)) && (fits(id) || id === couple.theme),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tierOf, familiesOf, eventFamily],
   );
   const isPremiumTheme = (id: ThemeId) => tierOf.get(id) === "premium";
 
   const filtered =
-    family === "all" ? available : available.filter((id) => THEMES[id].family === family);
+    family === "all" ? available : available.filter((id) => catalogFamilyOf(id) === family);
   const standard = filtered.filter((id) => !isPremiumTheme(id));
   const premium = filtered.filter((id) => isPremiumTheme(id));
-  const families = THEME_FAMILIES.filter((f) => available.some((id) => THEMES[id].family === f.id));
+  const families = THEME_FAMILIES.filter((f) => available.some((id) => catalogFamilyOf(id) === f.id));
 
   const current = THEMES[couple.theme] ? couple.theme : null;
 

@@ -34,7 +34,15 @@ interface InfoCardStyle {
   badge: string;
 }
 
+const CLASSIQUE_CARD: InfoCardStyle = { card: "rounded-2xl border border-current/10", badge: "rounded-full" };
+
 const INFO_CARD_STYLE: Record<ThemeFamilyId, InfoCardStyle> = {
+  // Catégories du catalogue 2026-12 : leurs thèmes ont leur propre rendu (v2),
+  // ces entrées ne servent que de repli.
+  romantique: CLASSIQUE_CARD,
+  heritage: CLASSIQUE_CARD,
+  entreprise: CLASSIQUE_CARD,
+  classic: CLASSIQUE_CARD,
   // Rose Élégance, Ivoire Épuré, Or Antique, Zellige Émeraude, Arabesque Bordeaux, Nacre & Girih —
   // soft and formal, unchanged from the original look.
   classique: { card: "rounded-2xl border border-current/10", badge: "rounded-full" },

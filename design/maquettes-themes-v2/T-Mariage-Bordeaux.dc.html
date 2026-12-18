@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mariage · Bordeaux</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&amp;family=Jost:wght@300;400;500;600&amp;family=Luxurious+Roman&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#7A1F2E}
+a{color:#F8ECE6;text-decoration:none}a:hover{color:#F8ECE6;opacity:.85}
+.fd{font-family:'Luxurious Roman',serif}
+.sec{padding:64px 24px 0;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.lab{font-family:Jost,sans-serif;font-weight:500;font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+.h2{margin:0;font-family:'Luxurious Roman',serif;font-weight:400;font-size:38px;line-height:1.05;letter-spacing:-.01em;text-transform:uppercase;color:#F8ECE6}
+.p{margin:0;font-family:Jost,sans-serif;font-weight:400;font-size:15.5px;line-height:25px;color:#E8C9C4}
+.sig{font-family:'Luxurious Roman',serif;font-size:26px;color:#F8ECE6}
+.cdw{display:flex;gap:8px;width:100%}
+.cd{flex:1;background:#6A1A27;color:#F8ECE6;border:1px solid #934052;border-radius:22px;display:flex;flex-direction:column;align-items:center;padding:14px 0}
+.cd b{font-family:'Luxurious Roman',serif;font-weight:400;font-size:38px;line-height:40px}
+.cd span{font-family:Jost,sans-serif;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tab{height:40px;padding:0 18px;border-radius:999px;border:1px solid #934052;font-family:Jost,sans-serif;font-weight:600;font-size:14px;cursor:pointer}
+.story{width:100%;background:#6A1A27;border:1px solid #934052;border-radius:22px;overflow:hidden;text-align:left}
+.story .im{height:220px;position:relative;background:linear-gradient(180deg,#9E5A62,#4A1019);display:flex;align-items:center;justify-content:center;color:#F8ECE6}
+.story .tx{padding:18px 20px 22px;display:flex;flex-direction:column;gap:6px}
+.yr{font-family:Jost,sans-serif;font-weight:600;font-size:12px;letter-spacing:.2em}
+.h3{margin:0;font-family:'Luxurious Roman',serif;font-weight:400;font-size:30px;line-height:34px;color:#F8ECE6}
+.tl{width:100%;display:flex;flex-direction:column;text-align:left}
+.ev{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid #934052}
+.evh{flex:none;min-width:70px;height:32px;padding:0 10px;box-sizing:border-box;border-radius:999px;color:#7A1F2E;font-family:Jost,sans-serif;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center}
+.ev strong{display:block;font-family:'Luxurious Roman',serif;font-weight:400;font-size:24px;line-height:28px;color:#F8ECE6}
+.ev span.l{font-family:Jost,sans-serif;font-size:14px;color:#E8C9C4}
+.slot{width:100%;margin:0;display:flex;flex-direction:column;gap:10px;text-align:left}
+.slot div{border-radius:22px;background:linear-gradient(180deg,#9E5A62,#4A1019);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#F8ECE6}
+.slot div span{font-family:Jost,sans-serif;font-weight:600;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase}
+.slot figcaption{font-family:Jost,sans-serif;font-size:13px;color:#E8C9C4}
+.venue{width:100%;background:#6A1A27;border:1px solid #934052;border-radius:22px;overflow:hidden;text-align:left}
+.venue .im{height:180px;background:linear-gradient(180deg,#9E5A62,#4A1019);position:relative}
+.venue .bd{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px}
+.btn{height:54px;border-radius:999px;color:#7A1F2E;font-family:Jost,sans-serif;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;width:100%}
+.btn2{height:50px;padding:0 24px;border-radius:999px;border:1px solid #F8ECE6;color:#F8ECE6;font-family:Jost,sans-serif;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;align-self:stretch}
+.note{width:100%;box-sizing:border-box;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:22px;border:1px dashed #934052;font-family:Jost,sans-serif;font-size:13.5px;line-height:19px;color:#E8C9C4;text-align:left}
+.sws{display:flex;gap:10px}
+.swc{width:46px;height:46px;border-radius:999px;border:3px solid #6A1A27;box-shadow:0 0 0 1px #934052}
+.rsvp{margin:64px 16px 0;padding:40px 22px;border-radius:26px;background:#6A1A27;border:1px solid #934052;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.lnk{height:44px;border:0;background:transparent;font-family:Jost,sans-serif;font-size:14px;color:#E8C9C4;text-decoration:underline;cursor:pointer}
+.foot{padding:64px 24px 72px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.wv{display:block}
+.it{width:84px;height:84px;border-radius:999px;border:0;background:#8E2A3B;color:#F8ECE6;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:Jost,sans-serif;font-size:11px}
+h1,h1 *:not([style*="cursive"]){font-family:'Luxurious Roman',serif!important}
+h2:not([style*="cursive"]),.h2,.h3,.sig,.cd b,.ev strong{font-family:'Luxurious Roman',serif!important}
+h1 span:not([style*="cursive"]){font-size:54px!important;letter-spacing:.02em!important}
+
+/* ===== Système de blocs MonInvit V3 ===== */
+.k-body{color:var(--tx);font-family:var(--body);font-size:var(--bs);-webkit-font-smoothing:antialiased}
+.k-body *{box-sizing:border-box}
+.k-sec{padding:88px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.k-eb{display:inline-flex;align-items:center;justify-content:center;gap:12px;font-family:var(--ebf);font-weight:600;font-size:12px;line-height:1.3;letter-spacing:.24em;text-transform:uppercase;color:var(--eb)}
+.k-eb::before,.k-eb::after{content:'';width:22px;height:1px;background:currentColor;opacity:.55;flex:none}
+.k-h2{margin:16px 0 0;font-family:var(--disp);font-weight:var(--dw);font-size:40px;line-height:1.08;letter-spacing:-.01em;color:var(--ink);max-width:342px;text-wrap:balance}
+.k-h3{margin:0;font-family:var(--disp);font-weight:var(--dw);font-size:26px;line-height:1.15;color:var(--ink)}
+.k-p{margin:16px 0 0;font-size:var(--bs);line-height:1.65;color:var(--tx);max-width:330px;text-wrap:pretty}
+.k-sig{margin-top:20px;font-family:var(--scr);font-size:var(--scrs);line-height:1.15;color:var(--acc)}
+.k-dates{margin-top:12px;font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.k-cite{margin:22px 0 0;font-family:var(--disp);font-style:italic;font-size:21px;line-height:1.4;color:var(--ink);max-width:320px}
+.k-card{width:100%;margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:var(--R);box-shadow:var(--sh);text-align:left;overflow:hidden}
+.k-pad{padding:24px 22px}
+.k-btn,.k-btn2{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;margin-top:22px;border-radius:999px;font-family:var(--body);font-weight:600;font-size:16px;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap}
+.k-btn{border:0;background:var(--acc);color:var(--on)}
+.k-btn:hover{color:var(--on);opacity:.92}
+.k-btn2{border:1.5px solid var(--line2);background:transparent;color:var(--ink)}
+.k-btn2:hover{color:var(--ink);border-color:var(--ink)}
+.k-btn3{flex:none;width:56px;height:56px;border-radius:999px;border:1.5px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.k-lnk{margin-top:14px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;opacity:.85}
+/* image */
+.k-fig{padding-top:56px}.k-fig figure{margin:0;width:100%}
+.k-img{height:260px;border-radius:var(--R);background:var(--ph);color:var(--phc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.k-fig figcaption{margin-top:12px;font-size:14px;line-height:1.4;color:var(--mu);font-style:italic}
+/* compte à rebours */
+.k-band{margin-top:88px;padding:76px 20px 72px;background:var(--band);color:var(--bink);display:flex;flex-direction:column;align-items:center;text-align:center}
+.k-band .k-eb{color:var(--bmu)}
+.k-cdbox{width:100%;max-width:350px;margin-top:30px}
+.k-cdd b{display:block;font-family:var(--digf);font-weight:var(--dw);font-size:calc(150px * var(--cdk,1));line-height:.86;letter-spacing:-.04em;color:var(--bink);font-variant-numeric:tabular-nums lining-nums}
+.k-cdd span{display:block;margin-top:16px;font-family:var(--ebf);font-weight:600;font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--bmu)}
+.k-cdd .k-jj{font-size:84px;letter-spacing:-.02em}
+.k-cdr{display:grid;grid-template-columns:repeat(3,1fr);margin-top:32px;padding-top:28px;border-top:1px solid var(--bline)}
+.k-cdr>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+.k-cdr>div+div{border-left:1px solid var(--bline)}
+.k-cdr b{font-family:var(--digf);font-weight:var(--dw);font-size:calc(74px * var(--cdk,1));line-height:1;letter-spacing:-.02em;color:var(--bink);font-variant-numeric:tabular-nums lining-nums}
+.k-cdr span{font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--bmu)}
+.k-cddate{margin-top:32px;font-family:var(--disp);font-weight:var(--dw);font-size:24px;line-height:1.3;color:var(--bink);text-transform:none}
+.k-cddate::first-letter{text-transform:uppercase}
+.cd-flap .k-cdd b{display:inline-block;padding:16px 20px 12px;border-radius:16px;background:var(--ink);color:#FFFFFF;font-size:128px;position:relative;box-shadow:0 18px 30px -18px rgba(0,0,0,.6)}
+.cd-flap .k-cdr{border-top:0;padding-top:0;gap:10px}.cd-flap .k-cdr>div+div{border-left:0}
+.cd-flap .k-cdr b{display:block;width:100%;padding:14px 0 12px;border-radius:14px;background:var(--ink);color:#FFFFFF;font-size:60px;position:relative}
+.cd-flap .k-cdd b::after,.cd-flap .k-cdr b::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.18)}
+/* programme */
+.k-tl{list-style:none;margin:30px 0 0;padding:8px 22px}
+.k-ev{display:grid;grid-template-columns:auto 12px 1fr;gap:0 16px;align-items:start;padding:18px 0;position:relative}
+.k-ev+.k-ev,.k-day+.k-ev{border-top:1px solid var(--line)}
+.k-ev time{min-width:64px;font-family:var(--disp);font-weight:var(--dw);font-size:22px;line-height:1.2;color:var(--acc);white-space:nowrap}
+.k-dot{width:12px;height:12px;margin-top:7px;border-radius:50%;border:2.5px solid var(--acc);background:var(--card)}
+.k-ev b{display:block;font-family:var(--body);font-weight:600;font-size:17px;line-height:1.3;color:var(--ink)}
+.k-ev div span{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--mu)}
+.k-day{list-style:none;padding:20px 0 4px;font-family:var(--ebf);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--eb)}
+.k-day+.k-ev{border-top:0}
+/* histoire */
+.k-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.k-chip{height:42px;padding:0 20px;border-radius:999px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);font-family:var(--body);font-weight:600;font-size:15px;cursor:pointer}
+.k-story .k-img-s{height:200px;border-radius:0}
+.k-story .k-p{margin-top:10px}
+/* lieu */
+.k-map{display:block;width:100%;height:170px}
+.k-map .m0{fill:var(--alt)}.k-map .m1{fill:var(--acc);opacity:.12}.k-map .m2{stroke:var(--card);stroke-width:9;fill:none;opacity:.9}.k-map .m3{stroke:var(--line2);stroke-width:2;fill:none}
+.k-map .m4{fill:var(--acc)}.k-map .m5{fill:var(--acc)}.k-map .m6{fill:var(--on)}
+.k-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-size:15.5px;line-height:1.45;color:var(--tx)}
+.k-row svg{flex:none;margin-top:1px;color:var(--acc)}
+.k-btns{display:flex;gap:10px;margin-top:10px}.k-btns .k-btn{margin-top:0}
+/* dress code */
+.k-sws{display:flex;gap:14px;margin-top:28px}
+.k-sw{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 0 0 4px var(--bg),0 0 0 5px var(--line2)}
+/* galerie */
+.k-gal{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:150px 150px;gap:10px;width:100%;margin-top:30px}
+.k-gal>div{border-radius:var(--R);background:var(--ph);color:var(--phc);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px;font-family:var(--body);font-weight:600;font-size:13px;text-align:left}
+.k-gal>div:first-child{grid-row:span 2}
+/* cadeaux, soutien */
+.k-gift{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 24px 26px}
+.k-ic{width:60px;height:60px;border-radius:50%;background:var(--tint);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.k-gift .k-p{margin-top:18px}
+/* réponse */
+.k-rsvp{width:100%;padding:44px 24px 30px;border-radius:calc(var(--R) + 6px);background:var(--acc);color:var(--on);display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:var(--rsh)}
+.k-rsvp .k-eb{color:var(--on);opacity:.8}
+.k-rsvp .k-h2{color:var(--on);font-size:44px}
+.k-rsvp .k-p{color:var(--on);opacity:.85}
+.k-rsvp .k-btn{margin-top:30px;background:var(--on);color:var(--acc)}
+.k-rsvp .k-btn:hover{color:var(--acc)}
+.k-rsvp .k-btn2{margin-top:12px;border-color:var(--onl);color:var(--on)}
+.k-ok{width:64px;height:64px;border-radius:50%;background:var(--on);color:var(--acc);display:flex;align-items:center;justify-content:center}
+/* livre d'or */
+.k-book label{display:block;font-family:var(--body);font-weight:600;font-size:14px;color:var(--ink)}
+.k-inp{margin-top:10px;height:120px;border-radius:18px;border:1.5px solid var(--line2);background:var(--bg);padding:16px;color:var(--mu);font-size:15.5px;line-height:1.5}
+.k-inp1{height:56px;display:flex;align-items:center}
+.k-book .k-btn{margin-top:16px}
+/* citation */
+.k-verse{text-align:center;padding:34px 26px}
+.k-vq{margin:0;font-family:var(--disp);font-weight:var(--dw);font-size:28px;line-height:1.3;color:var(--ink)}
+.k-verse .k-p{margin:14px auto 0}
+.k-ref{display:block;margin-top:16px;font-family:var(--ebf);font-weight:600;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--eb)}
+/* entreprise */
+.k-quote{margin:30px 0 0;padding:28px 24px 24px;color:var(--acc)}
+.k-quote blockquote{margin:14px 0 0;font-family:var(--disp);font-weight:var(--dw);font-size:23px;line-height:1.4;color:var(--ink)}
+.k-quote figcaption{display:flex;align-items:center;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.k-av{width:50px;height:50px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none;font-family:var(--body);font-weight:700;font-size:16px;letter-spacing:.02em}
+.k-cn{display:flex;flex-direction:column;min-width:0;flex:1}
+.k-cn b,.k-quote figcaption b{font-family:var(--body);font-weight:600;font-size:16px;color:var(--ink)}
+.k-cn em,.k-quote figcaption em{font-style:normal;font-size:14px;color:var(--mu);margin-top:2px}
+.k-quote figcaption span:last-child{display:flex;flex-direction:column}
+.k-spk{list-style:none;margin:30px 0 0;padding:6px 0}
+.k-spk li{display:flex;align-items:center;gap:14px;padding:14px 20px}
+.k-spk li+li{border-top:1px solid var(--line)}
+.k-when{flex:none;height:30px;padding:0 12px;border-radius:999px;background:var(--tint);color:var(--acc);font-weight:600;font-size:12.5px;display:flex;align-items:center;white-space:nowrap}
+.k-avs{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:30px}
+.k-avs .k-card{margin-top:0;display:flex;align-items:center;gap:18px}
+.k-avs b{flex:none;min-width:84px;font-family:var(--disp);font-weight:var(--dw);font-size:36px;line-height:1;color:var(--acc)}
+.k-avs span{font-size:15.5px;line-height:1.45;color:var(--tx)}
+.k-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-top:26px}
+.k-parts span{height:66px;border-radius:calc(var(--R) / 2 + 4px);border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--body);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.k-contact{display:flex;align-items:center;gap:14px;padding:18px 18px 18px 20px}
+.k-ib{width:48px;height:48px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;flex:none}
+/* pied */
+.k-foot{padding:104px 24px 76px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.k-mark{width:1px;height:48px;background:var(--line2)}
+.k-fbig{font-family:var(--scr);font-size:var(--fbs);line-height:1.1;color:var(--ink)}
+.k-body{--bg:#7A1F2E;--ink:#F8ECE6;--tx:#E8C9C4;--mu:#D2A9A3;--on:#7A1F2E;--eb:#F0C9A8;--card:rgba(255,255,255,.07);--line:rgba(248,236,230,.18);--line2:rgba(255,255,255,.24);--alt:#822C3B;--band:#822C3B;--bink:#F8ECE6;--bmu:#D2A9A3;--bline:rgba(255,255,255,.18);--ph:linear-gradient(160deg,#8C3C48 0%,#A26169 100%);--phc:#F8ECE6;--tint:#8E404B;--sh:none;--rsh:none;--onl:rgba(0,0,0,.25);--disp:'Luxurious Roman',serif;--body:Jost,sans-serif;--ebf:Jost,sans-serif;--digf:'Luxurious Roman',serif;--scr:'Great Vibes',cursive;--scrs:38px;--fbs:52px;--dw:400;--R:24px;--bs:16px;--acc:#F8ECE6}
+
+/* héro */.zp-m{background-image:url(/_blob/c35b422493f2bf16acc637842f9307b6);background-repeat:no-repeat}.zp-d{background-image:url(/_blob/97d5ca42925a2653711dd36dd0f7c3cf);background-repeat:no-repeat}.zp-a{background-image:url(/_blob/e2b0906629b419dceac4ec5f3938d7d5);background-repeat:no-repeat}.zp-h{background-image:url(/_blob/d2e6a8319b35329d5c86ab4288d1908c);background-repeat:no-repeat}.zp-g{background-image:url(/_blob/c5618927e5ec771847898ec1347f605d);background-repeat:no-repeat}
+@keyframes zkb{0%{transform:scale(1.03)}100%{transform:scale(1.12)}}
+.zkb{animation:zkb 18s ease-in-out infinite alternate;transform-origin:50% 35%}
+@keyframes zup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.zup{animation:zup 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes ztw{0%,100%{opacity:1}50%{opacity:.25}}
+.ztw{animation:ztw 3.4s ease-in-out infinite}
+@keyframes zsw{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.zsw{animation:zsw 7s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes zspin{to{transform:rotate(360deg)}}
+.zspin{animation:zspin 80s linear infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes zfall{0%{transform:translate(0,-30px) rotate(0);opacity:0}12%{opacity:.9}100%{transform:translate(40px,520px) rotate(300deg);opacity:0}}
+.zfall{position:absolute;animation:zfall 10s linear infinite}
+@keyframes zfl{0%,100%{opacity:.85;transform:scale(1)}40%{opacity:1;transform:scale(1.08)}70%{opacity:.75;transform:scale(.96)}}
+.zfl{animation:zfl 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes zbl{0%,100%{opacity:1}50%{opacity:.35}}
+.zbl{animation:zbl 1.2s steps(2) infinite}
+@keyframes zmist{0%,100%{transform:translateX(-20px)}50%{transform:translateX(20px)}}
+.zmist{animation:zmist 14s ease-in-out infinite}
+@keyframes zmarq{to{transform:translateX(-50%)}}
+@keyframes zshine{0%{background-position:-160% 0}100%{background-position:260% 0}}
+.ztag{position:absolute;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:rgba(0,0,0,.38);color:#FFFFFF;font-family:Jost,sans-serif;font-weight:500;font-size:10px;letter-spacing:.14em;text-transform:uppercase;backdrop-filter:blur(4px)}
+.zhp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:Jost,sans-serif;font-weight:500;font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.zhd{margin:0;font-weight:400}
+</style>
+</helmet>
+<div style="width:390px;position:relative;overflow:hidden;background:#7A1F2E;color:#F8ECE6;font-family:Jost,sans-serif">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="cp"><circle cx="78" cy="78" r="26" fill="#5A3A2A"/><path d="M52 72c0-22 12-34 26-34s28 12 26 32c-6-10-14-14-26-14s-20 6-26 16z" fill="#140C08"/><path d="M14 240c4-74 28-118 64-118s58 44 62 118z" fill="#1E1E24"/><path d="M70 126l8 30 8-30z" fill="#F4F1EA"/><circle cx="130" cy="86" r="24" fill="#7A4E36"/><path d="M104 82c-2-28 14-42 28-42s32 14 26 44c-4-12-12-20-26-20s-22 6-28 18z" fill="#140C08"/><path d="M84 240c6-68 24-110 46-110s40 42 46 110z" fill="#F7F3EE"/></g></defs></svg>
+
+  <!-- HERO -->
+  <div style="position:relative;height:900px;overflow:hidden;background:#2A0710">
+    <div style="position:absolute;left:60px;right:60px;top:40px;height:600px;overflow:hidden"><div class="zp-m zkb" style="position:absolute;inset:0;background-position:40% 42%;background-size:auto 110%;"></div><div style="position:absolute;inset:0;box-shadow:inset 0 0 80px 30px rgba(42,7,16,.85)"></div></div>
+    <svg aria-hidden="true" width="390" height="900" viewBox="0 0 390 900" style="position:absolute;left:0;top:0;"><linearGradient id="zcl" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#5A0F1E"/><stop offset="0.08" stop-color="#9A2A3E"/><stop offset="0.17" stop-color="#5A0F1E"/><stop offset="0.25" stop-color="#9A2A3E"/><stop offset="0.33" stop-color="#5A0F1E"/><stop offset="0.42" stop-color="#9A2A3E"/><stop offset="0.50" stop-color="#5A0F1E"/><stop offset="0.58" stop-color="#9A2A3E"/><stop offset="0.67" stop-color="#5A0F1E"/><stop offset="0.75" stop-color="#9A2A3E"/><stop offset="0.83" stop-color="#5A0F1E"/><stop offset="0.92" stop-color="#9A2A3E"/></linearGradient><path d="M0 0H150C140 200 120 420 70 640 50 760 0 860 0 900Z" fill="url(#zcl)"/><g transform="translate(70 520)"><path d="M0 0C30 -10 40 20 30 40" stroke="#D9B26A" stroke-width="4" fill="none"/><circle r="9" fill="#D9B26A"/><path d="M-8 6H8L12 50H-12Z" fill="#C99A4A"/><path d="M-12 50H12" stroke="#E8C98A" stroke-width="3"/></g><linearGradient id="zcr" x1="0" y1="0" x2="1" y2="0"><stop offset="0.00" stop-color="#5A0F1E"/><stop offset="0.08" stop-color="#9A2A3E"/><stop offset="0.17" stop-color="#5A0F1E"/><stop offset="0.25" stop-color="#9A2A3E"/><stop offset="0.33" stop-color="#5A0F1E"/><stop offset="0.42" stop-color="#9A2A3E"/><stop offset="0.50" stop-color="#5A0F1E"/><stop offset="0.58" stop-color="#9A2A3E"/><stop offset="0.67" stop-color="#5A0F1E"/><stop offset="0.75" stop-color="#9A2A3E"/><stop offset="0.83" stop-color="#5A0F1E"/><stop offset="0.92" stop-color="#9A2A3E"/></linearGradient><path d="M390 0H240C250 200 270 420 320 640 340 760 390 860 390 900Z" fill="url(#zcr)"/><g transform="translate(320 520)"><path d="M0 0C-30 -10 -40 20 -30 40" stroke="#D9B26A" stroke-width="4" fill="none"/><circle r="9" fill="#D9B26A"/><path d="M-8 6H8L12 50H-12Z" fill="#C99A4A"/><path d="M-12 50H12" stroke="#E8C98A" stroke-width="3"/></g><rect width="390" height="44" fill="#5A0F1E"/><path transform="translate(0 44)" d="M0 0Q15 34 30 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M0 0Q15 34 30 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M30 0Q45 34 60 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M30 0Q45 34 60 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M60 0Q75 34 90 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M60 0Q75 34 90 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M90 0Q105 34 120 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M90 0Q105 34 120 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M120 0Q135 34 150 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M120 0Q135 34 150 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M150 0Q165 34 180 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M150 0Q165 34 180 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M180 0Q195 34 210 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M180 0Q195 34 210 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M210 0Q225 34 240 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M210 0Q225 34 240 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M240 0Q255 34 270 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M240 0Q255 34 270 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M270 0Q285 34 300 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M270 0Q285 34 300 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M300 0Q315 34 330 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M300 0Q315 34 330 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M330 0Q345 34 360 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M330 0Q345 34 360 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path transform="translate(0 44)" d="M360 0Q375 34 390 0Z" fill="#5A0F1E"/><path transform="translate(0 44)" d="M360 0Q375 34 390 0" stroke="#D9B26A" stroke-width="1.5" fill="none"/><path d="M0 44H390" stroke="#D9B26A" stroke-width="2"/></svg>
+    <span class="ztag" style="left:146px;top:96px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-2h4l2 2"/></svg>Votre photo</span>
+    <button type="button" aria-label="Lancer ou couper la musique" onClick="{{toggle}}" style="position:absolute;right:22px;top:100px;width:48px;height:48px;border-radius:50%;border:1px solid #D9B26A;background:rgba(42,7,16,.6);color:#F3D9A0;display:flex;align-items:center;justify-content:center;cursor:pointer">
+      <sc-if value="{{paused}}" hint-placeholder-val="{{true}}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg></sc-if>
+      <sc-if value="{{playing}}" hint-placeholder-val="{{false}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></sc-if>
+    </button>
+    <div style="position:absolute;left:0;right:0;top:600px;height:300px;background:linear-gradient(180deg,rgba(42,7,16,0),#2A0710 40%)"></div>
+    <div class="zup" style="position:absolute;left:0;right:0;top:640px;text-align:center;font-family:'Luxurious Roman',serif;font-size:13px;letter-spacing:.4em;color:#D9B26A">LE RIDEAU SE LÈVE SUR</div>
+    <div role="heading" aria-level="1" class="zhd" style="position:absolute;left:0;right:0;top:662px;text-align:center;font-family:'Great Vibes',cursive;font-size:50px;line-height:1.1;white-space:nowrap;background:linear-gradient(180deg,#FBE7B5,#D9B26A 60%,#A87A34);-webkit-background-clip:text;background-clip:text;color:transparent">{{d.couple.a}} <span style="font-size:38px">&amp;</span> {{d.couple.b}}</div>
+    <div style="position:absolute;left:0;right:0;top:742px;text-align:center;font-family:'Luxurious Roman',serif;font-size:20px;color:#F8ECE6">{{d.dateLong}}</div>
+    <div style="position:absolute;left:0;right:0;top:774px;text-align:center;font-family:Jost,sans-serif;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#E8C9C4">{{d.lieu.nom}} · {{d.ville}}</div>
+    <div style="position:absolute;left:0;right:0;top:830px;display:flex;justify-content:center"><a href="#" style="height:46px;padding:0 26px;border-radius:999px;border:1px solid #D9B26A;color:#F3D9A0;font-family:Jost,sans-serif;font-weight:500;font-size:11px;letter-spacing:.26em;display:flex;align-items:center">ENTRER</a></div>
+  </div>
+
+  <!-- CORPS · système de blocs V3 -->
+  <div class="k-body" style="--acc:{{k.acc}}">
+  <section class="k-sec ">
+    <span class="k-eb">Le mot des mariés</span><h2 class="k-h2">{{d.mot.titre}}</h2><p class="k-p">{{d.mot.texte}}</p><span class="k-sig">{{k.sig}}</span>
+  </section>
+  <section class="k-sec k-fig"><figure><div class="k-img" role="img" aria-label="Emplacement image 1"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Image 1 · photo ou visuel</span></div><figcaption>Notre histoire, en images</figcaption></figure></section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-band" aria-label="Compte à rebours">
+    <span class="k-eb">Le grand jour approche</span>
+    <sc-if value="{{k.live}}" hint-placeholder-val="{{true}}">
+    <div class="k-cdbox" role="timer" aria-label="{{k.cdLabel}}">
+      <div class="k-cdd"><b>{{k.cdD}}</b><span>{{k.cdDl}}</span></div>
+      <div class="k-cdr"><div><b>{{k.cdH}}</b><span>heures</span></div><div><b>{{k.cdM}}</b><span>minutes</span></div><div><b>{{k.cdS}}</b><span>secondes</span></div></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{k.done}}" hint-placeholder-val="{{false}}"><div class="k-cdbox k-cdd"><b class="k-jj">Jour J</b><span>Nous y sommes</span></div></sc-if>
+    <div class="k-cddate">{{d.dateLong}}</div>
+  </section></sc-if>
+  <!-- MINI-JEU : LE CHAT -->
+  <div class="sec">
+    <span class="lab" style="color:{{accent}}">Un invité de plus</span>
+    <p class="p">Notre chatte Mimi veut venir au mariage, elle aussi ! Aidez-la à se préparer : touchez chaque objet.</p>
+    <div style="display:flex;gap:14px;justify-content:center">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="3"><button type="button" class="it" onClick="{{it.pick}}"><sc-if value="{{it.todo}}" hint-placeholder-val="{{true}}"><span style="font-size:22px">?</span></sc-if><sc-if value="{{it.done}}" hint-placeholder-val="{{false}}"><span style="font-size:20px">✓</span></sc-if>{{it.label}}</button></sc-for>
+    </div>
+    <svg role="img" aria-label="Mimi la chatte" width="220" height="230" viewBox="0 0 220 230">
+      <ellipse cx="110" cy="200" rx="96" ry="26" fill="#A3283C"/><ellipse cx="110" cy="190" rx="92" ry="24" fill="#C03A50"/><path d="M30 190c10-14 40-18 80-18s70 4 80 18" fill="none" stroke="#8E1F33" stroke-width="3"/>
+      <path d="M70 186c-6-40 0-80 40-90 40 10 46 50 40 90z" fill="#D9D2CC"/><path d="M88 186c0-30 6-56 22-64 16 8 22 34 22 64z" fill="#F2EEEA"/>
+      <circle cx="110" cy="78" r="34" fill="#D9D2CC"/><path d="M80 60 78 30l22 18zM140 60l2-30-22 18z" fill="#D9D2CC"/><path d="M84 56l-2-18 12 12zM136 56l2-18-12 12z" fill="#E9B7B7"/>
+      <ellipse cx="98" cy="76" rx="5" ry="7" fill="#3E8A7E"/><ellipse cx="122" cy="76" rx="5" ry="7" fill="#3E8A7E"/><path d="M106 90h8l-4 4z" fill="#C97A7A"/><path d="M110 94v4M110 98c-3 3-7 3-9 0M110 98c3 3 7 3 9 0" stroke="#7A6A64" stroke-width="1.4" fill="none"/>
+      <path d="M60 86h26M62 94h24M158 86h-26M156 94h-24" stroke="#9A8F88" stroke-width="1"/>
+      <sc-if value="{{hasNoeud}}" hint-placeholder-val="{{false}}"><path d="M110 112l-18-9v18zM110 112l18-9v18z" fill="#5A1420"/><circle cx="110" cy="112" r="5" fill="#3E0E16"/></sc-if>
+      <sc-if value="{{hasSac}}" hint-placeholder-val="{{false}}"><rect x="146" y="150" width="34" height="28" rx="4" fill="#8A5A3C"/><path d="M152 150c0-12 22-12 22 0" fill="none" stroke="#6A4028" stroke-width="3"/></sc-if>
+      <sc-if value="{{hasParfum}}" hint-placeholder-val="{{false}}"><rect x="40" y="150" width="22" height="28" rx="3" fill="#E9C9A0" stroke="#B8923F"/><rect x="46" y="142" width="10" height="8" fill="#B8923F"/><path d="M64 140c4-4 8-4 10 0M66 132c4-4 8-4 10 0" stroke="#F8ECE6" stroke-width="1.2" fill="none"/></sc-if>
+    </svg>
+    <sc-if value="{{catReady}}" hint-placeholder-val="{{false}}"><p class="p" style="color:#F8ECE6">Mimi est prête ! Il ne manque plus que vous. <button type="button" class="lnk" onClick="{{resetCat}}" style="height:auto">Recommencer</button></p></sc-if>
+  </div>
+  <sc-if value="{{k.showStory}}" hint-placeholder-val="{{true}}">
+  <section class="k-sec ">
+    <span class="k-eb">Notre histoire</span><h2 class="k-h2">Au fil des années</h2>
+    <div class="k-chips" role="tablist" aria-label="Années"><sc-for list="{{k.story}}" as="s"><button type="button" role="tab" class="k-chip" style="{{s.st}}" onClick="{{s.pick}}">{{s.annee}}</button></sc-for></div>
+    <article class="k-card k-story"><div class="k-img k-img-s" role="img" aria-label="Photo de cette année"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Photo · {{k.cur.annee}}</span></div><div class="k-pad"><h3 class="k-h3">{{k.cur.titre}}</h3><p class="k-p">{{k.cur.texte}}</p></div></article>
+  </section>
+  </sc-if>
+  <section class="k-sec ">
+    <span class="k-eb">Programme</span><h2 class="k-h2">Le déroulé de la journée</h2>
+    <ol class="k-card k-tl">
+      <sc-for list="{{k.prog}}" as="e">
+        <sc-if value="{{e.isDay}}" hint-placeholder-val="{{false}}"><li class="k-day">{{e.jour}}</li></sc-if>
+        <sc-if value="{{e.isEv}}" hint-placeholder-val="{{true}}"><li class="k-ev"><time>{{e.heure}}</time><span class="k-dot" aria-hidden="true"></span><div><b>{{e.titre}}</b><span>{{e.lieu}}</span></div></li></sc-if>
+      </sc-for>
+    </ol>
+    <a href="#" class="k-btn2"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13.5v4M10 15.5h4"/></svg>Ajouter à mon agenda</a>
+  </section>
+  <section class="k-sec k-fig"><figure><div class="k-img" role="img" aria-label="Emplacement image 2"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Image 2 · photo ou visuel</span></div><figcaption>Le salon du château</figcaption></figure></section>
+  <section class="k-sec ">
+    <span class="k-eb">Le lieu</span><h2 class="k-h2">{{d.lieu.nom}}</h2>
+    <div class="k-card k-venue"><svg class="k-map" viewBox="0 0 342 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="342" height="170" class="m0"/><path d="M-10 130C60 110 90 150 160 136S260 96 352 120V180H-10Z" class="m1"/><path d="M0 52H342M0 96H342M70 0V170M196 0V170M286 0V170" class="m2"/><path d="M-10 20 352 150M120 0 40 170" class="m3"/><g transform="translate(196 74)"><circle r="22" class="m4"><animate attributeName="r" values="10;26;10" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="2.6s" repeatCount="indefinite"/></circle><path d="M0 14S-12 3-12-5A12 12 0 0 1 12-5C12 3 0 14 0 14Z" class="m5"/><circle cy="-5" r="4.2" class="m6"/></g></svg><div class="k-pad">
+      <div class="k-row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>{{d.lieu.adresse}}</span></div>
+      <sc-for list="{{k.infos}}" as="i"><div class="k-row"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>{{i.t}}</span></div></sc-for>
+      <div class="k-btns"><a href="#" class="k-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Itinéraire</a><a href="#" class="k-btn3" aria-label="Copier l'adresse"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></a></div>
+    </div></div>
+  </section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Dress code</span><h2 class="k-h2">{{d.dress.titre}}</h2><p class="k-p">{{d.dress.texte}}</p><div class="k-sws" aria-label="Couleurs conseillées"><sc-for list="{{k.colors}}" as="c"><span class="k-sw" style="{{c.st}}"></span></sc-for></div>
+  </section></sc-if>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Cadeaux</span><h2 class="k-h2">Une attention ?</h2><div class="k-card k-gift"><span class="k-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9C9.5 9 7.5 7.8 7.5 6.2a2 2 0 0 1 4-.2L12 9zm0 0c2.5 0 4.5-1.2 4.5-2.8a2 2 0 0 0-4-.2L12 9z"/></svg></span><p class="k-p">{{d.cadeaux}}</p><a href="#" class="k-btn2">Voir la liste de cadeaux</a></div>
+  </section></sc-if>
+  <section class="k-sec ">
+    <span class="k-eb">Bon à savoir</span><h2 class="k-h2">Infos pratiques</h2><p class="k-p">{{k.ipTxt}}</p>
+  </section>
+  <section class="k-sec"><div class="k-rsvp">
+    <sc-if value="{{k.pending}}" hint-placeholder-val="{{true}}">
+      <span class="k-eb">Réponse avant le {{d.rsvpAvant}}</span>
+      <h2 class="k-h2">Serez-vous des nôtres ?</h2>
+      <button type="button" class="k-btn" onClick="{{k.yes}}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Je serai là</button>
+      <button type="button" class="k-btn2" onClick="{{k.no}}">Je ne pourrai pas venir</button>
+    </sc-if>
+    <sc-if value="{{k.said}}" hint-placeholder-val="{{false}}">
+      <span class="k-ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+      <h2 class="k-h2">{{k.thTitle}}</h2><p class="k-p">{{k.thText}}</p>
+      <button type="button" class="k-lnk" onClick="{{k.reset}}">Modifier ma réponse</button>
+    </sc-if>
+  </div></section>
+  <sc-if value="{{k.prem}}" hint-placeholder-val="{{true}}"><section class="k-sec ">
+    <span class="k-eb">Livre d'or</span><h2 class="k-h2">Un mot pour nous</h2><div class="k-card k-pad k-book"><label>Votre message</label><div class="k-inp">Écrivez quelques mots…</div><div class="k-inp k-inp1">Votre prénom</div><a href="#" class="k-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Envoyer mon message</a></div>
+  </section></sc-if>
+  <section class="k-sec ">
+    <span class="k-eb">Contacts</span><h2 class="k-h2">Une question ?</h2><p class="k-p">Pour toute question, notre coordinatrice Estelle vous répondra avec plaisir.</p><a href="#" class="k-btn2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>+225 07 00 00 00 00</a>
+  </section>
+  <footer class="k-foot"><span class="k-mark" aria-hidden="true"></span><span class="k-fbig">{{k.sig}}</span><span class="k-eb">{{d.dateCourte}} · {{d.ville}}</span></footer>
+  <sc-if value="{{k.std}}" hint-placeholder-val="{{false}}"><p style="margin:0;padding:6px 22px 30px;text-align:center;font-family:var(--body);font-size:13px;line-height:18px;color:var(--tx)">Créé avec <strong>MonInvit</strong></p></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent": {"editor": "color", "default": "#F8ECE6", "options": ["#F8ECE6", "#E9B79E", "#D9A44E"]}, "showStory": {"editor": "boolean", "default": true}, "offre": {"editor": "enum", "options": ["premium", "standard"], "default": "premium"}, "$preview": {"width": 390, "height": 5900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { now: Date.now(), story: 0, rsvp: null , playing: false, picked: {} };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  data() {
+    return {
+      "titre": "Bordeaux",
+      "couple": {
+        "a": "Esther",
+        "b": "Romaric"
+      },
+      "dateISO": "2027-12-11T15:00:00Z",
+      "dateLong": "samedi 11 décembre 2027",
+      "dateCourte": "11 · 12 · 2027",
+      "ville": "Bingerville",
+      "mot": {
+        "titre": "Détails du jour",
+        "texte": "Ne vous souciez pas des fleurs ou des cadeaux : le plus beau présent, c'est votre présence et vos mots doux. Un groupe WhatsApp permettra de partager les photos le jour J."
+      },
+      "histoire": [
+        {
+          "annee": "2018",
+          "titre": "La chorale",
+          "texte": "Elle au premier rang, lui au fond. Un cantique, puis un café."
+        },
+        {
+          "annee": "2022",
+          "titre": "Mimi",
+          "texte": "Une petite chatte trouvée sous la pluie, adoptée à deux."
+        },
+        {
+          "annee": "2026",
+          "titre": "La demande",
+          "texte": "Un soir de Noël, devant toute la famille."
+        }
+      ],
+      "programme": [
+        {
+          "heure": "11:00",
+          "titre": "Mairie",
+          "lieu": "Mairie de Bingerville"
+        },
+        {
+          "heure": "15:00",
+          "titre": "Mariage religieux",
+          "lieu": "Église Sainte-Thérèse, Bingerville"
+        },
+        {
+          "heure": "18:00",
+          "titre": "Cocktail",
+          "lieu": "Château des Lagunes"
+        },
+        {
+          "heure": "20:00",
+          "titre": "Dîner et bal",
+          "lieu": "Château des Lagunes"
+        }
+      ],
+      "lieu": {
+        "nom": "Château des Lagunes",
+        "adresse": "Route de Bingerville, Abidjan"
+      },
+      "dress": {
+        "titre": "Dress code",
+        "texte": "Nous serions ravis que vous suiviez notre palette : du crème au chocolat, en passant par le bordeaux.",
+        "couleurs": [
+          "#F8F1EA",
+          "#E9DCCF",
+          "#D9C3AE",
+          "#A89080",
+          "#6E5040",
+          "#3E2A20",
+          "#141010"
+        ]
+      },
+      "cadeaux": "Votre présence est le plus beau cadeau. Une urne sera disponible pour ceux qui le souhaitent.",
+      "rsvpAvant": "15 novembre",
+      "merci": {
+        "titre": "Merci !",
+        "texte": "Mimi et nous avons hâte de vous voir."
+      }
+    };
+  }
+  _base() {
+    const d = this.data();
+    const accent = this.props.accent ?? '#F8ECE6';
+    const showStory = this.props.showStory ?? true;
+    let ms = Math.max(0, new Date(d.dateISO).getTime() - this.state.now);
+    const day = Math.floor(ms / 86400000); ms -= day * 86400000;
+    const h = Math.floor(ms / 3600000); ms -= h * 3600000;
+    const m = Math.floor(ms / 60000); ms -= m * 60000;
+    const s = Math.floor(ms / 1000);
+    const p2 = (n) => String(n).padStart(2, '0');
+    const cd = [{ v: p2(day), l: 'jours' }, { v: p2(h), l: 'heures' }, { v: p2(m), l: 'min' }, { v: p2(s), l: 'sec' }];
+    const story = d.histoire.map((x, i) => ({ ...x, pick: () => this.setState({ story: i }),
+      style: i === this.state.story ? 'background:' + accent + ';color:#7A1F2E;border-color:' + accent : 'background:transparent;color:#F8ECE6' }));
+    const r = this.state.rsvp;
+    return {
+      d, accent, showStory, cd, story, cur: d.histoire[this.state.story],
+      cdLabel: day + ' jours, ' + h + ' heures, ' + m + ' minutes',
+      pending: r === null, said: r !== null,
+      thanksTitle: r === 'no' ? 'Merci de nous avoir prévenus' : d.merci.titre,
+      thanksText: r === 'no' ? 'Vous pouvez nous laisser un mot dans le livre d\'or.' : d.merci.texte,
+      yes: () => this.setState({ rsvp: 'yes' }), no: () => this.setState({ rsvp: 'no' }), reset: () => this.setState({ rsvp: null }),
+      playing: this.state.playing, paused: !this.state.playing, toggle: () => this.setState({ playing: !this.state.playing }), items: [['noeud', 'Le nœud'], ['sac', 'Le sac'], ['parfum', 'Le parfum']].map(([id, label]) => ({ id, label, done: !!this.state.picked[id], todo: !this.state.picked[id], pick: () => this.setState({ picked: { ...this.state.picked, [id]: true } }) })), hasNoeud: !!this.state.picked.noeud, hasSac: !!this.state.picked.sac, hasParfum: !!this.state.picked.parfum, catReady: Object.keys(this.state.picked).length === 3, catNotReady: Object.keys(this.state.picked).length < 3, resetCat: () => this.setState({ picked: {} }),
+    };
+  }
+
+  _k(b) {
+    const d = this.data(); const s = this.state || {}; const F = 'MAR'; const std = (this.props.offre ?? 'premium') === 'standard';
+    let ms = new Date(d.dateISO).getTime() - Date.now(); const live = ms > 0; ms = Math.max(0, ms);
+    const D = Math.floor(ms / 864e5); ms -= D * 864e5; const H = Math.floor(ms / 36e5); ms -= H * 36e5;
+    const M = Math.floor(ms / 6e4); ms -= M * 6e4; const S = Math.floor(ms / 1e3);
+    const p2 = n => String(n).padStart(2, '0');
+    const prog = (d.programme || []).map(e => e.jour ? { isDay: true, isEv: false, jour: e.jour } : Object.assign({ isDay: false, isEv: true }, e));
+    const hist = d.histoire || []; const si = Math.min(s.kStory || 0, Math.max(0, hist.length - 1));
+    const story = hist.map((x, i) => Object.assign({}, x, { pick: () => this.setState({ kStory: i }), st: i === si ? 'background:var(--acc);color:var(--on);border-color:var(--acc)' : '' }));
+    const r = s.kRsvp || null;
+    const dr = d.dress || d.tenue || {};
+    const colors = (dr.couleurs || []).map(h => ({ st: 'background:' + h }));
+    const lieu = d.lieu || {};
+    const infos = (F === 'ENT' ? (d.acces || []) : (lieu.infos || [])).map(t => ({ t }));
+    const g = d.galerie || [];
+    const ini = n => (n || '').replace(/^(Dr|M\.|Mme)\s+/, '').split(/\s+/).filter(w => /^[A-ZÀ-Ý]/.test(w)).slice(0, 2).map(w => w[0]).join('');
+    const mot = d.mot || {};
+    const sig = F === 'MAR' ? d.couple.a + ' & ' + d.couple.b : F === 'ANN' ? (mot.signe || d.prenom) : F === 'DEC' ? d.famille : d.titre;
+    const noTxt = F === 'DEC' ? 'Votre soutien compte. Vous pouvez laisser un mot dans le registre.' : F === 'ENT' ? 'Merci de nous avoir prévenus. À une prochaine fois.' : "Vous pouvez nous laisser un mot dans le livre d'or.";
+    return {
+      acc: (this.props.accent ?? '#F8ECE6'), live, done: !live, prem: !std, std, ipTxt: d.infosPratiques || "Parking sur place. Merci d'arriver 30 minutes avant la cérémonie. Pour toute question, un proche des mariés vous répond.", ipBtn: "Appeler un contact",
+      cdD: p2(D), cdDl: D === 1 ? 'jour' : 'jours', cdH: p2(H), cdM: p2(M), cdS: p2(S),
+      cdLabel: D + ' jours, ' + H + ' heures et ' + M + ' minutes',
+      prog, story, cur: hist[si] || {}, showStory: b.showStory !== false && hist.length > 0 && !std,
+      pending: !r, said: !!r,
+      yes: () => this.setState({ kRsvp: 'yes' }), no: () => this.setState({ kRsvp: 'no' }), reset: () => this.setState({ kRsvp: null }),
+      thTitle: r === 'no' ? 'Merci de nous avoir prévenus' : (d.merci || {}).titre, thText: r === 'no' ? (std && F !== 'ENT' ? (F === 'DEC' ? 'Votre soutien compte pour la famille.' : 'Merci, nous penserons à vous ce jour-là.') : noTxt) : (d.merci || {}).texte,
+      colors, infos, g0: g[0] || '', g1: g[1] || '', g2: g[2] || '', sig,
+      spk: (d.intervenants || []).map(x => Object.assign({ ini: ini(x.nom) }, x)),
+      parts: Array.from({ length: d.partenaires || 0 }, (_, i) => ({ n: i + 1 })),
+      av: d.avantages || [], hasAv: (d.avantages || []).length > 0,
+      motIni: ini(mot.auteur), m1: (F === 'MAR' ? d.couple.a : (d.prenom || ' ')).charAt(0), m2: F === 'MAR' ? d.couple.b.charAt(0) : '', hasMotTitre: !!mot.titre,
+    };
+  }
+  renderVals() {
+    const b = this._base();
+    return Object.assign({}, b, { k: this._k(b) });
+  }
+}
+</script>
+</body>
+</html>

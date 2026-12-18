@@ -44,7 +44,7 @@ const fetchThemesForFamily = createServerFn({ method: "GET" }).handler(async () 
   }
 });
 
-const MOOD_FILTERS = ["Tous", "Classique", "Botanique", "Héritage africain", "Moderne", "Festif", "Doux"];
+const MOOD_FILTERS = ["Tous", "Romantique", "Héritage africain", "Moderne", "Entreprise", "Classic"];
 
 export const Route = createFileRoute("/creer/theme")({
   head: () => ({ meta: [{ title: "Choisissez un thème — MonInvit" }] }),
