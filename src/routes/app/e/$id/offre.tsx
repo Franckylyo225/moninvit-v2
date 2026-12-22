@@ -1,7 +1,20 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, Info, Loader2 } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  Clock,
+  Info,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  Mic,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { eventKey, offerQuery } from "@/lib/event-queries";
 import { formatPrice } from "@/lib/offer.functions";
@@ -12,7 +25,6 @@ import {
   startOfferCheckout,
 } from "@/lib/offers.functions";
 import { safeReturnTo, tierRank, type OfferTier } from "@/lib/offers";
-import { GoldDot } from "@/components/organisation/ui";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
 interface OffreSearch {
@@ -52,6 +64,9 @@ const longDate = (iso: string | null | undefined) =>
     ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
+/** 21 jours se disent « 3 sem. » ; le reste reste en jours. */
+const duration = (days: number) => (days >= 7 && days % 7 === 0 ? `${days / 7} sem.` : `${days} j`);
+
 function OffrePage() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
@@ -64,9 +79,6 @@ function OffrePage() {
   const [picked, setPicked] = useState<OfferTier | null>(search.target ?? null);
   // Une offre déjà acquise ne se rachète pas : Premium acquis, Premium reste choisi.
   const choice: OfferTier = owned === "premium" ? "premium" : (picked ?? owned ?? "premium");
-  const ownsChoice = tierRank(owned) >= tierRank(choice);
-
-  const wantsPublish = !!o && !o.isPublished && (search.intent === "publish" || ownsChoice);
 
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -86,12 +98,16 @@ function OffrePage() {
 
   const back = safeReturnTo(search.from, `/app/e/${id}/accueil`);
 
-  /** Ce que l'utilisateur paiera pour l'offre choisie, ou `null` s'il n'a rien à payer. */
-  const price = useMemo(() => {
-    if (!o || ownsChoice) return null;
+  const owns = (t: OfferTier) => tierRank(owned) >= tierRank(t);
+  /** Ce que l'utilisateur paiera pour une offre, ou `null` s'il n'a rien à payer. */
+  const priceOf = (t: OfferTier): number | null => {
+    if (!o || owns(t)) return null;
     if (owned === "standard") return o.upgradePrice;
-    return codeQuote ? codeQuote[choice] : o.prices[choice];
-  }, [o, ownsChoice, owned, codeQuote, choice]);
+    return codeQuote ? codeQuote[t] : o.prices[t];
+  };
+  /** L'utilisateur vient publier, ou l'offre voulue est déjà à lui. */
+  const publishing = (t: OfferTier) =>
+    !!o && !o.isPublished && (search.intent === "publish" || owns(t));
 
   const done = async (to: string) => {
     await queryClient.invalidateQueries({ queryKey: eventKey(id) });
@@ -113,13 +129,15 @@ function OffrePage() {
     }
   };
 
-  const act = async () => {
+  const act = async (target: OfferTier = choice) => {
     if (!o) return;
     setBusy("action");
     setError(null);
+    const wantsPublish = publishing(target);
+    const price = priceOf(target);
     const publishSlug = wantsPublish ? slug.replace(/-+$/, "") || null : null;
     try {
-      if (ownsChoice) {
+      if (owns(target)) {
         const out = await publishEventNow({ data: { eventId: id, slug: publishSlug } });
         await done(out.slug ? `/app/e/${id}/partage` : back);
         return;
@@ -129,7 +147,7 @@ function OffrePage() {
           data: {
             eventId: id,
             code: codeQuote.code,
-            target: choice,
+            target,
             publishAfter: wantsPublish,
             slug: publishSlug,
           },
@@ -140,7 +158,7 @@ function OffrePage() {
       const out = await startOfferCheckout({
         data: {
           eventId: id,
-          target: choice,
+          target,
           publishAfter: wantsPublish,
           slug: publishSlug,
           returnTo: wantsPublish ? `/app/e/${id}/partage` : back,
@@ -172,228 +190,566 @@ function OffrePage() {
     );
   }
 
-  const premiumActive = owned === "premium";
-  const title = premiumActive
-    ? "Premium est actif"
-    : owned === "standard"
-      ? wantsPublish && choice === "standard"
-        ? "Publier votre page"
-        : "Passer en Premium"
-      : "Choisissez votre offre";
-  const lead = premiumActive
-    ? o.isPublished
-      ? `Votre page est en ligne jusqu'au ${longDate(o.onlineUntil)}.`
-      : "Tout est débloqué pour cet événement. Publiez quand vous êtes prêts."
-    : owned === "standard"
-      ? "Standard est acquis pour cet événement. Premium ne coûte que la différence."
-      : "Paiement unique, pour cet événement. La mise en ligne est incluse.";
+  const mode: "first" | "upgrade" | "active" =
+    owned === "premium" ? "active" : owned === "standard" ? "upgrade" : "first";
+  const goBack = () => router.history.push(back);
+  const slugField = (
+    <SlugField
+      slug={slug}
+      onChange={(v) => {
+        setSlugTouched(true);
+        setSlug(v);
+      }}
+    />
+  );
+  const note = (
+    <>
+      {error && (
+        <p role="alert" className="mt-4 text-[14px] font-semibold text-framboise-500">
+          {error}
+        </p>
+      )}
+    </>
+  );
 
-  const showPremiumLoss =
-    choice === "standard" && o.premiumItems.length > 0 && (wantsPublish || o.isPublished);
-  const paymentClosed = price != null && price > 0 && !o.paymentsEnabled;
-
-  let cta: string | null;
-  if (ownsChoice) cta = wantsPublish ? "Publier ma page" : null;
-  else if (price === 0) cta = wantsPublish ? "Activer et publier" : "Activer avec le code";
-  else {
-    const p = formatPrice(price);
-    cta = wantsPublish ? `Payer ${p} et publier` : `Payer ${p}`;
+  /* ------------------------------------------------- Premium déjà actif --- */
+  if (mode === "active") {
+    const publishNow = publishing("premium");
+    return (
+      <Page>
+        <Header onBack={goBack} title="Votre formule" />
+        <StatusCard
+          label="Formule actuelle : Premium"
+          detail={
+            o.isPublished
+              ? `En ligne jusqu'au ${longDate(o.onlineUntil)}`
+              : "Tout est débloqué. Publiez quand vous êtes prêts."
+          }
+          pill="Premium acquis"
+        />
+        {publishNow && <div className="mt-5">{slugField}</div>}
+        {note}
+        <Dock>
+          {publishNow ? (
+            <PrimaryButton busy={busy === "action"} onClick={() => act("premium")}>
+              Publier ma page
+            </PrimaryButton>
+          ) : (
+            <button
+              type="button"
+              onClick={goBack}
+              className="flex h-[54px] w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
+            >
+              Retour
+            </button>
+          )}
+        </Dock>
+      </Page>
+    );
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="px-5 pt-2 pb-6">
-        <Header onBack={() => router.history.push(back)} title="Offre" />
+  /* -------------------------------- Standard acquis : changer de formule --- */
+  if (mode === "upgrade") {
+    const price = o.upgradePrice;
+    const closed = price != null && price > 0 && !o.paymentsEnabled;
+    const bd = o.upgradeBreakdown;
+    const publishStandard = publishing("standard");
+    const rows = featureRows(o.family, o.durations);
+    return (
+      <Page>
+        <Header onBack={goBack} title="Changer de formule" />
+        <StatusCard
+          label="Formule actuelle : Standard"
+          detail={
+            o.isPublished ? `En ligne jusqu'au ${longDate(o.onlineUntil)}` : "Pas encore publiée"
+          }
+          pill="Standard acquis"
+        />
 
-        <h2 className="mt-2 text-[28px] leading-[1.1] font-bold tracking-tight">{title}</h2>
-        <p className="mt-2 text-[14.5px] leading-relaxed text-v3-muted">{lead}</p>
-
-        {/* Les deux offres */}
-        <div role="radiogroup" aria-label="Offre" className="mt-5 flex flex-col gap-3">
-          <OfferCard
-            tier="standard"
-            selected={choice === "standard"}
-            owned={owned === "standard"}
-            disabled={premiumActive}
-            onSelect={() => setPicked("standard")}
-            price={owned ? null : formatPrice(codeQuote ? codeQuote.standard : o.prices.standard)}
-            was={
-              codeQuote && codeQuote.standard !== o.prices.standard
-                ? formatPrice(o.prices.standard)
-                : null
-            }
-            promo={o.promoLabels.standard}
-            points={[
-              "Votre page, personnalisée",
-              "Invités et confirmations de présence",
-              "Partage par lien, WhatsApp et QR code",
-              "Statistiques de visite et de réponses",
-              `En ligne jusqu'à ${o.durations.standardDaysAfterEvent} jours après l'événement`,
-            ]}
-          />
-          <OfferCard
-            tier="premium"
-            selected={choice === "premium"}
-            owned={premiumActive}
-            onSelect={() => setPicked("premium")}
-            price={
-              premiumActive
-                ? null
-                : owned === "standard"
-                  ? formatPrice(o.upgradePrice)
-                  : formatPrice(codeQuote ? codeQuote.premium : o.prices.premium)
-            }
-            priceNote={owned === "standard" ? "la différence avec Standard" : null}
-            was={
-              codeQuote && codeQuote.premium !== o.prices.premium
-                ? formatPrice(o.prices.premium)
-                : null
-            }
-            promo={owned ? null : o.promoLabels.premium}
-            points={[
-              "Tout ce que Standard comprend",
-              "Thèmes, sections et effets Premium",
-              "Plan de table et accueil des invités",
-              "Budget, planning et livre d'or",
-              `En ligne ${o.durations.premiumMonthsOnline} mois après la publication`,
-            ]}
-          />
+        <div className="mt-3 text-center">
+          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
+            <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+            Premium
+          </span>
         </div>
+        <h2 className="mt-2 text-center text-[24px] leading-[1.15] font-bold tracking-tight">
+          Tout débloquer pour
+          <br />
+          votre grand jour
+        </h2>
 
-        {showPremiumLoss && (
+        <ul className="mt-3 rounded-[24px] border border-v3-border bg-white px-4 py-1 [&>*+*]:border-t [&>*+*]:border-[#F1ECE8]">
+          {rows.map((r) => (
+            <li key={r.title} className="flex items-center gap-3 py-2">
+              <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[#FDE8EE] text-framboise-500">
+                <r.icon size={18} strokeWidth={1.8} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[14.5px] leading-tight">{r.title}</b>
+                <span className="text-[12.5px] text-v3-muted">{r.sub}</span>
+              </span>
+              <Check
+                size={16}
+                strokeWidth={2.6}
+                className="shrink-0 text-framboise-500"
+                aria-label="inclus"
+              />
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-[#4A423E]">
+          <ShieldCheck
+            size={15}
+            strokeWidth={2}
+            className="shrink-0 text-[#1F8A55]"
+            aria-hidden="true"
+          />
+          Votre page, votre lien et vos réponses sont conservés.
+        </p>
+
+        {!o.isPublished && <div className="mt-5">{slugField}</div>}
+        {closed && (
           <Note>
-            Votre page utilise des éléments Premium : {o.premiumItems.join(", ")}. En Standard, la
-            page en ligne ne les affichera pas. Vous pourrez passer en Premium plus tard.
+            Le paiement en ligne ouvre bientôt. Votre page reste enregistrée : vous pourrez passer
+            en Premium dès son ouverture.
           </Note>
         )}
-
-        {/* Lien public, à la publication */}
-        {wantsPublish && (
-          <div className="mt-5">
-            <label htmlFor="slug" className="text-[14px] font-bold">
-              Le lien de votre page
-            </label>
-            <div className="mt-2 flex h-[54px] items-center rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 focus-within:border-v3-ink">
-              <span className="shrink-0 text-[15px] text-v3-muted">moninvit.com/e/</span>
-              <input
-                id="slug"
-                value={slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(cleanSlug(e.target.value));
-                }}
-                inputMode="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none"
-              />
-            </div>
-            <p className="mt-1.5 text-[12.5px] text-v3-muted">
-              Si ce lien est déjà pris, un numéro y sera ajouté.
-            </p>
-          </div>
-        )}
-
-        {/* Code d'accès, au premier achat seulement */}
-        {!owned && (
-          <div className="mt-5">
-            {!codeOpen ? (
-              <button
-                type="button"
-                onClick={() => setCodeOpen(true)}
-                className="flex h-11 items-center text-[14px] font-bold underline underline-offset-4"
-              >
-                J'ai un code
-              </button>
-            ) : (
-              <div>
-                <label htmlFor="code" className="text-[14px] font-bold">
-                  Votre code
-                </label>
-                <div className="mt-2 flex gap-2">
-                  <input
-                    id="code"
-                    value={code}
-                    onChange={(e) => {
-                      setCode(e.target.value.toUpperCase());
-                      setCodeQuote(null);
-                    }}
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="h-[50px] min-w-0 flex-1 rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[15px] font-semibold tracking-wide outline-none focus:border-v3-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={applyCode}
-                    disabled={busy !== null || !code.trim()}
-                    className="flex h-[50px] items-center rounded-pilule border-[1.5px] border-v3-ink bg-white px-5 text-[14px] font-bold disabled:opacity-50"
-                  >
-                    {busy === "code" ? <Loader2 size={16} className="animate-spin" /> : "Appliquer"}
-                  </button>
-                </div>
-                {codeQuote && (
-                  <p className="mt-1.5 text-[12.5px] font-semibold text-[#1F8A55]">
-                    Code {codeQuote.code} appliqué.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {o.hasPendingPayment && !ownsChoice && o.paymentsEnabled && (
+        {o.hasPendingPayment && o.paymentsEnabled && (
           <Note>
             Un paiement a déjà été commencé pour cet événement. S'il a abouti, l'offre s'activera
             d'elle-même dans quelques minutes.
           </Note>
         )}
+        {note}
 
-        {paymentClosed && (
-          <Note>
-            Le paiement en ligne ouvre bientôt. Votre page reste enregistrée : vous pourrez la
-            publier dès son ouverture. Si vous avez un code, il fonctionne déjà.
-          </Note>
-        )}
+        <Dock>
+          {bd && (
+            <>
+              <DockRow label="Premium" value={formatPrice(bd.premium) ?? ""} />
+              <DockRow
+                label="Standard déjà acquis"
+                value={`− ${formatPrice(bd.standardAcquired) ?? ""}`}
+              />
+            </>
+          )}
+          <div className="mt-2 mb-3 flex items-baseline justify-between border-t border-dashed border-v3-border-soft pt-2">
+            <span className="font-bold">À payer</span>
+            <b className="text-[24px] tracking-tight">{formatPrice(price) ?? "—"}</b>
+          </div>
+          <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act("premium")}>
+            {closed ? "Paiement bientôt disponible" : "Passer à Premium"}
+          </PrimaryButton>
+          {publishStandard && (
+            <button
+              type="button"
+              onClick={() => act("standard")}
+              disabled={busy !== null}
+              className="mt-2 flex h-11 w-full items-center justify-center text-[14px] font-bold underline underline-offset-4 disabled:opacity-50"
+            >
+              Publier en Standard
+            </button>
+          )}
+          {o.paymentsEnabled && (
+            <SecureLine text="Activation immédiate · paiement sécurisé par Paystack" />
+          )}
+        </Dock>
+      </Page>
+    );
+  }
 
-        {error && (
-          <p role="alert" className="mt-4 text-[14px] font-semibold text-framboise-500">
-            {error}
-          </p>
+  /* ------------------------------------ Premier achat : choisir l'offre --- */
+  const price = priceOf(choice);
+  const wantsPublish = publishing(choice);
+  const closed = price != null && price > 0 && !o.paymentsEnabled;
+  const showPremiumLoss =
+    choice === "standard" && o.premiumItems.length > 0 && (wantsPublish || o.isPublished);
+  const stdDur = duration(o.durations.standardDaysAfterEvent);
+
+  let cta: string;
+  if (price === 0) cta = wantsPublish ? "Activer et publier" : "Activer avec le code";
+  else cta = wantsPublish ? "Payer et publier ma page" : `Payer ${formatPrice(price)}`;
+
+  return (
+    <Page>
+      <Header onBack={goBack} title={wantsPublish ? "Publier" : "Offre"} />
+      <h2 className="mt-1 text-center text-[26px] leading-[1.1] font-bold tracking-tight">
+        Choisissez votre offre
+      </h2>
+      <p className="mt-1 text-center text-[13px] text-v3-muted">
+        Paiement unique · votre lien ne change pas
+      </p>
+
+      <div className="mt-3.5 rounded-[24px] border border-v3-border bg-white px-3.5 pt-3.5 pb-1">
+        <table className="w-full border-collapse text-[13.5px]">
+          <thead>
+            <tr>
+              <th className="pb-2 text-left text-[12px] font-bold text-v3-muted">
+                Fonctionnalités
+              </th>
+              <th
+                className={`w-[84px] rounded-t-[12px] px-1 pt-2 pb-2 text-center text-[13px] ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}
+              >
+                Standard
+              </th>
+              <th
+                className={`w-[84px] rounded-t-[12px] px-1 pt-2 pb-2 text-center text-[13px] text-framboise-500 ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}
+              >
+                Premium
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {compareRows(o.durations, stdDur).map((r) => (
+              <tr key={r.label} className="border-t border-[#F1ECE8]">
+                <td className="py-2.5 pr-2 leading-tight">{r.label}</td>
+                <td className={`text-center ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}>
+                  <Cell value={r.standard} />
+                </td>
+                <td className={`text-center ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}>
+                  <Cell value={r.premium} premium />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div role="radiogroup" aria-label="Offre" className="mt-3.5 grid grid-cols-2 gap-2.5">
+        <OfferTile
+          tier="premium"
+          selected={choice === "premium"}
+          onSelect={() => setPicked("premium")}
+          price={formatPrice(codeQuote ? codeQuote.premium : o.prices.premium)}
+          was={
+            codeQuote && codeQuote.premium !== o.prices.premium
+              ? formatPrice(o.prices.premium)
+              : null
+          }
+          sub={`En ligne ${o.durations.premiumMonthsOnline} mois`}
+          promo={o.promoLabels.premium}
+        />
+        <OfferTile
+          tier="standard"
+          selected={choice === "standard"}
+          onSelect={() => setPicked("standard")}
+          price={formatPrice(codeQuote ? codeQuote.standard : o.prices.standard)}
+          was={
+            codeQuote && codeQuote.standard !== o.prices.standard
+              ? formatPrice(o.prices.standard)
+              : null
+          }
+          sub={`En ligne ${stdDur} après l'événement`}
+          promo={o.promoLabels.standard}
+        />
+      </div>
+
+      {showPremiumLoss && (
+        <Note>
+          Votre page utilise des éléments Premium : {o.premiumItems.join(", ")}. En Standard, la
+          page en ligne ne les affichera pas. Vous pourrez passer en Premium plus tard.
+        </Note>
+      )}
+
+      {wantsPublish && <div className="mt-5">{slugField}</div>}
+
+      <div className="mt-5">
+        {!codeOpen ? (
+          <button
+            type="button"
+            onClick={() => setCodeOpen(true)}
+            className="flex h-11 items-center text-[14px] font-bold underline underline-offset-4"
+          >
+            J'ai un code
+          </button>
+        ) : (
+          <div>
+            <label htmlFor="code" className="text-[14px] font-bold">
+              Votre code
+            </label>
+            <div className="mt-2 flex gap-2">
+              <input
+                id="code"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.toUpperCase());
+                  setCodeQuote(null);
+                }}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                className="h-[50px] min-w-0 flex-1 rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[16px] font-semibold tracking-wide outline-none focus:border-v3-ink"
+              />
+              <button
+                type="button"
+                onClick={applyCode}
+                disabled={busy !== null || !code.trim()}
+                className="flex h-[50px] items-center rounded-pilule border-[1.5px] border-v3-ink bg-white px-5 text-[14px] font-bold disabled:opacity-50"
+              >
+                {busy === "code" ? <Loader2 size={16} className="animate-spin" /> : "Appliquer"}
+              </button>
+            </div>
+            {codeQuote && (
+              <p className="mt-1.5 text-[12.5px] font-semibold text-[#1F8A55]">
+                Code {codeQuote.code} appliqué.
+              </p>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Action principale */}
-      <div className="sticky bottom-0 mt-auto border-t border-v3-border bg-white/95 px-5 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur">
-        {cta ? (
-          <button
-            type="button"
-            onClick={act}
-            disabled={busy !== null || paymentClosed}
-            aria-disabled={busy !== null || paymentClosed}
-            className="flex h-[56px] w-full items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
-          >
-            {busy === "action" && <Loader2 size={18} className="animate-spin" />}
-            {paymentClosed ? "Paiement bientôt disponible" : cta}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => router.history.push(back)}
-            className="flex h-[56px] w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
-          >
-            Retour
-          </button>
+      {o.hasPendingPayment && o.paymentsEnabled && (
+        <Note>
+          Un paiement a déjà été commencé pour cet événement. S'il a abouti, l'offre s'activera
+          d'elle-même dans quelques minutes.
+        </Note>
+      )}
+      {closed && (
+        <Note>
+          Le paiement en ligne ouvre bientôt. Votre page reste enregistrée : vous pourrez la publier
+          dès son ouverture. Si vous avez un code, il fonctionne déjà.
+        </Note>
+      )}
+      {note}
+
+      <Dock>
+        <div className="mt-0.5 mb-2.5 flex items-baseline justify-between">
+          <span className="font-semibold text-v3-muted">
+            Total · {choice === "premium" ? "Premium" : "Standard"}
+          </span>
+          <b className="text-[22px] tracking-tight">{formatPrice(price) ?? "—"}</b>
+        </div>
+        <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act(choice)}>
+          {closed ? "Paiement bientôt disponible" : cta}
+        </PrimaryButton>
+        {o.paymentsEnabled && (
+          <SecureLine text="Paiement sécurisé par Paystack · reçu par e-mail" />
         )}
+      </Dock>
+    </Page>
+  );
+}
+
+/* ------------------------------------------------------------- contenu --- */
+
+type Durations = {
+  standardDaysAfterEvent: number;
+  premiumMonthsOnline: number;
+  standardGuestCap?: number | null;
+};
+
+function compareRows(d: Durations, stdDur: string) {
+  const cap = d.standardGuestCap ? String(d.standardGuestCap) : "Illimité";
+  return [
+    { label: "Page d'invitation", standard: true, premium: true },
+    { label: "Confirmations de présence", standard: true, premium: true },
+    { label: "Nombre d'invités", standard: cap, premium: "Illimité" },
+    { label: "Thèmes premium", standard: false, premium: true },
+    { label: "Livre d'or numérique", standard: false, premium: true },
+    { label: "Plan de table et accueil", standard: false, premium: true },
+    { label: "Budget et planning", standard: false, premium: true },
+    { label: "Durée en ligne", standard: stdDur, premium: `${d.premiumMonthsOnline} mois` },
+  ] as Array<{ label: string; standard: boolean | string; premium: boolean | string }>;
+}
+
+function featureRows(family: string, d: Durations) {
+  const rows = [
+    { icon: Sparkles, title: "Thèmes premium", sub: "Changez de thème quand vous voulez" },
+    family === "entreprise"
+      ? {
+          icon: Mic,
+          title: "Intervenants et partenaires",
+          sub: "Programme, avantages et logos de vos partenaires",
+        }
+      : { icon: BookOpen, title: "Livre d'or numérique", sub: "Les mots de vos invités, gardés" },
+    { icon: LayoutGrid, title: "Plan de table et accueil", sub: "Placement et contrôle le jour J" },
+    { icon: BarChart3, title: "Budget et planning", sub: "Dépenses et tâches au même endroit" },
+    {
+      icon: Clock,
+      title: `En ligne ${d.premiumMonthsOnline} mois`,
+      sub: `Au lieu de ${duration(d.standardDaysAfterEvent)} après l'événement`,
+    },
+  ];
+  return rows;
+}
+
+/* ---------------------------------------------------------- composants --- */
+
+function Page({ children }: { children: React.ReactNode }) {
+  return <div className="flex min-h-dvh flex-col px-5 pt-2">{children}</div>;
+}
+
+/** Le pied de page : prix, action principale, mention de sécurité. */
+function Dock({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mt-auto pt-6">
+      <div className="sticky bottom-0 -mx-5 rounded-t-[28px] border-t border-v3-border bg-white px-5 pt-4 pb-[calc(22px+env(safe-area-inset-bottom))]">
+        {children}
       </div>
     </div>
   );
 }
 
+function DockRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="mt-1 flex justify-between text-[13px] text-v3-muted first:mt-0">
+      <span>{label}</span>
+      <span>{value}</span>
+    </div>
+  );
+}
+
+function PrimaryButton({
+  children,
+  onClick,
+  busy,
+  disabled,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy || disabled}
+      aria-disabled={busy || disabled}
+      className="flex h-[54px] w-full items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+    >
+      {busy && <Loader2 size={18} className="animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+function SecureLine({ text }: { text: string }) {
+  return (
+    <p className="mt-2 flex items-center justify-center gap-1.5 text-[11.5px] text-v3-muted">
+      <Lock size={12} strokeWidth={1.8} aria-hidden="true" />
+      {text}
+    </p>
+  );
+}
+
+function StatusCard({ label, detail, pill }: { label: string; detail: string; pill: string }) {
+  return (
+    <div className="mt-1.5 flex items-center gap-2.5 rounded-[18px] border border-v3-border bg-white px-3.5 py-3">
+      <span className="size-2 shrink-0 rounded-full bg-[#1F8A55]" aria-hidden="true" />
+      <span className="min-w-0 flex-1 text-[13px] leading-snug">
+        <b>{label}</b>
+        <br />
+        <span className="text-v3-muted">{detail}</span>
+      </span>
+      <span className="inline-flex h-[26px] shrink-0 items-center rounded-pilule bg-[#F3EFEB] px-2.5 text-[12px] font-bold text-v3-muted">
+        {pill}
+      </span>
+    </div>
+  );
+}
+
+function SlugField({ slug, onChange }: { slug: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <label htmlFor="slug" className="text-[14px] font-bold">
+        Le lien de votre page
+      </label>
+      <div className="mt-2 flex h-[54px] items-center rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 focus-within:border-v3-ink">
+        <span className="shrink-0 text-[15px] text-v3-muted">moninvit.com/e/</span>
+        <input
+          id="slug"
+          value={slug}
+          onChange={(e) => onChange(cleanSlug(e.target.value))}
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold outline-none"
+        />
+      </div>
+      <p className="mt-1.5 text-[12.5px] text-v3-muted">
+        Si ce lien est déjà pris, un numéro y sera ajouté.
+      </p>
+    </div>
+  );
+}
+
+function Cell({ value, premium }: { value: boolean | string; premium?: boolean }) {
+  if (value === true)
+    return (
+      <Check
+        size={15}
+        strokeWidth={2.6}
+        aria-label="inclus"
+        className={`mx-auto ${premium ? "text-framboise-500" : "text-[#1F8A55]"}`}
+      />
+    );
+  if (value === false)
+    return (
+      <span
+        role="img"
+        aria-label="non inclus"
+        className="mx-auto block h-0.5 w-3 rounded bg-v3-border-soft"
+      />
+    );
+  return <b className={`text-[12px] ${premium ? "text-framboise-500" : ""}`}>{value}</b>;
+}
+
+function OfferTile({
+  tier,
+  selected,
+  onSelect,
+  price,
+  was,
+  sub,
+  promo,
+}: {
+  tier: OfferTier;
+  selected: boolean;
+  onSelect: () => void;
+  price: string | null;
+  was?: string | null;
+  sub: string;
+  promo?: string | null;
+}) {
+  const premium = tier === "premium";
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={`relative flex min-h-[112px] flex-col items-start gap-0.5 rounded-[20px] border-2 p-3.5 text-left transition ${
+        selected ? "border-v3-ink bg-white" : "border-v3-border bg-[#FBF9F7]"
+      }`}
+    >
+      {selected && (
+        <span className="absolute right-2.5 bottom-2.5 grid size-5 place-items-center rounded-full bg-v3-ink text-white">
+          <Check size={13} strokeWidth={3} aria-hidden="true" />
+        </span>
+      )}
+      <span className="flex items-center gap-1.5">
+        <b className="text-[15px]">{premium ? "Premium" : "Standard"}</b>
+        {premium && (
+          <span className="inline-flex h-5 items-center rounded-pilule bg-[#FDE8EE] px-[7px] text-[10px] font-bold text-framboise-500">
+            Conseillé
+          </span>
+        )}
+      </span>
+      <span className="mt-0.5">
+        {was && <s className="mr-1.5 text-[13px] text-v3-muted">{was}</s>}
+        <b className={`text-[23px] tracking-tight ${selected ? "" : "text-v3-muted"}`}>{price}</b>
+      </span>
+      <span className="text-[12px] text-v3-muted">{sub}</span>
+      {promo && <span className="text-[12px] font-semibold text-v3-muted">{promo}</span>}
+    </button>
+  );
+}
+
 function Header({ onBack, title }: { onBack: () => void; title: string }) {
   return (
-    <div className="flex h-16 items-center gap-3">
+    <div className="flex h-[52px] items-center gap-3">
       <button
         type="button"
         onClick={onBack}
@@ -402,92 +758,18 @@ function Header({ onBack, title }: { onBack: () => void; title: string }) {
       >
         <ChevronLeft size={20} strokeWidth={1.8} />
       </button>
-      <h1 className="flex-1 text-[17px] font-bold">{title}</h1>
+      <h1 className="flex-1 text-center text-[16px] font-bold">{title}</h1>
+      <span className="w-11 shrink-0" aria-hidden="true" />
     </div>
   );
 }
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-4 flex gap-2.5 rounded-[18px] bg-v3-bg px-4 py-3 text-[13.5px] leading-relaxed text-v3-ink">
+    <p className="mt-4 flex gap-2.5 rounded-[18px] bg-white px-4 py-3 text-[13.5px] leading-relaxed text-v3-ink">
       <Info size={17} strokeWidth={2} className="mt-0.5 shrink-0 text-v3-muted" />
       <span>{children}</span>
     </p>
-  );
-}
-
-function OfferCard({
-  tier,
-  selected,
-  owned,
-  disabled,
-  onSelect,
-  price,
-  priceNote,
-  was,
-  promo,
-  points,
-}: {
-  tier: OfferTier;
-  selected: boolean;
-  owned: boolean;
-  disabled?: boolean;
-  onSelect: () => void;
-  price: string | null;
-  priceNote?: string | null;
-  was?: string | null;
-  promo?: string | null;
-  points: string[];
-}) {
-  const premium = tier === "premium";
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      disabled={disabled}
-      onClick={onSelect}
-      className={`w-full rounded-feuille bg-white px-4.5 py-4 text-left transition disabled:opacity-55 ${
-        selected ? "border-2 border-v3-ink" : "border-2 border-v3-border"
-      }`}
-    >
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className={`grid size-[22px] shrink-0 place-items-center rounded-pilule ${
-            selected ? "bg-v3-ink text-white" : "border-2 border-v3-border-soft"
-          }`}
-        >
-          {selected && <Check size={13} strokeWidth={3} />}
-        </span>
-        <b className="text-[18px] tracking-tight">{premium ? "Premium" : "Standard"}</b>
-        {premium && <GoldDot size={20} />}
-        <span className="ml-auto text-right">
-          {owned ? (
-            <span className="inline-flex h-[26px] items-center rounded-pilule bg-[#E6F6EC] px-2.5 text-[12px] font-bold text-[#1F8A55]">
-              Acquise
-            </span>
-          ) : price ? (
-            <>
-              {was && <s className="mr-1.5 text-[13px] text-v3-muted">{was}</s>}
-              <b className="text-[18px] tracking-tight">{price}</b>
-            </>
-          ) : null}
-        </span>
-      </div>
-      {(priceNote || promo) && !owned && (
-        <p className="mt-1 pl-[32px] text-[12.5px] font-semibold text-v3-muted">
-          {priceNote ?? promo}
-        </p>
-      )}
-      <ul className="mt-3 space-y-1.5 pl-[32px]">
-        {points.map((p) => (
-          <li key={p} className="text-[13.5px] leading-snug text-v3-muted">
-            {p}
-          </li>
-        ))}
-      </ul>
-    </button>
   );
 }
 

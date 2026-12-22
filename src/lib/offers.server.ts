@@ -164,6 +164,14 @@ export async function getEventOffer(userId: string, eventId: string) {
     },
     /** Le prix du passage en Premium pour un événement déjà en Standard. */
     upgradePrice: tier === "standard" ? (upgrade?.amount ?? null) : null,
+    /** Le détail de la différence : prix Premium et valeur de Standard déjà acquis. */
+    upgradeBreakdown:
+      tier === "standard" && upgrade
+        ? {
+            premium: (snapshot ?? catalogue).premium,
+            standardAcquired: (snapshot ?? catalogue).standard,
+          }
+        : null,
     durations: {
       standardDaysAfterEvent: terms.standardDaysAfterEvent,
       premiumMonthsOnline: terms.premiumMonthsOnline,

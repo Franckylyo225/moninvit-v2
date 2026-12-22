@@ -13,14 +13,25 @@ export type BackTarget = keyof typeof TARGETS;
  * Bouton retour des pages plein écran de l'espace événement : il remonte
  * toujours vers la page parente, quel que soit le chemin d'arrivée.
  */
-export function BackLink({ id, to }: { id: string; to: BackTarget }) {
+export function BackLink({
+  id,
+  to,
+  dark = false,
+}: {
+  id: string;
+  to: BackTarget;
+  /** Sur fond sombre (présentation Premium). */
+  dark?: boolean;
+}) {
   const target = TARGETS[to];
   return (
     <Link
       to={target.to}
       params={{ id }}
       aria-label={target.label}
-      className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
+      className={`grid size-11 shrink-0 place-items-center rounded-pilule border transition active:scale-95 ${
+        dark ? "border-white/15 bg-white/10 text-white" : "border-v3-border bg-white"
+      }`}
     >
       <ChevronLeft size={20} strokeWidth={1.8} />
     </Link>
