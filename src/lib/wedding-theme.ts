@@ -16,6 +16,10 @@ export type ThemeFamilyId =
   | "romantique"
   | "heritage"
   | "entreprise"
+  | "oriental"
+  | "anniversaire"
+  | "bapteme"
+  | "hommage"
   | "classic";
 
 export interface ThemeDef {
@@ -502,7 +506,11 @@ export const THEME_FAMILIES: ThemeFamilyDef[] = [
   { id: "romantique", label: "Romantique", themes: v2In("romantique") },
   { id: "heritage", label: "Héritage africain", themes: v2In("heritage") },
   { id: "moderne", label: "Moderne", themes: v2In("moderne") },
+  { id: "oriental", label: "Nikah et oriental", themes: v2In("oriental") },
   { id: "entreprise", label: "Entreprise", themes: v2In("entreprise") },
+  { id: "anniversaire", label: "Anniversaire", themes: v2In("anniversaire") },
+  { id: "bapteme", label: "Baptême", themes: v2In("bapteme") },
+  { id: "hommage", label: "Hommage", themes: v2In("hommage") },
   { id: "classic", label: "Classic", themes: CLASSIC_THEMES },
 ];
 

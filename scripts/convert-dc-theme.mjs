@@ -35,6 +35,26 @@ const src = readFileSync(input, "utf8");
 const scriptStart = src.indexOf("data-dc-script");
 const script = src.slice(src.indexOf(">", scriptStart) + 1, src.indexOf("</script>", scriptStart));
 let logic = script.trim().replace(/^class Component extends DCLogic/, "class Logic extends DCLogic");
+// Données d'exemple de la maquette : le moteur en tire les formats de date
+// (« MARS », « 06 », « Sam. 20 mars »…) et les clés propres au thème.
+let sample = {};
+{
+  const m = /\n  data\(\)\s*\{\s*return\s*/.exec(logic);
+  if (m) {
+    let j = m.index + m[0].length;
+    const k = j;
+    let depth = 0;
+    for (; j < logic.length; j++) {
+      if (logic[j] === "{") depth++;
+      else if (logic[j] === "}" && --depth === 0) break;
+    }
+    try {
+      sample = JSON.parse(logic.slice(k, j + 1));
+    } catch {
+      console.warn(`  ⚠ ${slug} : données d'exemple illisibles, ignorées`);
+    }
+  }
+}
 {
   // Retire la méthode data() { ... } en comptant les accolades.
   const i = logic.search(/\n  data\(\)\s*\{/);
@@ -132,14 +152,22 @@ const eyebrow = (sec) => {
 const SHOW = [
   [/^Le mot/, "mot"], [/^Programme|^Agenda/, "prog"], [/^Le lieu|^Accès/, "lieu"], [/^Dress code|^Tenue/, "dress"],
   [/^Cadeaux/, "gifts"], [/^Livre d'or/, "guestbook"], [/^Contacts?|^Contact|\{\{d\.contact/, "contacts"], [/^Bon à savoir/, "infos"],
-  [/^Thème du mariage/, "themeBlock"], [/^Intervenants/, "spk"], [/^Partenaires/, "parts"], [/^Galerie/, "gallery"],
+  [/^Thème du mariage/, "themeBlock"], [/^Intervenants/, "spk"], [/^Partenaires/, "parts"], [/^Galerie|^Souvenirs/, "gallery"],
+  [/^Avis de décès/, "annonce"], [/^Hommage/, "hommage"], [/^Soutien/, "gifts"], [/^Condoléances/, "guestbook"],
+  [/\{\{d\.pmTitre/, "pm"], [/^Vos avantages/, "perks"],
 ];
+// Textes tirés d'un seul champ facultatif : l'élément disparaît quand le champ est vide
+// (citation, sur-titre, famille…), plutôt que d'afficher « » ou un trait seul.
+const HIDE_EMPTY = /^[\s«»“”"'’·,.:–—-]*\{\{\s*(d\.(?:citation|sur|famille|parents|ageBebe|age|annonce|soutien|hashtag|an1|an2|sousInitiale|dates|hero\.[A-Za-z0-9]+))\s*\}\}[\s«»“”"'’·,.:–—-]*$/;
 function imgKey(n) {
   const a = n.attribs?.["aria-label"] ?? "";
   if (/image 1/i.test(a)) return "fig1";
   if (/image 2/i.test(a)) return "fig2";
   if (/image 3/i.test(a)) return "fig3";
   if (/cette année|Photo ·/i.test(a)) return "story";
+  // Galerie des nouvelles maquettes : trois vignettes « Photo 1 », « Photo 2 », « Photo 3 ».
+  const g = /^Photo (\d)$/i.exec(a.trim());
+  if (g) return `g${g[1]}`;
   return "hero";
 }
 
@@ -175,7 +203,7 @@ function node(n, sv, depth) {
   let attrs = [];
   const a = n.attribs ?? {};
   let key = null;
-  if (/\bk-img\b/.test(c) || (a.role === "img" && /photo/i.test(a["aria-label"] ?? ""))) key = imgKey(n);
+  if (/\bk-img\b/.test(c) || (a.role === "img" && /photo|portrait/i.test(a["aria-label"] ?? ""))) key = imgKey(n);
   else if (/\bzp-[a-z]\b/.test(c)) key = "hero";
   let style = a.style;
   for (const [k0, val] of Object.entries(a)) {
@@ -212,6 +240,15 @@ function node(n, sv, depth) {
     if (fig) return `{v.caption("${imgKey(fig)}") ? (${open}>{v.caption("${imgKey(fig)}")}</${tag}>) : null}`;
   }
   let el = VOID.has(tag) ? `${open} />` : `${open}>${inner}</${tag}>`;
+  // Étiquette « Votre photo » posée sur l'emplacement : inutile une fois la photo ajoutée.
+  const ownText = (n.children ?? []).filter((x) => x.type === "text").map((x) => x.data).join("");
+  if (!key && /^(votre photo|photo du défunt|photo de jeunesse|photo récente)$/i.test(decode(ownText).replace(/\s+/g, " ").trim())) {
+    el = `{v.img("hero") ? null : (${el})}`;
+  }
+  if (tag !== "section" && !key && (n.children ?? []).length && n.children.every((x) => x.type === "text")) {
+    const m = HIDE_EMPTY.exec(decode(textOf(n)).trim());
+    if (m) el = `{${expr(m[1], sv)} ? (${el}) : null}`;
+  }
 
   if (tag === "section") {
     if (/\bk-fig\b/.test(c)) {
@@ -250,6 +287,7 @@ export const scope = ${JSON.stringify(scope)};
 export const defaultAccent = ${JSON.stringify(defaultAccent)};
 export const fonts: string[] = ${JSON.stringify(fonts)};
 export const css = ${JSON.stringify(css)};
+export const sample = ${JSON.stringify(sample)};
 
 export ${logic}
 

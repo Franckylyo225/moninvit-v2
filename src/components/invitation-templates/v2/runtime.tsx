@@ -14,6 +14,7 @@ import * as React from "react";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
 import type { TemplateProps } from "../types";
 import { V2_GUESTBOOK_CSS } from "./guestbook-form";
+import { adaptSample, mergeData } from "./adapt";
 
 // ---------- Styles en ligne ----------
 
@@ -97,7 +98,7 @@ function dayMonth(iso: string | undefined | null) {
 }
 const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : "");
 
-export type V2Family = "mariage" | "entreprise";
+export type V2Family = "mariage" | "entreprise" | "anniversaire" | "bapteme" | "hommage";
 
 export interface V2Data {
   [key: string]: any;
@@ -114,6 +115,8 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
   const day = parseDay(first?.date || couple.eventDate);
   const time = hhmm(first?.timeStart) || "12:00";
   const dateISO = day ? new Date(`${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00`).toISOString() : new Date(Date.now() + 864e5 * 60).toISOString();
+  // Même instant, en heure locale de l'événement : sert à réécrire les dates des maquettes.
+  const localISO = day ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}` : "";
 
   // Programme : un séparateur par jour quand il y en a plusieurs.
   const days = new Set(cers.map((c) => c.date).filter(Boolean));
@@ -142,14 +145,14 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
   const b = couple.partner2Name || "";
   const h = heroFields(couple, cers, day, family);
   const base: V2Data = {
-    titre: family === "entreprise" ? a : [a, b].filter(Boolean).join(" & "),
+    titre: family === "mariage" ? [a, b].filter(Boolean).join(" & ") : a,
     couple: { a, b },
     dateISO,
     dateLong: longDate(day),
     dateCourte: shortDate(day),
     ville: couple.city || "",
     mot: {
-      titre: (family === "entreprise" ? "" : "Nous nous disons oui"),
+      titre: family === "mariage" ? "Nous nous disons oui" : "",
       texte: couple.introMessage || "",
       auteur: couple.contactName || "",
       role: "",
@@ -181,8 +184,97 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     partenairesLogos: (couple.partners ?? []).filter((p) => p.nom?.trim()).map((p) => p.logoUrl || ""),
     inscription: { avant: dayMonth(couple.rsvpDeadline), note: "" },
     h,
+    localISO,
+    ...familyFields(couple, cers, day, family, { a, b, infos, dress: { titre: couple.dressCodeTitle || "Dress code", texte: couple.dressCodeNote || "", couleurs: couple.dressCodeColors ?? [] } }),
   };
   return base;
+}
+
+const MONTHS_UP_DOT = ["JANV.", "FÉV.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
+const MONTHS_CAP_DOT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+
+/** « 3 avril 1939 – 28 novembre 2026 », « 1948 – 2026 »… → jour, mois, année de chaque date. */
+function lifeDates(text: string) {
+  const parts = text.split(/\s*[–—-]\s*/).filter(Boolean);
+  const one = (p: string | undefined) => {
+    const out = { j: "", m: "", a: "" };
+    if (!p) return out;
+    const y = /(\d{4})/.exec(p);
+    if (y) out.a = y[1];
+    const dm = /(\d{1,2})(?:er)?\s+([a-zéûô]+)/i.exec(p);
+    if (dm) {
+      const i = MONTHS.findIndex((m) => m.startsWith(dm[2].toLowerCase().slice(0, 3)));
+      if (i >= 0) {
+        out.j = pad2(Number(dm[1]));
+        out.m = MONTHS_UP_DOT[i];
+      }
+    }
+    return out;
+  };
+  return { nais: one(parts[0]), dec: one(parts[1]) };
+}
+
+const initials = (s: string, n = 2) =>
+  s
+    .split(/[\s&-]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toLocaleUpperCase("fr-FR"))
+    .slice(0, n)
+    .join("");
+
+/** Les champs propres à chaque famille d'événement (anniversaire, baptême, hommage). */
+function familyFields(
+  couple: Couple,
+  cers: Ceremony[],
+  day: Date | null,
+  family: V2Family,
+  ctx: { a: string; b: string; infos: string[]; dress: any },
+) {
+  const { a, b, infos } = ctx;
+  const first = cers[0];
+  const time = hhmm(first?.timeStart);
+  const fmtH = (t: string) => (t ? t.replace(/^(\d{2}):(\d{2})$/, (_, hh, mm) => `${Number(hh)} h${mm === "00" ? "" : ` ${mm}`}`) : "");
+  const cap = (s: string) => (s ? s[0].toLocaleUpperCase("fr-FR") + s.slice(1) : s);
+  const words = a.split(/\s+/).filter(Boolean);
+  const life = family === "hommage" ? lifeDates(b) : { nais: { j: "", m: "", a: "" }, dec: { j: "", m: "", a: "" } };
+  return {
+    prenom: family === "hommage" ? words[0] ?? "" : a,
+    nom: family === "hommage" ? words.slice(1).join(" ") : "",
+    nomComplet: a,
+    age: family === "anniversaire" ? (/\d+/.exec(b)?.[0] ?? "") : "",
+    ageBebe: family === "bapteme" ? b : "",
+    dates: family === "hommage" ? b : "",
+    nais: life.nais,
+    dec: life.dec,
+    famille: family === "hommage" ? couple.contactName || "" : "",
+    tenue: ctx.dress,
+    infosPratiques: infos.join(" · "),
+    annonce: couple.introMessage || "",
+    hommage: { titre: couple.storyTitle || "", texte: couple.storyBody || "" },
+    citation: "",
+    soutien: couple.registryNote || "",
+    // Parrain et marraine : pas encore de champ dans l'éditeur, le bloc reste masqué.
+    pmTitre: "Ils l'accompagnent",
+    pmSous: "Parrain et marraine",
+    parrain: { nom: "", ini: "", role: "Parrain" },
+    marraine: { nom: "", ini: "", role: "Marraine" },
+    parents: "",
+    initiale: initials(a, 1),
+    sousInitiale: "",
+    lieuCourt: first?.venue || couple.city || "",
+    hashtag: couple.hashtag || "",
+    ini: { a: initials(a, 1), b: initials(b, 1) },
+    cer: {
+      jour: day ? cap(day.toLocaleDateString("fr-FR", { weekday: "long" })) : "",
+      num: day ? pad2(day.getDate()) : "",
+      mois: day ? `${MONTHS_CAP_DOT[day.getMonth()]} ${day.getFullYear()}` : "",
+      moisCourt: day ? MONTHS[day.getMonth()].toLocaleUpperCase("fr-FR") : "",
+      an: day ? String(day.getFullYear()) : "",
+      heure: fmtH(time),
+    },
+    an1: "",
+    an2: "",
+  };
 }
 
 /** Textes du haut de page, qui remplacent les exemples écrits en dur (scripts/dc-hero-fixes.mjs). */
@@ -256,6 +348,9 @@ export function buildApp(couple: Couple, ceremonies: Ceremony[], d: V2Data, rsvp
     fig1: gallery[0] || "",
     fig2: gallery[1] || "",
     fig3: gallery[2] || "",
+    g1: gallery[0] || "",
+    g2: gallery[1] || "",
+    g3: gallery[2] || "",
   };
   const cap: Record<string, string> = { fig1: "", fig2: "", fig3: "" };
   const has = (s?: string | null) => !!(s && s.trim());
@@ -275,6 +370,10 @@ export function buildApp(couple: Couple, ceremonies: Ceremony[], d: V2Data, rsvp
       parts: d.partenaires > 0,
       gallery: gallery.length > 0,
       countdown: couple.countdownEnabled !== false,
+      annonce: has(d.annonce),
+      hommage: has(d.hommage?.texte),
+      pm: has(d.parrain?.nom) || has(d.marraine?.nom),
+      perks: (d.avantages ?? []).length > 0,
     },
     links: {
       agenda: googleCalendar(d, couple),
@@ -302,6 +401,8 @@ export interface V2ThemeModule {
   defaultAccent: string | null;
   fonts: string[];
   css: string;
+  /** Données d'exemple de la maquette (absentes des premiers thèmes générés). */
+  sample?: Record<string, any>;
   Logic: React.ComponentType<any>;
   markup: (v: any) => React.ReactNode;
 }
@@ -329,6 +430,85 @@ function useFonts(urls: string[]) {
  * plutôt que de les déformer, on les met à l'échelle de l'écran (zoom), sans
  * jamais les agrandir au-delà de leur taille d'origine.
  */
+/**
+ * Les maquettes calibrent leurs grands titres sur des noms d'exemple courts
+ * (« Kôrô. », « Maison Akwaba »). Un nom plus long déborderait de l'écran :
+ * on réduit alors la taille du texte, jusqu'à 45 % au plus.
+ */
+function useFitText(ref: React.RefObject<HTMLDivElement | null>, names: string[], deps: unknown[]) {
+  React.useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let cancelled = false;
+    const fit = () => {
+      if (cancelled) return;
+      // Les textes réduits au passage précédent repartent de leur taille d'origine
+      // (le nom a pu raccourcir dans l'éditeur).
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>("[data-mi-fit]"))) {
+        el.style.fontSize = el.dataset.miFit === "-" ? "" : el.dataset.miFit!;
+        delete el.dataset.miFit;
+      }
+      const box = root.getBoundingClientRect();
+      const scale = box.width / DESIGN_WIDTH || 1;
+      const margin = 6 * scale;
+      const range = document.createRange();
+      // Seuls les textes qui portent un nom saisi : les bandeaux décoratifs
+      // (« JOYEUX ANNIVERSAIRE · … ») débordent volontairement.
+      const keys = names.map((n) => n.trim().replace(/\s+/g, " ").toLocaleLowerCase("fr-FR")).filter((n) => n.length >= 3);
+      if (!keys.length) return;
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+        const own = Array.from(el.childNodes)
+          .filter((c) => c.nodeType === 3)
+          .map((c) => c.textContent ?? "")
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .toLocaleLowerCase("fr-FR");
+        const o = own.trim();
+        // Le nom entier, ou un morceau d'au moins 4 lettres (titre coupé sur deux lignes) ;
+        // pas un chiffre seul comme le grand « 40 » décoratif.
+        if (!o || !keys.some((k) => o.includes(k) || (o.length >= 4 && /\p{L}/u.test(o) && k.includes(o)))) continue;
+        const cs = getComputedStyle(el);
+        // Étendue réelle du texte, et non de la boîte (souvent pleine largeur).
+        range.selectNodeContents(el);
+        const t = range.getBoundingClientRect();
+        if (!t.width) continue;
+        const r = el.getBoundingClientRect();
+        // Un mot plus long que sa colonne déborde même quand le texte peut passer à la ligne.
+        const wrapped = cs.whiteSpace !== "nowrap" && cs.whiteSpace !== "pre";
+        const right = wrapped ? Math.min(box.right - margin, r.right) : box.right - margin;
+        const left = wrapped ? Math.max(box.left + margin, r.left) : box.left + margin;
+        const overRight = t.right > right + 1;
+        const overLeft = t.left < left - 1;
+        if (!overRight && !overLeft) continue;
+        const ratio = overRight && overLeft
+          ? (right - left) / t.width
+          : overRight
+            ? (right - Math.max(t.left, left)) / t.width
+            : (Math.min(t.right, right) - left) / t.width;
+        if (ratio < 0.97 && ratio > 0) {
+          const size = parseFloat(cs.fontSize);
+          // Taille d'origine (style en ligne de la maquette), pour la rétablir au passage suivant.
+          el.dataset.miFit = el.style.fontSize || "-";
+          el.style.fontSize = `${Math.max(size * 0.45, size * ratio)}px`;
+        }
+      }
+    };
+    const id = requestAnimationFrame(fit);
+    // Les polices du thème arrivent après le premier rendu, et élargissent le texte.
+    const onFonts = () => requestAnimationFrame(fit);
+    document.fonts?.addEventListener?.("loadingdone", onFonts);
+    void document.fonts?.ready.then(onFonts);
+    const late = window.setTimeout(fit, 1500);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(id);
+      window.clearTimeout(late);
+      document.fonts?.removeEventListener?.("loadingdone", onFonts);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
 function useFitZoom(ref: React.RefObject<HTMLDivElement | null>) {
   const [zoom, setZoom] = React.useState(1);
   React.useLayoutEffect(() => {
@@ -353,7 +533,9 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     const zoom = useFitZoom(outer);
     const d = React.useMemo(() => {
       const base = buildData(couple, ceremonies, family);
-      return extras ? { ...base, ...extras(base, couple) } : base;
+      // Clés propres à la maquette (dates dans son format), puis les vraies données.
+      const merged = mod.sample ? (mergeData(adaptSample(mod.sample, base.localISO), base) as V2Data) : base;
+      return extras ? (mergeData(merged, extras(merged, couple)) as V2Data) : merged;
     }, [couple, ceremonies]);
     const app = React.useMemo(() => buildApp(couple, ceremonies, d, rsvpSlot, guestbookSlot), [couple, ceremonies, d, rsvpSlot, guestbookSlot]);
     const accent = couple.accentColor || mod.defaultAccent || undefined;
@@ -362,10 +544,12 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     // l'heure, qui diffère entre le serveur et l'appareil de l'invité.
     const [mounted, setMounted] = React.useState(false);
     React.useEffect(() => setMounted(true), []);
+    const inner = React.useRef<HTMLDivElement>(null);
+    useFitText(inner, [couple.partner1Name || "", couple.partner2Name || ""], [mounted, d, zoom]);
     return (
       <div ref={outer} className={`mi-v2 ${mod.scope}`} style={{ width: "100%", display: "flex", justifyContent: "center" }}>
         <style>{mod.css + V2_BASE_CSS + V2_GUESTBOOK_CSS}</style>
-        <div style={{ width: DESIGN_WIDTH, zoom, flex: "none" }}>
+        <div ref={inner} style={{ width: DESIGN_WIDTH, zoom, flex: "none" }}>
           {mounted ? (
             <Logic d={d} app={app} markup={mod.markup} accent={accent} showStory={couple.storyEnabled !== false} />
           ) : (

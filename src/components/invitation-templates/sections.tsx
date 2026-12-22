@@ -42,6 +42,10 @@ const INFO_CARD_STYLE: Record<ThemeFamilyId, InfoCardStyle> = {
   romantique: CLASSIQUE_CARD,
   heritage: CLASSIQUE_CARD,
   entreprise: CLASSIQUE_CARD,
+  oriental: CLASSIQUE_CARD,
+  anniversaire: CLASSIQUE_CARD,
+  bapteme: CLASSIQUE_CARD,
+  hommage: CLASSIQUE_CARD,
   classic: CLASSIQUE_CARD,
   // Rose Élégance, Ivoire Épuré, Or Antique, Zellige Émeraude, Arabesque Bordeaux, Nacre & Girih —
   // soft and formal, unchanged from the original look.

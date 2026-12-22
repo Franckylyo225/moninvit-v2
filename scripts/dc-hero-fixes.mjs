@@ -69,4 +69,15 @@ export default {
     "Sankofa Tech": "v.d.h.org",
     "600 places · 30 intervenants": "''",
   },
+
+  // ---------- Anniversaire, baptême ----------
+  // Pas de point d'exclamation dans l'interface ; adjectifs d'exemple retirés.
+  "anniv-sceau-dore": { "ÉLÉGANT · AMBITIEUX · FIDÈLE EN AMITIÉ": "''" },
+  "anniv-polaroid-menthe": { "Je viens !": "'Je viens'" },
+  "anniv-etoile-doree": { "anniv' !": "\"anniv'\"" },
+  "bapteme-menthe-douce": { "Je viens !": "'Je viens'" },
+
+  // ---------- Entreprise, suite ----------
+  // « DEPUIS 1998 LA MAISON… », « INVITATION Nº 0127 » : année et numéro d'exemple, retirés.
+  "cuvee-sable": { DEPUIS: "''", LA: "''", "INVITATION Nº": "'INVITATION'" },
 };
