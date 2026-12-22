@@ -3,13 +3,20 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { seatingOpenAtQuery, seatingQuery, useInvalidateEvent } from "@/lib/event-queries";
 import { SeatingSkeleton } from "@/components/app/skeletons";
-import { Plus, Search, ChevronRight, ChevronLeft, Lock, Sparkles, LayoutGrid, Printer, UserCheck, Clock } from "lucide-react";
-import { useEditorEvent } from "@/lib/event-editor-context";
 import {
-  createSeatingTable,
-  assignGuestToTable,
-  updateSeatingOpenAt,
-} from "@/lib/event.functions";
+  Plus,
+  Search,
+  ChevronRight,
+  ChevronLeft,
+  Lock,
+  Sparkles,
+  LayoutGrid,
+  Printer,
+  UserCheck,
+  Clock,
+} from "lucide-react";
+import { useEditorEvent } from "@/lib/event-editor-context";
+import { createSeatingTable, assignGuestToTable, updateSeatingOpenAt } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
 import { TableSheet } from "@/components/seating/TableSheet";
 import { AutoDistributeSheet } from "@/components/seating/AutoDistributeSheet";
@@ -84,9 +91,7 @@ function PlanDeTable() {
     if (!search.trim()) return unplaced;
     const q = search.toLowerCase();
     return unplaced.filter(
-      (g) =>
-        g.name.toLowerCase().includes(q) ||
-        (g.groupName || "").toLowerCase().includes(q),
+      (g) => g.name.toLowerCase().includes(q) || (g.groupName || "").toLowerCase().includes(q),
     );
   }, [unplaced, search]);
 
@@ -125,16 +130,19 @@ function PlanDeTable() {
       {/* Stats */}
       <div className="mt-1 grid grid-cols-3 gap-2">
         <StatTile value={totalPlaced} label={`placés sur ${totalExpected}`} />
-        <StatTile value={tables.length} label={`table${tables.length > 1 ? "s" : ""} · ${totalPlaces} places`} />
+        <StatTile
+          value={tables.length}
+          label={`table${tables.length > 1 ? "s" : ""} · ${totalPlaces} places`}
+        />
         <StatTile value={unplaced.length} label="à placer" />
       </div>
 
       {/* View toggle */}
       <div className="mt-3.5 flex gap-1 rounded-pilule bg-[#ECE6E1] p-1" role="tablist">
-        {([
+        {[
           { key: "plan" as const, label: "Plan de salle" },
           { key: "list" as const, label: "Liste" },
-        ]).map((v) => (
+        ].map((v) => (
           <button
             key={v.key}
             type="button"
@@ -148,12 +156,23 @@ function PlanDeTable() {
             {v.label}
           </button>
         ))}
+        <Link
+          to="/app/e/$id/plan-de-table/accueil"
+          params={{ id }}
+          role="tab"
+          aria-selected="false"
+          className="flex h-10 flex-1 items-center justify-center rounded-pilule text-[14px] font-semibold text-v3-ink transition"
+        >
+          Accueil
+        </Link>
       </div>
 
       {tables.length === 0 ? (
         <div className="mt-3 rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
           <p className="text-[15px] font-bold">Aucune table</p>
-          <p className="mt-1 text-[13px] text-v3-muted">Commencez par « Ajouter une table » ci-dessous.</p>
+          <p className="mt-1 text-[13px] text-v3-muted">
+            Commencez par « Ajouter une table » ci-dessous.
+          </p>
         </div>
       ) : viewMode === "list" ? (
         <div className="mt-3 flex flex-col gap-2">
@@ -172,14 +191,18 @@ function PlanDeTable() {
               >
                 <span
                   className={`grid size-11 shrink-0 place-items-center rounded-pilule text-[14px] font-extrabold ${
-                    isComplete || isOver ? "bg-v3-ink text-white" : "border-[1.5px] border-v3-ink bg-white"
+                    isComplete || isOver
+                      ? "bg-v3-ink text-white"
+                      : "border-[1.5px] border-v3-ink bg-white"
                   }`}
                 >
                   {t.number === 0 ? "H" : `T${t.number}`}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <b className="truncate text-[15px]">{t.name || (t.number === 0 ? "Table d'honneur" : `Table ${t.number}`)}</b>
+                    <b className="truncate text-[15px]">
+                      {t.name || (t.number === 0 ? "Table d'honneur" : `Table ${t.number}`)}
+                    </b>
                     {t.isLocked && <Lock className="size-3 text-v3-muted" />}
                   </span>
                   <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-pilule bg-v3-border">
@@ -191,13 +214,24 @@ function PlanDeTable() {
                   <span className="mt-1 block truncate text-[12.5px] text-v3-muted">
                     {occ === 0
                       ? "Personne pour l'instant"
-                      : t.guests.slice(0, 3).map((g) => g.name.split(" ")[0]).join(", ") + (occ > 3 ? "..." : "")}
+                      : t.guests
+                          .slice(0, 3)
+                          .map((g) => g.name.split(" ")[0])
+                          .join(", ") + (occ > 3 ? "..." : "")}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <b className="block text-[14px] tabular-nums">{occ}/{t.capacity}</b>
-                  <span className={`text-[11.5px] font-bold ${isOver ? "text-framboise-700" : isComplete ? "text-[#1F8A55]" : "text-v3-muted"}`}>
-                    {isOver ? `${occ - t.capacity} de trop` : isComplete ? "Complète" : `${remaining} libre${remaining > 1 ? "s" : ""}`}
+                  <b className="block text-[14px] tabular-nums">
+                    {occ}/{t.capacity}
+                  </b>
+                  <span
+                    className={`text-[11.5px] font-bold ${isOver ? "text-framboise-700" : isComplete ? "text-[#1F8A55]" : "text-v3-muted"}`}
+                  >
+                    {isOver
+                      ? `${occ - t.capacity} de trop`
+                      : isComplete
+                        ? "Complète"
+                        : `${remaining} libre${remaining > 1 ? "s" : ""}`}
                   </span>
                 </span>
               </button>
@@ -255,7 +289,9 @@ function PlanDeTable() {
               />
             ))}
             {filteredUnplaced.length === 0 && (
-              <p className="py-4 text-center text-[13px] text-v3-muted">Aucun invité ne correspond.</p>
+              <p className="py-4 text-center text-[13px] text-v3-muted">
+                Aucun invité ne correspond.
+              </p>
             )}
           </div>
         </div>
@@ -276,7 +312,9 @@ function PlanDeTable() {
               </span>
               <span className="min-w-0 flex-1">
                 <b className="block text-[15px]">Impressions</b>
-                <span className="text-[12.5px] text-v3-muted">Liste alphabétique, cartons de table, affiche QR</span>
+                <span className="text-[12.5px] text-v3-muted">
+                  Liste alphabétique, cartons de table, affiche QR
+                </span>
               </span>
               <ChevronRight size={18} className="text-v3-hover" />
             </Link>
@@ -290,7 +328,9 @@ function PlanDeTable() {
               </span>
               <span className="min-w-0 flex-1">
                 <b className="block text-[15px]">Mode accueil</b>
-                <span className="text-[12.5px] text-v3-muted">Pointage des arrivées en temps réel</span>
+                <span className="text-[12.5px] text-v3-muted">
+                  Pointage des arrivées en temps réel
+                </span>
               </span>
               <ChevronRight size={18} className="text-v3-hover" />
             </Link>
@@ -307,10 +347,15 @@ function PlanDeTable() {
                   <span className="block text-[12.5px] text-v3-muted">
                     Vos invités scannent l'affiche et tapent leur nom.
                   </span>
-                  <span className="mt-0.5 block truncate text-[13px] font-bold">moninvit.com/table/{event.slug}</span>
+                  <span className="mt-0.5 block truncate text-[13px] font-bold">
+                    moninvit.com/table/{event.slug}
+                  </span>
                 </span>
               </div>
-              <label htmlFor="seating-open" className="mt-4 flex items-center gap-1.5 text-[13px] font-bold text-[#4A423E]">
+              <label
+                htmlFor="seating-open"
+                className="mt-4 flex items-center gap-1.5 text-[13px] font-bold text-[#4A423E]"
+              >
                 <Clock size={15} strokeWidth={1.8} />
                 Ouverture programmée
               </label>
@@ -318,7 +363,16 @@ function PlanDeTable() {
                 <input
                   id="seating-open"
                   type="datetime-local"
-                  value={seatingOpenAt ? new Date(new Date(seatingOpenAt).getTime() - new Date(seatingOpenAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
+                  value={
+                    seatingOpenAt
+                      ? new Date(
+                          new Date(seatingOpenAt).getTime() -
+                            new Date(seatingOpenAt).getTimezoneOffset() * 60000,
+                        )
+                          .toISOString()
+                          .slice(0, 16)
+                      : ""
+                  }
                   onChange={(e) => {
                     const val = e.target.value;
                     setSeatingOpenAt(val ? new Date(val).toISOString() : "");
@@ -330,7 +384,9 @@ function PlanDeTable() {
                   disabled={savingOpen}
                   onClick={async () => {
                     setSavingOpen(true);
-                    await updateSeatingOpenAt({ data: { eventId: id, seatingOpenAt: seatingOpenAt || null } });
+                    await updateSeatingOpenAt({
+                      data: { eventId: id, seatingOpenAt: seatingOpenAt || null },
+                    });
                     void invalidate();
                     setSavingOpen(false);
                   }}
@@ -466,18 +522,44 @@ function FloorPlanView({
                   />
                 );
               })}
-              <circle cx={cx} cy={cy} r={r} fill={fill} stroke={isOver ? "#A3163A" : INK} strokeWidth={1.5} />
-              <text x={cx} y={cy - 1} textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight={700} fontSize={honneur ? 12 : 13} fill={text}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill={fill}
+                stroke={isOver ? "#A3163A" : INK}
+                strokeWidth={1.5}
+              />
+              <text
+                x={cx}
+                y={cy - 1}
+                textAnchor="middle"
+                fontFamily="Plus Jakarta Sans, sans-serif"
+                fontWeight={700}
+                fontSize={honneur ? 12 : 13}
+                fill={text}
+              >
                 {honneur ? "Honneur" : `T${t.number}`}
               </text>
-              <text x={cx} y={cy + 13} textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight={600} fontSize={9.5} fill={text} opacity={0.8}>
+              <text
+                x={cx}
+                y={cy + 13}
+                textAnchor="middle"
+                fontFamily="Plus Jakarta Sans, sans-serif"
+                fontWeight={600}
+                fontSize={9.5}
+                fill={text}
+                opacity={0.8}
+              >
                 {occ}/{t.capacity}
               </text>
             </g>
           );
         })}
       </svg>
-      <p className="mt-1 text-center text-[11.5px] text-v3-muted">Touchez une table pour la modifier</p>
+      <p className="mt-1 text-center text-[11.5px] text-v3-muted">
+        Touchez une table pour la modifier
+      </p>
     </div>
   );
 }
@@ -523,7 +605,8 @@ function UnplacedGuestRow({
                 onClick={() => onAssign(t.id)}
                 className="flex h-9 items-center rounded-pilule bg-v3-bg px-3 text-[12.5px] font-semibold"
               >
-                {t.number === 0 ? "Honneur" : `T${t.number}`} · {t.name || `Table ${t.number}`} ({t.guests.length}/{t.capacity})
+                {t.number === 0 ? "Honneur" : `T${t.number}`} · {t.name || `Table ${t.number}`} (
+                {t.guests.length}/{t.capacity})
               </button>
             ))
           )}

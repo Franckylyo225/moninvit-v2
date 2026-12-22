@@ -89,7 +89,11 @@ async function ownedTable(
   const { db, schema } = await import("@/db/index.server");
   const { and, eq } = await import("drizzle-orm");
   const [row] = await db
-    .select({ id: schema.seatingTables.id, eventId: schema.seatingTables.eventId, tier: schema.events.tier })
+    .select({
+      id: schema.seatingTables.id,
+      eventId: schema.seatingTables.eventId,
+      tier: schema.events.tier,
+    })
     .from(schema.seatingTables)
     .innerJoin(schema.events, eq(schema.events.id, schema.seatingTables.eventId))
     .where(and(eq(schema.seatingTables.id, tableId), eq(schema.events.ownerId, userId)))
@@ -538,28 +542,29 @@ const guestFields = {
 
 export const createGuest = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .validator((data: {
-    eventId: string;
-    name: string;
-    phone?: string;
-    email?: string;
-    groupName?: string;
-    guestType?: string;
-    allowedPlusOnes?: number;
-    ceremonyIds?: string[];
-  }) =>
-    z
-      .object({
-        eventId: uuid,
-        name: guestFields.name,
-        phone: guestFields.phone.optional(),
-        email: guestFields.email.optional(),
-        groupName: guestFields.groupName.optional(),
-        guestType: guestFields.guestType.optional(),
-        allowedPlusOnes: guestFields.allowedPlusOnes.optional(),
-        ceremonyIds: guestFields.ceremonyIds.optional(),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      eventId: string;
+      name: string;
+      phone?: string;
+      email?: string;
+      groupName?: string;
+      guestType?: string;
+      allowedPlusOnes?: number;
+      ceremonyIds?: string[];
+    }) =>
+      z
+        .object({
+          eventId: uuid,
+          name: guestFields.name,
+          phone: guestFields.phone.optional(),
+          email: guestFields.email.optional(),
+          groupName: guestFields.groupName.optional(),
+          guestType: guestFields.guestType.optional(),
+          allowedPlusOnes: guestFields.allowedPlusOnes.optional(),
+          ceremonyIds: guestFields.ceremonyIds.optional(),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -585,34 +590,35 @@ export const createGuest = createServerFn({ method: "POST" })
 
 export const createGuestsBatch = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .validator((data: {
-    eventId: string;
-    rows: Array<{
-      name: string;
-      phone?: string;
-      email?: string;
-      groupName?: string;
-      guestType?: string;
-      ceremonyIds?: string[];
-    }>;
-  }) =>
-    z
-      .object({
-        eventId: uuid,
-        rows: z
-          .array(
-            z.object({
-              name: guestFields.name,
-              phone: guestFields.phone.optional(),
-              email: guestFields.email.optional(),
-              groupName: guestFields.groupName.optional(),
-              guestType: guestFields.guestType.optional(),
-              ceremonyIds: guestFields.ceremonyIds.optional(),
-            }),
-          )
-          .max(2000),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      eventId: string;
+      rows: Array<{
+        name: string;
+        phone?: string;
+        email?: string;
+        groupName?: string;
+        guestType?: string;
+        ceremonyIds?: string[];
+      }>;
+    }) =>
+      z
+        .object({
+          eventId: uuid,
+          rows: z
+            .array(
+              z.object({
+                name: guestFields.name,
+                phone: guestFields.phone.optional(),
+                email: guestFields.email.optional(),
+                groupName: guestFields.groupName.optional(),
+                guestType: guestFields.guestType.optional(),
+                ceremonyIds: guestFields.ceremonyIds.optional(),
+              }),
+            )
+            .max(2000),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -638,33 +644,34 @@ export const createGuestsBatch = createServerFn({ method: "POST" })
 
 export const updateGuest = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .validator((data: {
-    guestId: string;
-    updates: {
-      name?: string;
-      phone?: string | null;
-      email?: string | null;
-      groupName?: string;
-      guestType?: string;
-      allowedPlusOnes?: number;
-      ceremonyIds?: string[];
-    };
-  }) =>
-    // Seuls ces champs passent : ni `eventId`, ni `tableId`, ni `inviteToken`.
-    z
-      .object({
-        guestId: uuid,
-        updates: z.object({
-          name: guestFields.name.optional(),
-          phone: guestFields.phone.nullable().optional(),
-          email: guestFields.email.nullable().optional(),
-          groupName: guestFields.groupName.optional(),
-          guestType: guestFields.guestType.optional(),
-          allowedPlusOnes: guestFields.allowedPlusOnes.optional(),
-          ceremonyIds: guestFields.ceremonyIds.optional(),
-        }),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      guestId: string;
+      updates: {
+        name?: string;
+        phone?: string | null;
+        email?: string | null;
+        groupName?: string;
+        guestType?: string;
+        allowedPlusOnes?: number;
+        ceremonyIds?: string[];
+      };
+    }) =>
+      // Seuls ces champs passent : ni `eventId`, ni `tableId`, ni `inviteToken`.
+      z
+        .object({
+          guestId: uuid,
+          updates: z.object({
+            name: guestFields.name.optional(),
+            phone: guestFields.phone.nullable().optional(),
+            email: guestFields.email.nullable().optional(),
+            groupName: guestFields.groupName.optional(),
+            guestType: guestFields.guestType.optional(),
+            allowedPlusOnes: guestFields.allowedPlusOnes.optional(),
+            ceremonyIds: guestFields.ceremonyIds.optional(),
+          }),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -711,32 +718,33 @@ export const deleteGuest = createServerFn({ method: "POST" })
 // ---------------------------------------------------------------------------
 
 export const submitRsvp = createServerFn({ method: "POST" })
-  .validator((data: {
-    eventId: string;
-    guestName: string;
-    guestPhone?: string;
-    guestEmail?: string;
-    attending: boolean;
-    companions?: number;
-    message?: string;
-    dietaryNotes?: string;
-    ceremonyId?: string;
-    guestId?: string;
-  }) =>
-    z
-      .object({
-        eventId: uuid,
-        guestName: z.string().trim().min(1).max(160),
-        guestPhone: z.string().max(40).optional(),
-        guestEmail: z.string().max(200).optional(),
-        attending: z.boolean(),
-        companions: z.number().int().min(0).max(20).optional(),
-        message: z.string().max(1000).optional(),
-        dietaryNotes: z.string().max(500).optional(),
-        ceremonyId: uuid.optional(),
-        guestId: uuid.optional(),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      eventId: string;
+      guestName: string;
+      guestPhone?: string;
+      guestEmail?: string;
+      attending: boolean;
+      companions?: number;
+      message?: string;
+      dietaryNotes?: string;
+      ceremonyId?: string;
+      guestId?: string;
+    }) =>
+      z
+        .object({
+          eventId: uuid,
+          guestName: z.string().trim().min(1).max(160),
+          guestPhone: z.string().max(40).optional(),
+          guestEmail: z.string().max(200).optional(),
+          attending: z.boolean(),
+          companions: z.number().int().min(0).max(20).optional(),
+          message: z.string().max(1000).optional(),
+          dietaryNotes: z.string().max(500).optional(),
+          ceremonyId: uuid.optional(),
+          guestId: uuid.optional(),
+        })
+        .parse(data),
   )
   .handler(async ({ data }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -762,12 +770,18 @@ export const submitRsvp = createServerFn({ method: "POST" })
         ? db
             .select({ id: schema.ceremonies.id })
             .from(schema.ceremonies)
-            .where(and(eq(schema.ceremonies.id, data.ceremonyId), eq(schema.ceremonies.eventId, data.eventId)))
+            .where(
+              and(
+                eq(schema.ceremonies.id, data.ceremonyId),
+                eq(schema.ceremonies.eventId, data.eventId),
+              ),
+            )
             .limit(1)
         : Promise.resolve([]),
     ]);
     if (!event) throw new Error("Cette invitation n'est plus disponible.");
-    if (event.rsvpEnabled === false) throw new Error("Les réponses sont fermées pour cet événement.");
+    if (event.rsvpEnabled === false)
+      throw new Error("Les réponses sont fermées pour cet événement.");
 
     const [rsvp] = await db
       .insert(schema.rsvps)
@@ -871,28 +885,29 @@ export const createSeatingTable = createServerFn({ method: "POST" })
 
 export const updateSeatingTable = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .validator((data: {
-    tableId: string;
-    updates: {
-      name?: string;
-      capacity?: number;
-      shape?: string;
-      isLocked?: boolean;
-      sortOrder?: number;
-    };
-  }) =>
-    z
-      .object({
-        tableId: uuid,
-        updates: z.object({
-          name: tableFields.name.optional(),
-          capacity: tableFields.capacity.optional(),
-          shape: tableFields.shape.optional(),
-          isLocked: z.boolean().optional(),
-          sortOrder: z.number().int().min(0).max(10_000).optional(),
-        }),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      tableId: string;
+      updates: {
+        name?: string;
+        capacity?: number;
+        shape?: string;
+        isLocked?: boolean;
+        sortOrder?: number;
+      };
+    }) =>
+      z
+        .object({
+          tableId: uuid,
+          updates: z.object({
+            name: tableFields.name.optional(),
+            capacity: tableFields.capacity.optional(),
+            shape: tableFields.shape.optional(),
+            isLocked: z.boolean().optional(),
+            sortOrder: z.number().int().min(0).max(10_000).optional(),
+          }),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -943,7 +958,9 @@ export const assignGuestToTable = createServerFn({ method: "POST" })
     // L'invité et la table doivent appartenir au même événement de l'utilisateur.
     const [guest, table] = await Promise.all([
       ownedGuest(data.guestId, context.userId, { premium: true }),
-      data.tableId ? ownedTable(data.tableId, context.userId, { premium: true }) : Promise.resolve(null),
+      data.tableId
+        ? ownedTable(data.tableId, context.userId, { premium: true })
+        : Promise.resolve(null),
     ]);
     if (table && table.eventId !== guest.eventId) throw new Error("Table introuvable.");
 
@@ -957,24 +974,25 @@ export const assignGuestToTable = createServerFn({ method: "POST" })
 
 export const autoDistributeGuests = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .validator((data: {
-    eventId: string;
-    keepResponsesTogether: boolean;
-    groupByGuestGroup: boolean;
-    respectLocked: boolean;
-    createIfNeeded: boolean;
-    groupPriority: string[];
-  }) =>
-    z
-      .object({
-        eventId: uuid,
-        keepResponsesTogether: z.boolean(),
-        groupByGuestGroup: z.boolean(),
-        respectLocked: z.boolean(),
-        createIfNeeded: z.boolean(),
-        groupPriority: z.array(z.string().max(80)).max(100),
-      })
-      .parse(data),
+  .validator(
+    (data: {
+      eventId: string;
+      keepResponsesTogether: boolean;
+      groupByGuestGroup: boolean;
+      respectLocked: boolean;
+      createIfNeeded: boolean;
+      groupPriority: string[];
+    }) =>
+      z
+        .object({
+          eventId: uuid,
+          keepResponsesTogether: z.boolean(),
+          groupByGuestGroup: z.boolean(),
+          respectLocked: z.boolean(),
+          createIfNeeded: z.boolean(),
+          groupPriority: z.array(z.string().max(80)).max(100),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
@@ -1000,7 +1018,7 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
       .from(schema.rsvps)
       .where(eq(schema.rsvps.eventId, data.eventId));
 
-    const rsvpByName = new Map<string, typeof rsvps[0]>();
+    const rsvpByName = new Map<string, (typeof rsvps)[0]>();
     for (const r of rsvps) {
       rsvpByName.set(r.guestName.toLowerCase(), r);
     }
@@ -1032,7 +1050,7 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
       const r = rsvpByName.get(guest.name.toLowerCase());
       const personCount = 1 + (r?.companions ?? 0);
 
-      let bestTable: typeof tables[0] | null = null;
+      let bestTable: (typeof tables)[0] | null = null;
       let bestSpace = Infinity;
 
       for (const t of tables) {
@@ -1044,7 +1062,7 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
           if (data.groupByGuestGroup && guest.groupName) {
             const tableGuests = allGuests.filter((g) => g.tableId === t.id);
             const sameGroup = tableGuests.some(
-              (g) => (g.groupName || "").toLowerCase() === (guest.groupName || "").toLowerCase()
+              (g) => (g.groupName || "").toLowerCase() === (guest.groupName || "").toLowerCase(),
             );
             if (sameGroup) {
               bestTable = t;
@@ -1109,10 +1127,24 @@ export const findGuestTable = createServerFn({ method: "GET" })
       const openDate = new Date(openAt);
       if (Date.now() < openDate.getTime()) {
         return {
-          event: event as unknown as { id: string; partner1Name: string; partner2Name: string; eventDate: string | null; city: string | null; family: string },
+          event: event as unknown as {
+            id: string;
+            partner1Name: string;
+            partner2Name: string;
+            eventDate: string | null;
+            city: string | null;
+            family: string;
+          },
           notOpenYet: true as const,
           opensAt: openAt,
-          results: [] as Array<{ guestName: string; personCount: number; tableName: string; tableNumber: number }>,
+          results: [] as Array<{
+            guestId: string;
+            guestName: string;
+            personCount: number;
+            tableName: string;
+            tableNumber: number;
+            arrived: boolean;
+          }>,
         };
       }
     }
@@ -1120,8 +1152,22 @@ export const findGuestTable = createServerFn({ method: "GET" })
     // Deux lettres au moins : une seule lettre listerait presque toute la liste.
     if (data.query.trim().length < 2) {
       return {
-        event: event as unknown as { id: string; partner1Name: string; partner2Name: string; eventDate: string | null; city: string | null; family: string },
-        results: [] as Array<{ guestName: string; personCount: number; tableName: string; tableNumber: number }>,
+        event: event as unknown as {
+          id: string;
+          partner1Name: string;
+          partner2Name: string;
+          eventDate: string | null;
+          city: string | null;
+          family: string;
+        },
+        results: [] as Array<{
+          guestId: string;
+          guestName: string;
+          personCount: number;
+          tableName: string;
+          tableNumber: number;
+          arrived: boolean;
+        }>,
       };
     }
 
@@ -1133,6 +1179,7 @@ export const findGuestTable = createServerFn({ method: "GET" })
         id: schema.guests.id,
         name: schema.guests.name,
         tableId: schema.guests.tableId,
+        arrivedAt: schema.guests.arrivedAt,
       })
       .from(schema.guests)
       .where(
@@ -1140,14 +1187,11 @@ export const findGuestTable = createServerFn({ method: "GET" })
           eq(schema.guests.eventId, event.id),
           ilike(schema.guests.name, searchTerm),
           isNotNull(schema.guests.tableId),
-        )
+        ),
       )
       .limit(10);
 
-    const rsvps = await db
-      .select()
-      .from(schema.rsvps)
-      .where(eq(schema.rsvps.eventId, event.id));
+    const rsvps = await db.select().from(schema.rsvps).where(eq(schema.rsvps.eventId, event.id));
 
     const rsvpByName = new Map<string, number>();
     for (const r of rsvps) {
@@ -1172,16 +1216,32 @@ export const findGuestTable = createServerFn({ method: "GET" })
         const t = tableMap.get(g.tableId!);
         if (!t) return null;
         return {
+          guestId: g.id,
+          arrived: !!g.arrivedAt,
           guestName: g.name,
           personCount: rsvpByName.get(g.name.toLowerCase()) ?? 1,
           tableName: t.name,
           tableNumber: t.number,
         };
       })
-      .filter(Boolean) as Array<{ guestName: string; personCount: number; tableName: string; tableNumber: number }>;
+      .filter(Boolean) as Array<{
+      guestId: string;
+      guestName: string;
+      personCount: number;
+      tableName: string;
+      tableNumber: number;
+      arrived: boolean;
+    }>;
 
     return {
-      event: event as unknown as { id: string; partner1Name: string; partner2Name: string; eventDate: string | null; city: string | null; family: string },
+      event: event as unknown as {
+        id: string;
+        partner1Name: string;
+        partner2Name: string;
+        eventDate: string | null;
+        city: string | null;
+        family: string;
+      },
       results,
       allTables,
     };
@@ -1247,6 +1307,85 @@ export const updateSeatingOpenAt = createServerFn({ method: "POST" })
 // Check-in / Mode accueil (H5)
 // ---------------------------------------------------------------------------
 
+/**
+ * Arrivée d'un invité, signalée depuis la page publique « Trouver ma table » :
+ * il se reconnaît dans la liste (`guestId`). Même règle d'accès que la recherche : page publiée, Premium,
+ * plan de table ouvert. L'heure d'arrivée est celle de la première fois.
+ */
+export const registerArrival = createServerFn({ method: "POST" })
+  .validator((data: { slug: string; guestId: string }) =>
+    z
+      .object({
+        slug: z.string().min(1).max(120),
+        guestId: z.string().uuid(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { db, schema } = await import("@/db/index.server");
+    const { eq, and, isNull } = await import("drizzle-orm");
+
+    const [event] = await db
+      .select({
+        id: schema.events.id,
+        isPublished: schema.events.isPublished,
+        tier: schema.events.tier,
+        settings: schema.events.settings,
+      })
+      .from(schema.events)
+      .where(eq(schema.events.slug, data.slug))
+      .limit(1);
+    if (!event || !event.isPublished || event.tier !== "premium") {
+      return { status: "not_found" as const };
+    }
+    const openAt = ((event.settings ?? {}) as Record<string, unknown>).seatingOpenAt as
+      string | undefined;
+    if (openAt && Date.now() < new Date(openAt).getTime()) {
+      return { status: "not_open" as const };
+    }
+
+    const [guest] = await db
+      .select({
+        id: schema.guests.id,
+        name: schema.guests.name,
+        tableId: schema.guests.tableId,
+        arrivedAt: schema.guests.arrivedAt,
+      })
+      .from(schema.guests)
+      .where(and(eq(schema.guests.eventId, event.id), eq(schema.guests.id, data.guestId)))
+      .limit(1);
+    if (!guest) return { status: "not_found" as const };
+
+    const alreadyArrived = !!guest.arrivedAt;
+    if (!alreadyArrived) {
+      await db
+        .update(schema.guests)
+        .set({ arrivedAt: new Date().toISOString() })
+        .where(and(eq(schema.guests.id, guest.id), isNull(schema.guests.arrivedAt)));
+    }
+
+    const [table] = guest.tableId
+      ? await db
+          .select({ number: schema.seatingTables.number, name: schema.seatingTables.name })
+          .from(schema.seatingTables)
+          .where(eq(schema.seatingTables.id, guest.tableId))
+          .limit(1)
+      : [];
+    const rsvps = await db.select().from(schema.rsvps).where(eq(schema.rsvps.eventId, event.id));
+    const mine = rsvps.find(
+      (r) => r.attending && r.guestName.toLowerCase() === guest.name.toLowerCase(),
+    );
+
+    return {
+      status: "ok" as const,
+      guestName: guest.name,
+      personCount: mine ? 1 + (mine.companions ?? 0) : 1,
+      tableNumber: table?.number ?? null,
+      tableName: table?.name ?? null,
+      alreadyArrived,
+    };
+  });
+
 export const getAccueilData = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .validator((data: { eventId: string }) => eventIdInput.parse(data))
@@ -1271,7 +1410,10 @@ export const getAccueilData = createServerFn({ method: "GET" })
 
     const rsvpByName = new Map<string, { attending: boolean; companions: number }>();
     for (const r of rsvps) {
-      rsvpByName.set(r.guestName.toLowerCase(), { attending: r.attending, companions: r.companions });
+      rsvpByName.set(r.guestName.toLowerCase(), {
+        attending: r.attending,
+        companions: r.companions,
+      });
     }
 
     const tableMap = new Map(tables.map((t) => [t.id, t]));
@@ -1286,6 +1428,7 @@ export const getAccueilData = createServerFn({ method: "GET" })
         tableName: t?.name ?? null,
         personCount: r ? 1 + r.companions : 1,
         arrived: !!g.arrivedAt,
+        arrivedAt: g.arrivedAt,
       };
     });
 
@@ -1456,7 +1599,10 @@ export const getDashboardData = createServerFn({ method: "GET" })
     const rsvpByGuest = new Map<string, { attending: boolean; companions: number }>();
     for (const r of rsvps) {
       if (!rsvpByGuest.has(r.guestName.toLowerCase()) || r.attending) {
-        rsvpByGuest.set(r.guestName.toLowerCase(), { attending: r.attending, companions: r.companions });
+        rsvpByGuest.set(r.guestName.toLowerCase(), {
+          attending: r.attending,
+          companions: r.companions,
+        });
       }
     }
 
@@ -1466,9 +1612,14 @@ export const getDashboardData = createServerFn({ method: "GET" })
     let pendingCount = 0;
     for (const g of guests) {
       const r = rsvpByGuest.get(g.name.toLowerCase());
-      if (!r) { pendingCount++; continue; }
-      if (r.attending) { confirmedCount++; confirmedHeads += 1 + r.companions; }
-      else declinedCount++;
+      if (!r) {
+        pendingCount++;
+        continue;
+      }
+      if (r.attending) {
+        confirmedCount++;
+        confirmedHeads += 1 + r.companions;
+      } else declinedCount++;
     }
 
     const tier = event.tier || "standard";
@@ -1480,8 +1631,16 @@ export const getDashboardData = createServerFn({ method: "GET" })
     if (event.galleryEnabled) premiumFeatures.push("Galerie");
 
     const checklistSteps = [
-      { key: "ceremonies", label: `Programme : ${ceremonies.length} étape${ceremonies.length > 1 ? "s" : ""}`, done: ceremonies.length > 0 },
-      { key: "guests", label: `${guests.length} invité${guests.length > 1 ? "s" : ""} ajouté${guests.length > 1 ? "s" : ""}`, done: guests.length > 0 },
+      {
+        key: "ceremonies",
+        label: `Programme : ${ceremonies.length} étape${ceremonies.length > 1 ? "s" : ""}`,
+        done: ceremonies.length > 0,
+      },
+      {
+        key: "guests",
+        label: `${guests.length} invité${guests.length > 1 ? "s" : ""} ajouté${guests.length > 1 ? "s" : ""}`,
+        done: guests.length > 0,
+      },
       { key: "publish", label: "Publier et partager le lien", done: event.isPublished },
     ];
 
@@ -1540,7 +1699,10 @@ export const getStatsData = createServerFn({ method: "GET" })
     const rsvpByGuest = new Map<string, { attending: boolean; companions: number }>();
     for (const r of rsvps) {
       if (!rsvpByGuest.has(r.guestName.toLowerCase()) || r.attending) {
-        rsvpByGuest.set(r.guestName.toLowerCase(), { attending: r.attending, companions: r.companions });
+        rsvpByGuest.set(r.guestName.toLowerCase(), {
+          attending: r.attending,
+          companions: r.companions,
+        });
       }
     }
 
@@ -1557,9 +1719,15 @@ export const getStatsData = createServerFn({ method: "GET" })
       gm.total++;
 
       const r = rsvpByGuest.get(g.name.toLowerCase());
-      if (!r) { pendingCount++; continue; }
-      if (r.attending) { confirmedCount++; confirmedHeads += 1 + r.companions; gm.confirmed++; }
-      else declinedCount++;
+      if (!r) {
+        pendingCount++;
+        continue;
+      }
+      if (r.attending) {
+        confirmedCount++;
+        confirmedHeads += 1 + r.companions;
+        gm.confirmed++;
+      } else declinedCount++;
     }
 
     const byGroup = Array.from(groupMap.entries())
