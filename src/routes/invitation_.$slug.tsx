@@ -1,5 +1,5 @@
 import { InvitationNotFound } from "@/components/public/InvitationNotFound";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { getPublicEvent } from "@/lib/event.functions";
 import type { PublicEvent, PublicCeremony } from "@/lib/event.functions";
@@ -25,9 +25,12 @@ export const Route = createFileRoute("/invitation_/$slug")({
     params,
   }): Promise<{ event: PublicEvent; ceremonies: PublicCeremony[] } | null> => {
     const data = await getPublicEvent({ data: { slug: params.slug } });
+    // Introuvable dès le chargement : le serveur répond alors en 404.
+    if (!data?.event) throw notFound();
     return data;
   },
   component: PublicInvitation,
+  notFoundComponent: InvitationNotFound,
 });
 
 function PublicInvitation() {

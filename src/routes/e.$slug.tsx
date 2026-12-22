@@ -84,8 +84,12 @@ export const Route = createFileRoute("/e/$slug")({
     }
     return { meta, links: [{ rel: "canonical", href: url }] };
   },
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(publicWeddingQuery(params.slug)),
+  // Introuvable dès le chargement : le serveur répond alors en 404.
+  loader: async ({ context, params }) => {
+    const data = await context.queryClient.ensureQueryData(publicWeddingQuery(params.slug));
+    if (!data?.wedding) throw notFound();
+    return data;
+  },
   component: PublicInvitationPage,
   notFoundComponent: InvitationNotFound,
   errorComponent: InvitationNotFound,
