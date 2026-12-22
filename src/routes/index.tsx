@@ -266,8 +266,7 @@ function Hero() {
           </div>
 
           <h1 className="font-site text-[42px] font-extrabold uppercase leading-[1.03] tracking-tight lg:text-[66px] lg:leading-[1.02]">
-            Invitez en un lien.{" "}
-            <span className="text-framboise-500">Sachez enfin qui vient.</span>
+            Invitez. Suivez. Célébrez. Une seule page.
           </h1>
 
           {/* Mobile-only badge */}
@@ -277,7 +276,7 @@ function Hero() {
           </span>
 
           <p className="max-w-[500px] text-[16px] leading-[24px] text-[#4A3F42] lg:text-[18px] lg:leading-7">
-            Mariage, anniversaire, baptême ou événement d'entreprise&nbsp;: une page élégante que vous partagez sur WhatsApp. Vos invités répondent en un geste, vous suivez tout en direct.
+            L'invitation en ligne de vos mariages, anniversaires, baptêmes et événements d'entreprise, partagée sur WhatsApp.
           </p>
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-3">
