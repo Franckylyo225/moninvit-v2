@@ -149,7 +149,7 @@ function StepTheme() {
   return (
     <>
       <WizardTop step={onboardingStepNumber(STEP)} back={ONBOARDING_STEPS[prevIndex] ?? null} />
-      <WizardTitle title="Choisissez votre thème" lead="Avec vos noms. Glissez pour comparer." />
+      <WizardTitle title="Choisissez votre thème" lead="Glissez pour comparer, agrandissez pour voir la page avec vos noms." />
 
       {cats.length > 1 ? (
         <div
@@ -209,6 +209,7 @@ function StepTheme() {
                   family={family}
                   couple={couple}
                   premium={available.tier(id) === "premium"}
+                  compact={cats.length > 1}
                 />
               </button>
             ))}

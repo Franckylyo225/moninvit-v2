@@ -1,4 +1,5 @@
 import type { ThemeId } from "@/lib/wedding-store";
+import { V2_THEME_IDS, isV2Theme } from "@/lib/themes-v2";
 
 import aquarelle from "@/assets/theme-thumbs/aquarelle.png.asset.json";
 import bleuNuit from "@/assets/theme-thumbs/bleu-nuit.png.asset.json";
@@ -61,3 +62,16 @@ export const THEME_THUMBNAIL_URL: Partial<Record<ThemeId, string>> = {
   "nacre-girih": nacreGirih.url,
   "calligraphie-nuit": calligraphieNuit.url,
 };
+
+/**
+ * Vignettes des thèmes V2 : captures de /theme-thumb/:slug enregistrées dans
+ * public/images/theme-thumbs par scripts/capture-theme-thumbs.mjs.
+ */
+for (const id of V2_THEME_IDS) {
+  THEME_THUMBNAIL_URL[id as ThemeId] = `/images/theme-thumbs/${id}.jpg`;
+}
+
+/** Les captures V2 montrent le haut de la page : on les cadre par le haut. */
+export function thumbnailFocus(theme: string): "top" | "center" {
+  return isV2Theme(theme) ? "top" : "center";
+}

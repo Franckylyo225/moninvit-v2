@@ -8,7 +8,6 @@ import p5 from "@/assets/couples/portrait-handsome-man-with-smiley-beautiful-wom
 import p6 from "@/assets/couples/side-view-embraced-smiley-couple.jpg.asset.json";
 import p7 from "@/assets/couples/front-view-smiley-couple-posing-having-fun.jpg.asset.json";
 import p8 from "@/assets/couples/portrait-smiley-handsome-man-with-beautiful-woman.jpg.asset.json";
-import p9 from "@/assets/couples/side-view-smiley-couple-posing-with-copy-space.jpg.asset.json";
 
 /** Photos de couple utilisées pour les aperçus de thèmes (démos). */
 export const COUPLE_PHOTOS: string[] = [
@@ -20,7 +19,6 @@ export const COUPLE_PHOTOS: string[] = [
   p6.url,
   p7.url,
   p8.url,
-  p9.url,
 ];
 
 /** Photo stable (déterministe) pour un thème donné. */

@@ -1,8 +1,9 @@
 import { Sparkles } from "lucide-react";
 import type { Couple, ThemeId } from "@/lib/wedding-store";
-import { resolveTheme } from "@/lib/wedding-theme";
+import { resolveTheme, THEMES } from "@/lib/wedding-theme";
 import { couplePhotoForTheme } from "@/lib/couple-photos";
 import { inkFor } from "@/lib/wedding-palette";
+import { THEME_THUMBNAIL_URL, thumbnailFocus } from "@/lib/theme-thumbnails";
 import type { WizardFamily } from "./wizard-ui";
 
 const KICKER: Record<WizardFamily, string> = {
@@ -30,6 +31,7 @@ export function ThemeCard({
   couple,
   premium,
   height,
+  compact,
 }: {
   id: ThemeId;
   family: WizardFamily;
@@ -37,8 +39,41 @@ export function ThemeCard({
   premium: boolean;
   /** Hauteur fixe, pour la miniature de l'écran final. */
   height?: number;
+  /** Carrousel plus court quand la rangée de catégories est affichée. */
+  compact?: boolean;
 }) {
   const t = resolveTheme({ theme: id } as Couple);
+  // Dans le carrousel, la vraie vignette du thème quand elle existe.
+  const thumb = height ? undefined : THEME_THUMBNAIL_URL[id];
+  const railHeight = compact
+    ? "h-[clamp(340px,calc(100dvh-472px),480px)]"
+    : "h-[clamp(380px,calc(100dvh-410px),480px)]";
+  if (thumb) {
+    return (
+      <div
+        className={`relative ${railHeight} overflow-hidden rounded-[32px] shadow-[0_24px_50px_rgba(22,17,15,.18)]`}
+        style={{ background: t.bg }}
+      >
+        <img
+          src={thumb}
+          alt={`Aperçu du thème ${THEMES[id]?.name ?? ""}`}
+          decoding="async"
+          loading="lazy"
+          draggable={false}
+          className={
+            "absolute inset-0 h-full w-full object-cover " +
+            (thumbnailFocus(id) === "top" ? "object-top" : "object-center")
+          }
+        />
+        {premium ? (
+          <span className="absolute top-3.5 right-3.5 inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
+            <Sparkles size={12} aria-hidden="true" />
+            Premium
+          </span>
+        ) : null}
+      </div>
+    );
+  }
   const a = couple.partner1Name?.trim() || SAMPLE[family][0];
   const b = couple.partner2Name?.trim() || (family === "mariage" ? SAMPLE.mariage[1] : "");
   const d = couple.eventDate ? new Date(`${couple.eventDate}T12:00:00`) : null;
@@ -55,7 +90,7 @@ export function ThemeCard({
 
   return (
     <div
-      className="relative flex h-[clamp(380px,calc(100dvh-410px),480px)] flex-col items-center justify-center overflow-hidden rounded-[32px] p-6 text-center shadow-[0_24px_50px_rgba(22,17,15,.18)]"
+      className={`relative flex ${railHeight} flex-col items-center justify-center overflow-hidden rounded-[32px] p-6 text-center shadow-[0_24px_50px_rgba(22,17,15,.18)]`}
       style={{ background: t.bg, color: t.textPrimary, ...(height ? { height } : {}) }}
     >
       {premium ? (
