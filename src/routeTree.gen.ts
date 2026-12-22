@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BienvenueRouteImport } from './routes/bienvenue'
 import { Route as CommentCaMarcheRouteImport } from './routes/comment-ca-marche'
 import { Route as ConditionsGeneralesDeVenteRouteImport } from './routes/conditions-generales-de-vente'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -80,6 +81,7 @@ import { Route as LivreOrSlugRouteImport } from './routes/livre-or.$slug'
 import { Route as OnboardingDatesRouteImport } from './routes/onboarding.dates'
 import { Route as OnboardingEvenementRouteImport } from './routes/onboarding.evenement'
 import { Route as OnboardingPrenomsRouteImport } from './routes/onboarding.prenoms'
+import { Route as OnboardingPretRouteImport } from './routes/onboarding.pret'
 import { Route as OnboardingThemeRouteImport } from './routes/onboarding.theme'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as TableSlugRouteImport } from './routes/table.$slug'
@@ -125,6 +127,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BienvenueRoute = BienvenueRouteImport.update({
+  id: '/bienvenue',
+  path: '/bienvenue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommentCaMarcheRoute = CommentCaMarcheRouteImport.update({
@@ -474,6 +481,11 @@ const OnboardingPrenomsRoute = OnboardingPrenomsRouteImport.update({
   path: '/prenoms',
   getParentRoute: () => OnboardingRoute,
 } as any)
+const OnboardingPretRoute = OnboardingPretRouteImport.update({
+  id: '/pret',
+  path: '/pret',
+  getParentRoute: () => OnboardingRoute,
+} as any)
 const OnboardingThemeRoute = OnboardingThemeRouteImport.update({
   id: '/theme',
   path: '/theme',
@@ -664,6 +676,7 @@ const AppEIdPlanDeTableImpressionsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
@@ -728,6 +741,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
+  '/onboarding/pret': typeof OnboardingPretRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
@@ -772,6 +786,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
@@ -835,6 +850,7 @@ export interface FileRoutesByTo {
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
+  '/onboarding/pret': typeof OnboardingPretRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
@@ -880,6 +896,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
@@ -944,6 +961,7 @@ export interface FileRoutesById {
   '/onboarding/dates': typeof OnboardingDatesRoute
   '/onboarding/evenement': typeof OnboardingEvenementRoute
   '/onboarding/prenoms': typeof OnboardingPrenomsRoute
+  '/onboarding/pret': typeof OnboardingPretRoute
   '/onboarding/theme': typeof OnboardingThemeRoute
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
@@ -991,6 +1009,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/bienvenue'
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
     | '/contact'
@@ -1055,6 +1074,7 @@ export interface FileRouteTypes {
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
+    | '/onboarding/pret'
     | '/onboarding/theme'
     | '/payment/callback'
     | '/table/$slug'
@@ -1099,6 +1119,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/bienvenue'
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
     | '/contact'
@@ -1162,6 +1183,7 @@ export interface FileRouteTypes {
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
+    | '/onboarding/pret'
     | '/onboarding/theme'
     | '/payment/callback'
     | '/table/$slug'
@@ -1206,6 +1228,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/bienvenue'
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
     | '/contact'
@@ -1270,6 +1293,7 @@ export interface FileRouteTypes {
     | '/onboarding/dates'
     | '/onboarding/evenement'
     | '/onboarding/prenoms'
+    | '/onboarding/pret'
     | '/onboarding/theme'
     | '/payment/callback'
     | '/table/$slug'
@@ -1316,6 +1340,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  BienvenueRoute: typeof BienvenueRoute
   CommentCaMarcheRoute: typeof CommentCaMarcheRoute
   ConditionsGeneralesDeVenteRoute: typeof ConditionsGeneralesDeVenteRoute
   ContactRoute: typeof ContactRoute
@@ -1389,6 +1414,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bienvenue': {
+      id: '/bienvenue'
+      path: '/bienvenue'
+      fullPath: '/bienvenue'
+      preLoaderRoute: typeof BienvenueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/comment-ca-marche': {
@@ -1874,6 +1906,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingPrenomsRouteImport
       parentRoute: typeof OnboardingRoute
     }
+    '/onboarding/pret': {
+      id: '/onboarding/pret'
+      path: '/pret'
+      fullPath: '/onboarding/pret'
+      preLoaderRoute: typeof OnboardingPretRouteImport
+      parentRoute: typeof OnboardingRoute
+    }
     '/onboarding/theme': {
       id: '/onboarding/theme'
       path: '/theme'
@@ -2226,6 +2265,7 @@ interface OnboardingRouteChildren {
   OnboardingDatesRoute: typeof OnboardingDatesRoute
   OnboardingEvenementRoute: typeof OnboardingEvenementRoute
   OnboardingPrenomsRoute: typeof OnboardingPrenomsRoute
+  OnboardingPretRoute: typeof OnboardingPretRoute
   OnboardingThemeRoute: typeof OnboardingThemeRoute
 }
 
@@ -2233,6 +2273,7 @@ const OnboardingRouteChildren: OnboardingRouteChildren = {
   OnboardingDatesRoute: OnboardingDatesRoute,
   OnboardingEvenementRoute: OnboardingEvenementRoute,
   OnboardingPrenomsRoute: OnboardingPrenomsRoute,
+  OnboardingPretRoute: OnboardingPretRoute,
   OnboardingThemeRoute: OnboardingThemeRoute,
 }
 
@@ -2284,6 +2325,7 @@ const AppEIdRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  BienvenueRoute: BienvenueRoute,
   CommentCaMarcheRoute: CommentCaMarcheRoute,
   ConditionsGeneralesDeVenteRoute: ConditionsGeneralesDeVenteRoute,
   ContactRoute: ContactRoute,
