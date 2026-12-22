@@ -27,7 +27,7 @@ const SECTIONS: SectionDef[] = [
 
 export function SectionsPanel({ event, onDirty, onSaved }: Props) {
   const isPremium = event.tier === "premium";
-  const priceDiff = event.family === "mariage" || event.family === "entreprise" ? 5000 : 3000;
+  const priceDiff = event.family === "mariage" ? 10000 : 3000;
 
   const enabledPremiumCount = SECTIONS.filter(
     (s) => s.premium && event[s.field as keyof EditorEvent]
@@ -122,7 +122,7 @@ export function SectionsPanel({ event, onDirty, onSaved }: Props) {
           <span className="text-[13px] font-bold text-champagne-700">
             {event.family === "mariage" ? "Mariage" : "Premium"} :{" "}
             {new Intl.NumberFormat("fr-FR").format(
-              event.family === "mariage" || event.family === "entreprise" ? 14900 : 6900
+              event.family === "mariage" ? 29500 : 7500
             )}{" "}
             F
           </span>

@@ -149,15 +149,15 @@ function EvenementsPage() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <PriceGridCard
                 title="Grille A"
-                subtitle="Mariage et entreprise"
-                standard="9 900 F"
-                premium="14 900 F"
+                subtitle="Mariage"
+                standard="19 500 F"
+                premium="29 500 F"
               />
               <PriceGridCard
                 title="Grille B"
-                subtitle="Anniversaire, baptême, inauguration, hommage, autres"
-                standard="3 900 F"
-                premium="6 900 F"
+                subtitle="Entreprise, anniversaire, baptême, inauguration, hommage, autres"
+                standard="4 500 F"
+                premium="7 500 F"
               />
             </div>
             <Link to="/tarifs" className="mt-6 inline-flex items-center gap-1 text-[14px] font-bold text-framboise-600 hover:underline">

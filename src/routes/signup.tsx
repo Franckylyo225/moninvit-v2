@@ -88,7 +88,7 @@ function SignupPage() {
         <div className="mt-7">
           <h1 className="text-[28px] font-bold leading-[1.2] tracking-tight">Créez votre compte</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-v3-muted">
-            Créez votre page, payez à la publication. À partir de 3 900 F, sans abonnement.
+            Créez votre page, payez à la publication. À partir de 4 500 F, sans abonnement.
           </p>
         </div>
 

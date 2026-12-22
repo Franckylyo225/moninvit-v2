@@ -64,7 +64,7 @@ export function ColorsPanel({ event, onDirty, onSaved }: Props) {
             <Sparkles className="size-3" /> Inclus dans Premium
           </span>
           <span className="text-encre-500">
-            +{event.family === "mariage" || event.family === "entreprise" ? "5 000" : "3 000"} F
+            +{event.family === "mariage" ? "10 000" : "3 000"} F
           </span>
         </p>
       </div>

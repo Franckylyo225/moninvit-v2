@@ -80,8 +80,8 @@ function CreerTheme() {
 
   const title = name1 && name2 ? `${name1} & ${name2}` : name1 || "Votre événement";
 
-  const isGridA = family === "mariage" || family === "entreprise";
-  const premPrice = isGridA ? 14900 : 6900;
+  const isGridA = family === "mariage";
+  const premPrice = isGridA ? 29500 : 7500;
 
   const eventDate = date
     ? new Date(date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })

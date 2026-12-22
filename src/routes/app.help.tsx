@@ -149,7 +149,7 @@ const CATEGORIES = [
     faqs: [
       {
         q: "Quels sont les tarifs ?",
-        a: "Mariage : 9 900 F (Standard) ou 14 900 F (Premium). Autres événements : 3 900 F ou 6 900 F. Les tarifs incluent la publication et la gestion des invités.",
+        a: "Mariage : 19 500 F (Standard) ou 29 500 F (Premium). Autres événements, entreprise comprise : 4 500 F ou 7 500 F. Les tarifs incluent la publication et la gestion des invités.",
       },
       {
         q: "Comment obtenir une facture ?",

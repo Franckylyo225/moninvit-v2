@@ -51,7 +51,7 @@ const FEATURES = [
 const FAQ = [
   { q: "Puis-je utiliser mon logo et mes couleurs ?", a: "Oui. Importez votre logo et choisissez votre couleur de marque. MonInvit ajuste automatiquement le contraste pour que le texte reste lisible." },
   { q: "Comment gérer un événement avec plusieurs sessions ?", a: "Créez un agenda avec autant de sessions que nécessaire : horaire, lieu, intervenant. Vos invités choisissent les sessions auxquelles ils participent." },
-  { q: "Combien ça coûte ?", a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier : 9 900 F en Standard ou 14 900 F en Premium. Wave, Orange Money ou carte." },
+  { q: "Combien ça coûte ?", a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier : 4 500 F en Standard ou 7 500 F en Premium. Wave, Orange Money ou carte." },
   { q: "Puis-je exporter la liste des inscrits ?", a: "Oui. En Premium, exportez la liste complète de vos inscrits au format Excel, avec les sessions choisies par chacun." },
   { q: "Mes invités doivent-ils créer un compte ?", a: "Non. Vos invités ouvrent le lien, lisent l'invitation et confirment leur présence. Pas de compte, pas d'application." },
 ];
@@ -140,7 +140,7 @@ function EntreprisePage() {
         <section className="px-4 py-[72px] lg:px-5">
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="font-site text-[28px] font-extrabold tracking-tight sm:text-[34px]">
-              Grille A : Mariage et entreprise
+              Grille B : tous les événements hors mariage
             </h2>
             <p className="mt-2 text-[15px] text-encre-500">
               Un seul paiement, pas d'abonnement.
@@ -148,7 +148,7 @@ function EntreprisePage() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               <div className="rounded-carte border border-encre-100 p-5 text-left">
                 <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-encre-500">Standard</span>
-                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">9 900 F</div>
+                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">4 500 F</div>
                 <ul className="mt-3 space-y-2">
                   {["100 invités", "15 thèmes", "3 semaines en ligne"].map((f) => (
                     <li key={f} className="flex items-center gap-2 text-[14px] text-encre-700">
@@ -160,7 +160,7 @@ function EntreprisePage() {
               </div>
               <div className="rounded-carte border border-champagne-500 p-5 text-left">
                 <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-encre-500">Premium</span>
-                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">14 900 F</div>
+                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">7 500 F</div>
                 <ul className="mt-3 space-y-2">
                   {["Invités illimités", "30 thèmes", "12 mois en ligne", "Logo et couleurs de marque", "Export Excel"].map((f) => (
                     <li key={f} className="flex items-center gap-2 text-[14px] text-encre-700">

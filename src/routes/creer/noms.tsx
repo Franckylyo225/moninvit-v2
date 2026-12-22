@@ -258,9 +258,9 @@ function EntrepriseVariant({ family, navigate }: { family: EventFamily; navigate
 }
 
 function PriceBar({ family }: { family: EventFamily }) {
-  const isGridA = family === "mariage" || family === "entreprise";
-  const std = isGridA ? 9900 : 3900;
-  const prem = isGridA ? 14900 : 6900;
+  const isGridA = family === "mariage";
+  const std = isGridA ? 19500 : 4500;
+  const prem = isGridA ? 29500 : 7500;
   return (
     <div className="flex items-center justify-between text-[13px]">
       <span className="text-encre-500">{FAMILY_LABELS[family]} · payé à la publication</span>

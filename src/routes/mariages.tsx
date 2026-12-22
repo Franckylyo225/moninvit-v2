@@ -123,8 +123,8 @@ function MariagesPage() {
               Vous créez gratuitement, vous payez au moment de publier. Wave, Orange Money ou carte.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <PricingPreview tier="Standard" price="9 900 F" features={["100 invités", "15 thèmes", "3 semaines en ligne"]} />
-              <PricingPreview tier="Premium" price="14 900 F" features={["Invités illimités", "30 thèmes", "12 mois en ligne", "Livre d'or"]} premium />
+              <PricingPreview tier="Standard" price="19 500 F" features={["100 invités", "15 thèmes", "3 semaines en ligne"]} />
+              <PricingPreview tier="Premium" price="29 500 F" features={["Invités illimités", "30 thèmes", "12 mois en ligne", "Livre d'or"]} premium />
             </div>
             <Link to="/tarifs" className="mt-6 inline-flex items-center gap-1 text-[14px] font-bold text-framboise-600 hover:underline">
               Comparer en détail <ArrowRight className="size-4" />
@@ -241,7 +241,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 const MARIAGE_FAQS = [
   { q: "Comment mes invités reçoivent-ils l'invitation ?", a: "Vous partagez le lien de votre page sur WhatsApp. Vos invités l'ouvrent, lisent l'invitation et confirment leur présence. Pas de compte à créer, pas d'application à installer." },
-  { q: "Combien ça coûte ?", a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier : 9 900 F en Standard ou 14 900 F en Premium. Wave, Orange Money ou carte." },
+  { q: "Combien ça coûte ?", a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier : 19 500 F en Standard ou 29 500 F en Premium. Wave, Orange Money ou carte." },
   { q: "Que se passe-t-il si j'ai plus de 100 invités ?", a: "Au-delà de 100 invités en Standard, les nouvelles réponses ne sont plus enregistrées. Passez en Premium pour débloquer les invités en illimité." },
   { q: "Le livre d'or est-il visible par les invités ?", a: "Le livre d'or est privé : seuls vous et votre partenaire pouvez le lire. Vos invités écrivent depuis l'invitation mais ne voient pas les messages des autres." },
   { q: "Puis-je organiser un programme en plusieurs temps ?", a: "Oui. Dot, civil, bénédiction, réception : chaque cérémonie a sa date, son lieu et son horaire. Vos invités choisissent les cérémonies auxquelles ils viennent." },

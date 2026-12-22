@@ -12,13 +12,13 @@ interface FamilyPrice {
 }
 
 const FALLBACK_PRICES: FamilyPrice[] = [
-  { family: "mariage", standardPrice: 9900, premiumPrice: 14900 },
-  { family: "entreprise", standardPrice: 9900, premiumPrice: 14900 },
-  { family: "anniversaire", standardPrice: 3900, premiumPrice: 6900 },
-  { family: "bapteme", standardPrice: 3900, premiumPrice: 6900 },
-  { family: "inauguration", standardPrice: 3900, premiumPrice: 6900 },
-  { family: "hommage", standardPrice: 3900, premiumPrice: 6900 },
-  { family: "autres", standardPrice: 3900, premiumPrice: 6900 },
+  { family: "mariage", standardPrice: 19500, premiumPrice: 29500 },
+  { family: "entreprise", standardPrice: 4500, premiumPrice: 7500 },
+  { family: "anniversaire", standardPrice: 4500, premiumPrice: 7500 },
+  { family: "bapteme", standardPrice: 4500, premiumPrice: 7500 },
+  { family: "inauguration", standardPrice: 4500, premiumPrice: 7500 },
+  { family: "hommage", standardPrice: 4500, premiumPrice: 7500 },
+  { family: "autres", standardPrice: 4500, premiumPrice: 7500 },
 ];
 
 const fetchFamilyPrices = createServerFn({ method: "GET" }).handler(async () => {
@@ -33,8 +33,8 @@ const fetchFamilyPrices = createServerFn({ method: "GET" }).handler(async () => 
       const grid = gridMap[s.priceGridId];
       return {
         family: s.family as EventFamily,
-        standardPrice: grid?.standardPrice ?? 3900,
-        premiumPrice: grid?.premiumPrice ?? 6900,
+        standardPrice: grid?.standardPrice ?? 4500,
+        premiumPrice: grid?.premiumPrice ?? 7500,
       };
     });
   } catch {
@@ -152,7 +152,7 @@ function FamilyTile({
   onSelect: () => void;
   hero?: boolean;
 }) {
-  const std = price?.standardPrice ?? 3900;
+  const std = price?.standardPrice ?? 4500;
   return (
     <button
       type="button"

@@ -297,7 +297,7 @@ function Hero() {
 
           <div className="flex flex-wrap gap-2 gap-y-1 text-[13px] text-[#5A4F52] lg:gap-4 lg:text-[14px]">
             <span className="flex items-center gap-1.5"><GreenCheck />Création gratuite</span>
-            <span className="flex items-center gap-1.5"><GreenCheck />Dès 3&nbsp;900&nbsp;F, payé à la publication</span>
+            <span className="flex items-center gap-1.5"><GreenCheck />Dès 4&nbsp;500&nbsp;F, payé à la publication</span>
             <span className="flex items-center gap-1.5"><GreenCheck />Wave, Orange Money, carte</span>
           </div>
         </div>
@@ -781,9 +781,9 @@ function MiniPhone({ step }: { step: number }) {
         {step === 3 && (
           <>
             <span className="font-titre text-[14px] font-semibold">Publier</span>
-            <span className="flex h-9 items-center justify-between rounded-[10px] border-[1.5px] border-encre-100 px-2.5 text-[10.5px] font-extrabold">Standard<span>9&nbsp;900&nbsp;F</span></span>
-            <span className="flex h-9 items-center justify-between rounded-[10px] border-[1.5px] border-champagne-500 bg-champagne-100 px-2.5 text-[10.5px] font-extrabold text-[#6B5730]">Premium<span>14&nbsp;900&nbsp;F</span></span>
-            <span className="flex h-8 items-center justify-center rounded-[9px] bg-framboise-500 text-[10.5px] font-extrabold text-white">Payer 14&nbsp;900&nbsp;F</span>
+            <span className="flex h-9 items-center justify-between rounded-[10px] border-[1.5px] border-encre-100 px-2.5 text-[10.5px] font-extrabold">Standard<span>19&nbsp;500&nbsp;F</span></span>
+            <span className="flex h-9 items-center justify-between rounded-[10px] border-[1.5px] border-champagne-500 bg-champagne-100 px-2.5 text-[10.5px] font-extrabold text-[#6B5730]">Premium<span>29&nbsp;500&nbsp;F</span></span>
+            <span className="flex h-8 items-center justify-center rounded-[9px] bg-framboise-500 text-[10.5px] font-extrabold text-white">Payer 29&nbsp;500&nbsp;F</span>
             <span className="text-center text-[8.5px] text-[#7A6D70]">Wave · Orange Money · Carte</span>
           </>
         )}
@@ -1129,7 +1129,7 @@ function PremiumCard() {
               Passez en Premium&nbsp;: votre page devient un événement
             </h2>
             <p className="text-[15.5px] leading-[23px] text-[#D9CFD1] lg:text-[17px] lg:leading-[26px]">
-              Livre d'or, musique, page d'ouverture, invités illimités et 12 mois en ligne. 5&nbsp;000&nbsp;F de plus pour un mariage ou un événement d'entreprise, 3&nbsp;000&nbsp;F pour les autres.
+              Livre d'or, musique, page d'ouverture, invités illimités et 12 mois en ligne. 10&nbsp;000&nbsp;F de plus pour un mariage, 3&nbsp;000&nbsp;F pour les autres événements.
             </p>
             <div className="flex flex-col gap-2.5 lg:flex-row lg:gap-2.5">
               <Link to="/tarifs" className="flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600 lg:px-7">

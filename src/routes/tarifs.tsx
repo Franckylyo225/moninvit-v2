@@ -24,8 +24,8 @@ interface PriceGrid {
 }
 
 const FALLBACK_GRIDS: PriceGrid[] = [
-  { id: "A", name: "Mariage et entreprise", standardPrice: 9900, premiumPrice: 14900 },
-  { id: "B", name: "Autres événements", standardPrice: 3900, premiumPrice: 6900 },
+  { id: "A", name: "Mariage", standardPrice: 19500, premiumPrice: 29500 },
+  { id: "B", name: "Autres événements", standardPrice: 4500, premiumPrice: 7500 },
 ];
 
 const fetchPriceGrids = createServerFn({ method: "GET" }).handler(async () => {
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/tarifs")({
       {
         name: "description",
         content:
-          "Un seul paiement, aucun abonnement. Publiez votre invitation par Wave, Orange Money ou carte. Tarifs à partir de 3 900 F.",
+          "Un seul paiement, aucun abonnement. Publiez votre invitation par Wave, Orange Money ou carte. Tarifs à partir de 4 500 F.",
       },
       { property: "og:title", content: "Tarifs — MonInvit" },
       { property: "og:type", content: "website" },
@@ -99,7 +99,7 @@ function TarifsPage() {
                     activeGrid === "A" ? "bg-white text-encre-900 shadow-sm" : "text-encre-500"
                   }`}
                 >
-                  Mariage et entreprise
+                  Mariage
                 </button>
                 <button
                   type="button"
@@ -114,8 +114,8 @@ function TarifsPage() {
             </div>
             <p className="mt-3 text-center text-[13px] text-encre-500">
               {activeGrid === "A"
-                ? "Concerne : Mariage et événement d'entreprise"
-                : "Concerne : Anniversaire, baptême, inauguration, hommage, autres"}
+                ? "Concerne : Mariage"
+                : "Concerne : Entreprise, anniversaire, baptême, inauguration, hommage, autres"}
             </p>
 
             {/* Price cards */}
