@@ -24,7 +24,7 @@ export type ConsentRecord = {
 
 export const CONSENT_VERSION = 1;
 const STORAGE_KEY = "moninvit.consent.v1";
-const GA_ID = "G-YZ4VKXCWED";
+export const GA_ID = "G-YZ4VKXCWED";
 export const OPEN_PREFERENCES_EVENT = "moninvit:open-consent-preferences";
 
 function readStored(): ConsentRecord | null {

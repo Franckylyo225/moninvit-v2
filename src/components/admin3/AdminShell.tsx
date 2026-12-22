@@ -117,10 +117,15 @@ export function AdminShell({
         ))}
         <div className="me">
           <Avatar name={name} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
-            <small>Administrateur</small>
-          </div>
+          <Link
+            to="/admin/settings"
+            search={{ tab: "profil" }}
+            title="Mon profil"
+            style={{ minWidth: 0, flex: 1, display: "block", padding: 0, background: "transparent", height: "auto" }}
+          >
+            <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#fff" }}>{name}</span>
+            <small>Mon profil</small>
+          </Link>
           <button
             type="button"
             onClick={onLogout}

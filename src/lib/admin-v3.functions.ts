@@ -79,3 +79,45 @@ export const saveTheme = createServerFn({ method: "POST" })
     const { updateThemeAdmin } = await import("@/lib/admin-themes.server");
     return updateThemeAdmin(context.userId, data.id, { tier: data.tier, status: data.status });
   });
+
+/* ------------------------------------------------------------ réglages --- */
+
+export const getAdminSettings = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async ({ context }) => {
+    const { readTeam, readSystemStatus } = await import("@/lib/admin-settings.server");
+    return { me: context.userId, team: await readTeam(), status: readSystemStatus() };
+  });
+
+export const grantAdminAccess = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .inputValidator((input) => z.object({ email: z.string().trim().email().max(254) }).parse(input))
+  .handler(async ({ data }) => {
+    const { grantAdminByEmail } = await import("@/lib/admin-settings.server");
+    return grantAdminByEmail(data.email);
+  });
+
+export const revokeAdminAccess = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .inputValidator((input) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { revokeAdmin } = await import("@/lib/admin-settings.server");
+    return revokeAdmin(context.userId, data.userId);
+  });
+
+export const getMyAdminProfile = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async ({ context }) => {
+    const { readMyProfile } = await import("@/lib/admin-settings.server");
+    return readMyProfile(context.userId);
+  });
+
+export const saveMyAdminProfile = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .inputValidator((input) =>
+    z.object({ firstName: z.string().max(80), lastName: z.string().max(80) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { saveMyProfile } = await import("@/lib/admin-settings.server");
+    return saveMyProfile(context.userId, data.firstName, data.lastName);
+  });
