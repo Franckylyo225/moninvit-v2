@@ -42,7 +42,14 @@ export const listAllUsers = createServerFn({ method: "GET" })
     // pas la liste de s'afficher, elle se contente d'omettre cette colonne.
     let authMap = new Map<
       string,
-      { email_confirmed_at: string | null; banned_until: string | null }
+      {
+        email_confirmed_at: string | null;
+        banned_until: string | null;
+        last_sign_in_at: string | null;
+        provider: string | null;
+        email: string | null;
+        name: string | null;
+      }
     >();
     try {
       const { supabaseAdmin: authAdmin } = await import("@/integrations/supabase/client.server");
@@ -54,6 +61,13 @@ export const listAllUsers = createServerFn({ method: "GET" })
           {
             email_confirmed_at: u.email_confirmed_at ?? null,
             banned_until: u.banned_until ?? null,
+            last_sign_in_at: u.last_sign_in_at ?? null,
+            provider: (u.app_metadata?.provider as string | undefined) ?? null,
+            email: u.email ?? null,
+            name:
+              ((u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.user_metadata?.first_name) as
+                | string
+                | undefined) ?? null,
           },
         ]),
       );
@@ -63,7 +77,11 @@ export const listAllUsers = createServerFn({ method: "GET" })
 
     return rows.map((p) => ({
       ...p,
+      email: p.email ?? authMap.get(p.id)?.email ?? null,
+      display_name: p.display_name ?? authMap.get(p.id)?.name ?? null,
       email_confirmed_at: authMap.get(p.id)?.email_confirmed_at ?? null,
+      last_sign_in_at: authMap.get(p.id)?.last_sign_in_at ?? null,
+      provider: authMap.get(p.id)?.provider ?? null,
       auth_status_available: authMap.has(p.id),
       is_disabled: Boolean(
         authMap.get(p.id)?.banned_until &&
@@ -91,7 +109,7 @@ export const listEmailLog = createServerFn({ method: "GET" })
   });
 type ActivityItem = {
   id: string;
-  kind: "signup" | "wedding_created" | "wedding_published" | "rsvp";
+  kind: "signup" | "wedding_created" | "wedding_published" | "rsvp" | "payment" | "ticket" | "email_failed";
   label: string;
   subtitle: string | null;
   created_at: string;

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHead } from "@/components/admin3/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -254,10 +255,7 @@ function AdminBlog() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h1 className="font-serif text-xl">Articles du blog</h1>
-          <p className="text-sm text-muted-foreground">
-            Rédigez, publiez et mettez en avant les contenus du blog.
-          </p>
+          <PageHead eyebrow="Marketing · articles du site" title="Blog" />
         </div>
         <button
           onClick={openNew}

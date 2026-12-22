@@ -1,179 +1,326 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { TrendingUp, Banknote, Star, CalendarHeart } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { listPayments } from "@/lib/admin.functions";
+import { FAMILY_COLOR, FAMILY_ORDER, familyLabel } from "@/components/admin3/families";
+import {
+  BarRow,
+  Card,
+  Empty,
+  Kpi,
+  PageHead,
+  PeriodSeg,
+  downloadCsv,
+  fmtCompact,
+  fmtF,
+  fmtN,
+  fmtPct,
+  type PeriodDays,
+} from "@/components/admin3/ui";
 
 export const Route = createFileRoute("/admin/revenus")({
-  component: AdminRevenus,
+  component: AdminRevenue,
 });
 
-function formatF(n: number) {
-  return n.toLocaleString("fr-FR") + " F";
-}
+type Row = Awaited<ReturnType<typeof listPayments>>[number];
+const DAY = 86_400_000;
 
-const EXAMPLE_WEEKLY = [
-  { week: "S44", standard: 234_000, premium: 178_000 },
-  { week: "S45", standard: 312_000, premium: 223_000 },
-  { week: "S46", standard: 195_000, premium: 149_000 },
-  { week: "S47", standard: 468_000, premium: 312_000 },
-  { week: "S48", standard: 390_000, premium: 268_000 },
-  { week: "S49", standard: 273_000, premium: 194_000 },
-  { week: "S50", standard: 351_000, premium: 253_000 },
-  { week: "S51", standard: 429_000, premium: 297_000 },
-];
+const isUpgrade = (p: Row) => p.kind === "upgrade";
+const at = (p: Row) => new Date(p.confirmed_at ?? p.created_at ?? 0).getTime();
 
-const EXAMPLE_FAMILIES = [
-  { family: "Mariage", grid: "A", events: 87, encaisse: 1_287_000, panierMoyen: 14_793, partPremium: 42 },
-  { family: "Entreprise", grid: "A", events: 34, encaisse: 468_000, panierMoyen: 13_765, partPremium: 38 },
-  { family: "Anniversaire", grid: "B", events: 65, encaisse: 312_000, panierMoyen: 4_800, partPremium: 28 },
-  { family: "Baptême", grid: "B", events: 41, encaisse: 195_000, panierMoyen: 4_756, partPremium: 22 },
-  { family: "Inauguration", grid: "B", events: 18, encaisse: 78_000, panierMoyen: 4_333, partPremium: 17 },
-  { family: "Hommage", grid: "B", events: 9, encaisse: 39_000, panierMoyen: 4_333, partPremium: 15 },
-  { family: "Autres", grid: "B", events: 26, encaisse: 117_000, panierMoyen: 4_500, partPremium: 20 },
-];
+const SERIES = [
+  { key: "standard", label: "Standard", color: "#16110F" },
+  { key: "premium", label: "Premium", color: "#E82050" },
+  { key: "upgrade", label: "Passages en Premium", color: "#F3A9BB" },
+] as const;
+type SeriesKey = (typeof SERIES)[number]["key"];
+const seriesOf = (p: Row): SeriesKey => (isUpgrade(p) ? "upgrade" : p.tier === "premium" ? "premium" : "standard");
 
-const totalEncaisse = EXAMPLE_FAMILIES.reduce((s, f) => s + f.encaisse, 0);
-const totalEvents = EXAMPLE_FAMILIES.reduce((s, f) => s + f.events, 0);
-const avgPanier = totalEvents > 0 ? Math.round(totalEncaisse / totalEvents) : 0;
-const avgPremium = Math.round(EXAMPLE_FAMILIES.reduce((s, f) => s + f.partPremium * f.events, 0) / totalEvents);
+function AdminRevenue() {
+  const fetchPayments = useServerFn(listPayments);
+  const { data, isLoading } = useQuery({ queryKey: ["admin", "payments"], queryFn: () => fetchPayments() });
+  const [days, setDays] = useState<PeriodDays>(90);
 
-function AdminRevenus() {
-  const [period, setPeriod] = useState<"month" | "quarter" | "year">("quarter");
+  const paid = useMemo(() => (data ?? []).filter((p) => p.status === "success"), [data]);
+  const now = Date.now();
+  const cur = paid.filter((p) => at(p) >= now - days * DAY);
+  const prev = paid.filter((p) => at(p) >= now - 2 * days * DAY && at(p) < now - days * DAY);
+  const sum = (rows: Row[]) => rows.reduce((a, p) => a + p.amount_xof, 0);
+  const delta = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
 
-  const maxWeek = Math.max(...EXAMPLE_WEEKLY.map((w) => w.standard + w.premium), 1);
+  const cash = sum(cur);
+  const upgrades = cur.filter(isUpgrade);
+  const discounts = cur.reduce((a, p) => a + p.discount, 0);
+  const promoUses = cur.filter((p) => p.promo_code).length;
+
+  // Encaissé par semaine (ou par mois sur 12 mois), empilé par offre.
+  const buckets = useMemo(() => {
+    const monthly = days >= 365;
+    const n = monthly ? 12 : Math.ceil(days / 7);
+    const out: { label: string; v: Record<SeriesKey, number> }[] = [];
+    const ref = new Date();
+    for (let i = 0; i < n; i++) {
+      let from: number, to: number, label: string;
+      if (monthly) {
+        const m = new Date(ref.getFullYear(), ref.getMonth() - (n - 1 - i), 1);
+        from = m.getTime();
+        to = new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime();
+        label = m.toLocaleDateString("fr-FR", { month: "short" });
+      } else {
+        to = now - (n - 1 - i) * 7 * DAY;
+        from = to - 7 * DAY;
+        label = new Date(from + DAY).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      }
+      const v = { standard: 0, premium: 0, upgrade: 0 };
+      for (const p of paid) {
+        const t = at(p);
+        if (t >= from && t < to) v[seriesOf(p)] += p.amount_xof;
+      }
+      out.push({ label, v });
+    }
+    return out;
+  }, [paid, days, now]);
+
+  const byFamily = useMemo(() => {
+    const rows = FAMILY_ORDER.map((f) => {
+      const ps = cur.filter((p) => !isUpgrade(p) && (p.family ?? "autres") === f);
+      const std = ps.filter((p) => p.tier !== "premium").length;
+      const prem = ps.filter((p) => p.tier === "premium").length;
+      const total = sum(ps);
+      return { f, std, prem, total, avg: ps.length ? total / ps.length : null, share: ps.length ? (prem / ps.length) * 100 : null };
+    });
+    return rows;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur]);
+  const totals = {
+    std: byFamily.reduce((a, r) => a + r.std, 0),
+    prem: byFamily.reduce((a, r) => a + r.prem, 0),
+  };
+
+  const byMethod = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of cur) {
+      const k = p.method === "mobile_money" ? "Mobile Money" : p.method === "card" ? "Carte bancaire" : p.method ?? "Non précisé";
+      m.set(k, (m.get(k) ?? 0) + p.amount_xof);
+    }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [cur]);
+
+  const exportCsv = () =>
+    downloadCsv("revenus.csv", [
+      ["Date", "Événement", "Famille", "Type", "Offre", "Montant (F)", "Remise (F)", "Code promo"],
+      ...cur.map((p) => [
+        new Date(at(p)).toLocaleDateString("fr-FR"),
+        p.couple,
+        familyLabel(p.family),
+        isUpgrade(p) ? "Passage en Premium" : "Publication",
+        p.tier ?? "",
+        p.amount_xof,
+        p.discount,
+        p.promo_code ?? "",
+      ]),
+    ]);
+
+  const max = Math.max(1, ...buckets.map((b) => b.v.standard + b.v.premium + b.v.upgrade));
 
   return (
-    <div className="space-y-6 text-encre-900">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-titre text-[24px] font-semibold">Revenus V2</h1>
-          <p className="mt-1 text-[13px] text-encre-500">Analyse des revenus par grille, famille et niveau — Données d'exemple</p>
-        </div>
-        <div className="flex overflow-hidden rounded-bouton border border-encre-200 bg-white text-[12px] font-bold">
-          {(["month", "quarter", "year"] as const).map((k) => (
-            <button
-              key={k}
-              onClick={() => setPeriod(k)}
-              className={"px-4 py-2 transition " + (period === k ? "bg-encre-900 text-white" : "text-encre-500 hover:bg-encre-50")}
-            >
-              {k === "month" ? "Mois" : k === "quarter" ? "Trimestre" : "Année"}
-            </button>
-          ))}
-        </div>
+    <>
+      <PageHead eyebrow="Montants réellement encaissés, figés au paiement" title="Revenus">
+        <PeriodSeg value={days} onChange={setDays} />
+        <button type="button" className="bt" onClick={exportCsv} disabled={!cur.length}>
+          <Download size={16} aria-hidden="true" /> Exporter
+        </button>
+      </PageHead>
+
+      <div className="g c5">
+        <Kpi label="Encaissé" value={isLoading ? "…" : fmtF(cash)} delta={delta(cash, sum(prev))} foot={`${fmtN(cur.length)} paiements`} />
+        <Kpi label="Rythme annuel" value={fmtF((cash / days) * 365)} foot="au rythme de la période" />
+        <Kpi
+          label="Passages en Premium"
+          value={fmtF(sum(upgrades))}
+          delta={delta(sum(upgrades), sum(prev.filter(isUpgrade)))}
+          foot={`${fmtN(upgrades.length)} pages`}
+        />
+        <Kpi label="Remises accordées" value={fmtF(discounts)} foot={`${fmtN(promoUses)} codes promo utilisés`} />
+        <Kpi
+          label="Part de Premium"
+          value={fmtPct(totals.std + totals.prem ? (totals.prem / (totals.std + totals.prem)) * 100 : null, 0)}
+          foot="des publications payées"
+        />
       </div>
 
-      {/* Top stats */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: "CA total", value: formatF(totalEncaisse), Icon: Banknote, color: "bg-green-100 text-green-700" },
-          { label: "Événements payés", value: String(totalEvents), Icon: CalendarHeart, color: "bg-framboise-500/10 text-framboise-500" },
-          { label: "Panier moyen", value: formatF(avgPanier), Icon: TrendingUp, color: "bg-champagne-500/10 text-champagne-700" },
-          { label: "Part Premium", value: `${avgPremium} %`, Icon: Star, color: "bg-encre-100 text-encre-600" },
-        ].map((t) => (
-          <div key={t.label} className="rounded-carte bg-white p-4 ring-1 ring-encre-100">
-            <div className="mb-3">
-              <div className={`inline-grid size-10 place-items-center rounded-[12px] ${t.color}`}>
-                <t.Icon size={18} strokeWidth={1.75} />
-              </div>
-            </div>
-            <div className="text-[22px] font-bold leading-tight">{t.value}</div>
-            <div className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-encre-400">{t.label}</div>
+      <Card
+        title={days >= 365 ? "Encaissé par mois" : "Encaissé par semaine"}
+        sub="en F CFA"
+        right={
+          <div className="lg">
+            {SERIES.map((s) => (
+              <span key={s.key}>
+                <i style={{ background: s.color }} />
+                {s.label}
+              </span>
+            ))}
           </div>
-        ))}
-      </section>
+        }
+        className="mb"
+      >
+        {max <= 1 ? (
+          <Empty>Aucun paiement encaissé sur la période.</Empty>
+        ) : (
+          <StackedBars buckets={buckets} max={max} />
+        )}
+      </Card>
+      <div style={{ height: 16 }} />
 
-      {/* Weekly stacked bar chart */}
-      <section className="rounded-carte bg-white ring-1 ring-encre-100">
-        <div className="flex items-center justify-between border-b border-encre-100 px-5 py-4">
-          <div>
-            <h2 className="font-titre text-[18px] font-semibold">CA hebdomadaire</h2>
-            <p className="text-[12px] text-encre-500">Standard vs Premium — 8 dernières semaines</p>
-          </div>
-          <div className="flex items-center gap-4 text-[11px] text-encre-500">
-            <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-framboise-500/40" /> Standard
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-framboise-500" /> Premium
-            </span>
-          </div>
-        </div>
-        <div className="flex h-48 items-end gap-2 px-5 pb-2 pt-6">
-          {EXAMPLE_WEEKLY.map((w) => {
-            const total = w.standard + w.premium;
-            const hStd = (w.standard / maxWeek) * 100;
-            const hPrem = (w.premium / maxWeek) * 100;
-            return (
-              <div key={w.week} className="group relative flex flex-1 flex-col items-stretch justify-end">
-                <div className="flex flex-col overflow-hidden rounded-t-champ">
-                  <div className="bg-framboise-500 transition group-hover:bg-framboise-600" style={{ height: `${hPrem * 1.8}px` }} />
-                  <div className="bg-framboise-500/40 transition group-hover:bg-framboise-500/60" style={{ height: `${hStd * 1.8}px` }} />
-                </div>
-                <span className="mt-1 text-center text-[10px] text-encre-400">{w.week}</span>
-                <span className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-champ bg-encre-900 px-2 py-1 text-[10px] text-white opacity-0 shadow-lg group-hover:opacity-100">
-                  {formatF(total)}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Family breakdown table */}
-      <section className="rounded-carte bg-white ring-1 ring-encre-100">
-        <div className="border-b border-encre-100 px-5 py-4">
-          <h2 className="font-titre text-[18px] font-semibold">Détail par famille</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="border-b border-encre-100 bg-encre-50/50 text-left text-[10px] uppercase tracking-wider text-encre-400">
+      <Card title="Par famille et par niveau" sub="publications payées sur la période, hors passages en Premium">
+        <div style={{ overflowX: "auto" }}>
+          <table className="tb">
+            <thead>
               <tr>
-                <th className="px-5 py-3 font-bold">Famille</th>
-                <th className="px-5 py-3 font-bold">Grille</th>
-                <th className="px-5 py-3 text-right font-bold">Événements</th>
-                <th className="px-5 py-3 text-right font-bold">Encaissé</th>
-                <th className="px-5 py-3 text-right font-bold">Panier moyen</th>
-                <th className="px-5 py-3 text-right font-bold">Part Premium</th>
+                <th>Famille</th>
+                <th className="r">Standard</th>
+                <th className="r">Premium</th>
+                <th className="r">Encaissé</th>
+                <th className="r">Panier moyen</th>
+                <th>Part de Premium</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-encre-100/60">
-              {EXAMPLE_FAMILIES.map((f) => (
-                <tr key={f.family} className="transition hover:bg-encre-50/50">
-                  <td className="px-5 py-3 font-bold">{f.family}</td>
-                  <td className="px-5 py-3">
-                    <span className="rounded-pilule bg-encre-100 px-2 py-0.5 text-[11px] font-bold text-encre-600">
-                      {f.grid}
+            <tbody>
+              {byFamily.map((r) => (
+                <tr key={r.f}>
+                  <td>
+                    <span className="row" style={{ gap: 8, fontWeight: 700 }}>
+                      <i style={{ width: 10, height: 10, borderRadius: 3, background: FAMILY_COLOR[r.f] }} aria-hidden="true" />
+                      {familyLabel(r.f)}
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-right tabular-nums">{f.events}</td>
-                  <td className="px-5 py-3 text-right tabular-nums font-bold">{formatF(f.encaisse)}</td>
-                  <td className="px-5 py-3 text-right tabular-nums">{formatF(f.panierMoyen)}</td>
-                  <td className="px-5 py-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-encre-100">
-                        <div className="h-full rounded-full bg-champagne-500" style={{ width: `${f.partPremium}%` }} />
+                  <td className="r">{r.std || "—"}</td>
+                  <td className="r">{r.prem || "—"}</td>
+                  <td className="r" style={{ fontWeight: 800 }}>
+                    {r.total ? fmtF(r.total) : "—"}
+                  </td>
+                  <td className="r">{fmtF(r.avg)}</td>
+                  <td>
+                    {r.share == null ? (
+                      <span className="mut">—</span>
+                    ) : (
+                      <div className="row" style={{ gap: 8 }}>
+                        <div className="bar" style={{ width: 70 }}>
+                          <i style={{ width: `${r.share}%`, background: "#E82050" }} />
+                        </div>
+                        <b style={{ fontSize: 13 }}>{fmtPct(r.share, 0)}</b>
                       </div>
-                      <span className="tabular-nums text-encre-500">{f.partPremium} %</span>
-                    </div>
+                    )}
                   </td>
                 </tr>
               ))}
-            </tbody>
-            <tfoot className="border-t-2 border-encre-200 bg-encre-50/50 font-bold">
               <tr>
-                <td className="px-5 py-3">Total</td>
-                <td className="px-5 py-3" />
-                <td className="px-5 py-3 text-right tabular-nums">{totalEvents}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{formatF(totalEncaisse)}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{formatF(avgPanier)}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{avgPremium} %</td>
+                <td>
+                  <span className="row" style={{ gap: 8, fontWeight: 700 }}>
+                    <i style={{ width: 10, height: 10, borderRadius: 3, background: "#F3A9BB" }} aria-hidden="true" />
+                    Passages en Premium
+                  </span>
+                </td>
+                <td className="r">—</td>
+                <td className="r">{upgrades.length || "—"}</td>
+                <td className="r" style={{ fontWeight: 800 }}>
+                  {upgrades.length ? fmtF(sum(upgrades)) : "—"}
+                </td>
+                <td className="r">{upgrades.length ? fmtF(sum(upgrades) / upgrades.length) : "—"}</td>
+                <td />
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td className="r">{fmtN(totals.std)}</td>
+                <td className="r">{fmtN(totals.prem + upgrades.length)}</td>
+                <td className="r">{fmtF(cash)}</td>
+                <td className="r">{cur.length ? fmtF(cash / cur.length) : "—"}</td>
+                <td />
               </tr>
             </tfoot>
           </table>
         </div>
-        <p className="border-t border-encre-100 px-5 py-3 text-center text-[11px] italic text-encre-400">
-          Données d'exemple
-        </p>
-      </section>
-    </div>
+      </Card>
+      <div style={{ height: 16 }} />
+
+      <div className="g c2">
+        <Card title="Moyens de paiement" sub="part de l'encaissé">
+          {byMethod.length === 0 ? (
+            <Empty>Aucun paiement sur la période.</Empty>
+          ) : (
+            byMethod.map(([k, v]) => (
+              <BarRow key={k} label={k} value={v} max={cash} color="#16110F" right={fmtPct((v / cash) * 100, 0)} />
+            ))
+          )}
+        </Card>
+        <Card title="Codes promo" sub="sur la période">
+          {promoUses === 0 ? (
+            <Empty>Aucun code promo utilisé sur la période.</Empty>
+          ) : (
+            [...new Set(cur.filter((p) => p.promo_code).map((p) => p.promo_code as string))].map((code) => {
+              const ps = cur.filter((p) => p.promo_code === code);
+              return (
+                <BarRow
+                  key={code}
+                  label={code}
+                  sub={`${fmtN(ps.length)} utilisations`}
+                  value={ps.reduce((a, p) => a + p.discount, 0)}
+                  max={discounts}
+                  color="#E82050"
+                  right={fmtF(ps.reduce((a, p) => a + p.discount, 0))}
+                />
+              );
+            })
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function StackedBars({ buckets, max }: { buckets: { label: string; v: Record<SeriesKey, number> }[]; max: number }) {
+  const W = 1000;
+  const H = 260;
+  const pad = { l: 48, r: 8, t: 10, b: 28 };
+  const bw = (W - pad.l - pad.r) / buckets.length;
+  const y = (v: number) => (v / max) * (H - pad.t - pad.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => k * max);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Encaissé empilé par offre">
+      {ticks.map((t) => {
+        const yy = H - pad.b - y(t);
+        return (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={yy} y2={yy} stroke="#EEE8E3" />
+            <text x={pad.l - 8} y={yy + 4} textAnchor="end" fontSize="11" fill="#8A807B">
+              {fmtCompact(t)}
+            </text>
+          </g>
+        );
+      })}
+      {buckets.map((b, i) => {
+        let acc = 0;
+        const x = pad.l + i * bw + bw * 0.2;
+        const total = b.v.standard + b.v.premium + b.v.upgrade;
+        return (
+          <g key={i}>
+            <title>{`${b.label} : ${fmtF(total)}`}</title>
+            {SERIES.map((s) => {
+              const h = y(b.v[s.key]);
+              const yy = H - pad.b - acc - h;
+              acc += h;
+              return h > 0 ? <rect key={s.key} x={x} y={yy} width={bw * 0.6} height={h} fill={s.color} rx={3} /> : null;
+            })}
+            <text x={x + bw * 0.3} y={H - 8} textAnchor="middle" fontSize="11" fill="#8A807B">
+              {b.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }

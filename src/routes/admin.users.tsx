@@ -1,35 +1,67 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Ban, Check, EllipsisVertical, Key, Mail, Shield, ShieldCheck, Trash } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Ban, Download, ExternalLink, Key, Mail, Search, Shield, Trash } from "lucide-react";
 import { toast } from "sonner";
 import {
-  listAllUsers,
-  setUserRole,
-  sendPasswordResetEmail,
-  adminSetUserPassword,
-  adminSetUserDisabled,
   adminDeleteUser,
+  adminSetUserDisabled,
+  adminSetUserPassword,
+  listAllUsers,
+  listAllWeddings,
+  sendPasswordResetEmail,
+  setUserRole,
 } from "@/lib/admin.functions";
-import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Button } from "@/components/ui/button";
+import { familyLabel } from "@/components/admin3/families";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Avatar,
+  BarRow,
+  Card,
+  Donut,
+  Empty,
+  Kpi,
+  PageHead,
+  Pager,
+  Pill,
+  downloadCsv,
+  fmtDate,
+  fmtF,
+  fmtN,
+  fmtPct,
+} from "@/components/admin3/ui";
 
 export const Route = createFileRoute("/admin/users")({
   component: AdminUsers,
 });
 
 type Row = Awaited<ReturnType<typeof listAllUsers>>[number];
+type Tab = "all" | "paying" | "publishers" | "unconfirmed" | "inactive" | "team" | "disabled";
+
+const DAY = 86_400_000;
+const PAGE = 12;
+
+const nameOf = (u: Row) =>
+  [u.user_first_name, u.user_last_name].filter((x) => x && x.trim()).join(" ") ||
+  u.display_name ||
+  u.email ||
+  "Sans nom";
+
+function relative(d: string | null) {
+  if (!d) return "jamais";
+  const days = Math.floor((Date.now() - new Date(d).getTime()) / DAY);
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return "hier";
+  if (days < 7) return `il y a ${days} j`;
+  return fmtDate(d, { day: "numeric", month: "short" });
+}
+
+const isTeam = (u: Row) => u.roles.some((r) => r === "admin" || r === "owner" || r === "moderator");
+const active30 = (u: Row) => !!u.last_sign_in_at && Date.now() - new Date(u.last_sign_in_at).getTime() < 30 * DAY;
 
 function AdminUsers() {
   const fetchUsers = useServerFn(listAllUsers);
+  const fetchEvents = useServerFn(listAllWeddings);
   const toggleRole = useServerFn(setUserRole);
   const sendReset = useServerFn(sendPasswordResetEmail);
   const setPassword = useServerFn(adminSetUserPassword);
@@ -37,27 +69,79 @@ function AdminUsers() {
   const deleteUser = useServerFn(adminDeleteUser);
   const qc = useQueryClient();
 
+  const { data, isLoading } = useQuery({ queryKey: ["admin", "users"], queryFn: () => fetchUsers() });
+  const { data: events } = useQuery({ queryKey: ["admin", "events"], queryFn: () => fetchEvents() });
+
+  const [tab, setTab] = useState<Tab>("all");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const [selId, setSelId] = useState<string | null>(null);
   const [pwTarget, setPwTarget] = useState<Row | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin", "users"],
-    queryFn: () => fetchUsers(),
-  });
+  const users = data ?? [];
+  const authKnown = users.some((u) => u.auth_status_available);
 
-  async function handleToggleAdmin(userId: string, isAdmin: boolean) {
-    if (!confirm(isAdmin ? "Retirer les droits admin ?" : "Accorder les droits admin ?")) return;
-    await toggleRole({ data: { userId, role: "admin", grant: !isAdmin } });
-    qc.invalidateQueries({ queryKey: ["admin", "users"] });
+  const counts = useMemo(
+    () => ({
+      all: users.length,
+      paying: users.filter((u) => u.paid_count > 0).length,
+      publishers: users.filter((u) => u.weddings_published > 0).length,
+      unconfirmed: users.filter((u) => u.auth_status_available && !u.email_confirmed_at).length,
+      inactive: users.filter((u) => u.auth_status_available && !active30(u)).length,
+      team: users.filter(isTeam).length,
+      disabled: users.filter((u) => u.is_disabled).length,
+      active: users.filter(active30).length,
+      new30: users.filter((u) => Date.now() - new Date(u.created_at).getTime() < 30 * DAY).length,
+      google: users.filter((u) => u.provider === "google").length,
+    }),
+    [users],
+  );
+  const revenue = users.reduce((a, u) => a + u.spent_fcfa, 0);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return users.filter((u) => {
+      if (tab === "paying" && !(u.paid_count > 0)) return false;
+      if (tab === "publishers" && !(u.weddings_published > 0)) return false;
+      if (tab === "unconfirmed" && !(u.auth_status_available && !u.email_confirmed_at)) return false;
+      if (tab === "inactive" && !(u.auth_status_available && !active30(u))) return false;
+      if (tab === "team" && !isTeam(u)) return false;
+      if (tab === "disabled" && !u.is_disabled) return false;
+      if (needle && !`${nameOf(u)} ${u.email ?? ""}`.toLowerCase().includes(needle)) return false;
+      return true;
+    });
+  }, [users, tab, q]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const cur = Math.min(page, pages - 1);
+  const slice = filtered.slice(cur * PAGE, cur * PAGE + PAGE);
+  const sel = users.find((u) => u.id === selId) ?? slice[0] ?? null;
+  const selEvents = useMemo(
+    () => (sel ? (events ?? []).filter((e) => e.owner_id === sel.id) : []),
+    [events, sel],
+  );
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin", "users"] });
+
+  async function handleToggleAdmin(u: Row) {
+    const isAdmin = u.roles.includes("admin");
+    if (!confirm(isAdmin ? `Retirer les droits admin de ${u.email} ?` : `Donner les droits admin à ${u.email} ?`)) return;
+    try {
+      await toggleRole({ data: { userId: u.id, role: "admin", grant: !isAdmin } });
+      toast.success(isAdmin ? "Droits admin retirés." : "Droits admin accordés.");
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action impossible");
+    }
   }
 
   async function handleSendReset(u: Row) {
-    if (!u.email) return;
-    if (!confirm(`Envoyer un email de réinitialisation à ${u.email} ?`)) return;
+    if (!u.email || !confirm(`Envoyer un lien de réinitialisation à ${u.email} ?`)) return;
     try {
       await sendReset({ data: { email: u.email } });
-      toast.success("Email de réinitialisation envoyé.");
+      toast.success("Lien de réinitialisation envoyé.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Envoi impossible");
     }
@@ -80,193 +164,351 @@ function AdminUsers() {
   }
 
   async function handleDisabled(u: Row) {
-    const action = u.is_disabled ? "réactiver" : "désactiver";
-    if (!confirm(`Voulez-vous ${action} le compte ${u.email ?? "de cet utilisateur"} ?`)) return;
+    if (!confirm(`Voulez-vous ${u.is_disabled ? "réactiver" : "bloquer"} le compte ${u.email ?? ""} ?`)) return;
     try {
       await setDisabled({ data: { userId: u.id, disabled: !u.is_disabled } });
-      toast.success(u.is_disabled ? "Compte réactivé." : "Compte désactivé.");
-      await qc.invalidateQueries({ queryKey: ["admin", "users"] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Action impossible");
+      toast.success(u.is_disabled ? "Compte réactivé." : "Compte bloqué.");
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action impossible");
     }
   }
 
   async function handleDelete(u: Row) {
-    if (!confirm(`Supprimer définitivement le compte ${u.email ?? "de cet utilisateur"} et ses données ?`)) return;
-    if (!confirm("Cette action est irréversible. Confirmer la suppression définitive ?")) return;
+    if (!confirm(`Supprimer définitivement le compte ${u.email ?? ""} et ses données ?`)) return;
+    if (!confirm("Cette action est irréversible. Confirmer la suppression ?")) return;
     try {
       await deleteUser({ data: { userId: u.id } });
       toast.success("Compte supprimé.");
-      await qc.invalidateQueries({ queryKey: ["admin", "users"] });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Suppression impossible");
+      setSelId(null);
+      await refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Suppression impossible");
     }
   }
 
-  const columns: Column<Row>[] = [
-    {
-      key: "user",
-      label: "Utilisateur",
-      sortValue: (u) => u.user_first_name || u.display_name || u.email || "",
-      csvValue: (u) => u.user_first_name || u.display_name || "",
-      render: (u) => (
-        <div className="min-w-0">
-          <p className="truncate font-bold text-encre-900">{u.user_first_name || u.display_name || "—"}</p>
-          <p className="truncate text-[11px] text-encre-400">{u.email}</p>
-        </div>
-      ),
-    },
-    {
-      key: "total",
-      label: "Événements",
-      sortValue: (u) => u.weddings_total,
-      render: (u) => <span className="tabular-nums">{u.weddings_total}</span>,
-      align: "right",
-    },
-    {
-      key: "published",
-      label: "Publiés",
-      sortValue: (u) => u.weddings_published,
-      align: "right",
-      render: (u) => (
-        <span className="rounded-pilule bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
-          {u.weddings_published}
-        </span>
-      ),
-    },
-    {
-      key: "created",
-      label: "Inscription",
-      sortValue: (u) => u.created_at,
-      csvValue: (u) => u.created_at,
-      render: (u) => (
-        <span className="text-[12px] text-encre-500">
-          {new Date(u.created_at).toLocaleDateString("fr-FR")}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      label: "Statut",
-      sortValue: (u) => (u.is_disabled ? "0" : u.email_confirmed_at ? "2" : "1"),
-      csvValue: (u) =>
-        u.is_disabled
-          ? "Désactivé"
-          : !u.auth_status_available
-            ? "Indisponible"
-            : u.email_confirmed_at
-              ? "Confirmé"
-              : "Non confirmé",
-      render: (u) => {
-        if (u.is_disabled) {
-          return <span className="rounded-pilule bg-framboise-500/10 px-2 py-0.5 text-[10px] font-bold text-framboise-500">Désactivé</span>;
-        }
-        if (!u.auth_status_available) {
-          return <span className="rounded-pilule bg-encre-100 px-2 py-0.5 text-[10px] font-bold text-encre-400">Indisponible</span>;
-        }
-        return u.email_confirmed_at ? (
-          <span className="inline-flex items-center gap-1 rounded-pilule bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
-            <Check size={10} /> Confirmé
-          </span>
-        ) : (
-          <span className="rounded-pilule bg-champagne-500/10 px-2 py-0.5 text-[10px] font-bold text-champagne-700">Non confirmé</span>
-        );
-      },
-    },
-    {
-      key: "roles",
-      label: "Rôles",
-      sortValue: (u) => u.roles.join(","),
-      csvValue: (u) => u.roles.join("|"),
-      render: (u) =>
-        u.roles.length ? (
-          <div className="flex flex-wrap gap-1">
-            {u.roles.map((r) => (
-              <span
-                key={r}
-                className="inline-flex items-center gap-1 rounded-pilule bg-framboise-500/10 px-2 py-0.5 text-[10px] font-bold text-framboise-500"
-              >
-                <ShieldCheck size={10} /> {r}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-[11px] text-encre-400">—</span>
-        ),
-    },
-    {
-      key: "actions",
-      label: "",
-      align: "right",
-      render: (u) => {
-        const isAdmin = u.roles.includes("admin");
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions pour ${u.email ?? "cet utilisateur"}`}>
-                <EllipsisVertical size={18} className="text-encre-500" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onSelect={() => void handleSendReset(u)}>
-                <Mail /> Envoyer un lien reset
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => { setPwTarget(u); setNewPassword(""); }}>
-                <Key /> Définir le mot de passe
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void handleToggleAdmin(u.id, isAdmin)}>
-                <Shield /> {isAdmin ? "Retirer le rôle admin" : "Promouvoir admin"}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void handleDisabled(u)}>
-                <Ban /> {u.is_disabled ? "Réactiver le compte" : "Désactiver le compte"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => void handleDelete(u)}
-                className="text-framboise-500 focus:text-framboise-500"
-              >
-                <Trash /> Supprimer définitivement
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
-    },
+  const exportCsv = () =>
+    downloadCsv("utilisateurs.csv", [
+      ["Nom", "E-mail", "Inscription", "Dernière connexion", "Pages", "Publiées", "Dépensé (F)", "Rôles", "E-mail confirmé", "Bloqué"],
+      ...filtered.map((u) => [
+        nameOf(u),
+        u.email,
+        new Date(u.created_at).toLocaleDateString("fr-FR"),
+        u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleDateString("fr-FR") : "",
+        u.weddings_total,
+        u.weddings_published,
+        u.spent_fcfa,
+        u.roles.join(" "),
+        u.email_confirmed_at ? "oui" : "non",
+        u.is_disabled ? "oui" : "non",
+      ]),
+    ]);
+
+  const tabs: { k: Tab; label: string; n: number; hide?: boolean }[] = [
+    { k: "all", label: "Toutes", n: counts.all },
+    { k: "paying", label: "Payantes", n: counts.paying },
+    { k: "publishers", label: "Page publiée", n: counts.publishers },
+    { k: "unconfirmed", label: "E-mail non confirmé", n: counts.unconfirmed, hide: !authKnown },
+    { k: "inactive", label: "Inactives 30 j", n: counts.inactive, hide: !authKnown },
+    { k: "team", label: "Équipe", n: counts.team },
+    { k: "disabled", label: "Bloquées", n: counts.disabled, hide: counts.disabled === 0 },
+  ];
+
+  const segments = [
+    { label: "Ont payé", value: counts.paying, color: "#E82050" },
+    { label: "Page publiée, sans paiement", value: Math.max(0, counts.publishers - users.filter((u) => u.weddings_published > 0 && u.paid_count > 0).length), color: "#16110F" },
+    { label: "Brouillon seulement", value: users.filter((u) => u.weddings_total > 0 && u.weddings_published === 0 && u.paid_count === 0).length, color: "#C9BFB8" },
+    { label: "Aucune page", value: users.filter((u) => u.weddings_total === 0 && u.paid_count === 0).length, color: "#EDE6E0" },
   ];
 
   return (
-    <div className="space-y-4 text-encre-900">
-      <div>
-        <h1 className="font-titre text-[24px] font-semibold">Utilisateurs</h1>
-        <p className="mt-1 text-[13px] text-encre-500">{data?.length ?? 0} comptes au total</p>
+    <>
+      <PageHead eyebrow="Clients" title="Utilisateurs">
+        <button type="button" className="bt" onClick={exportCsv} disabled={!filtered.length}>
+          <Download size={16} aria-hidden="true" /> Exporter
+        </button>
+      </PageHead>
+
+      <div className="g c5">
+        <Kpi label="Inscrites" value={isLoading ? "…" : fmtN(counts.all)} foot={`${fmtN(counts.new30)} sur 30 jours`} />
+        <Kpi
+          label="Actives sur 30 j"
+          value={authKnown ? fmtN(counts.active) : "—"}
+          foot={authKnown ? `${fmtPct(counts.all ? (counts.active / counts.all) * 100 : null, 0)} des inscrites` : "connexions indisponibles"}
+        />
+        <Kpi
+          label="Clientes qui paient"
+          value={fmtN(counts.paying)}
+          foot={`${fmtPct(counts.all ? (counts.paying / counts.all) * 100 : null, 1)} des inscrites`}
+        />
+        <Kpi label="Dépense moyenne" value={counts.paying ? fmtF(revenue / counts.paying) : "—"} foot="par cliente qui paie" />
+        <Kpi
+          label="Connexion Google"
+          value={authKnown ? fmtN(counts.google) : "—"}
+          foot={authKnown ? "comptes créés avec Google" : "indisponible"}
+        />
       </div>
-      <DataTable
-        data={data}
-        columns={columns}
-        isLoading={isLoading}
-        searchable={(u) =>
-          `${u.email ?? ""} ${u.user_first_name ?? ""} ${u.display_name ?? ""}`
-        }
-        rowKey={(u) => u.id}
-        filename="utilisateurs.csv"
-      />
+
+      <div className="g" style={{ gridTemplateColumns: "minmax(0,1fr) 340px", alignItems: "start" }}>
+        <Card>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+            {tabs
+              .filter((t) => !t.hide)
+              .map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  className={`chip ${tab === t.k ? "on" : ""}`}
+                  aria-pressed={tab === t.k}
+                  onClick={() => {
+                    setTab(t.k);
+                    setPage(0);
+                  }}
+                >
+                  {t.label} · {fmtN(t.n)}
+                </button>
+              ))}
+          </div>
+          <label className="srch" style={{ maxWidth: 320, height: 38, marginBottom: 14 }}>
+            <Search size={15} aria-hidden="true" />
+            <input
+              value={q}
+              onChange={(ev) => {
+                setQ(ev.target.value);
+                setPage(0);
+              }}
+              placeholder="Nom ou e-mail…"
+              aria-label="Rechercher une cliente"
+            />
+          </label>
+
+          {isLoading ? (
+            <Empty>Chargement des comptes…</Empty>
+          ) : !slice.length ? (
+            <Empty>Aucun compte pour ces filtres.</Empty>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="tb">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Statut</th>
+                    <th className="r">Pages</th>
+                    <th className="r">Dépensé</th>
+                    <th>Activité</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {slice.map((u) => (
+                    <tr
+                      key={u.id}
+                      className={`click ${sel?.id === u.id ? "sel" : ""}`}
+                      onClick={() => setSelId(u.id)}
+                      tabIndex={0}
+                      onKeyDown={(ev) => {
+                        if (ev.key === "Enter" || ev.key === " ") {
+                          ev.preventDefault();
+                          setSelId(u.id);
+                        }
+                      }}
+                      aria-selected={sel?.id === u.id}
+                    >
+                      <td>
+                        <div className="who">
+                          <Avatar name={nameOf(u)} />
+                          <div style={{ minWidth: 0 }}>
+                            <b>{nameOf(u)}</b>
+                            {u.email && u.email !== nameOf(u) ? <small>{u.email}</small> : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusPill u={u} />
+                      </td>
+                      <td className="r">
+                        {fmtN(u.weddings_total)}
+                        {u.weddings_published ? <span className="mut"> · {u.weddings_published} en ligne</span> : null}
+                      </td>
+                      <td className="r" style={{ fontWeight: 700 }}>
+                        {u.spent_fcfa ? fmtF(u.spent_fcfa) : <span className="mut">—</span>}
+                      </td>
+                      <td style={{ whiteSpace: "nowrap" }}>{u.auth_status_available ? relative(u.last_sign_in_at) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Pager
+            page={cur}
+            pages={pages}
+            total={filtered.length}
+            from={cur * PAGE + 1}
+            to={Math.min(filtered.length, cur * PAGE + PAGE)}
+            onPage={setPage}
+          />
+        </Card>
+
+        <Card>
+          {!sel ? (
+            <Empty>Sélectionnez un compte.</Empty>
+          ) : (
+            <>
+              <div className="who" style={{ alignItems: "flex-start" }}>
+                <Avatar name={nameOf(sel)} size={40} />
+                <div style={{ minWidth: 0 }}>
+                  <b style={{ fontSize: 17, wordBreak: "break-word" }}>{nameOf(sel)}</b>
+                  {sel.email && sel.email !== nameOf(sel) ? (
+                    <small style={{ wordBreak: "break-all" }}>{sel.email}</small>
+                  ) : null}
+                </div>
+              </div>
+              <div className="row" style={{ flexWrap: "wrap", gap: 6, margin: "12px 0 14px" }}>
+                <StatusPill u={sel} />
+                {sel.roles.map((r) => (
+                  <Pill key={r} tone="ink">
+                    {r === "admin" ? "Admin" : r === "owner" ? "Propriétaire" : r === "moderator" ? "Modération" : r}
+                  </Pill>
+                ))}
+                {sel.provider === "google" ? <Pill tone="gy">Google</Pill> : null}
+              </div>
+              <div className="g c3" style={{ gap: 8, marginBottom: 16 }}>
+                <MiniStat label="Dépensé" value={sel.spent_fcfa ? fmtF(sel.spent_fcfa) : "0 F"} />
+                <MiniStat label="Pages" value={`${fmtN(sel.weddings_total)}`} />
+                <MiniStat label="Inscrite le" value={fmtDate(sel.created_at, { day: "numeric", month: "short", year: "2-digit" })} />
+              </div>
+
+              <div className="eb" style={{ marginBottom: 8 }}>
+                Ses événements
+              </div>
+              {selEvents.length === 0 ? (
+                <p className="mut" style={{ fontSize: 13, margin: "0 0 14px" }}>
+                  Aucun événement créé.
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+                  {selEvents.slice(0, 5).map((e) => (
+                    <div key={e.id} className="row" style={{ alignItems: "flex-start" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>
+                          {[e.partner1_name, e.partner2_name].filter(Boolean).join(" & ") || "Sans nom"}
+                        </div>
+                        <div className="mut" style={{ fontSize: 12 }}>
+                          {familyLabel(e.event_type)} · {e.is_published ? "en ligne" : "brouillon"}
+                          {e.tier === "premium" ? " · Premium" : e.tier === "standard" ? " · Standard" : ""} ·{" "}
+                          {fmtN(e.rsvp_count)} réponses
+                        </div>
+                      </div>
+                      {e.slug && e.is_published ? (
+                        <a
+                          href={`/e/${e.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="bt sm"
+                          aria-label="Voir la page"
+                        >
+                          <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+                  ))}
+                  {selEvents.length > 5 ? (
+                    <span className="mut" style={{ fontSize: 12 }}>
+                      et {selEvents.length - 5} autre{selEvents.length - 5 > 1 ? "s" : ""}
+                    </span>
+                  ) : null}
+                </div>
+              )}
+
+              <div style={{ display: "grid", gap: 8 }}>
+                <button type="button" className="bt" onClick={() => void handleSendReset(sel)} disabled={!sel.email}>
+                  <Mail size={15} aria-hidden="true" /> Envoyer un lien de réinitialisation
+                </button>
+                <button
+                  type="button"
+                  className="bt"
+                  onClick={() => {
+                    setPwTarget(sel);
+                    setNewPassword("");
+                  }}
+                >
+                  <Key size={15} aria-hidden="true" /> Définir le mot de passe
+                </button>
+                <button type="button" className="bt" onClick={() => void handleToggleAdmin(sel)}>
+                  <Shield size={15} aria-hidden="true" />
+                  {sel.roles.includes("admin") ? "Retirer le rôle admin" : "Donner le rôle admin"}
+                </button>
+                <div className="row" style={{ gap: 8 }}>
+                  <button type="button" className="bt" style={{ flex: 1, color: "#C23B3B" }} onClick={() => void handleDisabled(sel)}>
+                    <Ban size={15} aria-hidden="true" /> {sel.is_disabled ? "Réactiver" : "Bloquer"}
+                  </button>
+                  <button type="button" className="bt" style={{ flex: 1, color: "#C23B3B" }} onClick={() => void handleDelete(sel)}>
+                    <Trash size={15} aria-hidden="true" /> Supprimer
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </Card>
+      </div>
+
+      <div className="g c2">
+        <Card title="Profils" sub="selon l'usage">
+          <div className="row" style={{ gap: 22, flexWrap: "wrap" }}>
+            <Donut
+              parts={segments.map((s) => ({ label: s.label, value: s.value, color: s.color }))}
+              center={fmtN(counts.all)}
+              sub="comptes"
+            />
+            <div className="lg" style={{ flexDirection: "column", gap: 10 }}>
+              {segments.map((s) => (
+                <span key={s.label}>
+                  <i style={{ background: s.color }} />
+                  {s.label} · {fmtN(s.value)}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Card>
+        <Card title="Plus grosses clientes" sub="cumul payé">
+          {users.filter((u) => u.spent_fcfa > 0).length === 0 ? (
+            <Empty>Aucun paiement encaissé pour l'instant.</Empty>
+          ) : (
+            [...users]
+              .filter((u) => u.spent_fcfa > 0)
+              .sort((a, b) => b.spent_fcfa - a.spent_fcfa)
+              .slice(0, 5)
+              .map((u, _i, arr) => (
+                <BarRow
+                  key={u.id}
+                  label={nameOf(u)}
+                  value={u.spent_fcfa}
+                  max={arr[0].spent_fcfa}
+                  color="#E82050"
+                  right={fmtF(u.spent_fcfa)}
+                />
+              ))
+          )}
+        </Card>
+      </div>
 
       {pwTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-encre-900/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pw-title"
+          style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(22,17,15,.45)", padding: 16 }}
           onClick={() => setPwTarget(null)}
         >
-          <form
-            onSubmit={handleSetPassword}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm space-y-4 rounded-feuille bg-white p-6 shadow-xl"
-          >
-            <div>
-              <h2 className="font-titre text-[18px] font-semibold">Nouveau mot de passe</h2>
-              <p className="text-[12px] text-encre-500">{pwTarget.email}</p>
-            </div>
+          <form onSubmit={handleSetPassword} onClick={(e) => e.stopPropagation()} className="card" style={{ width: "100%", maxWidth: 380 }}>
+            <h2 id="pw-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+              Nouveau mot de passe
+            </h2>
+            <p className="mut" style={{ fontSize: 13, margin: "4px 0 14px" }}>
+              {pwTarget.email}
+            </p>
             <input
+              className="inp"
               type="text"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -274,32 +516,42 @@ function AdminUsers() {
               minLength={8}
               maxLength={128}
               autoComplete="off"
-              placeholder="8 car. min, 1 majuscule, 1 minuscule, 1 chiffre"
-              className="w-full rounded-champ border border-encre-200 px-3 py-2.5 text-[14px] outline-none transition focus:border-framboise-500 focus:ring-2 focus:ring-framboise-500/20"
+              placeholder="8 caractères, une majuscule, un chiffre"
+              aria-label="Nouveau mot de passe"
             />
-            <p className="text-[11px] text-encre-400">
-              Communiquez ce mot de passe à l'utilisateur et invitez-le à le changer
-              depuis son profil.
+            <p className="mut" style={{ fontSize: 12, margin: "10px 0 16px" }}>
+              Communiquez ce mot de passe à la cliente et invitez-la à le changer depuis son profil.
             </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPwTarget(null)}
-                className="rounded-bouton border border-encre-200 px-4 py-2 text-[13px] font-bold transition hover:bg-encre-50"
-              >
+            <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="bt" onClick={() => setPwTarget(null)}>
                 Annuler
               </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-bouton bg-framboise-500 px-4 py-2 text-[13px] font-bold text-white transition hover:bg-framboise-600 disabled:opacity-50"
-              >
+              <button type="submit" className="bt acc" disabled={saving}>
                 {saving ? "Enregistrement…" : "Mettre à jour"}
               </button>
             </div>
           </form>
         </div>
       ) : null}
+    </>
+  );
+}
+
+function StatusPill({ u }: { u: Row }) {
+  if (u.is_disabled) return <Pill tone="rd" dot>Bloquée</Pill>;
+  if (u.paid_count > 0) return <Pill tone="pk" dot>Payante</Pill>;
+  if (u.weddings_published > 0) return <Pill tone="gr" dot>Page en ligne</Pill>;
+  if (u.auth_status_available && !u.email_confirmed_at) return <Pill tone="am" dot>Non confirmée</Pill>;
+  return <Pill tone="gy">Inscrite</Pill>;
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ background: "#F6F3EF", borderRadius: 14, padding: "10px 10px" }}>
+      <div className="mut" style={{ fontSize: 11.5, fontWeight: 600 }}>
+        {label}
+      </div>
+      <div style={{ fontWeight: 800, fontSize: 15, marginTop: 2 }}>{value}</div>
     </div>
   );
 }

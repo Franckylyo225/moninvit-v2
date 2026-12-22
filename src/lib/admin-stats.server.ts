@@ -258,6 +258,15 @@ export async function readAllUsers(limite = 1000) {
         select array_agg(${userRoles.role}::text)
           from ${userRoles} where ${userRoles.userId} = ${qualified(profiles.id)}
       ), '{}')`,
+      user_last_name: profiles.userLastName,
+      spent_fcfa: sql<number>`coalesce((
+        select sum(p.amount_fcfa)::int from payments p
+         where p.user_id = ${qualified(profiles.id)} and p.status = 'success'
+      ), 0)`,
+      paid_count: sql<number>`(
+        select count(*)::int from payments p
+         where p.user_id = ${qualified(profiles.id)} and p.status = 'success'
+      )`,
     })
     .from(profiles)
     .orderBy(desc(profiles.createdAt))
@@ -287,6 +296,12 @@ export async function readAllWeddings(limite = 1000) {
       rsvp_count: sql<number>`(
         select count(*)::int from ${rsvps} where ${rsvps.eventId} = ${qualified(events.id)}
       )`,
+      tier: events.tier,
+      online_until: events.onlineUntil,
+      owner_last_name: profiles.userLastName,
+      guests_count: sql<number>`(
+        select count(*)::int from guests g where g.event_id = ${qualified(events.id)}
+      )`,
     })
     .from(events)
     .leftJoin(profiles, eq(profiles.id, events.ownerId))
@@ -314,6 +329,15 @@ export async function readAllPayments(limite = 1000) {
       method: payments.paymentMethod,
       created_at: payments.createdAt,
       updated_at: payments.updatedAt,
+      kind: payments.kind,
+      tier: payments.tier,
+      discount: payments.discount,
+      promo_code: payments.promoCode,
+      confirmed_at: payments.confirmedAt,
+      receipt_number: payments.receiptNumber,
+      payer_name: payments.payerName,
+      family: events.family,
+      owner_first_name: profiles.userFirstName,
     })
     .from(payments)
     .leftJoin(events, eq(events.id, payments.eventId))
@@ -336,6 +360,14 @@ export async function readAllPayments(limite = 1000) {
     method: p.method,
     created_at: p.created_at,
     updated_at: p.updated_at,
+    kind: p.kind,
+    tier: p.tier,
+    discount: Number(p.discount ?? 0),
+    promo_code: p.promo_code ?? null,
+    confirmed_at: p.confirmed_at,
+    receipt_number: p.receipt_number,
+    payer_name: p.payer_name ?? p.owner_first_name ?? null,
+    family: p.family,
   }));
 }
 
@@ -386,7 +418,7 @@ export async function readEmailLog(limite = 1000) {
 
 export interface ActivityItem {
   id: string;
-  kind: "signup" | "wedding_created" | "wedding_published" | "rsvp";
+  kind: "signup" | "wedding_created" | "wedding_published" | "rsvp" | "payment" | "ticket" | "email_failed";
   label: string;
   subtitle: string | null;
   created_at: string;
@@ -400,29 +432,51 @@ export interface ActivityItem {
  * JavaScript puis gardait les 80 premières : une journée chargée en réponses
  * pouvait masquer toutes les inscriptions.
  */
-export async function readActivity(limite = 80): Promise<ActivityItem[]> {
+export async function readActivity(limite = 150): Promise<ActivityItem[]> {
   const rows = await db.execute(sql`
     (select 'signup-' || p.id as id, 'signup' as kind,
-            'Nouvel inscrit : ' || coalesce(nullif(p.user_first_name, ''), p.email, 'utilisateur') as label,
+            'Nouvelle inscription : ' || coalesce(nullif(p.user_first_name, ''), nullif(p.display_name, ''), p.email, 'compte sans nom') as label,
             p.email as subtitle, p.created_at as created_at
        from ${profiles} p order by p.created_at desc limit ${limite})
     union all
     (select 'wed-' || w.id, 'wedding_created',
-            'Événement créé : ' || w.partner1_name || ' & ' || w.partner2_name,
+            'Événement créé : ' || coalesce(nullif(trim(both ' &' from coalesce(w.partner1_name, '') || ' & ' || coalesce(w.partner2_name, '')), ''), 'sans nom'),
             null, w.created_at
        from ${events} w order by w.created_at desc limit ${limite})
     union all
     (select 'pub-' || w.id, 'wedding_published',
-            'Publication : ' || w.partner1_name || ' & ' || w.partner2_name,
+            'Page publiée : ' || coalesce(nullif(trim(both ' &' from coalesce(w.partner1_name, '') || ' & ' || coalesce(w.partner2_name, '')), ''), 'sans nom'),
             null, w.published_at
        from ${events} w
       where w.is_published = true and w.published_at is not null
       order by w.published_at desc limit ${limite})
     union all
     (select 'rsvp-' || r.id, 'rsvp',
-            'RSVP : ' || coalesce(r.guest_name, 'invité'),
-            null, r.created_at
-       from ${rsvps} r order by r.created_at desc limit ${limite})
+            'Réponse de ' || coalesce(nullif(r.guest_name, ''), 'un invité')
+              || coalesce(' · ' || nullif(trim(both ' &' from coalesce(w.partner1_name, '') || ' & ' || coalesce(w.partner2_name, '')), ''), ''),
+            case when r.attending then 'présent' else 'absent' end, r.created_at
+       from ${rsvps} r left join ${events} w on w.id = r.event_id
+      order by r.created_at desc limit ${limite})
+    union all
+    (select 'pay-' || x.id, 'payment',
+            'Paiement reçu · ' || coalesce(nullif(trim(both ' &' from coalesce(w.partner1_name, '') || ' & ' || coalesce(w.partner2_name, '')), ''), 'événement')
+              || ' · ' || to_char(x.amount_fcfa, 'FM999G999G999') || ' F',
+            case when x.kind = 'upgrade' then 'passage en Premium' else coalesce(x.tier::text, 'publication') end,
+            coalesce(x.confirmed_at, x.created_at)
+       from payments x left join ${events} w on w.id = x.event_id
+      where x.status = 'success'
+      order by coalesce(x.confirmed_at, x.created_at) desc limit ${limite})
+    union all
+    (select 'tk-' || t.id, 'ticket',
+            'Ticket support : ' || t.subject,
+            coalesce(t.category, '') , t.created_at
+       from support_tickets t order by t.created_at desc limit ${limite})
+    union all
+    (select 'mail-' || m.id, 'email_failed',
+            'E-mail non distribué : ' || m.template_name,
+            case m.status when 'bounced' then 'adresse rejetée' else 'échec d''envoi' end || coalesce(' · ' || m.recipient_email, ''), m.created_at
+       from email_send_log m where m.status in ('failed', 'bounced')
+      order by m.created_at desc limit ${limite})
     order by created_at desc
     limit ${limite}
   `);

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHead } from "@/components/admin3/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -195,12 +196,7 @@ function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-2xl">Paramètres</h1>
-        <p className="text-sm text-muted-foreground">
-          Configuration de la plateforme et informations générales.
-        </p>
-      </div>
+      <PageHead eyebrow="Système · bandeau, e-mails et informations" title="Réglages" />
 
       <BannerSection />
 

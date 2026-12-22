@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHead } from "@/components/admin3/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -122,10 +123,7 @@ function AdminSupportPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-serif text-2xl">Support & Tickets</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Gérez les demandes des utilisateurs.</p>
-      </div>
+      <PageHead eyebrow="Clients · demandes des organisatrices" title="Support" />
 
       <div className="flex flex-wrap gap-2">
         {(["all", "open", "pending", "resolved", "closed"] as const).map((s) => (

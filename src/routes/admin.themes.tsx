@@ -1,199 +1,229 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Palette, Eye, EyeOff, AlertTriangle, Plus, Star } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { getAdminThemes, saveTheme } from "@/lib/admin-v3.functions";
+import { THEME_THUMBNAIL_URL } from "@/lib/theme-thumbnails";
+import { FAMILY_ORDER, familyLabel } from "@/components/admin3/families";
+import { Card, Empty, Kpi, PageHead, Pill, fmtN, fmtPct } from "@/components/admin3/ui";
 
 export const Route = createFileRoute("/admin/themes")({
+  head: () => ({ meta: [{ title: "Thèmes — Admin MonInvit" }] }),
   component: AdminThemes,
 });
 
-type ThemeCard = {
-  id: string;
-  name: string;
-  slug: string;
-  family: string;
-  standardEnabled: boolean;
-  premiumEnabled: boolean;
-  usedCount: number;
-  preview: string;
-};
-
-const FAMILIES = ["mariage", "anniversaire", "baptême", "entreprise", "inauguration", "hommage", "autres"] as const;
-
-const FAMILY_LABEL: Record<string, string> = {
-  mariage: "Mariage",
-  anniversaire: "Anniversaire",
-  baptême: "Baptême",
-  entreprise: "Entreprise",
-  inauguration: "Inauguration",
-  hommage: "Hommage",
-  autres: "Autres",
-};
-
-const EXAMPLE_THEMES: ThemeCard[] = [
-  { id: "1", name: "Romance Dorée", slug: "romance-doree", family: "mariage", standardEnabled: true, premiumEnabled: true, usedCount: 24, preview: "#F5E6D3" },
-  { id: "2", name: "Jardin d'Éden", slug: "jardin-eden", family: "mariage", standardEnabled: true, premiumEnabled: true, usedCount: 18, preview: "#E8F5E9" },
-  { id: "3", name: "Nuit Étoilée", slug: "nuit-etoilee", family: "mariage", standardEnabled: true, premiumEnabled: true, usedCount: 31, preview: "#1A237E" },
-  { id: "4", name: "Élégance Ivoire", slug: "elegance-ivoire", family: "mariage", standardEnabled: false, premiumEnabled: true, usedCount: 12, preview: "#FFFDE7" },
-  { id: "5", name: "Bohème Terracotta", slug: "boheme-terracotta", family: "mariage", standardEnabled: true, premiumEnabled: true, usedCount: 15, preview: "#D4A373" },
-  { id: "6", name: "Tropical Chic", slug: "tropical-chic", family: "mariage", standardEnabled: true, premiumEnabled: false, usedCount: 9, preview: "#00897B" },
-  { id: "7", name: "Fête Confetti", slug: "fete-confetti", family: "anniversaire", standardEnabled: true, premiumEnabled: true, usedCount: 22, preview: "#FF6F00" },
-  { id: "8", name: "Pastel Dreams", slug: "pastel-dreams", family: "anniversaire", standardEnabled: true, premiumEnabled: true, usedCount: 14, preview: "#F8BBD0" },
-  { id: "9", name: "Neon Party", slug: "neon-party", family: "anniversaire", standardEnabled: true, premiumEnabled: true, usedCount: 8, preview: "#7C4DFF" },
-  { id: "10", name: "Douceur Céleste", slug: "douceur-celeste", family: "baptême", standardEnabled: true, premiumEnabled: true, usedCount: 11, preview: "#E3F2FD" },
-  { id: "11", name: "Petit Ange", slug: "petit-ange", family: "baptême", standardEnabled: true, premiumEnabled: true, usedCount: 7, preview: "#FFF3E0" },
-  { id: "12", name: "Nuage Rose", slug: "nuage-rose", family: "baptême", standardEnabled: true, premiumEnabled: true, usedCount: 5, preview: "#FCE4EC" },
-  { id: "13", name: "Corporate Blue", slug: "corporate-blue", family: "entreprise", standardEnabled: true, premiumEnabled: true, usedCount: 19, preview: "#1565C0" },
-  { id: "14", name: "Green Summit", slug: "green-summit", family: "entreprise", standardEnabled: true, premiumEnabled: true, usedCount: 10, preview: "#2E7D32" },
-  { id: "15", name: "Prestige Noir", slug: "prestige-noir", family: "entreprise", standardEnabled: true, premiumEnabled: true, usedCount: 6, preview: "#212121" },
-  { id: "16", name: "Grand Opening", slug: "grand-opening", family: "inauguration", standardEnabled: true, premiumEnabled: true, usedCount: 4, preview: "#F44336" },
-  { id: "17", name: "Ruban d'Or", slug: "ruban-dor", family: "inauguration", standardEnabled: true, premiumEnabled: true, usedCount: 3, preview: "#FFD54F" },
-  { id: "18", name: "Premier Pas", slug: "premier-pas", family: "inauguration", standardEnabled: true, premiumEnabled: true, usedCount: 2, preview: "#81C784" },
-  { id: "19", name: "Mémoire Douce", slug: "memoire-douce", family: "hommage", standardEnabled: true, premiumEnabled: true, usedCount: 3, preview: "#90CAF9" },
-  { id: "20", name: "Lumière Éternelle", slug: "lumiere-eternelle", family: "hommage", standardEnabled: true, premiumEnabled: true, usedCount: 2, preview: "#E0E0E0" },
-  { id: "21", name: "Souvenirs", slug: "souvenirs", family: "hommage", standardEnabled: true, premiumEnabled: true, usedCount: 1, preview: "#EFEBE9" },
-  { id: "22", name: "Classique Neutre", slug: "classique-neutre", family: "autres", standardEnabled: true, premiumEnabled: true, usedCount: 8, preview: "#ECEFF1" },
-  { id: "23", name: "Festivités", slug: "festivites", family: "autres", standardEnabled: true, premiumEnabled: true, usedCount: 5, preview: "#FF8A65" },
-  { id: "24", name: "Simplicité", slug: "simplicite", family: "autres", standardEnabled: true, premiumEnabled: true, usedCount: 3, preview: "#F5F5F5" },
-];
+type Theme = Awaited<ReturnType<typeof getAdminThemes>>["themes"][number];
+type Sort = "chosen" | "chosen30" | "conversion" | "name";
 
 function AdminThemes() {
-  const [activeFamily, setActiveFamily] = useState<string>("mariage");
-  const [themes, setThemes] = useState(EXAMPLE_THEMES);
+  const fetchThemes = useServerFn(getAdminThemes);
+  const { data, isLoading } = useQuery({ queryKey: ["admin", "themes"], queryFn: () => fetchThemes() });
+  const [family, setFamily] = useState<string>("all");
+  const [status, setStatus] = useState<"published" | "archived">("published");
+  const [sort, setSort] = useState<Sort>("chosen");
 
-  const familyThemes = themes.filter((t) => t.family === activeFamily);
-  const standardCount = familyThemes.filter((t) => t.standardEnabled).length;
-  const premiumCount = familyThemes.filter((t) => t.premiumEnabled).length;
+  const all = data?.themes ?? [];
+  const published = all.filter((t) => t.status === "published");
+  const top = [...published].sort((a, b) => b.chosen30 - a.chosen30 || b.chosen - a.chosen)[0];
+  const never = published.filter((t) => t.chosen === 0).length;
+  const premiumThemes = published.filter((t) => t.tier === "premium");
 
-  function toggleTier(themeId: string, tier: "standard" | "premium") {
-    setThemes((prev) =>
-      prev.map((t) => {
-        if (t.id !== themeId) return t;
-        const field = tier === "standard" ? "standardEnabled" : "premiumEnabled";
-        const newVal = !t[field];
-        const others = prev.filter((o) => o.family === t.family && o.id !== t.id);
-        const countAfter = others.filter((o) => (tier === "standard" ? o.standardEnabled : o.premiumEnabled)).length + (newVal ? 1 : 0);
-        if (!newVal && countAfter < 3) return t;
-        return { ...t, [field]: newVal };
-      }),
+  const list = useMemo(() => {
+    const rows = all.filter((t) => t.status === status && (family === "all" || t.families.includes(family)));
+    const conv = (t: Theme) => (t.chosen ? t.published / t.chosen : -1);
+    return rows.sort((a, b) =>
+      sort === "name"
+        ? a.name.localeCompare(b.name, "fr")
+        : sort === "conversion"
+          ? conv(b) - conv(a)
+          : sort === "chosen30"
+            ? b.chosen30 - a.chosen30
+            : b.chosen - a.chosen,
     );
+  }, [all, family, status, sort]);
+
+  const familyCounts = (f: string) => all.filter((t) => t.status === status && t.families.includes(f)).length;
+
+  return (
+    <>
+      <PageHead eyebrow="Standard ou Premium, sans redéploiement" title="Thèmes" />
+
+      <div className="g c5">
+        <Kpi label="Thèmes publiés" value={isLoading ? "…" : fmtN(published.length)} foot={`${fmtN(premiumThemes.length)} en Premium`} />
+        <Kpi
+          label="Le plus choisi (30 j)"
+          value={<span style={{ fontSize: 21 }}>{top && top.chosen30 > 0 ? top.name : "—"}</span>}
+          foot={top && top.chosen30 > 0 ? `${fmtN(top.chosen30)} page${top.chosen30 > 1 ? "s" : ""} créée${top.chosen30 > 1 ? "s" : ""}` : "aucune page sur 30 jours"}
+        />
+        <Kpi
+          label="Pages sur un thème Premium"
+          value={fmtN(all.filter((t) => t.tier === "premium").reduce((a, t) => a + t.chosen, 0))}
+          foot={`sur ${fmtN(all.reduce((a, t) => a + t.chosen, 0))} pages avec thème`}
+        />
+        <Kpi label="Jamais choisis" value={fmtN(never)} foot="thèmes publiés sans aucune page" />
+        <Kpi label="Retirés du catalogue" value={fmtN(all.filter((t) => t.status === "archived").length)} foot="masqués dans le wizard" />
+      </div>
+
+      <Card
+        title="Catalogue"
+        sub="choisis = pages créées avec ce thème · publiées = pages mises en ligne"
+        right={
+          <div className="row" style={{ gap: 8 }}>
+            <select className="chip" value={status} onChange={(e) => setStatus(e.target.value as "published" | "archived")} aria-label="Statut">
+              <option value="published">Au catalogue</option>
+              <option value="archived">Retirés</option>
+            </select>
+            <select className="chip" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Trier">
+              <option value="chosen">Trier : les plus choisis</option>
+              <option value="chosen30">Trier : choisis sur 30 j</option>
+              <option value="conversion">Trier : publication</option>
+              <option value="name">Trier : nom</option>
+            </select>
+          </div>
+        }
+      >
+        <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+          <button type="button" className={`chip ${family === "all" ? "on" : ""}`} aria-pressed={family === "all"} onClick={() => setFamily("all")}>
+            Tous · {fmtN(all.filter((t) => t.status === status).length)}
+          </button>
+          {[...FAMILY_ORDER, "inauguration"].map((f) =>
+            familyCounts(f) ? (
+              <button key={f} type="button" className={`chip ${family === f ? "on" : ""}`} aria-pressed={family === f} onClick={() => setFamily(f)}>
+                {f === "inauguration" ? "Inauguration" : familyLabel(f)} · {fmtN(familyCounts(f))}
+              </button>
+            ) : null,
+          )}
+        </div>
+
+        {isLoading ? (
+          <Empty>Chargement du catalogue…</Empty>
+        ) : !list.length ? (
+          <Empty>Aucun thème pour ce filtre.</Empty>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
+            {list.map((t) => (
+              <ThemeCard key={t.id} t={t} />
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {data?.orphans.length ? (
+        <>
+          <div style={{ height: 16 }} />
+          <Card title="Thèmes hors catalogue" sub="encore utilisés par des pages, mais absents de la table des thèmes">
+            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+              {data.orphans.map((o) => (
+                <span key={o.id} className="chip" style={{ cursor: "default" }}>
+                  {o.id} · {fmtN(o.chosen)} page{o.chosen > 1 ? "s" : ""}
+                </span>
+              ))}
+            </div>
+          </Card>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function ThemeCard({ t }: { t: Theme }) {
+  const save = useServerFn(saveTheme);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const thumb = (THEME_THUMBNAIL_URL as Record<string, string | undefined>)[t.id];
+
+  async function update(patch: { tier?: "standard" | "premium"; status?: "published" | "archived" }, msg: string) {
+    if (!confirm(msg)) return;
+    setBusy(true);
+    try {
+      await save({ data: { id: t.id, ...patch } });
+      toast.success("Thème mis à jour.");
+      await qc.invalidateQueries({ queryKey: ["admin", "themes"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Mise à jour impossible");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="space-y-6 text-encre-900">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div style={{ border: "1px solid #EEE8E3", borderRadius: 20, overflow: "hidden", background: "#fff", display: "flex", flexDirection: "column" }}>
+      <div style={{ position: "relative", aspectRatio: "4 / 3", background: "#F1ECE8" }}>
+        {thumb ? (
+          <img src={thumb} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        ) : null}
+        <span style={{ position: "absolute", top: 10, left: 10 }}>
+          {t.tier === "premium" ? (
+            <span className="pl" style={{ background: "#C6A15B", color: "#16110F" }}>
+              Premium
+            </span>
+          ) : (
+            <span className="pl" style={{ background: "#fff", color: "#16110F" }}>
+              Standard
+            </span>
+          )}
+        </span>
+      </div>
+      <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
         <div>
-          <h1 className="font-titre text-[24px] font-semibold">Thèmes V2</h1>
-          <p className="mt-1 text-[13px] text-encre-500">
-            Gérez les thèmes par famille d'événement — Données d'exemple
-          </p>
-        </div>
-        <button className="inline-flex items-center gap-2 rounded-bouton bg-framboise-500 px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-framboise-600">
-          <Plus size={14} /> Nouveau thème
-        </button>
-      </div>
-
-      {/* Family tabs */}
-      <div className="flex flex-wrap gap-2">
-        {FAMILIES.map((f) => {
-          const count = themes.filter((t) => t.family === f).length;
-          return (
-            <button
-              key={f}
-              onClick={() => setActiveFamily(f)}
-              className={`flex items-center gap-1.5 rounded-pilule px-3 py-1.5 text-[12px] font-bold transition ${
-                activeFamily === f
-                  ? "bg-encre-900 text-white"
-                  : "bg-white text-encre-500 ring-1 ring-encre-200 hover:bg-encre-50"
-              }`}
-            >
-              {FAMILY_LABEL[f]}
-              <span className={`rounded-full px-1.5 text-[10px] ${activeFamily === f ? "bg-white/20" : "bg-encre-100"}`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Minimum rule warning */}
-      {(standardCount <= 3 || premiumCount <= 3) && (
-        <div className="flex items-center gap-3 rounded-carte bg-champagne-500/10 p-4">
-          <AlertTriangle size={18} className="shrink-0 text-champagne-700" />
-          <p className="text-[13px] text-champagne-700">
-            <strong>Règle : au moins 3 thèmes publiés</strong> par offre et par famille.
-            {standardCount <= 3 && ` Standard : ${standardCount} actif(s).`}
-            {premiumCount <= 3 && ` Premium : ${premiumCount} actif(s).`}
-          </p>
-        </div>
-      )}
-
-      {/* Theme cards grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {familyThemes.map((theme) => (
-          <div key={theme.id} className="overflow-hidden rounded-carte bg-white ring-1 ring-encre-100">
-            {/* Color preview */}
-            <div className="relative h-28" style={{ backgroundColor: theme.preview }}>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Palette size={32} className="text-white/60" strokeWidth={1.5} />
-              </div>
-              <div className="absolute right-3 top-3 flex gap-1">
-                {theme.usedCount > 0 && (
-                  <span className="rounded-pilule bg-encre-900/70 px-2 py-0.5 text-[10px] font-bold text-white">
-                    {theme.usedCount} utilisations
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="p-4">
-              <h3 className="font-titre text-[16px] font-semibold">{theme.name}</h3>
-              <p className="text-[11px] text-encre-400">{theme.slug}</p>
-
-              {/* Standard / Premium toggles */}
-              <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-bold">Standard</span>
-                  <button
-                    onClick={() => toggleTier(theme.id, "standard")}
-                    className={`inline-flex items-center gap-1 rounded-pilule px-2.5 py-1 text-[11px] font-bold transition ${
-                      theme.standardEnabled
-                        ? "bg-green-100 text-green-700"
-                        : "bg-encre-100 text-encre-400"
-                    }`}
-                  >
-                    {theme.standardEnabled ? <Eye size={12} /> : <EyeOff size={12} />}
-                    {theme.standardEnabled ? "Visible" : "Masqué"}
-                  </button>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1 text-[12px] font-bold">
-                    <Star size={12} className="text-champagne-500" /> Premium
-                  </span>
-                  <button
-                    onClick={() => toggleTier(theme.id, "premium")}
-                    className={`inline-flex items-center gap-1 rounded-pilule px-2.5 py-1 text-[11px] font-bold transition ${
-                      theme.premiumEnabled
-                        ? "bg-champagne-500/15 text-champagne-700"
-                        : "bg-encre-100 text-encre-400"
-                    }`}
-                  >
-                    {theme.premiumEnabled ? <Eye size={12} /> : <EyeOff size={12} />}
-                    {theme.premiumEnabled ? "Visible" : "Masqué"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {/* Slot placeholder */}
-        <div className="flex min-h-[220px] items-center justify-center rounded-carte border-2 border-dashed border-encre-200 bg-encre-50/50">
-          <div className="text-center">
-            <Plus size={24} className="mx-auto text-encre-300" />
-            <p className="mt-2 text-[12px] font-bold text-encre-400">Ajouter un thème</p>
-            <p className="text-[11px] text-encre-300">pour {FAMILY_LABEL[activeFamily]}</p>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>{t.name}</div>
+          <div className="mut" style={{ fontSize: 12 }}>
+            {t.families.map((f) => (f === "inauguration" ? "Inauguration" : familyLabel(f))).join(" · ")}
           </div>
         </div>
+        <div className="row" style={{ gap: 16 }}>
+          <div>
+            <div className="mut" style={{ fontSize: 11.5 }}>Choisi</div>
+            <b>{fmtN(t.chosen)}</b>
+          </div>
+          <div>
+            <div className="mut" style={{ fontSize: 11.5 }}>Publiées</div>
+            <b>
+              {fmtN(t.published)}
+              {t.chosen ? <span className="mut" style={{ fontWeight: 600 }}> · {fmtPct((t.published / t.chosen) * 100, 0)}</span> : null}
+            </b>
+          </div>
+          <div>
+            <div className="mut" style={{ fontSize: 11.5 }}>30 j</div>
+            <b>{fmtN(t.chosen30)}</b>
+          </div>
+        </div>
+        <div className="row" style={{ gap: 6, marginTop: "auto" }}>
+          <button
+            type="button"
+            className="bt sm"
+            style={{ flex: 1 }}
+            disabled={busy}
+            onClick={() =>
+              void update(
+                { tier: t.tier === "premium" ? "standard" : "premium" },
+                t.tier === "premium"
+                  ? `Passer « ${t.name} » en Standard ? Il deviendra disponible sans l'offre Premium.`
+                  : `Passer « ${t.name} » en Premium ? Les nouvelles pages devront prendre l'offre Premium pour l'utiliser.`,
+              )
+            }
+          >
+            {t.tier === "premium" ? "Passer en Standard" : "Passer en Premium"}
+          </button>
+          <button
+            type="button"
+            className="bt sm"
+            disabled={busy}
+            aria-label={t.status === "published" ? `Retirer ${t.name} du catalogue` : `Remettre ${t.name} au catalogue`}
+            onClick={() =>
+              void update(
+                { status: t.status === "published" ? "archived" : "published" },
+                t.status === "published"
+                  ? `Retirer « ${t.name} » du catalogue ? Les pages qui l'utilisent déjà ne changent pas.`
+                  : `Remettre « ${t.name} » au catalogue ?`,
+              )
+            }
+          >
+            {t.status === "published" ? "Retirer" : "Remettre"}
+          </button>
+        </div>
+        {t.status === "archived" ? <Pill tone="gy">Retiré du catalogue</Pill> : null}
       </div>
     </div>
   );
