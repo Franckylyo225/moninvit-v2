@@ -5,6 +5,7 @@
 @import "@fontsource/cormorant-garamond/400-italic.css";
 @import "@fontsource/cormorant-garamond/500-italic.css";
 @import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/600-italic.css";
 @import "@fontsource/cormorant-garamond/500.css";
 @import "@fontsource/playfair-display/400-italic.css";
 @import "@fontsource/playfair-display/500.css";
@@ -305,6 +306,16 @@
     transform: none;
     filter: none;
   }
+}
+
+/* Page 404 (V3.30) : l'enveloppe flotte, la carte suit avec un léger décalage. */
+@keyframes fl404 {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
+}
+@keyframes cd404 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 @keyframes floaty {

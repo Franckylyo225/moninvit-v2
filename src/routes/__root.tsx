@@ -1,3 +1,4 @@
+import { NotFoundPage } from "@/components/public/NotFoundPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -21,23 +22,7 @@ import { useFacebookPixelPageView } from "../hooks/use-facebook-pixel";
 import { useGaPageView } from "../hooks/use-ga-page-view";
 
 function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-v3-bg px-5 font-site text-v3-ink">
-      <div className="max-w-sm text-center">
-        <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-v3-muted-light">404</span>
-        <h1 className="mt-3 font-titre text-[28px] font-semibold">Page introuvable</h1>
-        <p className="mt-2 text-[14px] text-v3-muted">
-          Cette page n'existe pas ou a été déplacée.
-        </p>
-        <Link
-          to="/"
-          className="mt-6 inline-flex h-12 items-center justify-center rounded-pilule bg-framboise-500 px-6 text-[15px] font-bold text-white"
-        >
-          Retour à l'accueil
-        </Link>
-      </div>
-    </div>
-  );
+  return <NotFoundPage variant="page" />;
 }
 
 // Router 1.170 widened the boundary's `error` to unknown; both the console

@@ -1,3 +1,4 @@
+import { InvitationNotFound } from "@/components/public/InvitationNotFound";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { getPublicEvent } from "@/lib/event.functions";
@@ -13,11 +14,16 @@ export const Route = createFileRoute("/invitation_/$slug")({
     return {
       meta: [
         { title: `${title} — MonInvit` },
-        { name: "description", content: `Vous êtes invité·e. Découvrez les détails et confirmez votre présence.` },
+        {
+          name: "description",
+          content: `Vous êtes invité·e. Découvrez les détails et confirmez votre présence.`,
+        },
       ],
     };
   },
-  loader: async ({ params }): Promise<{ event: PublicEvent; ceremonies: PublicCeremony[] } | null> => {
+  loader: async ({
+    params,
+  }): Promise<{ event: PublicEvent; ceremonies: PublicCeremony[] } | null> => {
     const data = await getPublicEvent({ data: { slug: params.slug } });
     return data;
   },
@@ -29,16 +35,7 @@ function PublicInvitation() {
   const [opened, setOpened] = useState(false);
 
   if (!data || !data.event) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-greige font-ui text-encre-900">
-        <div className="text-center">
-          <p className="font-titre text-[24px] font-semibold">Cette invitation n'est plus disponible</p>
-          <p className="mt-2 text-[14px] text-encre-500">
-            Elle a peut-être été retirée ou le lien est incorrect.
-          </p>
-        </div>
-      </div>
-    );
+    return <InvitationNotFound />;
   }
 
   const ev = data.event;
@@ -168,9 +165,7 @@ function MariageInvitation({
         </div>
 
         {/* RSVP */}
-        {ev.rsvpEnabled && (
-          <RsvpForm event={ev} ceremonies={ceremonies} accentColor="#3B2A1A" />
-        )}
+        {ev.rsvpEnabled && <RsvpForm event={ev} ceremonies={ceremonies} accentColor="#3B2A1A" />}
 
         {/* Countdown */}
         {daysUntil !== null && ev.countdownEnabled && (
@@ -180,7 +175,10 @@ function MariageInvitation({
               { n: Math.floor((Date.now() / 3_600_000) % 24), l: "heures" },
               { n: Math.floor((Date.now() / 60_000) % 60), l: "min" },
             ].map((u) => (
-              <div key={u.l} className="flex flex-col items-center rounded-champ border border-[#D4C5AE] bg-white px-3.5 py-2.5">
+              <div
+                key={u.l}
+                className="flex flex-col items-center rounded-champ border border-[#D4C5AE] bg-white px-3.5 py-2.5"
+              >
                 <span className="text-[22px] font-bold tabular-nums">{u.n}</span>
                 <span className="text-[10px] uppercase text-[#8B7E6E]">{u.l}</span>
               </div>
@@ -200,9 +198,7 @@ function MariageInvitation({
               <span className="h-px w-6 bg-[#C6A15B]" />
             </div>
             {ev.coupleStory && (
-              <p className="mt-4 text-[15px] leading-relaxed text-[#6B5B4E]">
-                {ev.coupleStory}
-              </p>
+              <p className="mt-4 text-[15px] leading-relaxed text-[#6B5B4E]">{ev.coupleStory}</p>
             )}
           </div>
         )}
@@ -244,7 +240,11 @@ function MariageInvitation({
         {!ev.tier && (
           <p className="mt-16 flex items-center justify-center gap-1.5 text-[11px] text-[#B8AD9E]">
             Créé avec
-            <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
+            <img
+              src="/media/a53d13c7-logo-moninvit.png"
+              alt="MonInvit"
+              className="inline-block h-3.5 w-auto opacity-70"
+            />
           </p>
         )}
       </div>
@@ -305,7 +305,13 @@ function EntrepriseInvitation({
         <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-carte bg-encre-100">
           {[
             { label: "Date", value: eventDate },
-            { label: "Horaires", value: ceremonies.length > 0 ? `${ceremonies[0]?.timeStart || ""} – ${ceremonies[ceremonies.length - 1]?.timeEnd || ""}` : "" },
+            {
+              label: "Horaires",
+              value:
+                ceremonies.length > 0
+                  ? `${ceremonies[0]?.timeStart || ""} – ${ceremonies[ceremonies.length - 1]?.timeEnd || ""}`
+                  : "",
+            },
             { label: "Lieu", value: city },
             { label: "Tenue", value: ev.dressCodeNote || "Tenue de ville" },
           ].map((item) => (
@@ -317,9 +323,7 @@ function EntrepriseInvitation({
         </div>
 
         {/* RSVP */}
-        {ev.rsvpEnabled && (
-          <RsvpForm event={ev} ceremonies={ceremonies} accentColor={accent} />
-        )}
+        {ev.rsvpEnabled && <RsvpForm event={ev} ceremonies={ceremonies} accentColor={accent} />}
 
         {/* Welcome message */}
         {ev.coupleStory && (
@@ -357,7 +361,11 @@ function EntrepriseInvitation({
         {!ev.tier && (
           <p className="mt-16 flex items-center justify-center gap-1.5 text-[11px] text-encre-300">
             Créé avec
-            <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="inline-block h-3.5 w-auto opacity-70" />
+            <img
+              src="/media/a53d13c7-logo-moninvit.png"
+              alt="MonInvit"
+              className="inline-block h-3.5 w-auto opacity-70"
+            />
           </p>
         )}
       </div>
