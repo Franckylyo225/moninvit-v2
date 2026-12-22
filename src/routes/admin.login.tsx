@@ -1,20 +1,26 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, ShieldAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { checkIsAdmin } from "@/lib/admin.functions";
+import { GoogleAuthButton } from "@/components/auth/google-button";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
-    meta: [{ title: "Admin — MonInvit.com" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [{ title: "Connexion — Admin MonInvit" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: AdminLoginPage,
 });
 
+const inputClass =
+  "h-[52px] w-full rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[15px] font-semibold text-v3-ink outline-none transition placeholder:text-v3-tab-off focus:border-v3-ink";
+
+/** Connexion au back-office (maquette A00). */
 function AdminLoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -22,131 +28,158 @@ function AdminLoginPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { data: signIn, error: err } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data: signIn, error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err || !signIn.user) {
       setLoading(false);
-      setError(err?.message ?? "Identifiants invalides");
+      setError("Adresse e-mail ou mot de passe incorrect.");
       return;
     }
-    // Le rôle est vérifié côté serveur, sur Neon : une seule source de vérité.
+    // Le rôle est vérifié côté serveur : une seule source de vérité.
     let isAdmin = false;
     try {
       isAdmin = (await checkIsAdmin()).isAdmin;
     } catch {
       isAdmin = false;
     }
-    setLoading(false);
     if (!isAdmin) {
       await supabase.auth.signOut();
-      setError("Ce compte n'a pas les droits administrateur.");
+      setLoading(false);
+      setError("Ce compte n'a pas accès au back-office.");
       return;
     }
     navigate({ to: "/admin", replace: true });
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4 py-10 text-neutral-100">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          background:
-            "radial-gradient(60% 40% at 50% 0%, rgba(153,53,86,0.35), transparent 70%), radial-gradient(40% 30% at 100% 100%, rgba(59,130,246,0.15), transparent 60%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-
-      <Link
-        to="/"
-        className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-neutral-300 backdrop-blur hover:bg-white/10"
-      >
-        <ArrowLeft size={14} /> Retour au site
-      </Link>
-
-      <div className="relative w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-4 grid size-14 place-items-center rounded-2xl border border-white/10 bg-gradient-to-br from-white/10 to-white/[0.02] shadow-[0_10px_40px_-10px_rgba(153,53,86,0.5)]">
-            <ShieldCheck size={26} className="text-[#e8a4b1]" />
-          </div>
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.35em] text-[#e8a4b1]/80">
-            Espace administrateur
-          </p>
-          <h1 className="font-serif text-2xl">Connexion sécurisée</h1>
-          <p className="mt-1 text-[12px] text-neutral-400">
-            Accès réservé aux membres de l'équipe MonInvit.com
-          </p>
+    <div className="flex min-h-dvh bg-v3-bg font-site text-v3-ink max-lg:flex-col">
+      {/* Panneau sombre */}
+      <aside className="relative flex w-[41%] flex-none flex-col justify-between overflow-hidden bg-v3-ink px-11 py-10 text-white max-lg:w-full max-lg:px-6 max-lg:py-7">
+        <div className="flex items-center gap-2.5">
+          <img src="/media/logo-moninvit-blanc.png" alt="MonInvit" className="h-6 w-auto" />
+          <span className="rounded-pilule bg-white/10 px-2.5 py-1 text-[11.5px] font-bold text-white/80">Admin</span>
         </div>
-
-        <form
-          onSubmit={submit}
-          className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl"
-        >
-          <div>
-            <label className="mb-1.5 block text-[11px] uppercase tracking-wider text-neutral-400">
-              Adresse email
-            </label>
-            <input
-              type="email"
-              required
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-neutral-900/60 px-3 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition focus:border-[#e8a4b1]/60 focus:ring-2 focus:ring-[#e8a4b1]/20"
-              placeholder="admin@moninvit.com"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[11px] uppercase tracking-wider text-neutral-400">
-              Mot de passe
-            </label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-neutral-900/60 px-3 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition focus:border-[#e8a4b1]/60 focus:ring-2 focus:ring-[#e8a4b1]/20"
-              placeholder="••••••••"
-            />
-          </div>
-
-          {error ? (
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-[12px] text-red-300">
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-gradient-to-b from-[#c17c74] to-[#993556] px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#993556]/30 transition hover:brightness-110 disabled:opacity-60"
-          >
-            {loading ? "Vérification…" : "Se connecter"}
-          </button>
-
-          <p className="pt-2 text-center text-[10px] text-neutral-500">
-            Toutes les connexions sont journalisées.
+        <div className="max-lg:hidden">
+          <h1 className="font-site text-[44px] leading-[1.02] font-bold tracking-[-0.03em]">
+            Chaque fête,
+            <br />
+            chaque chiffre,
+            <br />
+            <span className="text-framboise-500">au même endroit.</span>
+          </h1>
+          <p className="mt-5 max-w-[380px] text-[15px] leading-[1.5] text-white/60">
+            Le back-office de l'équipe MonInvit : revenus, événements, clientes et support.
           </p>
-        </form>
+          <svg viewBox="0 0 480 190" className="mt-9 w-full" aria-hidden="true">
+            {[40, 90, 140].map((y) => (
+              <line key={y} x1="0" x2="480" y1={y} y2={y} stroke="rgba(255,255,255,.06)" />
+            ))}
+            <path d="M0 150 L45 140 L90 136 L135 128 L180 126 L225 118 L270 116 L315 106 L360 102 L405 94 L450 86 L480 78" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="1.5" />
+            <path d="M0 132 L45 110 L90 118 L135 92 L180 84 L225 90 L270 64 L315 52 L360 60 L405 30 L450 18 L480 4 L480 190 L0 190 Z" fill="rgba(232,32,80,.14)" />
+            <path d="M0 132 L45 110 L90 118 L135 92 L180 84 L225 90 L270 64 L315 52 L360 60 L405 30 L450 18 L480 4" fill="none" stroke="#E82050" strokeWidth="2.2" />
+          </svg>
+        </div>
+        <div className="flex gap-6 text-[12px] text-white/40 max-lg:hidden">
+          <span>© {new Date().getFullYear()} New Wave Conception</span>
+          <span>Abidjan, Côte d'Ivoire</span>
+        </div>
+      </aside>
 
-        <p className="mt-6 text-center text-[11px] text-neutral-500">
-          Vous n'êtes pas administrateur ?{" "}
-          <Link to="/login" className="text-[#e8a4b1] hover:underline">
-            Connexion utilisateur
-          </Link>
+      {/* Formulaire */}
+      <main className="flex flex-1 flex-col px-6 py-8">
+        <div className="flex flex-1 items-center justify-center">
+          <div className="w-full max-w-[380px]">
+            <span className="text-[11.5px] font-bold tracking-[0.08em] text-v3-muted-light uppercase">
+              Espace réservé à l'équipe
+            </span>
+            <h2 className="mt-2 font-site text-[32px] leading-[1.1] font-bold tracking-[-0.025em]">Connexion</h2>
+            <p className="mt-2 text-[15px] text-v3-muted">Connectez-vous avec votre compte d'équipe.</p>
+
+            <div className="mt-7">
+              <GoogleAuthButton next="/admin" onError={setError} className="h-[52px] text-[15px]" />
+            </div>
+
+            <div className="my-5 flex items-center gap-3 text-[13px] font-semibold text-v3-muted">
+              <span className="h-px flex-1 bg-v3-border-soft" />
+              ou
+              <span className="h-px flex-1 bg-v3-border-soft" />
+            </div>
+
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="adm-email" className="text-[13px] font-bold text-[#4A423E]">
+                  Adresse e-mail
+                </label>
+                <input
+                  id="adm-email"
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="adm-pw" className="text-[13px] font-bold text-[#4A423E]">
+                    Mot de passe
+                  </label>
+                  <Link to="/forgot-password" className="text-[13px] font-bold underline underline-offset-[3px]">
+                    Mot de passe oublié ?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <input
+                    id="adm-pw"
+                    type={showPw ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`${inputClass} pr-[52px]`}
+                    aria-invalid={!!error}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    className="absolute top-1 right-1 grid size-11 place-items-center text-v3-muted"
+                  >
+                    {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {error ? (
+                <p role="alert" className="flex items-start gap-1.5 text-[13px] leading-[1.4] text-erreur">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  {error}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-1 flex h-14 items-center justify-center gap-2 rounded-pilule bg-v3-ink text-[16px] font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+              >
+                {loading ? "Vérification…" : "Se connecter"}
+                {loading ? null : <ArrowRight size={17} aria-hidden="true" />}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-[13.5px] text-v3-muted">
+              Vous organisez un événement ?{" "}
+              <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">
+                Espace organisateur
+              </Link>
+            </p>
+          </div>
+        </div>
+        <p className="flex items-center justify-center gap-2 text-center text-[13px] text-v3-muted">
+          <ShieldAlert size={15} aria-hidden="true" />
+          Accès réservé aux membres de l'équipe MonInvit.
         </p>
-      </div>
+      </main>
     </div>
   );
 }

@@ -61,6 +61,10 @@ function AuthCallbackPage() {
         return;
       }
 
+      // Retour demandé (l'admin, par exemple) : un chemin du site uniquement.
+      const nextRaw = url.searchParams.get("next");
+      const next = nextRaw && /^\/(?!\/)/.test(nextRaw) ? nextRaw : null;
+
       // Retire le code ou les jetons de la barre d'adresse.
       window.history.replaceState({}, "", "/auth/callback");
 
@@ -79,6 +83,10 @@ function AuthCallbackPage() {
         // Le profil se complète aussi depuis « Mon profil » : on continue.
       }
 
+      if (next) {
+        window.location.replace(next);
+        return;
+      }
       await routeAfterAuth();
     })();
   }, [routeAfterAuth]);

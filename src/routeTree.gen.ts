@@ -34,10 +34,14 @@ import { Route as TermesEtConditionsRouteImport } from './routes/termes-et-condi
 import { Route as ThemesRouteImport } from './routes/themes'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAcquisitionRouteImport } from './routes/admin.acquisition'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
+import { Route as AdminAutomatisationsRouteImport } from './routes/admin.automatisations'
 import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminCampaignsRouteImport } from './routes/admin.campaigns'
+import { Route as AdminCohortesRouteImport } from './routes/admin.cohortes'
 import { Route as AdminEmailsRouteImport } from './routes/admin.emails'
+import { Route as AdminEngagementRouteImport } from './routes/admin.engagement'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminRevenusRouteImport } from './routes/admin.revenus'
@@ -87,7 +91,6 @@ import { Route as OnboardingThemeRouteImport } from './routes/onboarding.theme'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as TableSlugRouteImport } from './routes/table.$slug'
 import { Route as ThemeThumbSlugRouteImport } from './routes/theme-thumb.$slug'
-import { Route as AdminCampaignsReportRouteImport } from './routes/admin.campaigns.report'
 import { Route as ApiPublicAdminAuthRouteImport } from './routes/api/public/admin-auth'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AppEIdRouteImport } from './routes/app/e/$id'
@@ -247,9 +250,19 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAcquisitionRoute = AdminAcquisitionRouteImport.update({
+  id: '/acquisition',
+  path: '/acquisition',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminActivityRoute = AdminActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAutomatisationsRoute = AdminAutomatisationsRouteImport.update({
+  id: '/automatisations',
+  path: '/automatisations',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminBlogRoute = AdminBlogRouteImport.update({
@@ -262,9 +275,19 @@ const AdminCampaignsRoute = AdminCampaignsRouteImport.update({
   path: '/campaigns',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCohortesRoute = AdminCohortesRouteImport.update({
+  id: '/cohortes',
+  path: '/cohortes',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminEmailsRoute = AdminEmailsRouteImport.update({
   id: '/emails',
   path: '/emails',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEngagementRoute = AdminEngagementRouteImport.update({
+  id: '/engagement',
+  path: '/engagement',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -512,11 +535,6 @@ const ThemeThumbSlugRoute = ThemeThumbSlugRouteImport.update({
   path: '/theme-thumb/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminCampaignsReportRoute = AdminCampaignsReportRouteImport.update({
-  id: '/report',
-  path: '/report',
-  getParentRoute: () => AdminCampaignsRoute,
-} as any)
 const ApiPublicAdminAuthRoute = ApiPublicAdminAuthRouteImport.update({
   id: '/api/public/admin-auth',
   path: '/api/public/admin-auth',
@@ -704,10 +722,14 @@ export interface FileRoutesByFullPath {
   '/termes-et-conditions': typeof TermesEtConditionsRoute
   '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/admin/acquisition': typeof AdminAcquisitionRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/automatisations': typeof AdminAutomatisationsRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
+  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/cohortes': typeof AdminCohortesRoute
   '/admin/emails': typeof AdminEmailsRoute
+  '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
@@ -758,7 +780,6 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
@@ -814,10 +835,14 @@ export interface FileRoutesByTo {
   '/termes-et-conditions': typeof TermesEtConditionsRoute
   '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/admin/acquisition': typeof AdminAcquisitionRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/automatisations': typeof AdminAutomatisationsRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
+  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/cohortes': typeof AdminCohortesRoute
   '/admin/emails': typeof AdminEmailsRoute
+  '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
@@ -868,7 +893,6 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/creer': typeof CreerIndexRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -926,10 +950,14 @@ export interface FileRoutesById {
   '/termes-et-conditions': typeof TermesEtConditionsRoute
   '/themes': typeof ThemesRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/admin/acquisition': typeof AdminAcquisitionRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/automatisations': typeof AdminAutomatisationsRoute
   '/admin/blog': typeof AdminBlogRoute
-  '/admin/campaigns': typeof AdminCampaignsRouteWithChildren
+  '/admin/campaigns': typeof AdminCampaignsRoute
+  '/admin/cohortes': typeof AdminCohortesRoute
   '/admin/emails': typeof AdminEmailsRoute
+  '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
@@ -980,7 +1008,6 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/admin/campaigns/report': typeof AdminCampaignsReportRoute
   '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
@@ -1040,10 +1067,14 @@ export interface FileRouteTypes {
     | '/termes-et-conditions'
     | '/themes'
     | '/verify-email'
+    | '/admin/acquisition'
     | '/admin/activity'
+    | '/admin/automatisations'
     | '/admin/blog'
     | '/admin/campaigns'
+    | '/admin/cohortes'
     | '/admin/emails'
+    | '/admin/engagement'
     | '/admin/login'
     | '/admin/payments'
     | '/admin/revenus'
@@ -1094,7 +1125,6 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
-    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
     | '/app/e/$id'
@@ -1150,10 +1180,14 @@ export interface FileRouteTypes {
     | '/termes-et-conditions'
     | '/themes'
     | '/verify-email'
+    | '/admin/acquisition'
     | '/admin/activity'
+    | '/admin/automatisations'
     | '/admin/blog'
     | '/admin/campaigns'
+    | '/admin/cohortes'
     | '/admin/emails'
+    | '/admin/engagement'
     | '/admin/login'
     | '/admin/payments'
     | '/admin/revenus'
@@ -1204,7 +1238,6 @@ export interface FileRouteTypes {
     | '/blog'
     | '/creer'
     | '/dashboard'
-    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
     | '/dashboard/ceremonies/$id'
@@ -1261,10 +1294,14 @@ export interface FileRouteTypes {
     | '/termes-et-conditions'
     | '/themes'
     | '/verify-email'
+    | '/admin/acquisition'
     | '/admin/activity'
+    | '/admin/automatisations'
     | '/admin/blog'
     | '/admin/campaigns'
+    | '/admin/cohortes'
     | '/admin/emails'
+    | '/admin/engagement'
     | '/admin/login'
     | '/admin/payments'
     | '/admin/revenus'
@@ -1315,7 +1352,6 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
-    | '/admin/campaigns/report'
     | '/api/public/admin-auth'
     | '/api/public/health'
     | '/app/e/$id'
@@ -1590,11 +1626,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/acquisition': {
+      id: '/admin/acquisition'
+      path: '/acquisition'
+      fullPath: '/admin/acquisition'
+      preLoaderRoute: typeof AdminAcquisitionRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/activity': {
       id: '/admin/activity'
       path: '/activity'
       fullPath: '/admin/activity'
       preLoaderRoute: typeof AdminActivityRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/automatisations': {
+      id: '/admin/automatisations'
+      path: '/automatisations'
+      fullPath: '/admin/automatisations'
+      preLoaderRoute: typeof AdminAutomatisationsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/blog': {
@@ -1611,11 +1661,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCampaignsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/cohortes': {
+      id: '/admin/cohortes'
+      path: '/cohortes'
+      fullPath: '/admin/cohortes'
+      preLoaderRoute: typeof AdminCohortesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/emails': {
       id: '/admin/emails'
       path: '/emails'
       fullPath: '/admin/emails'
       preLoaderRoute: typeof AdminEmailsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/engagement': {
+      id: '/admin/engagement'
+      path: '/engagement'
+      fullPath: '/admin/engagement'
+      preLoaderRoute: typeof AdminEngagementRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/login': {
@@ -1961,13 +2025,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThemeThumbSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/campaigns/report': {
-      id: '/admin/campaigns/report'
-      path: '/report'
-      fullPath: '/admin/campaigns/report'
-      preLoaderRoute: typeof AdminCampaignsReportRouteImport
-      parentRoute: typeof AdminCampaignsRoute
-    }
     '/api/public/admin-auth': {
       id: '/api/public/admin-auth'
       path: '/api/public/admin-auth'
@@ -2188,23 +2245,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminCampaignsRouteChildren {
-  AdminCampaignsReportRoute: typeof AdminCampaignsReportRoute
-}
-
-const AdminCampaignsRouteChildren: AdminCampaignsRouteChildren = {
-  AdminCampaignsReportRoute: AdminCampaignsReportRoute,
-}
-
-const AdminCampaignsRouteWithChildren = AdminCampaignsRoute._addFileChildren(
-  AdminCampaignsRouteChildren,
-)
-
 interface AdminRouteChildren {
+  AdminAcquisitionRoute: typeof AdminAcquisitionRoute
   AdminActivityRoute: typeof AdminActivityRoute
+  AdminAutomatisationsRoute: typeof AdminAutomatisationsRoute
   AdminBlogRoute: typeof AdminBlogRoute
-  AdminCampaignsRoute: typeof AdminCampaignsRouteWithChildren
+  AdminCampaignsRoute: typeof AdminCampaignsRoute
+  AdminCohortesRoute: typeof AdminCohortesRoute
   AdminEmailsRoute: typeof AdminEmailsRoute
+  AdminEngagementRoute: typeof AdminEngagementRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminRevenusRoute: typeof AdminRevenusRoute
@@ -2218,10 +2267,14 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAcquisitionRoute: AdminAcquisitionRoute,
   AdminActivityRoute: AdminActivityRoute,
+  AdminAutomatisationsRoute: AdminAutomatisationsRoute,
   AdminBlogRoute: AdminBlogRoute,
-  AdminCampaignsRoute: AdminCampaignsRouteWithChildren,
+  AdminCampaignsRoute: AdminCampaignsRoute,
+  AdminCohortesRoute: AdminCohortesRoute,
   AdminEmailsRoute: AdminEmailsRoute,
+  AdminEngagementRoute: AdminEngagementRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminRevenusRoute: AdminRevenusRoute,

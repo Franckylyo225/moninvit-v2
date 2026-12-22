@@ -33,9 +33,14 @@ function GoogleMark() {
 export function GoogleAuthButton({
   className = "",
   onError,
+  next,
+  label = "Continuer avec Google",
 }: {
   className?: string;
   onError?: (message: string | null) => void;
+  /** Page où revenir après Google (chemin du site, par ex. « /admin »). */
+  next?: string;
+  label?: string;
 }) {
   const [loading, setLoading] = useState(false);
 
@@ -45,7 +50,7 @@ export function GoogleAuthButton({
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
         // Laisse choisir le compte au lieu de reprendre le dernier utilisé.
         queryParams: { prompt: "select_account" },
       },
@@ -64,7 +69,7 @@ export function GoogleAuthButton({
       className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold text-v3-ink transition hover:bg-v3-border/50 disabled:opacity-60 ${className}`}
     >
       <GoogleMark />
-      {loading ? "Ouverture de Google…" : "Continuer avec Google"}
+      {loading ? "Ouverture de Google…" : label}
     </button>
   );
 }
