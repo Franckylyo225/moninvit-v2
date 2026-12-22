@@ -1,14 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { GoogleAuthButton } from "@/components/auth/google-button";
 import { useWedding } from "@/lib/wedding-store";
 
 /**
  * Porte d'entrée des boutons « Commencer » du site (maquette V3.01) : créer
  * un compte ou se connecter. Un visiteur déjà connecté file vers ses
  * événements.
- *
- * Le bouton Google de la maquette n'est pas affiché : la connexion Google
- * n'est pas branchée.
  */
 export const Route = createFileRoute("/bienvenue")({
   head: () => ({
@@ -27,6 +25,7 @@ export const Route = createFileRoute("/bienvenue")({
 function Bienvenue() {
   const { loading, account } = useWedding();
   const navigate = useNavigate();
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && account.isAuthenticated) navigate({ to: "/app", replace: true });
@@ -69,6 +68,12 @@ function Bienvenue() {
           <p className="mb-2.5 text-[15.5px] leading-[1.45] text-v3-muted">
             Une page d'invitation élégante, prête en 10 minutes, partagée en un lien sur WhatsApp.
           </p>
+          <GoogleAuthButton onError={setGoogleError} />
+          {googleError && (
+            <p role="alert" className="text-[13px] leading-[1.4] text-erreur">
+              {googleError}
+            </p>
+          )}
           <Link
             to="/signup"
             className="flex h-14 w-full items-center justify-center rounded-pilule bg-v3-ink px-5 text-[16px] font-bold text-white"

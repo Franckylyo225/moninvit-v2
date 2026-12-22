@@ -91,11 +91,7 @@ const toSnakeAll = (rows: Record<string, unknown>[]): Row[] => rows.map(toSnake)
  */
 export async function readOwnWeddings(userId: string) {
   const [rows, profile] = await Promise.all([
-    db
-      .select()
-      .from(events)
-      .where(eq(events.ownerId, userId))
-      .orderBy(desc(events.createdAt)),
+    db.select().from(events).where(eq(events.ownerId, userId)).orderBy(desc(events.createdAt)),
     db
       .select({ activeEventId: profiles.activeEventId })
       .from(profiles)
@@ -374,7 +370,18 @@ export async function ensureOwnWedding(userId: string, defaults: Record<string, 
     // propres noms.
     values[k.replace(/_([a-z0-9])/g, (_m, c: string) => c.toUpperCase())] = v;
   }
-  await db.insert(events).values(values as never);
+  // Deux chargements simultanés d'un compte neuf créaient chacun un événement
+  // vide : le verrou par utilisateur fait attendre le second, qui trouve alors
+  // celui du premier.
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"first-event:" + userId}))`);
+    const [one] = await tx
+      .select({ id: events.id })
+      .from(events)
+      .where(eq(events.ownerId, userId))
+      .limit(1);
+    if (!one) await tx.insert(events).values(values as never);
+  });
   return readOwnWeddings(userId);
 }
 

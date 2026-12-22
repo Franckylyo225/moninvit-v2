@@ -56,6 +56,7 @@ import { Route as AppNotificationsRouteImport } from './routes/app.notifications
 import { Route as AppNotificationsPrefsRouteImport } from './routes/app.notifications-prefs'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppSupportRouteImport } from './routes/app.support'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CreerIndexRouteImport } from './routes/creer/index'
@@ -354,6 +355,11 @@ const AppProfileRoute = AppProfileRouteImport.update({
 const AppSupportRoute = AppSupportRouteImport.update({
   id: '/app/support',
   path: '/app/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -719,6 +725,7 @@ export interface FileRoutesByFullPath {
   '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/creer/date': typeof CreerDateRoute
   '/creer/noms': typeof CreerNomsRoute
@@ -828,6 +835,7 @@ export interface FileRoutesByTo {
   '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/creer/date': typeof CreerDateRoute
   '/creer/noms': typeof CreerNomsRoute
@@ -939,6 +947,7 @@ export interface FileRoutesById {
   '/app/notifications-prefs': typeof AppNotificationsPrefsRoute
   '/app/profile': typeof AppProfileRoute
   '/app/support': typeof AppSupportRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/creer/date': typeof CreerDateRoute
   '/creer/noms': typeof CreerNomsRoute
@@ -1052,6 +1061,7 @@ export interface FileRouteTypes {
     | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
+    | '/auth/callback'
     | '/blog/$slug'
     | '/creer/date'
     | '/creer/noms'
@@ -1161,6 +1171,7 @@ export interface FileRouteTypes {
     | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
+    | '/auth/callback'
     | '/blog/$slug'
     | '/creer/date'
     | '/creer/noms'
@@ -1271,6 +1282,7 @@ export interface FileRouteTypes {
     | '/app/notifications-prefs'
     | '/app/profile'
     | '/app/support'
+    | '/auth/callback'
     | '/blog/$slug'
     | '/creer/date'
     | '/creer/noms'
@@ -1370,6 +1382,7 @@ export interface RootRouteChildren {
   AppNotificationsPrefsRoute: typeof AppNotificationsPrefsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSupportRoute: typeof AppSupportRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CreerDateRoute: typeof CreerDateRoute
   CreerNomsRoute: typeof CreerNomsRoute
@@ -1729,6 +1742,13 @@ declare module '@tanstack/react-router' {
       path: '/app/support'
       fullPath: '/app/support'
       preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -2355,6 +2375,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppNotificationsPrefsRoute: AppNotificationsPrefsRoute,
   AppProfileRoute: AppProfileRoute,
   AppSupportRoute: AppSupportRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   BlogSlugRoute: BlogSlugRoute,
   CreerDateRoute: CreerDateRoute,
   CreerNomsRoute: CreerNomsRoute,

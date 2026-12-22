@@ -1,0 +1,113 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { usePostAuthNavigate } from "@/lib/auth-redirect";
+import { syncOwnProfileFromAuth } from "@/lib/auth-profile.functions";
+import { notifyAdminNewUser } from "@/lib/notify-admin.functions";
+import { fbq } from "@/lib/facebook-pixel";
+
+export const Route = createFileRoute("/auth/callback")({
+  head: () => ({
+    meta: [
+      { title: "Connexion en cours — MonInvit" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: AuthCallbackPage,
+});
+
+/**
+ * Retour de Google. Supabase rend la session de deux façons selon le mode du
+ * projet, toutes deux prises en charge :
+ *   - `?code=…`          → échange du code contre une session ;
+ *   - `#access_token=…`  → lu par le client Supabase à son démarrage.
+ * `?error=…` (ou dans le #) signale un refus ou une annulation.
+ */
+function AuthCallbackPage() {
+  const routeAfterAuth = usePostAuthNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    void (async () => {
+      const url = new URL(window.location.href);
+      const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+      const providerError = url.searchParams.get("error") || hash.get("error") || null;
+      if (providerError) {
+        setError(
+          providerError === "access_denied"
+            ? "Vous avez annulé la connexion avec Google."
+            : "Google n'a pas pu confirmer votre compte.",
+        );
+        return;
+      }
+
+      const code = url.searchParams.get("code");
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) {
+          setError("Le lien de connexion a expiré. Recommencez depuis la page de connexion.");
+          return;
+        }
+      }
+
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      if (!user) {
+        setError("La connexion n'a pas abouti. Recommencez depuis la page de connexion.");
+        return;
+      }
+
+      // Retire le code ou les jetons de la barre d'adresse.
+      window.history.replaceState({}, "", "/auth/callback");
+
+      try {
+        const res = await syncOwnProfileFromAuth();
+        if (res.isNew) {
+          fbq("track", "CompleteRegistration", { content_name: "signup_google" });
+          void notifyAdminNewUser({
+            data: {
+              userEmail: res.email ?? user.email ?? "",
+              userName: res.firstName ?? (user.email ?? "").split("@")[0],
+            },
+          }).catch(() => {});
+        }
+      } catch {
+        // Le profil se complète aussi depuis « Mon profil » : on continue.
+      }
+
+      await routeAfterAuth();
+    })();
+  }, [routeAfterAuth]);
+
+  if (error) {
+    return (
+      <div className="v3-app flex min-h-dvh items-center justify-center bg-v3-bg px-5 font-site text-v3-ink">
+        <div className="w-full max-w-sm text-center">
+          <h1 className="text-[26px] leading-[1.1] font-bold tracking-[-0.02em]">
+            Connexion interrompue
+          </h1>
+          <p className="mt-2.5 text-[15px] text-v3-muted">{error}</p>
+          <Link
+            to="/login"
+            className="mt-6 flex h-14 w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
+          >
+            Revenir à la connexion
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="flex min-h-dvh items-center justify-center bg-v3-bg font-site text-[15px] text-v3-muted"
+      role="status"
+    >
+      Connexion en cours…
+    </div>
+  );
+}

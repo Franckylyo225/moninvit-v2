@@ -6,6 +6,7 @@ import { Logo } from "@/components/site/SiteChrome";
 import { fbq } from "@/lib/facebook-pixel";
 import { notifyAdminNewUser } from "@/lib/notify-admin.functions";
 import { checkEmailAvailability } from "@/lib/auth.functions";
+import { GoogleAuthButton } from "@/components/auth/google-button";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -27,8 +28,11 @@ function SignupPage() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "used">("idle");
+  const [emailStatus, setEmailStatus] = useState<"idle" | "checking" | "available" | "used">(
+    "idle",
+  );
   const emailTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const checkEmail = (value: string) => {
@@ -48,7 +52,12 @@ function SignupPage() {
     }, 450);
   };
 
-  useEffect(() => () => { if (emailTimeout.current) clearTimeout(emailTimeout.current); }, []);
+  useEffect(
+    () => () => {
+      if (emailTimeout.current) clearTimeout(emailTimeout.current);
+    },
+    [],
+  );
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +65,8 @@ function SignupPage() {
     if (!email.trim().includes("@")) return setError("Adresse e-mail invalide.");
     if (emailStatus === "checking") return setError("Vérification de l'adresse en cours.");
     if (emailStatus === "used") return setError("Cette adresse est déjà utilisée.");
-    if (password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
+    if (password.length < 8)
+      return setError("Le mot de passe doit contenir au moins 8 caractères.");
     setLoading(true);
     const { data, error: err } = await supabase.auth.signUp({
       email,
@@ -66,9 +76,14 @@ function SignupPage() {
       },
     });
     setLoading(false);
-    if (err) { setError(err.message); return; }
+    if (err) {
+      setError(err.message);
+      return;
+    }
     fbq("track", "CompleteRegistration", { content_name: "signup" });
-    void notifyAdminNewUser({ data: { userEmail: email, userName: email.split("@")[0] } }).catch(() => {});
+    void notifyAdminNewUser({ data: { userEmail: email, userName: email.split("@")[0] } }).catch(
+      () => {},
+    );
     if (data.session) {
       navigate({ to: "/onboarding/evenement" });
     } else {
@@ -77,7 +92,10 @@ function SignupPage() {
   };
 
   return (
-    <div className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink" style={{ maxWidth: 480, margin: "0 auto" }}>
+    <div
+      className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink"
+      style={{ maxWidth: 480, margin: "0 auto" }}
+    >
       <header className="flex h-14 items-center px-5">
         <Link to="/">
           <Logo variant="framboise" />
@@ -94,12 +112,14 @@ function SignupPage() {
 
         <div className="mt-6 flex flex-col gap-4">
           {/* Google */}
-          <button
-            type="button"
-            className="flex h-[52px] items-center justify-center rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[15px] font-bold transition hover:bg-v3-border/40"
-          >
-            Continuer avec Google
-          </button>
+          <div className="flex flex-col gap-2">
+            <GoogleAuthButton onError={setGoogleError} />
+            {googleError && (
+              <p role="alert" className="text-[13px] leading-[1.4] text-erreur">
+                {googleError}
+              </p>
+            )}
+          </div>
 
           <div className="flex items-center gap-3 text-[13px] text-v3-muted">
             <span className="h-px flex-1 bg-v3-border-soft" />
@@ -109,14 +129,20 @@ function SignupPage() {
 
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[13px] font-bold text-v3-muted">E-mail</label>
+              <label htmlFor="email" className="text-[13px] font-bold text-v3-muted">
+                E-mail
+              </label>
               <input
                 id="email"
                 type="email"
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(e) => { const v = e.target.value.toLowerCase().trim(); setEmail(v); checkEmail(v); }}
+                onChange={(e) => {
+                  const v = e.target.value.toLowerCase().trim();
+                  setEmail(v);
+                  checkEmail(v);
+                }}
                 placeholder="aya.kouassi@exemple.ci"
                 className={inputClass}
                 aria-invalid={emailStatus === "used"}
@@ -124,13 +150,20 @@ function SignupPage() {
               {emailStatus === "used" && (
                 <p className="flex items-center gap-1.5 text-[12px] text-erreur">
                   Cette adresse est déjà utilisée.{" "}
-                  <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">Se connecter</Link>
+                  <Link
+                    to="/login"
+                    className="font-bold text-v3-ink underline underline-offset-[3px]"
+                  >
+                    Se connecter
+                  </Link>
                 </p>
               )}
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="pw" className="text-[13px] font-bold text-v3-muted">Mot de passe</label>
+              <label htmlFor="pw" className="text-[13px] font-bold text-v3-muted">
+                Mot de passe
+              </label>
               <div className="relative">
                 <input
                   id="pw"
@@ -168,16 +201,29 @@ function SignupPage() {
 
             <p className="text-[12.5px] leading-[1.45] text-v3-muted">
               En créant un compte, vous acceptez les{" "}
-              <Link to="/conditions-generales-de-vente" className="font-bold text-v3-ink underline underline-offset-[3px]">conditions d'utilisation</Link>
-              {" "}et la{" "}
-              <Link to="/politique-de-confidentialite" className="font-bold text-v3-ink underline underline-offset-[3px]">politique de confidentialité</Link>.
+              <Link
+                to="/conditions-generales-de-vente"
+                className="font-bold text-v3-ink underline underline-offset-[3px]"
+              >
+                conditions d'utilisation
+              </Link>{" "}
+              et la{" "}
+              <Link
+                to="/politique-de-confidentialite"
+                className="font-bold text-v3-ink underline underline-offset-[3px]"
+              >
+                politique de confidentialité
+              </Link>
+              .
             </p>
           </form>
         </div>
 
         <div className="mt-auto pt-10 text-center text-[14px] text-v3-muted">
           Déjà un compte ?{" "}
-          <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">Se connecter</Link>
+          <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">
+            Se connecter
+          </Link>
         </div>
       </div>
     </div>
