@@ -638,7 +638,7 @@ function InvitationSection() {
               Chaque réponse arrive dans votre espace&nbsp;: qui vient, avec combien de personnes, à quelle cérémonie.
             </p>
             <div className="mt-5 flex flex-col gap-2 lg:mt-7 lg:flex-row lg:gap-2.5">
-              <Link to="/signup" className="flex h-[52px] flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[15.5px] font-extrabold text-white lg:min-w-[180px]">Commencer</Link>
+              <Link to="/bienvenue" className="flex h-[52px] flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[15.5px] font-extrabold text-white lg:min-w-[180px]">Commencer</Link>
               <Link to="/comment-ca-marche" className="flex h-[52px] flex-1 items-center justify-center rounded-pilule bg-framboise-100 text-[15.5px] font-extrabold text-framboise-700 lg:min-w-[180px]">En savoir plus</Link>
             </div>
             <div className="relative mt-7 h-[330px] lg:h-[400px]">
@@ -735,7 +735,7 @@ function HowItWorks() {
           ))}
         </div>
         <div className="mt-8 flex justify-center">
-          <Link to="/signup" className="flex h-[52px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600 lg:w-auto lg:px-7">
+          <Link to="/bienvenue" className="flex h-[52px] w-full items-center justify-center rounded-pilule bg-framboise-500 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600 lg:w-auto lg:px-7">
             Commencer maintenant
           </Link>
         </div>

@@ -78,7 +78,7 @@ function CommentCaMarche() {
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
-                to="/signup"
+                to="/bienvenue"
                 className="flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 px-7 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600"
               >
                 Commencer maintenant

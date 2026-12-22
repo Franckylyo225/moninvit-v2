@@ -74,7 +74,7 @@ function GuidePage() {
               Calendrier, budget, checklist, déroulé de la journée : tout ce qu'il faut savoir pour organiser sereinement, prêt au moment où vous en avez besoin.
             </p>
             <Link
-              to="/signup"
+              to="/bienvenue"
               className="mt-6 inline-flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 px-7 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600"
             >
               Commencer

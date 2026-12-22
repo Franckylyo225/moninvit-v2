@@ -197,7 +197,7 @@ export function PricingSection() {
           </ul>
 
           <Link
-            to="/signup"
+            to="/bienvenue"
             className="mt-7 block w-full rounded-xl bg-primary px-4 py-[14px] text-center text-[15px] font-semibold text-primary-foreground transition hover:opacity-[0.88] sm:py-4"
           >
             Commencer gratuitement →

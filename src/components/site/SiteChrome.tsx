@@ -312,7 +312,7 @@ export function MobileStickyCta() {
           Gratuit jusqu'a la publication
         </p>
       </div>
-      <Link to="/signup" className="shrink-0 rounded-pilule bg-framboise-500 px-[18px] py-[10px] text-[13px] font-extrabold text-white">
+      <Link to="/bienvenue" className="shrink-0 rounded-pilule bg-framboise-500 px-[18px] py-[10px] text-[13px] font-extrabold text-white">
         Commencer
       </Link>
     </div>

@@ -132,7 +132,7 @@ function TarifsPage() {
                   en ligne jusqu'à 3 semaines après l'événement
                 </p>
                 <Link
-                  to="/signup"
+                  to="/bienvenue"
                   className="mt-5 flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 text-[15px] font-extrabold text-white transition hover:bg-framboise-600"
                 >
                   Commencer en Standard

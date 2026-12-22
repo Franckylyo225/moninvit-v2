@@ -144,7 +144,7 @@ function MariagesPage() {
               </p>
             </div>
             <Link
-              to="/signup"
+              to="/bienvenue"
               className="mt-4 flex h-11 items-center justify-center rounded-pilule bg-framboise-500 px-5 text-[14px] font-extrabold text-white sm:mt-0"
             >
               Commencer
