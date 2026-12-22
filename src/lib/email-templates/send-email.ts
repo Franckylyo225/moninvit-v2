@@ -6,7 +6,7 @@ import { TEMPLATES } from "./registry";
 // Server-only: envoi via Resend. Never import from client components.
 
 // Configuration baked in at scaffold time
-const SITE_NAME = "Mon Invit";
+const SITE_NAME = "MonInvit";
 // FROM_DOMAIN is the domain shown in the From: header (e.g., "example.com").
 // Can be the root domain when display_from_root is enabled — this is cosmetic only.
 const FROM_DOMAIN = "moninvit.com";
@@ -51,10 +51,11 @@ export async function sendTemplateEmail(
   const delivery = await sendResendEmail({
     to: recipient,
     from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+    // Les réponses arrivent à l'équipe : jamais de « no-reply » côté lecture.
+    replyTo: options.replyTo ?? "bonjour@moninvit.com",
     subject,
     html,
     text,
-    replyTo: options.replyTo,
     tags: [{ name: "label", value: templateName.replace(/[^a-zA-Z0-9_-]/g, "_") }],
     idempotencyKey: options.idempotencyKey,
     templateName,

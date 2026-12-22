@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePostAuthNavigate } from "@/lib/auth-redirect";
 import { syncOwnProfileFromAuth } from "@/lib/auth-profile.functions";
 import { notifyAdminNewUser } from "@/lib/notify-admin.functions";
+import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { fbq } from "@/lib/facebook-pixel";
 
 export const Route = createFileRoute("/auth/callback")({
@@ -72,6 +73,7 @@ function AuthCallbackPage() {
         const res = await syncOwnProfileFromAuth();
         if (res.isNew) {
           fbq("track", "CompleteRegistration", { content_name: "signup_google" });
+          void sendWelcomeEmail().catch(() => {});
           void notifyAdminNewUser({
             data: {
               userEmail: res.email ?? user.email ?? "",

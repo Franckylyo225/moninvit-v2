@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,6 +66,7 @@ function VerifyEmailPage() {
       );
       return;
     }
+    void sendWelcomeEmail().catch(() => {});
     navigate({ to: FIRST_ONBOARDING_STEP });
   };
 

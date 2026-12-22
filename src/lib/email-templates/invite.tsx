@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Heading, Hr, Text } from "@react-email/components";
-import { EmailButton, EmailLayout } from "./_layout";
-import { divider, h1, smallText, text } from "./_brand";
+import { Heading, Text } from "@react-email/components";
+import { EmailButton, EmailLayout, NotePanel } from "./_layout";
+import { h1, text } from "./_brand";
 
 interface InviteEmailProps {
   siteName: string;
@@ -10,20 +10,13 @@ interface InviteEmailProps {
 }
 
 export const InviteEmail = ({ confirmationUrl }: InviteEmailProps) => (
-  <EmailLayout preview="Vous êtes invité à rejoindre MonInvit.com" eyebrow="Invitation">
+  <EmailLayout preview="Vous êtes invitée à rejoindre MonInvit" label="Invitation" eyebrow="Accès à MonInvit">
     <Heading as="h1" style={h1}>
-      Vous êtes invité
+      Un compte vous attend
     </Heading>
-    <Text style={text}>
-      Vous avez été invité à rejoindre MonInvit.com. Cliquez sur le bouton ci-dessous pour accepter
-      l'invitation et créer votre compte.
-    </Text>
-
+    <Text style={text}>On vous a ouvert un accès à MonInvit. Acceptez l'invitation pour choisir votre mot de passe.</Text>
     <EmailButton href={confirmationUrl}>Accepter l'invitation</EmailButton>
-
-    <Hr style={divider} />
-
-    <Text style={smallText}>Si vous n'attendiez pas cette invitation, ignorez cet email.</Text>
+    <NotePanel title="Vous n'attendiez pas cet e-mail ?">Ignorez-le : aucun compte ne sera activé.</NotePanel>
   </EmailLayout>
 );
 

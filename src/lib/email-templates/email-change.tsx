@@ -1,43 +1,31 @@
 import * as React from "react";
-import { Heading, Hr, Text } from "@react-email/components";
-import { EmailButton, EmailLayout } from "./_layout";
-import { divider, h1, smallText, text } from "./_brand";
+import { Heading, Text } from "@react-email/components";
+import { EmailButton, EmailLayout, NotePanel } from "./_layout";
+import { brand, h1, text } from "./_brand";
 
 interface EmailChangeEmailProps {
   siteName: string;
-  // oldEmail is the user's current address (HookData.OldEmail). For the
-  // NEW-recipient half of a secure email_change fanout, `email` equals the
-  // recipient (NEW), so the "from" line must render oldEmail.
+  // oldEmail est l'adresse actuelle. Pour la moitié « nouvelle adresse » d'un
+  // changement sécurisé, `email` vaut la nouvelle adresse : on affiche oldEmail.
   oldEmail: string;
   email: string;
   newEmail: string;
   confirmationUrl: string;
 }
 
-export const EmailChangeEmail = ({
-  oldEmail,
-  newEmail,
-  confirmationUrl,
-}: EmailChangeEmailProps) => (
-  <EmailLayout
-    preview="Confirmez votre nouvelle adresse email MonInvit.com"
-    eyebrow="Changement d'email"
-  >
+export const EmailChangeEmail = ({ oldEmail, newEmail, confirmationUrl, email }: EmailChangeEmailProps) => (
+  <EmailLayout preview="Confirmez votre nouvelle adresse e-mail" label="Sécurité" eyebrow="Changement d'adresse" recipient={email}>
     <Heading as="h1" style={h1}>
       Confirmez votre nouvelle adresse
     </Heading>
     <Text style={text}>
-      Vous avez demandé à changer l'adresse email de votre compte MonInvit.com de{" "}
-      <strong>{oldEmail}</strong> vers <strong>{newEmail}</strong>.
+      Vous avez demandé à remplacer l'adresse de votre compte <strong style={{ color: brand.ink }}>{oldEmail}</strong> par{" "}
+      <strong style={{ color: brand.ink }}>{newEmail}</strong>.
     </Text>
-
     <EmailButton href={confirmationUrl}>Confirmer le changement</EmailButton>
-
-    <Hr style={divider} />
-
-    <Text style={smallText}>
-      Si vous n'êtes pas à l'origine de cette demande, sécurisez votre compte immédiatement.
-    </Text>
+    <NotePanel title="Ce n'est pas vous ?">
+      Ne cliquez pas : votre adresse ne change pas. Écrivez-nous pour sécuriser votre compte.
+    </NotePanel>
   </EmailLayout>
 );
 

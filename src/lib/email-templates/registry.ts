@@ -3,6 +3,7 @@ import { template as rsvpMilestoneTemplate } from "./rsvp-milestone";
 import { template as adminNewUserTemplate } from "./admin-new-user";
 import { template as supportUserReplyTemplate } from "./support-user-reply";
 import { template as supportAdminMessageTemplate } from "./support-admin-message";
+import { template as welcomeTemplate } from "./welcome";
 
 export interface TemplateEntry {
   component: ComponentType<any>;
@@ -18,4 +19,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   "admin-new-user": adminNewUserTemplate,
   "support-user-reply": supportUserReplyTemplate,
   "support-admin-message": supportAdminMessageTemplate,
+  welcome: welcomeTemplate,
 };

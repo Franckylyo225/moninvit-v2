@@ -1,57 +1,59 @@
-// Design tokens for every MonInvit.com email.
+// Charte des e-mails MonInvit V2, reprise des modèles de `v2/email/`.
 //
-// Two rules shape this file, both learned from what the previous version got
-// wrong:
+// Deux règles :
 //
-// 1. Only declare fonts that inboxes actually have. The old tokens asked for
-//    Playfair Display, Inter and JetBrains Mono while nothing ever loaded
-//    them — no <link>, no @font-face — so every recipient saw Georgia, Arial
-//    and Courier instead, and the design was never seen as drawn. Webfonts in
-//    email are unreliable anyway (Gmail strips font links), so the stacks
-//    below name only families that ship with the major platforms.
-//
-// 2. Design for one colour scheme and say so. Mail clients that auto-invert
-//    turn a white card dark and take a dark logo with it; the header is a
-//    solid brand band with a white logo precisely so it survives either way,
-//    and the layout declares `color-scheme: light`.
+// 1. Ne déclarer que des polices que les messageries ont vraiment. Plus
+//    Jakarta Sans est demandée en premier pour les rares clients qui l'ont ;
+//    tous les autres retombent sur Helvetica ou Arial, et le dessin tient.
+// 2. Une seule palette, claire, déclarée comme telle (`color-scheme: light`).
 
 export const brand = {
-  name: "MonInvit.com",
-  tagline: "Invitations & gestion de mariage",
-  /** Framboise — charte officielle v1.0 */
+  name: "MonInvit",
+  tagline: "Vos invitations, vos invités, au même endroit.",
+  /** Framboise : le mot d'accroche au-dessus du titre. */
   primary: "#E82050",
   primaryDark: "#C2143E",
-  /** Champagne */
+  /** Champagne : signal Premium uniquement. */
   gold: "#C6A15B",
-  /** Champagne dark enough to read as small text on ivory. */
   goldDeep: "#8A6D2C",
-  /** Nested panel background. */
-  panelBg: "#FDF6F4",
-  /** Legacy alias for panelBg. */
-  accentBg: "#FDF6F4",
-  ink: "#1A1A1A",
-  bodyInk: "#3A3A3A",
-  muted: "#6B6B6B",
-  softBorder: "#F0E2DC",
-  pageBg: "#FAF7F0",
+  /** Encre : titres et bouton principal. */
+  ink: "#16110F",
+  bodyInk: "#4A423E",
+  muted: "#6B625E",
+  faint: "#8A807B",
+  /** Fond de page et des encadrés. */
+  pageBg: "#F6F3EF",
+  panelBg: "#F6F3EF",
+  /** Alias conservé pour les anciens imports. */
+  accentBg: "#F6F3EF",
+  softBorder: "#F1ECE8",
+  footerBg: "#16110F",
+  footerInk: "#A39A95",
+  footerLink: "#CFC7C2",
+  footerFaint: "#6E6560",
 } as const;
 
-/** Reversed-out wordmark, sitting on the framboise band. */
-export const logoWhiteUrl = "https://moninvit.com/media/logo-moninvit-blanc.png";
-/** Dark wordmark, kept for anything rendered on a light surface. */
-export const logoUrl = "https://moninvit.com/media/a53d13c7-logo-moninvit.png";
+/**
+ * Adresse publique du site, pour les liens des e-mails. `SITE_URL` permet de
+ * la régler par environnement ; par défaut, le domaine principal.
+ */
+export const siteUrl = (
+  (typeof process !== "undefined" && process.env?.SITE_URL) ||
+  "https://www.moninvit.com"
+).replace(/\/$/, "");
 
-// Les noms de familles sont entre apostrophes, jamais entre guillemets
-// doubles. Ces piles sont interpolées telles quelles dans des attributs
-// style="…", eux-mêmes délimités par des guillemets doubles : un `"Segoe UI"`
-// refermait l'attribut en plein milieu et faisait tomber tout ce qui suivait,
-// dont la couleur du texte des boutons — qui devenaient illisibles. En CSS les
-// deux écritures sont équivalentes, donc l'apostrophe ne coûte rien.
-const SERIF = "Georgia, 'Times New Roman', Times, serif";
-const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const MONO = "'Courier New', Courier, monospace";
+/** Cœur du logo, servi par le domaine principal (présent en V1 comme en V2). */
+export const logoHeartUrl = "https://www.moninvit.com/media/d10bd409-logo-heart.png";
+/** Anciennes constantes, gardées pour les imports existants. */
+export const logoUrl = logoHeartUrl;
+export const logoWhiteUrl = "https://www.moninvit.com/media/logo-moninvit-blanc.png";
 
-export const fonts = { serif: SERIF, sans: SANS, mono: MONO } as const;
+export const supportEmail = "bonjour@moninvit.com";
+
+const SANS = "'Plus Jakarta Sans', Helvetica, Arial, sans-serif";
+const MONO = "'Plus Jakarta Sans', Helvetica, Arial, sans-serif";
+
+export const fonts = { serif: SANS, sans: SANS, mono: MONO } as const;
 
 /* ------------------------------- structure ------------------------------- */
 
@@ -59,99 +61,140 @@ export const main = {
   backgroundColor: brand.pageBg,
   fontFamily: SANS,
   margin: 0,
-  padding: "32px 12px",
+  padding: "32px 16px",
 };
 
 export const container = {
   maxWidth: "600px",
   margin: "0 auto",
   backgroundColor: "#FFFFFF",
-  border: `1px solid ${brand.softBorder}`,
-  borderRadius: "20px",
+  borderRadius: "24px",
   overflow: "hidden" as const,
 };
 
-/** Full-bleed brand band. A solid colour keeps the logo legible everywhere. */
-export const bandHeader = {
-  backgroundColor: brand.primary,
-  borderBottom: `2px solid ${brand.gold}`,
-  padding: "26px 32px",
-  textAlign: "center" as const,
+export const headerRow = {
+  padding: "26px 40px 22px",
+  borderBottom: `1px solid ${brand.softBorder}`,
 };
 
-export const logo = {
-  display: "block" as const,
-  margin: "0 auto",
-  width: "200px",
-  height: "auto" as const,
+export const wordmark = {
+  fontFamily: SANS,
+  fontSize: "18px",
+  fontWeight: 800 as const,
+  color: brand.ink,
+  letterSpacing: "-0.2px",
 };
 
-/* ---------------------------------- body --------------------------------- */
-
-export const body = {
-  padding: "30px 32px 4px",
-};
-
-/** Small capital label naming the kind of message. */
-export const eyebrow = {
+export const headerLabel = {
   fontFamily: SANS,
   fontSize: "11px",
   fontWeight: 700 as const,
-  color: brand.goldDeep,
-  letterSpacing: "0.2em",
+  letterSpacing: "1px",
   textTransform: "uppercase" as const,
+  color: brand.faint,
+};
+
+/* ---------------------------------- corps --------------------------------- */
+
+export const body = {
+  padding: "34px 40px 8px",
+};
+
+/** Mot d'accroche framboise, au-dessus du titre. */
+export const eyebrow = {
+  fontFamily: SANS,
+  fontSize: "12px",
+  fontWeight: 700 as const,
+  letterSpacing: "1.2px",
+  textTransform: "uppercase" as const,
+  color: brand.primary,
   margin: "0 0 10px",
 };
 
 export const h1 = {
-  fontFamily: SERIF,
+  fontFamily: SANS,
   fontSize: "28px",
-  fontWeight: 400 as const,
-  lineHeight: "1.25",
+  fontWeight: 800 as const,
+  lineHeight: "1.18",
+  letterSpacing: "-0.6px",
   color: brand.ink,
-  margin: "0 0 16px",
+  margin: "0 0 14px",
 };
 
 export const text = {
   fontFamily: SANS,
-  fontSize: "16px",
-  lineHeight: "1.65",
+  fontSize: "15px",
+  lineHeight: "1.6",
   color: brand.bodyInk,
   margin: "0 0 18px",
 };
 
 export const smallText = {
   fontFamily: SANS,
-  fontSize: "14px",
+  fontSize: "13px",
   lineHeight: "1.6",
   color: brand.muted,
   margin: "0 0 12px",
 };
 
 export const link = {
-  color: brand.primary,
+  color: brand.ink,
+  fontWeight: 700 as const,
   textDecoration: "underline",
 };
 
-/** Nested block isolating the payload: a code, a link, a figure. */
+/** Encadré beige : un chiffre, un code, un message cité. */
 export const panel = {
   backgroundColor: brand.panelBg,
-  border: `1px solid ${brand.softBorder}`,
-  borderRadius: "14px",
-  padding: "20px 24px",
+  borderRadius: "20px",
+  padding: "22px 24px",
   margin: "0 0 22px",
 };
 
-export const codeBox = {
-  fontFamily: MONO,
-  fontSize: "30px",
+/** Petit encadré d'information (« Ce n'est pas vous ? »). */
+export const notePanel = {
+  backgroundColor: brand.panelBg,
+  borderRadius: "16px",
+  padding: "14px 16px",
+  margin: "0 0 18px",
+};
+
+export const noteText = {
+  fontFamily: SANS,
+  fontSize: "13px",
+  lineHeight: "1.5",
+  color: brand.muted,
+  margin: 0,
+};
+
+export const codeLabel = {
+  fontFamily: SANS,
+  fontSize: "11px",
   fontWeight: 700 as const,
-  letterSpacing: "0.3em",
-  color: brand.ink,
+  letterSpacing: "1.4px",
+  color: brand.faint,
   textAlign: "center" as const,
   margin: 0,
-  // The tracking adds a trailing gap; pull it back so the code looks centred.
-  textIndent: "0.3em",
+};
+
+export const codeBox = {
+  fontFamily: SANS,
+  fontSize: "40px",
+  fontWeight: 800 as const,
+  letterSpacing: "10px",
+  color: brand.ink,
+  textAlign: "center" as const,
+  margin: "8px 0 0",
+  // L'espacement ajoute un blanc à droite ; on le compense pour centrer.
+  textIndent: "10px",
+};
+
+export const codeHint = {
+  fontFamily: SANS,
+  fontSize: "13px",
+  color: brand.muted,
+  textAlign: "center" as const,
+  margin: "8px 0 0",
 };
 
 export const divider = {
@@ -160,61 +203,63 @@ export const divider = {
   margin: "26px 0 20px",
 };
 
-/* --------------------------------- footer -------------------------------- */
+/* -------------------------------- signature ------------------------------- */
+
+export const signoff = {
+  padding: "10px 40px 34px",
+};
+
+/* ---------------------------------- pied ---------------------------------- */
 
 export const footer = {
-  padding: "22px 32px 28px",
-  textAlign: "center" as const,
-  borderTop: `1px solid ${brand.softBorder}`,
+  backgroundColor: brand.footerBg,
+  padding: "24px 40px",
 };
 
 export const footerBrand = {
   fontFamily: SANS,
-  fontSize: "11px",
-  fontWeight: 700 as const,
-  color: brand.goldDeep,
-  letterSpacing: "0.2em",
-  textTransform: "uppercase" as const,
-  margin: "0 0 8px",
+  fontSize: "12px",
+  lineHeight: "1.6",
+  color: brand.footerInk,
+  margin: 0,
 };
 
 export const footerText = {
   fontFamily: SANS,
-  fontSize: "12px",
-  lineHeight: "1.6",
-  color: brand.muted,
-  margin: 0,
+  fontSize: "11px",
+  lineHeight: "1.5",
+  color: brand.footerFaint,
+  margin: "12px 0 0",
 };
 
-/* --------------------------------- button -------------------------------- */
-// Rendered as a table in EmailLayout: Outlook's Word engine drops border-radius
-// and mishandles padding on a bare <a>, which is how the old button shipped.
+/* --------------------------------- bouton --------------------------------- */
+// Rendu en tableau : le moteur Word d'Outlook ignore l'arrondi et le padding
+// d'un simple <a>.
 
 export const buttonWrap = {
-  padding: "4px 0 26px",
+  padding: "4px 0 24px",
 };
 
 export const buttonCell = {
-  backgroundColor: brand.primary,
+  backgroundColor: brand.ink,
   borderRadius: "999px",
 };
 
 export const buttonLink = {
   display: "inline-block" as const,
   fontFamily: SANS,
-  fontSize: "16px",
-  fontWeight: 600 as const,
+  fontSize: "15px",
+  fontWeight: 700 as const,
   color: "#FFFFFF",
   textDecoration: "none",
-  padding: "15px 32px",
+  padding: "16px 30px",
   borderRadius: "999px",
   lineHeight: "1.2",
 };
 
-/** Kept so older imports of `button` keep compiling. */
+/** Alias conservés pour les anciens imports. */
 export const button = buttonLink;
-
-/** Legacy alias: the header is a band now. */
-export const header = bandHeader;
-/** Legacy alias for the gold label. */
+export const bandHeader = headerRow;
+export const header = headerRow;
 export const brandTag = eyebrow;
+export const logo = { display: "block" as const, border: 0 };

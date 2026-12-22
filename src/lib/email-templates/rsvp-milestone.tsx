@@ -1,79 +1,56 @@
 import * as React from "react";
-import { Heading, Hr, Link, Section, Text } from "@react-email/components";
+import { Heading, Link, Section, Text } from "@react-email/components";
 import type { TemplateEntry } from "./registry";
 import { EmailButton, EmailLayout } from "./_layout";
-import { brand, divider, fonts, h1, panel, smallText, text } from "./_brand";
+import { brand, fonts, h1, panel, siteUrl, smallText, text } from "./_brand";
 
 interface Props {
   milestone?: number;
   coupleLabel?: string;
   slug?: string;
+  email?: string;
 }
 
-const MILESTONE_MESSAGES: Record<number, string> = {
-  1: "La toute première confirmation vient d'arriver — l'aventure commence !",
-  5: "Cinq personnes ont déjà confirmé leur présence. Ça prend forme !",
+const MESSAGES: Record<number, string> = {
+  1: "La toute première réponse vient d'arriver.",
+  5: "Cinq invités ont déjà confirmé leur présence. Votre liste prend forme.",
   10: "Dix confirmations : votre événement fait déjà parler de lui.",
   25: "25 confirmations : le cercle proche se dessine.",
-  50: "50 invités confirmés. Un beau chiffre, une belle énergie.",
-  100: "Cap des 100 franchi ! Votre événement s'annonce inoubliable.",
-  200: "200 confirmations : une célébration mémorable en vue.",
-  500: "500 invités confirmés — un rassemblement d'exception.",
-  1000: "1000 confirmations. Un événement à couper le souffle.",
-  2000: "Plus de 2000 personnes ont dit oui. Historique.",
+  50: "50 invités confirmés. Un beau cap.",
+  100: "Le cap des 100 confirmations est franchi.",
+  200: "200 confirmations : une grande fête se prépare.",
+  500: "500 invités confirmés : un rassemblement d'exception.",
+  1000: "1 000 confirmations.",
+  2000: "Plus de 2 000 invités ont dit oui.",
 };
 
-/** The figure is the message, so it is set large inside the panel. */
-const figure: React.CSSProperties = {
-  fontFamily: fonts.serif,
-  fontSize: "44px",
-  lineHeight: "1.1",
-  color: brand.primary,
-  textAlign: "center",
-  margin: "0 0 4px",
-};
-
-const figureLabel: React.CSSProperties = {
-  fontSize: "12px",
-  letterSpacing: "0.18em",
-  textTransform: "uppercase",
-  color: brand.muted,
-  textAlign: "center",
-  margin: 0,
-};
-
-const Email = ({ milestone = 10, coupleLabel = "", slug = "" }: Props) => {
-  const message =
-    MILESTONE_MESSAGES[milestone] ?? `Vous avez atteint ${milestone} confirmations de présence.`;
-
-  const dashboardUrl = "https://moninvit.com/dashboard/guests";
-  const publicUrl = slug ? `https://moninvit.com/e/${slug}` : dashboardUrl;
-  const heading = coupleLabel ? `Bravo ${coupleLabel} !` : "Félicitations !";
-
+const Email = ({ milestone = 10, coupleLabel = "", slug = "", email = "" }: Props) => {
+  const message = MESSAGES[milestone] ?? `Vous avez atteint ${milestone} confirmations de présence.`;
+  const publicUrl = slug ? `${siteUrl}/e/${slug}` : `${siteUrl}/app`;
   return (
     <EmailLayout
-      preview={`${milestone} confirmations RSVP — ${message}`}
-      eyebrow="Palier RSVP atteint"
+      preview={`${milestone} confirmation${milestone > 1 ? "s" : ""}${coupleLabel ? ` pour ${coupleLabel}` : ""}`}
+      label="Réponses"
+      eyebrow="Un cap est franchi"
+      recipient={email}
     >
       <Heading as="h1" style={h1}>
-        {heading}
+        {coupleLabel ? `${coupleLabel}, vos invités répondent` : "Vos invités répondent"}
       </Heading>
-
-      <Section style={panel}>
-        <Text style={figure}>{milestone}</Text>
-        <Text style={figureLabel}>confirmation{milestone > 1 ? "s" : ""} de présence</Text>
+      <Section style={{ ...panel, textAlign: "center" }}>
+        <Text style={{ fontFamily: fonts.sans, fontSize: "44px", fontWeight: 800, lineHeight: "1.1", color: brand.ink, textAlign: "center", margin: 0 }}>
+          {milestone.toLocaleString("fr-FR")}
+        </Text>
+        <Text style={{ fontFamily: fonts.sans, fontSize: "11px", fontWeight: 700, letterSpacing: "1.4px", color: brand.faint, textAlign: "center", margin: "6px 0 0" }}>
+          CONFIRMATION{milestone > 1 ? "S" : ""} DE PRÉSENCE
+        </Text>
       </Section>
-
       <Text style={text}>{message}</Text>
-
-      <EmailButton href={dashboardUrl}>Voir mes invités</EmailButton>
-
-      <Hr style={divider} />
-
+      <EmailButton href={`${siteUrl}/app`}>Voir mes invités</EmailButton>
       <Text style={smallText}>
-        Partagez à nouveau votre invitation pour continuer à collecter des réponses :{" "}
-        <Link href={publicUrl} style={{ color: brand.primary }}>
-          {publicUrl.replace("https://", "")}
+        Pour recevoir plus de réponses, repartagez votre lien :{" "}
+        <Link href={publicUrl} style={{ color: brand.ink, fontWeight: 700 }}>
+          {publicUrl.replace(/^https?:\/\//, "")}
         </Link>
       </Text>
     </EmailLayout>
@@ -82,8 +59,11 @@ const Email = ({ milestone = 10, coupleLabel = "", slug = "" }: Props) => {
 
 export const template = {
   component: Email,
-  subject: (data: Record<string, any>) => `${data?.milestone ?? 10} confirmations RSVP !`,
-  displayName: "Palier RSVP atteint",
+  subject: (data: Record<string, any>) => {
+    const n = Number(data?.milestone ?? 10);
+    return `${n.toLocaleString("fr-FR")} confirmation${n > 1 ? "s" : ""}${data?.coupleLabel ? ` pour ${data.coupleLabel}` : ""}`;
+  },
+  displayName: "Palier de réponses atteint",
   previewData: { milestone: 50, coupleLabel: "Amina & Kwame", slug: "amina-kwame" },
 } satisfies TemplateEntry;
 

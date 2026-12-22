@@ -2,43 +2,39 @@ import * as React from "react";
 import { Heading, Section, Text } from "@react-email/components";
 import type { TemplateEntry } from "./registry";
 import { EmailButton, EmailLayout } from "./_layout";
-import { h1, panel, smallText, text } from "./_brand";
+import { brand, h1, panel, siteUrl, text } from "./_brand";
 
 interface Props {
   subject?: string;
   message?: string;
   firstName?: string;
+  email?: string;
 }
 
-/** The agent's words are quoted verbatim, so line breaks are preserved. */
-const quote: React.CSSProperties = { ...smallText, margin: 0, whiteSpace: "pre-wrap" };
+/** Les mots de l'équipe sont cités tels quels : on garde les retours à la ligne. */
+const quote: React.CSSProperties = { ...text, margin: 0, whiteSpace: "pre-wrap", color: brand.ink };
 
-const SupportUserReplyEmail = ({ subject = "", message = "", firstName = "" }: Props) => (
-  <EmailLayout preview="Le support MonInvit a répondu à votre message" eyebrow="Support">
+const SupportUserReplyEmail = ({ subject = "", message = "", firstName = "", email = "" }: Props) => (
+  <EmailLayout preview="L'équipe MonInvit a répondu à votre message" label="Support" eyebrow="Nouvelle réponse" recipient={email}>
     <Heading as="h1" style={h1}>
-      Nouvelle réponse du support
+      {firstName ? `${firstName}, nous` : "Nous"} vous avons répondu
     </Heading>
-    <Text style={text}>
-      {firstName ? `Bonjour ${firstName},` : "Bonjour,"} notre équipe vient de répondre
-      {subject ? ` à votre demande « ${subject} »` : " à votre demande"}.
-    </Text>
-
+    <Text style={text}>Notre équipe vient de répondre{subject ? ` à votre demande « ${subject} »` : " à votre demande"}.</Text>
     <Section style={panel}>
       <Text style={quote}>{message}</Text>
     </Section>
-
-    <EmailButton href="https://moninvit.com/app/support">Répondre dans l'application</EmailButton>
+    <EmailButton href={`${siteUrl}/app/support`}>Répondre dans MonInvit</EmailButton>
   </EmailLayout>
 );
 
 export const template = {
   component: SupportUserReplyEmail,
   subject: (data: Record<string, any>) =>
-    data?.["subject"] ? `Réponse du support — ${data["subject"]}` : "Réponse du support MonInvit",
-  displayName: "Support — réponse au client",
+    data?.["subject"] ? `Réponse du support : ${data["subject"]}` : "Réponse du support MonInvit",
+  displayName: "Support · réponse à la cliente",
   previewData: {
     subject: "Problème de paiement",
-    message: "Bonjour, votre paiement a bien été enregistré. Votre page est active.",
+    message: "Bonjour, votre paiement a bien été enregistré. Votre page est en ligne.",
     firstName: "Awa",
   },
 } satisfies TemplateEntry;
