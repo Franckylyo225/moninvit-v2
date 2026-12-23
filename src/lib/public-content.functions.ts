@@ -27,6 +27,31 @@ export const getPublishedPost = createServerFn({ method: "GET" })
     return { post: await readPublishedPost(data.slug) };
   });
 
+export const getGuidePosts = createServerFn({ method: "GET" }).handler(async () => {
+  const { readGuidePosts } = await import("@/lib/admin-content.server");
+  return { posts: await readGuidePosts() };
+});
+
+/**
+ * Compte une lecture d'article, pour classer « Les plus lus » du Guide.
+ *
+ * Une lecture par adresse IP et par article toutes les six heures : relire ou
+ * rafraîchir la page ne fait pas monter le compteur. Au-delà, on ne compte pas,
+ * sans erreur pour le lecteur.
+ */
+export const recordArticleView = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
+  .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    try {
+      await rateLimit(RULES.articleView, data.slug);
+    } catch {
+      return { ok: false };
+    }
+    const { addArticleView } = await import("@/lib/admin-content.server");
+    return { ok: await addArticleView(data.slug) };
+  });
+
 /**
  * Enregistre une vue de page.
  *

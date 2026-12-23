@@ -397,13 +397,23 @@ export const blogPosts = pgTable("blog_posts", {
 	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
 	seoTitle: text("seo_title"),
 	seoDescription: text("seo_description"),
+	showInBlog: boolean("show_in_blog").default(true).notNull(),
+	showInGuide: boolean("show_in_guide").default(false).notNull(),
+	guideTopic: text("guide_topic"),
+	guidePath: text("guide_path"),
+	guidePathOrder: integer("guide_path_order"),
+	viewCount: integer("view_count").default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	index("idx_blog_guide").using("btree", table.showInGuide.asc().nullsLast().op("bool_ops"), table.guidePath.asc().nullsLast().op("text_ops"), table.guidePathOrder.asc().nullsLast().op("int4_ops")),
 	index("idx_blog_category").using("btree", table.category.asc().nullsLast().op("text_ops"), table.publishedAt.desc().nullsFirst().op("text_ops")),
 	index("idx_blog_featured").using("btree", table.isFeatured.asc().nullsLast().op("bool_ops"), table.isPublished.asc().nullsLast().op("bool_ops")),
 	unique("blog_posts_slug_key").on(table.slug),
 	check("blog_posts_category_check", sql`category = ANY (ARRAY['traditions'::text, 'organisation'::text, 'style'::text, 'reception'::text, 'histoires'::text])`),
+	check("blog_posts_guide_topic_check", sql`(guide_topic IS NULL) OR (guide_topic = ANY (ARRAY['budget'::text, 'invites'::text, 'jour-j'::text, 'mariage'::text, 'anniversaire'::text, 'bapteme'::text, 'entreprise'::text, 'hommage'::text, 'conseils'::text]))`),
+	check("blog_posts_guide_path_check", sql`(guide_path IS NULL) OR (guide_path = ANY (ARRAY['mariage'::text, 'anniversaire'::text, 'entreprise'::text]))`),
+	check("blog_posts_rubrique_check", sql`show_in_blog OR show_in_guide`),
 ]);
 
 export const events = pgTable("events", {

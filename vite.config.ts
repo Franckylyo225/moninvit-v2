@@ -72,7 +72,13 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
     pages: [{ path: "/" }],
-    prerender: { enabled: true, autoStaticPathsDiscovery: false },
+    prerender: {
+      enabled: true,
+      autoStaticPathsDiscovery: false,
+      // Le Blog et le Guide lisent les articles publiés depuis l'administration :
+      // figés au build, une publication n'y apparaîtrait qu'au déploiement suivant.
+      filter: ({ path }: { path: string }) => !/^\/(blog|guide)(\/|$)/.test(path),
+    },
   },
   nitro: {
     ...(isVercel

@@ -66,7 +66,7 @@ function groups(support: number): { label: string; items: Item[] }[] {
         { to: "/admin/emails", label: "E-mails", Icon: Mail },
         { to: "/admin/campaigns", label: "Campagnes", Icon: Send },
         { to: "/admin/automatisations", label: "Automatisations", Icon: Zap },
-        { to: "/admin/blog", label: "Blog", Icon: PenLine },
+        { to: "/admin/blog", label: "Blog et Guide", Icon: PenLine },
       ],
     },
     {

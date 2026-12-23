@@ -13,6 +13,7 @@ const entries: SitemapEntry[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/comment-ca-marche", changefreq: "monthly", priority: "0.9" },
   { path: "/blog", changefreq: "weekly", priority: "0.7" },
+  { path: "/guide", changefreq: "weekly", priority: "0.7" },
   { path: "/invitation", changefreq: "monthly", priority: "0.8" },
   { path: "/signup", changefreq: "yearly", priority: "0.6" },
   { path: "/login", changefreq: "yearly", priority: "0.4" },
@@ -30,9 +31,15 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         const all: SitemapEntry[] = [...entries];
         try {
-          const { readPublishedPosts } = await import("@/lib/admin-content.server");
+          const { readPublishedPosts, readGuidePosts } = await import("@/lib/admin-content.server");
           for (const p of await readPublishedPosts()) {
             all.push({ path: `/blog/${p.slug}`, changefreq: "monthly", priority: "0.6" });
+          }
+          // Un article présent dans les deux rubriques garde une seule adresse
+          // dans le sitemap : celle du blog, déjà listée.
+          for (const p of await readGuidePosts()) {
+            if (all.some((e) => e.path === `/blog/${p.slug}`)) continue;
+            all.push({ path: `/guide/${p.slug}`, changefreq: "monthly", priority: "0.6" });
           }
         } catch {
           /* sitemap stays static if the blog cannot be read */

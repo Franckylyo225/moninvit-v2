@@ -57,6 +57,13 @@
       "when": 1798137316561,
       "tag": "0007_designed_opening_models",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798223716561,
+      "tag": "0008_blog_guide",
+      "breakpoints": true
     }
   ]
 }

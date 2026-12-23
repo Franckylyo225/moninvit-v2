@@ -1,4 +1,5 @@
-import { getPublishedPost, getPublishedPosts } from "@/lib/public-content.functions";
+import { getGuidePosts, getPublishedPost, getPublishedPosts } from "@/lib/public-content.functions";
+import type { GuidePath, GuidePost, GuideTopic } from "@/lib/guide";
 
 export type BlogPost = {
   id: string;
@@ -16,6 +17,11 @@ export type BlogPost = {
   updated_at: string;
   seo_title: string | null;
   seo_description: string | null;
+  show_in_blog: boolean;
+  show_in_guide: boolean;
+  guide_topic: GuideTopic | null;
+  guide_path: GuidePath | null;
+  guide_path_order: number | null;
 };
 
 export type BlogCategory = "traditions" | "organisation" | "style" | "reception" | "histoires";
@@ -47,6 +53,11 @@ export const CATEGORY_GRADIENTS: Record<BlogCategory, string> = {
 export async function fetchPosts(): Promise<BlogPost[]> {
   const { posts } = await getPublishedPosts();
   return posts as unknown as BlogPost[];
+}
+
+export async function fetchGuidePosts(): Promise<GuidePost[]> {
+  const { posts } = await getGuidePosts();
+  return posts as unknown as GuidePost[];
 }
 
 export async function fetchPost(slug: string): Promise<BlogPost | null> {

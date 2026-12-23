@@ -19,7 +19,6 @@ import { Route as CreerRouteImport } from './routes/creer'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EvenementsRouteImport } from './routes/evenements'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as GuideRouteImport } from './routes/guide'
 import { Route as InvitationRouteImport } from './routes/invitation'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MariagesRouteImport } from './routes/mariages'
@@ -78,6 +77,8 @@ import { Route as DashboardVueRouteImport } from './routes/dashboard.vue'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as ESlugRouteImport } from './routes/e.$slug'
 import { Route as EvenementsEntrepriseRouteImport } from './routes/evenements_.entreprise'
+import { Route as GuideIndexRouteImport } from './routes/guide.index'
+import { Route as GuideSlugRouteImport } from './routes/guide.$slug'
 import { Route as InvitationSlugRouteImport } from './routes/invitation_.$slug'
 import { Route as LivreOrSlugRouteImport } from './routes/livre-or.$slug'
 import { Route as OnboardingDatesRouteImport } from './routes/onboarding.dates'
@@ -170,11 +171,6 @@ const EvenementsRoute = EvenementsRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GuideRoute = GuideRouteImport.update({
-  id: '/guide',
-  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitationRoute = InvitationRouteImport.update({
@@ -468,6 +464,16 @@ const EvenementsEntrepriseRoute = EvenementsEntrepriseRouteImport.update({
   path: '/evenements/entreprise',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideIndexRoute = GuideIndexRouteImport.update({
+  id: '/guide/',
+  path: '/guide/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideSlugRoute = GuideSlugRouteImport.update({
+  id: '/guide/$slug',
+  path: '/guide/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvitationSlugRoute = InvitationSlugRouteImport.update({
   id: '/invitation_/$slug',
   path: '/invitation/$slug',
@@ -696,7 +702,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
@@ -751,6 +756,7 @@ export interface FileRoutesByFullPath {
   '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
   '/evenements/entreprise': typeof EvenementsEntrepriseRoute
+  '/guide/$slug': typeof GuideSlugRoute
   '/invitation/$slug': typeof InvitationSlugRoute
   '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
@@ -765,6 +771,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/guide/': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -807,7 +814,6 @@ export interface FileRoutesByTo {
   '/creer': typeof CreerRoute
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
@@ -862,6 +868,7 @@ export interface FileRoutesByTo {
   '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
   '/evenements/entreprise': typeof EvenementsEntrepriseRoute
+  '/guide/$slug': typeof GuideSlugRoute
   '/invitation/$slug': typeof InvitationSlugRoute
   '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
@@ -876,6 +883,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/blog': typeof BlogIndexRoute
   '/dashboard': typeof DashboardIndexRoute
+  '/guide': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
@@ -920,7 +928,6 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
-  '/guide': typeof GuideRoute
   '/invitation': typeof InvitationRoute
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
@@ -975,6 +982,7 @@ export interface FileRoutesById {
   '/dev/ui': typeof DevUiRoute
   '/e/$slug': typeof ESlugRoute
   '/evenements_/entreprise': typeof EvenementsEntrepriseRoute
+  '/guide/$slug': typeof GuideSlugRoute
   '/invitation_/$slug': typeof InvitationSlugRoute
   '/livre-or/$slug': typeof LivreOrSlugRoute
   '/onboarding/dates': typeof OnboardingDatesRoute
@@ -989,6 +997,7 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/guide/': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -1035,7 +1044,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/evenements'
     | '/forgot-password'
-    | '/guide'
     | '/invitation'
     | '/login'
     | '/mariages'
@@ -1090,6 +1098,7 @@ export interface FileRouteTypes {
     | '/dev/ui'
     | '/e/$slug'
     | '/evenements/entreprise'
+    | '/guide/$slug'
     | '/invitation/$slug'
     | '/livre-or/$slug'
     | '/onboarding/dates'
@@ -1104,6 +1113,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/blog/'
     | '/dashboard/'
+    | '/guide/'
     | '/api/public/health'
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
@@ -1146,7 +1156,6 @@ export interface FileRouteTypes {
     | '/creer'
     | '/evenements'
     | '/forgot-password'
-    | '/guide'
     | '/invitation'
     | '/login'
     | '/mariages'
@@ -1201,6 +1210,7 @@ export interface FileRouteTypes {
     | '/dev/ui'
     | '/e/$slug'
     | '/evenements/entreprise'
+    | '/guide/$slug'
     | '/invitation/$slug'
     | '/livre-or/$slug'
     | '/onboarding/dates'
@@ -1215,6 +1225,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/blog'
     | '/dashboard'
+    | '/guide'
     | '/api/public/health'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
@@ -1258,7 +1269,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/evenements'
     | '/forgot-password'
-    | '/guide'
     | '/invitation'
     | '/login'
     | '/mariages'
@@ -1313,6 +1323,7 @@ export interface FileRouteTypes {
     | '/dev/ui'
     | '/e/$slug'
     | '/evenements_/entreprise'
+    | '/guide/$slug'
     | '/invitation_/$slug'
     | '/livre-or/$slug'
     | '/onboarding/dates'
@@ -1327,6 +1338,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/blog/'
     | '/dashboard/'
+    | '/guide/'
     | '/api/public/health'
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
@@ -1372,7 +1384,6 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRouteWithChildren
   EvenementsRoute: typeof EvenementsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
-  GuideRoute: typeof GuideRoute
   InvitationRoute: typeof InvitationRoute
   LoginRoute: typeof LoginRoute
   MariagesRoute: typeof MariagesRoute
@@ -1401,6 +1412,7 @@ export interface RootRouteChildren {
   DevUiRoute: typeof DevUiRoute
   ESlugRoute: typeof ESlugRoute
   EvenementsEntrepriseRoute: typeof EvenementsEntrepriseRoute
+  GuideSlugRoute: typeof GuideSlugRoute
   InvitationSlugRoute: typeof InvitationSlugRoute
   LivreOrSlugRoute: typeof LivreOrSlugRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
@@ -1408,6 +1420,7 @@ export interface RootRouteChildren {
   ThemeThumbSlugRoute: typeof ThemeThumbSlugRoute
   AppIndexRoute: typeof AppIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  GuideIndexRoute: typeof GuideIndexRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   AppEIdRoute: typeof AppEIdRouteWithChildren
   GuestbookDiaporamaIdRoute: typeof GuestbookDiaporamaIdRoute
@@ -1492,13 +1505,6 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/guide': {
-      id: '/guide'
-      path: '/guide'
-      fullPath: '/guide'
-      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitation': {
@@ -1905,6 +1911,20 @@ declare module '@tanstack/react-router' {
       path: '/evenements/entreprise'
       fullPath: '/evenements/entreprise'
       preLoaderRoute: typeof EvenementsEntrepriseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide/': {
+      id: '/guide/'
+      path: '/guide'
+      fullPath: '/guide/'
+      preLoaderRoute: typeof GuideIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide/$slug': {
+      id: '/guide/$slug'
+      path: '/guide/$slug'
+      fullPath: '/guide/$slug'
+      preLoaderRoute: typeof GuideSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitation_/$slug': {
@@ -2367,7 +2387,6 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRouteWithChildren,
   EvenementsRoute: EvenementsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
-  GuideRoute: GuideRoute,
   InvitationRoute: InvitationRoute,
   LoginRoute: LoginRoute,
   MariagesRoute: MariagesRoute,
@@ -2396,6 +2415,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevUiRoute: DevUiRoute,
   ESlugRoute: ESlugRoute,
   EvenementsEntrepriseRoute: EvenementsEntrepriseRoute,
+  GuideSlugRoute: GuideSlugRoute,
   InvitationSlugRoute: InvitationSlugRoute,
   LivreOrSlugRoute: LivreOrSlugRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
@@ -2403,6 +2423,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThemeThumbSlugRoute: ThemeThumbSlugRoute,
   AppIndexRoute: AppIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
+  GuideIndexRoute: GuideIndexRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   AppEIdRoute: AppEIdRouteWithChildren,
   GuestbookDiaporamaIdRoute: GuestbookDiaporamaIdRoute,

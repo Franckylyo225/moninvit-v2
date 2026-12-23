@@ -25,6 +25,7 @@
 // d'administration montre une phrase utile au lieu d'un message de contrainte.
 // ------------------------------------------------------------------
 
+import { isGuidePath, isGuideTopic } from "@/lib/guide";
 import { and, desc, asc, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db/index.server";
 import type { Json, Row } from "@/lib/dashboard.server";
@@ -86,6 +87,11 @@ export interface BlogUpsert {
   published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
+  show_in_blog?: boolean;
+  show_in_guide?: boolean;
+  guide_topic?: string | null;
+  guide_path?: string | null;
+  guide_path_order?: number | null;
 }
 
 export async function listBlogPostsAdmin() {
@@ -112,6 +118,19 @@ export async function upsertBlogPostAdmin(data: BlogUpsert) {
   if (!(BLOG_CATEGORIES as readonly string[]).includes(data.category)) {
     throw new Error("Catégorie invalide.");
   }
+  const showInBlog = data.show_in_blog ?? true;
+  const showInGuide = !!data.show_in_guide;
+  if (!showInBlog && !showInGuide) {
+    throw new Error("Choisissez au moins une rubrique : Guide ou Blog.");
+  }
+  const guideTopic = showInGuide && data.guide_topic ? data.guide_topic : null;
+  if (guideTopic !== null && !isGuideTopic(guideTopic)) throw new Error("Thème du guide invalide.");
+  if (showInGuide && guideTopic === null) throw new Error("Choisissez le thème du guide.");
+  const guidePath = showInGuide && data.guide_path ? data.guide_path : null;
+  if (guidePath !== null && !isGuidePath(guidePath)) throw new Error("Parcours invalide.");
+  const order = Math.round(Number(data.guide_path_order));
+  const guidePathOrder =
+    guidePath !== null ? (Number.isFinite(order) && order > 0 ? Math.min(order, 99) : 1) : null;
 
   const values = {
     slug,
@@ -128,6 +147,11 @@ export async function upsertBlogPostAdmin(data: BlogUpsert) {
     publishedAt: data.is_published ? data.published_at || new Date().toISOString() : null,
     seoTitle: data.seo_title?.trim() || null,
     seoDescription: data.seo_description?.trim() || null,
+    showInBlog,
+    showInGuide,
+    guideTopic,
+    guidePath,
+    guidePathOrder,
     updatedAt: sql`now()`,
   };
 
@@ -204,6 +228,12 @@ const BLOG_PUBLIC = {
   published_at: blogPosts.publishedAt,
   seo_title: blogPosts.seoTitle,
   seo_description: blogPosts.seoDescription,
+  show_in_blog: blogPosts.showInBlog,
+  show_in_guide: blogPosts.showInGuide,
+  guide_topic: blogPosts.guideTopic,
+  guide_path: blogPosts.guidePath,
+  guide_path_order: blogPosts.guidePathOrder,
+  updated_at: blogPosts.updatedAt,
 } as const;
 
 /**
@@ -217,8 +247,39 @@ export async function readPublishedPosts() {
   return db
     .select(BLOG_PUBLIC)
     .from(blogPosts)
-    .where(eq(blogPosts.isPublished, true))
+    .where(and(eq(blogPosts.isPublished, true), eq(blogPosts.showInBlog, true)))
     .orderBy(desc(blogPosts.publishedAt));
+}
+
+/** Les articles publiés du Guide, du plus lu au moins lu. Sans le contenu. */
+export async function readGuidePosts() {
+  return db
+    .select({
+      id: blogPosts.id,
+      slug: blogPosts.slug,
+      title: blogPosts.title,
+      excerpt: blogPosts.excerpt,
+      cover_image_url: blogPosts.coverImageUrl,
+      reading_time_minutes: blogPosts.readingTimeMinutes,
+      published_at: blogPosts.publishedAt,
+      guide_topic: blogPosts.guideTopic,
+      guide_path: blogPosts.guidePath,
+      guide_path_order: blogPosts.guidePathOrder,
+      view_count: blogPosts.viewCount,
+    })
+    .from(blogPosts)
+    .where(and(eq(blogPosts.isPublished, true), eq(blogPosts.showInGuide, true)))
+    .orderBy(desc(blogPosts.viewCount), desc(blogPosts.publishedAt));
+}
+
+/** Compte une lecture d'article publié. */
+export async function addArticleView(slug: string) {
+  const rows = await db
+    .update(blogPosts)
+    .set({ viewCount: sql`${blogPosts.viewCount} + 1` })
+    .where(and(eq(blogPosts.slug, slug), eq(blogPosts.isPublished, true)))
+    .returning({ id: blogPosts.id });
+  return rows.length > 0;
 }
 
 export async function readPublishedPost(slug: string) {
