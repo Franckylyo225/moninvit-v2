@@ -108,6 +108,7 @@ import { Route as AppEIdIndexRouteImport } from './routes/app/e/$id/index'
 import { Route as AppEIdAccueilRouteImport } from './routes/app/e/$id/accueil'
 import { Route as AppEIdBudgetRouteImport } from './routes/app/e/$id/budget'
 import { Route as AppEIdEditionRouteImport } from './routes/app/e/$id/edition'
+import { Route as AppEIdEnLigneRouteImport } from './routes/app/e/$id/en-ligne'
 import { Route as AppEIdInvitesRouteImport } from './routes/app/e/$id/invites'
 import { Route as AppEIdLivreOrRouteImport } from './routes/app/e/$id/livre-or'
 import { Route as AppEIdOffreRouteImport } from './routes/app/e/$id/offre'
@@ -624,6 +625,11 @@ const AppEIdEditionRoute = AppEIdEditionRouteImport.update({
   path: '/edition',
   getParentRoute: () => AppEIdRoute,
 } as any)
+const AppEIdEnLigneRoute = AppEIdEnLigneRouteImport.update({
+  id: '/en-ligne',
+  path: '/en-ligne',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const AppEIdInvitesRoute = AppEIdInvitesRouteImport.update({
   id: '/invites',
   path: '/invites',
@@ -802,6 +808,7 @@ export interface FileRoutesByFullPath {
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
   '/app/e/$id/offre': typeof AppEIdOffreRoute
@@ -915,6 +922,7 @@ export interface FileRoutesByTo {
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
   '/app/e/$id/offre': typeof AppEIdOffreRoute
@@ -1032,6 +1040,7 @@ export interface FileRoutesById {
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
+  '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
   '/app/e/$id/livre-or': typeof AppEIdLivreOrRoute
   '/app/e/$id/offre': typeof AppEIdOffreRoute
@@ -1150,6 +1159,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
     | '/app/e/$id/edition'
+    | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
     | '/app/e/$id/offre'
@@ -1263,6 +1273,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
     | '/app/e/$id/edition'
+    | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
     | '/app/e/$id/offre'
@@ -1379,6 +1390,7 @@ export interface FileRouteTypes {
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
     | '/app/e/$id/edition'
+    | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
     | '/app/e/$id/livre-or'
     | '/app/e/$id/offre'
@@ -2157,6 +2169,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEIdEditionRouteImport
       parentRoute: typeof AppEIdRoute
     }
+    '/app/e/$id/en-ligne': {
+      id: '/app/e/$id/en-ligne'
+      path: '/en-ligne'
+      fullPath: '/app/e/$id/en-ligne'
+      preLoaderRoute: typeof AppEIdEnLigneRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/app/e/$id/invites': {
       id: '/app/e/$id/invites'
       path: '/invites'
@@ -2378,6 +2397,7 @@ interface AppEIdRouteChildren {
   AppEIdAccueilRoute: typeof AppEIdAccueilRoute
   AppEIdBudgetRoute: typeof AppEIdBudgetRoute
   AppEIdEditionRoute: typeof AppEIdEditionRoute
+  AppEIdEnLigneRoute: typeof AppEIdEnLigneRoute
   AppEIdInvitesRoute: typeof AppEIdInvitesRoute
   AppEIdLivreOrRoute: typeof AppEIdLivreOrRoute
   AppEIdOffreRoute: typeof AppEIdOffreRoute
@@ -2397,6 +2417,7 @@ const AppEIdRouteChildren: AppEIdRouteChildren = {
   AppEIdAccueilRoute: AppEIdAccueilRoute,
   AppEIdBudgetRoute: AppEIdBudgetRoute,
   AppEIdEditionRoute: AppEIdEditionRoute,
+  AppEIdEnLigneRoute: AppEIdEnLigneRoute,
   AppEIdInvitesRoute: AppEIdInvitesRoute,
   AppEIdLivreOrRoute: AppEIdLivreOrRoute,
   AppEIdOffreRoute: AppEIdOffreRoute,

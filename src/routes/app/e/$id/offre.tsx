@@ -139,7 +139,7 @@ function OffrePage() {
     try {
       if (owns(target)) {
         const out = await publishEventNow({ data: { eventId: id, slug: publishSlug } });
-        await done(out.slug ? `/app/e/${id}/partage` : back);
+        await done(out.slug ? `/app/e/${id}/en-ligne` : back);
         return;
       }
       if (price === 0 && codeQuote) {
@@ -152,7 +152,9 @@ function OffrePage() {
             slug: publishSlug,
           },
         });
-        await done(out.published && wantsPublish ? `/app/e/${id}/partage` : back);
+        await done(
+          out.published && wantsPublish ? `/app/e/${id}/en-ligne?montant=0&offre=${target}` : back,
+        );
         return;
       }
       const out = await startOfferCheckout({
@@ -161,7 +163,7 @@ function OffrePage() {
           target,
           publishAfter: wantsPublish,
           slug: publishSlug,
-          returnTo: wantsPublish ? `/app/e/${id}/partage` : back,
+          returnTo: wantsPublish ? `/app/e/${id}/en-ligne?offre=${target}` : back,
           promoCode: codeQuote?.code ?? null,
           callbackUrl: `${window.location.origin}/payment/callback`,
         },
