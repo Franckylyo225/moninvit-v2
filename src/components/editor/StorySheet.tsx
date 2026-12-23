@@ -11,6 +11,7 @@ import {
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader2, Plus, Trash2, ImageIcon, ChevronUp, ChevronDown } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
+import { isV2Theme } from "@/lib/themes-v2";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import {
   STORY_LAYOUTS,
@@ -43,6 +44,9 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
   const steps = couple.storySteps ?? [];
   const layout: StoryLayout = couple.storyLayout ?? "left";
   const shape: StoryPhotoShape = couple.storyPhotoShape ?? "rounded";
+  // Les thèmes V2 mettent l'histoire en page à leur façon : la disposition et
+  // la forme des photos n'ont d'effet que sur les thèmes classiques.
+  const styleOptions = !isV2Theme(couple.theme);
 
   const [titleDraft, setTitleDraft] = useState(couple.storyTitle ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -228,58 +232,62 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             />
           </div>
 
-          <div className="space-y-2">
-            <p className="text-[12px] font-medium opacity-70">Disposition</p>
-            <div className="grid grid-cols-3 gap-2">
-              {STORY_LAYOUTS.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => persist({ storyLayout: l.id })}
-                  className={
-                    "rounded-xl border p-2 text-left transition " +
-                    (layout === l.id
-                      ? "border-v3-ink bg-white ring-1 ring-v3-ink"
-                      : "border-v3-border-soft bg-white")
-                  }
-                >
-                  <LayoutIcon id={l.id} />
-                  <p className="mt-1.5 text-[11px] font-medium leading-tight">{l.label}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-[12px] font-medium opacity-70">Forme des photos</p>
-            <div className="grid grid-cols-3 gap-2">
-              {STORY_PHOTO_SHAPES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => persist({ storyPhotoShape: s.id })}
-                  className={
-                    "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
-                    (shape === s.id
-                      ? "border-v3-ink bg-white ring-1 ring-v3-ink"
-                      : "border-v3-border-soft bg-white")
-                  }
-                >
-                  <span
-                    className="block bg-v3-ink/25"
-                    style={
-                      s.id === "rounded"
-                        ? { width: 18, height: 24, borderRadius: 999 }
-                        : s.id === "circle"
-                          ? { width: 22, height: 22, borderRadius: "50%" }
-                          : { width: 22, height: 22, borderRadius: 3 }
+          {styleOptions && (
+            <div className="space-y-2">
+              <p className="text-[12px] font-medium opacity-70">Disposition</p>
+              <div className="grid grid-cols-3 gap-2">
+                {STORY_LAYOUTS.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => persist({ storyLayout: l.id })}
+                    className={
+                      "rounded-xl border p-2 text-left transition " +
+                      (layout === l.id
+                        ? "border-v3-ink bg-white ring-1 ring-v3-ink"
+                        : "border-v3-border-soft bg-white")
                     }
-                  />
-                  <span className="text-[11px] font-medium">{s.label}</span>
-                </button>
-              ))}
+                  >
+                    <LayoutIcon id={l.id} />
+                    <p className="mt-1.5 text-[11px] font-medium leading-tight">{l.label}</p>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {styleOptions && (
+            <div className="space-y-2">
+              <p className="text-[12px] font-medium opacity-70">Forme des photos</p>
+              <div className="grid grid-cols-3 gap-2">
+                {STORY_PHOTO_SHAPES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => persist({ storyPhotoShape: s.id })}
+                    className={
+                      "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
+                      (shape === s.id
+                        ? "border-v3-ink bg-white ring-1 ring-v3-ink"
+                        : "border-v3-border-soft bg-white")
+                    }
+                  >
+                    <span
+                      className="block bg-v3-ink/25"
+                      style={
+                        s.id === "rounded"
+                          ? { width: 18, height: 24, borderRadius: 999 }
+                          : s.id === "circle"
+                            ? { width: 22, height: 22, borderRadius: "50%" }
+                            : { width: 22, height: 22, borderRadius: 3 }
+                      }
+                    />
+                    <span className="text-[11px] font-medium">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">

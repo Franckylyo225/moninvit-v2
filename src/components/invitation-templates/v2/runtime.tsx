@@ -11,6 +11,7 @@
  * - createV2Template(), qui assemble le tout en gabarit d'invitation.
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
 import type { TemplateProps } from "../types";
 import { V2_GUESTBOOK_CSS } from "./guestbook-form";
@@ -37,7 +38,9 @@ export function sx(text: string | null | undefined): React.CSSProperties {
     if (!prop || !value) return;
     const key = prop.startsWith("--")
       ? prop
-      : prop.replace(/^-(webkit|moz|ms)-/, (_, p) => `${p[0].toUpperCase()}${p.slice(1)}-`).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      : prop
+          .replace(/^-(webkit|moz|ms)-/, (_, p) => `${p[0].toUpperCase()}${p.slice(1)}-`)
+          .replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     out[key] = value;
   };
   for (let i = 0; i < text.length; i++) {
@@ -76,7 +79,20 @@ export class DCLogic extends React.Component<any, any> {
 
 // ---------- Données de l'événement, au format des maquettes ----------
 
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MONTHS = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
 
 function parseDay(iso: string | undefined | null): Date | null {
   if (!iso) return null;
@@ -87,7 +103,12 @@ function parseDay(iso: string | undefined | null): Date | null {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 function longDate(d: Date | null) {
   if (!d) return "";
-  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 function shortDate(d: Date | null) {
   return d ? `${pad2(d.getDate())} · ${pad2(d.getMonth() + 1)} · ${d.getFullYear()}` : "";
@@ -106,7 +127,9 @@ export interface V2Data {
 
 export function publishedCeremonies(ceremonies: Ceremony[]) {
   const pub = ceremonies.filter((c) => c.status === "publiée");
-  return (pub.length ? pub : ceremonies).slice().sort((a, b) => `${a.date} ${a.timeStart}`.localeCompare(`${b.date} ${b.timeStart}`));
+  return (pub.length ? pub : ceremonies)
+    .slice()
+    .sort((a, b) => `${a.date} ${a.timeStart}`.localeCompare(`${b.date} ${b.timeStart}`));
 }
 
 export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Family): V2Data {
@@ -114,9 +137,15 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
   const first = cers[0];
   const day = parseDay(first?.date || couple.eventDate);
   const time = hhmm(first?.timeStart) || "12:00";
-  const dateISO = day ? new Date(`${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00`).toISOString() : new Date(Date.now() + 864e5 * 60).toISOString();
+  const dateISO = day
+    ? new Date(
+        `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00`,
+      ).toISOString()
+    : new Date(Date.now() + 864e5 * 60).toISOString();
   // Même instant, en heure locale de l'événement : sert à réécrire les dates des maquettes.
-  const localISO = day ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}` : "";
+  const localISO = day
+    ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}`
+    : "";
 
   // Programme : un séparateur par jour quand il y en a plusieurs.
   const days = new Set(cers.map((c) => c.date).filter(Boolean));
@@ -126,20 +155,39 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     if (days.size > 1 && c.date && c.date !== lastDay) {
       lastDay = c.date;
       const d = parseDay(c.date);
-      programme.push({ jour: d ? d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : c.date });
+      programme.push({
+        jour: d
+          ? d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+          : c.date,
+      });
     }
     programme.push({ heure: hhmm(c.timeStart), titre: c.label || c.name, lieu: c.venue || "" });
     for (const p of c.program ?? []) {
-      programme.push({ heure: hhmm(p.time), titre: p.title, lieu: p.location || p.description || "" });
+      programme.push({
+        heure: hhmm(p.time),
+        titre: p.title,
+        lieu: p.location || p.description || "",
+      });
     }
   }
 
   const venueCer = cers.find((c) => c.venue) ?? first;
-  const infos = [couple.practicalParking, couple.practicalAccommodation, ...(couple.practicalCustomFields ?? []).map((f) => (f.label ? `${f.label} : ${f.value}` : f.value))]
+  const infos = [
+    couple.practicalParking,
+    couple.practicalAccommodation,
+    ...(couple.practicalCustomFields ?? []).map((f) =>
+      f.label ? `${f.label} : ${f.value}` : f.value,
+    ),
+  ]
     .map((x) => (x ?? "").trim())
     .filter(Boolean);
   const steps = (couple.storySteps ?? []).filter((s) => s.title || s.text || s.year);
-  const histoire = steps.map((s) => ({ annee: s.year || "", titre: s.title || "", texte: s.text || "", photo: s.photoUrl || "" }));
+  const histoire = steps.map((s) => ({
+    annee: s.year || "",
+    titre: s.title || "",
+    texte: s.text || "",
+    photo: s.photoUrl || "",
+  }));
 
   const a = couple.partner1Name || "";
   const b = couple.partner2Name || "";
@@ -161,37 +209,88 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     programme,
     lieu: { nom: venueCer?.venue || couple.city || "", adresse: couple.city || "", infos },
     acces: infos,
-    dress: { titre: couple.dressCodeTitle || "Dress code", texte: couple.dressCodeNote || "", couleurs: couple.dressCodeColors ?? [] },
+    dress: {
+      titre: couple.dressCodeTitle || "Dress code",
+      texte: couple.dressCodeNote || "",
+      couleurs: couple.dressCodeColors ?? [],
+    },
     cadeaux: couple.registryNote || "",
     rsvpAvant: dayMonth(couple.rsvpDeadline),
     merci: { titre: "Merci pour votre réponse", texte: "Elle a bien été enregistrée." },
     galerie: couple.galleryImages ?? [],
     contact: { titre: "Contact", nom: couple.contactName || "", tel: couple.contactPhone || "" },
-    contacts: [couple.contactName && { nom: couple.contactName, tel: couple.contactPhone || "", role: "" }].filter(Boolean),
-    themeBlock: { titre: couple.themeBlockTitle || "", texte: couple.themeBlockBody || "", reference: couple.themeBlockReference || "" },
+    contacts: [
+      couple.contactName && { nom: couple.contactName, tel: couple.contactPhone || "", role: "" },
+    ].filter(Boolean),
+    themeBlock: {
+      titre: couple.themeBlockTitle || "",
+      texte: couple.themeBlockBody || "",
+      reference: couple.themeBlockReference || "",
+    },
     // Entreprise
     event: b || a,
     accroche: b || a,
     cdLabel: "Dans",
     intervenants: (couple.speakers ?? [])
       .filter((s) => s.nom?.trim())
-      .map((s) => ({ nom: s.nom.trim(), role: s.role?.trim() || "", quand: s.quand?.trim() || "" })),
+      .map((s) => ({
+        nom: s.nom.trim(),
+        role: s.role?.trim() || "",
+        quand: s.quand?.trim() || "",
+      })),
     avantages: (couple.perks ?? [])
       .filter((p) => p.v?.trim() || p.t?.trim())
       .map((p) => ({ v: p.v?.trim() || "", t: p.t?.trim() || "" })),
     partenaires: (couple.partners ?? []).filter((p) => p.nom?.trim()).length,
     partenairesNoms: (couple.partners ?? []).filter((p) => p.nom?.trim()).map((p) => p.nom.trim()),
-    partenairesLogos: (couple.partners ?? []).filter((p) => p.nom?.trim()).map((p) => p.logoUrl || ""),
+    partenairesLogos: (couple.partners ?? [])
+      .filter((p) => p.nom?.trim())
+      .map((p) => p.logoUrl || ""),
     inscription: { avant: dayMonth(couple.rsvpDeadline), note: "" },
     h,
     localISO,
-    ...familyFields(couple, cers, day, family, { a, b, infos, dress: { titre: couple.dressCodeTitle || "Dress code", texte: couple.dressCodeNote || "", couleurs: couple.dressCodeColors ?? [] } }),
+    ...familyFields(couple, cers, day, family, {
+      a,
+      b,
+      infos,
+      dress: {
+        titre: couple.dressCodeTitle || "Dress code",
+        texte: couple.dressCodeNote || "",
+        couleurs: couple.dressCodeColors ?? [],
+      },
+    }),
   };
   return base;
 }
 
-const MONTHS_UP_DOT = ["JANV.", "FÉV.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
-const MONTHS_CAP_DOT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+const MONTHS_UP_DOT = [
+  "JANV.",
+  "FÉV.",
+  "MARS",
+  "AVR.",
+  "MAI",
+  "JUIN",
+  "JUIL.",
+  "AOÛT",
+  "SEPT.",
+  "OCT.",
+  "NOV.",
+  "DÉC.",
+];
+const MONTHS_CAP_DOT = [
+  "Janv.",
+  "Févr.",
+  "Mars",
+  "Avr.",
+  "Mai",
+  "Juin",
+  "Juil.",
+  "Août",
+  "Sept.",
+  "Oct.",
+  "Nov.",
+  "Déc.",
+];
 
 /** « 3 avril 1939 – 28 novembre 2026 », « 1948 – 2026 »… → jour, mois, année de chaque date. */
 function lifeDates(text: string) {
@@ -233,12 +332,21 @@ function familyFields(
   const { a, b, infos } = ctx;
   const first = cers[0];
   const time = hhmm(first?.timeStart);
-  const fmtH = (t: string) => (t ? t.replace(/^(\d{2}):(\d{2})$/, (_, hh, mm) => `${Number(hh)} h${mm === "00" ? "" : ` ${mm}`}`) : "");
+  const fmtH = (t: string) =>
+    t
+      ? t.replace(
+          /^(\d{2}):(\d{2})$/,
+          (_, hh, mm) => `${Number(hh)} h${mm === "00" ? "" : ` ${mm}`}`,
+        )
+      : "";
   const cap = (s: string) => (s ? s[0].toLocaleUpperCase("fr-FR") + s.slice(1) : s);
   const words = a.split(/\s+/).filter(Boolean);
-  const life = family === "hommage" ? lifeDates(b) : { nais: { j: "", m: "", a: "" }, dec: { j: "", m: "", a: "" } };
+  const life =
+    family === "hommage"
+      ? lifeDates(b)
+      : { nais: { j: "", m: "", a: "" }, dec: { j: "", m: "", a: "" } };
   return {
-    prenom: family === "hommage" ? words[0] ?? "" : a,
+    prenom: family === "hommage" ? (words[0] ?? "") : a,
     nom: family === "hommage" ? words.slice(1).join(" ") : "",
     nomComplet: a,
     age: family === "anniversaire" ? (/\d+/.exec(b)?.[0] ?? "") : "",
@@ -288,9 +396,17 @@ function heroFields(couple: Couple, cers: Ceremony[], day: Date | null, family: 
   const venue = first?.venue || "";
   const lastDay = parseDay(cers[cers.length - 1]?.date) ?? day;
   const multi = !!(day && lastDay && lastDay.getTime() !== day.getTime());
-  const fmtH = (t: string) => (t ? t.replace(/^(\d{2}):(\d{2})$/, (_, hh, mm) => `${Number(hh)} h${mm === "00" ? "" : ` ${mm}`}`) : "");
+  const fmtH = (t: string) =>
+    t
+      ? t.replace(
+          /^(\d{2}):(\d{2})$/,
+          (_, hh, mm) => `${Number(hh)} h${mm === "00" ? "" : ` ${mm}`}`,
+        )
+      : "";
   const weekday = day ? day.toLocaleDateString("fr-FR", { weekday: "long" }) : "";
-  const dateFr = day ? cap(day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) : "";
+  const dateFr = day
+    ? cap(day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))
+    : "";
   const yyyy = day ? String(day.getFullYear()) : "";
   const endTime = hhmm(cers[cers.length - 1]?.timeEnd || first?.timeEnd);
   const p1 = couple.partner1Name || "";
@@ -306,18 +422,40 @@ function heroFields(couple: Couple, cers: Ceremony[], day: Date | null, family: 
     dateUpper: day ? up(longDate(day)) : "",
     dateTime: [dateFr, fmtH(time)].filter(Boolean).join(" · "),
     weekdayUpper: up(weekday),
-    weekdayTimeUpper: up([weekday, [fmtH(time), fmtH(endTime)].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")),
+    weekdayTimeUpper: up(
+      [weekday, [fmtH(time), fmtH(endTime)].filter(Boolean).join(" – ")]
+        .filter(Boolean)
+        .join(" · "),
+    ),
     second: second ? [second.label || second.name, second.venue].filter(Boolean).join(" à ") : "",
-    secondTimeLabel: second ? up(`${hhmm(second.timeStart)} ${second.label || second.name}`.trim()) : "",
-    labels: cers.map((c) => c.label || c.name).filter(Boolean).join(", "),
+    secondTimeLabel: second
+      ? up(`${hhmm(second.timeStart)} ${second.label || second.name}`.trim())
+      : "",
+    labels: cers
+      .map((c) => c.label || c.name)
+      .filter(Boolean)
+      .join(", "),
     families: "LES FAMILLES VOUS INVITENT",
-    flight: day ? `${(p1[0] ?? "M").toUpperCase()}${(p2[0] ?? "I").toUpperCase()}${yyyy} · ${pad2(day.getDate())}.${pad2(day.getMonth() + 1)}` : "",
+    flight: day
+      ? `${(p1[0] ?? "M").toUpperCase()}${(p2[0] ?? "I").toUpperCase()}${yyyy} · ${pad2(day.getDate())}.${pad2(day.getMonth() + 1)}`
+      : "",
     dd: day ? pad2(day.getDate()) : "",
     mm: day ? pad2(day.getMonth() + 1) : "",
     yyyy,
-    dateCompact: day ? (multi && lastDay ? `${pad2(day.getDate())}–${pad2(lastDay.getDate())}.${pad2(lastDay.getMonth() + 1)}.${yyyy}` : `${pad2(day.getDate())}.${pad2(day.getMonth() + 1)}.${yyyy}`) : "",
-    dateRange: day ? (multi && lastDay ? `${day.getDate()} et ${lastDay.getDate()} ${MONTHS[lastDay.getMonth()]}` : `${day.getDate()} ${MONTHS[day.getMonth()]}`) : "",
-    duration: multi && day && lastDay ? `${Math.round((lastDay.getTime() - day.getTime()) / 864e5) + 1} jours` : "1 jour",
+    dateCompact: day
+      ? multi && lastDay
+        ? `${pad2(day.getDate())}–${pad2(lastDay.getDate())}.${pad2(lastDay.getMonth() + 1)}.${yyyy}`
+        : `${pad2(day.getDate())}.${pad2(day.getMonth() + 1)}.${yyyy}`
+      : "",
+    dateRange: day
+      ? multi && lastDay
+        ? `${day.getDate()} et ${lastDay.getDate()} ${MONTHS[lastDay.getMonth()]}`
+        : `${day.getDate()} ${MONTHS[day.getMonth()]}`
+      : "",
+    duration:
+      multi && day && lastDay
+        ? `${Math.round((lastDay.getTime() - day.getTime()) / 864e5) + 1} jours`
+        : "1 jour",
     org: family === "entreprise" ? p1 : "",
     event: family === "entreprise" ? p2 || p1 : "",
     ini: (p1[0] ?? "M").toUpperCase(),
@@ -336,13 +474,193 @@ function mapsUrl(couple: Couple, ceremonies: Ceremony[]) {
 function googleCalendar(d: V2Data, couple: Couple) {
   const start = new Date(d.dateISO);
   const end = new Date(start.getTime() + 4 * 36e5);
-  const fmt = (x: Date) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const p = new URLSearchParams({ action: "TEMPLATE", text: d.titre || "Invitation", dates: `${fmt(start)}/${fmt(end)}`, location: [d.lieu?.nom, couple.city].filter(Boolean).join(", ") });
+  const fmt = (x: Date) =>
+    x
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
+  const p = new URLSearchParams({
+    action: "TEMPLATE",
+    text: d.titre || "Invitation",
+    dates: `${fmt(start)}/${fmt(end)}`,
+    location: [d.lieu?.nom, couple.city].filter(Boolean).join(", "),
+  });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
 
-export function buildApp(couple: Couple, ceremonies: Ceremony[], d: V2Data, rsvpSlot: React.ReactNode, guestbookSlot: React.ReactNode = null) {
-  const gallery = d.galerie as string[];
+/**
+ * Visionneuse plein écran de la galerie. Rendue par un portail : le gabarit
+ * est mis à l'échelle (zoom) dans une colonne de 390 px, un position:fixed
+ * posé dedans en hériterait.
+ */
+function V2Lightbox({
+  images,
+  index,
+  onClose,
+}: {
+  images: string[];
+  index: number;
+  onClose: () => void;
+}) {
+  const [i, setI] = React.useState(index);
+  const step = (dir: -1 | 1) => setI((x) => (x + dir + images.length) % images.length);
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return createPortal(
+    <div
+      className="mi-v2-lbx"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo en grand"
+      onClick={onClose}
+    >
+      <img src={images[i]} alt="" onClick={(e) => e.stopPropagation()} />
+      <button type="button" className="mi-v2-lbx-x" aria-label="Fermer" onClick={onClose}>
+        ✕
+      </button>
+      {images.length > 1 ? (
+        <>
+          <button
+            type="button"
+            className="mi-v2-lbx-nav mi-v2-lbx-prev"
+            aria-label="Photo précédente"
+            onClick={(e) => {
+              e.stopPropagation();
+              step(-1);
+            }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="mi-v2-lbx-nav mi-v2-lbx-next"
+            aria-label="Photo suivante"
+            onClick={(e) => {
+              e.stopPropagation();
+              step(1);
+            }}
+          >
+            ›
+          </button>
+          <span className="mi-v2-lbx-ct">
+            {i + 1} / {images.length}
+          </span>
+        </>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
+/** La galerie de photos : grille, ou deux bandeaux qui défilent. */
+function V2Gallery({ images, display }: { images: string[]; display: "grid" | "marquee" }) {
+  const [open, setOpen] = React.useState(-1);
+  const photo = (src: string, i: number, hidden = false) => (
+    <button
+      key={hidden ? `d${i}` : i}
+      type="button"
+      className="mi-gph"
+      onClick={() => setOpen(i)}
+      aria-label={`Photo ${i + 1}`}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+    >
+      <img src={src} alt="" loading="lazy" />
+    </button>
+  );
+  let body: React.ReactNode;
+  if (display === "marquee") {
+    // Deux rangées : chacune porte sa moitié des photos, dupliquée pour que la
+    // boucle (translation de -50 %) reparte sans couture.
+    const idx = images.map((_, i) => i);
+    const rows =
+      images.length >= 4 ? [idx.filter((i) => i % 2 === 0), idx.filter((i) => i % 2 === 1)] : [idx];
+    body = rows.map((row, r) => (
+      <div key={r} className={`mi-mqrow${r === 1 ? " mi-mqrev" : ""}`}>
+        <div className="mi-mqtrk" style={{ animationDuration: `${Math.max(18, row.length * 7)}s` }}>
+          {row.map((i) => photo(images[i], i))}
+          {row.map((i) => photo(images[i], i, true))}
+        </div>
+      </div>
+    ));
+  } else {
+    body = images.map((src, i) => photo(src, i));
+  }
+  return (
+    <div
+      className={`mi-gal ${display === "marquee" ? "mi-gal-mq" : "mi-gal-gr"}`}
+      data-n={images.length}
+    >
+      {body}
+      {open >= 0 ? <V2Lightbox images={images} index={open} onClose={() => setOpen(-1)} /> : null}
+    </div>
+  );
+}
+
+/** « Notre histoire » : frise verticale neutre, pour les thèmes sans bloc dédié. */
+function V2Story({
+  steps,
+}: {
+  steps: { annee: string; titre: string; texte: string; photo: string }[];
+}) {
+  return (
+    <div className="mi-sty">
+      {steps.map((s, i) => (
+        <div key={i} className="mi-sty-it">
+          {s.photo ? (
+            <div
+              className="mi-sty-ph"
+              style={{ backgroundImage: `url("${s.photo}")` }}
+              role="img"
+              aria-label={s.titre || "Photo"}
+            />
+          ) : null}
+          {s.annee ? <span className="mi-sty-an">{s.annee}</span> : null}
+          {s.titre ? <h3 className="mi-sty-h">{s.titre}</h3> : null}
+          {s.texte ? <p className="k-p">{s.texte}</p> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Dress code : texte et pastilles de couleurs, pour les thèmes sans bloc dédié. */
+function V2Dress({ texte, couleurs }: { texte: string; couleurs: string[] }) {
+  return (
+    <div className="mi-drs">
+      {texte ? <p className="k-p">{texte}</p> : null}
+      {couleurs.length > 0 ? (
+        <div className="mi-drs-sws" aria-label="Couleurs conseillées">
+          {couleurs.map((c, i) => (
+            <span key={i} className="mi-drs-sw" style={{ background: c }} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function buildApp(
+  couple: Couple,
+  ceremonies: Ceremony[],
+  d: V2Data,
+  rsvpSlot: React.ReactNode,
+  guestbookSlot: React.ReactNode = null,
+) {
+  const gallery = (d.galerie as string[]).slice(0, 20);
   const imgs: Record<string, string> = {
     hero: couple.heroImageUrl || "",
     fig1: gallery[0] || "",
@@ -354,21 +672,36 @@ export function buildApp(couple: Couple, ceremonies: Ceremony[], d: V2Data, rsvp
   };
   const cap: Record<string, string> = { fig1: "", fig2: "", fig3: "" };
   const has = (s?: string | null) => !!(s && s.trim());
+  const galleryDisplay: "grid" | "marquee" =
+    couple.galleryDisplay === "marquee" ? "marquee" : "grid";
   return {
-    slots: { rsvp: rsvpSlot, guestbook: guestbookSlot },
+    slots: {
+      rsvp: rsvpSlot,
+      guestbook: guestbookSlot,
+      gallery: <V2Gallery images={gallery} display={galleryDisplay} />,
+      story: <V2Story steps={d.histoire} />,
+      dress: <V2Dress texte={d.dress.texte} couleurs={d.dress.couleurs} />,
+    },
+    gal: { title: couple.galleryTitle?.trim() || null },
+    storyTitle: couple.storyTitle?.trim() || null,
+    dressTitle: couple.dressCodeTitle?.trim() || null,
     show: {
       mot: has(d.mot.texte),
       prog: d.programme.length > 0,
       lieu: has(d.lieu.nom),
-      dress: couple.dressCodeEnabled !== false && (has(d.dress.texte) || d.dress.couleurs.length > 0),
+      dress:
+        couple.dressCodeEnabled !== false && (has(d.dress.texte) || d.dress.couleurs.length > 0),
       gifts: couple.registryEnabled === true && has(d.cadeaux),
       guestbook: !!guestbookSlot,
       contacts: has(couple.contactName) || has(couple.contactPhone),
       infos: couple.practicalInfoEnabled !== false && d.acces.length > 0,
-      themeBlock: couple.themeBlockEnabled === true && (has(couple.themeBlockTitle) || has(couple.themeBlockBody)),
+      themeBlock:
+        couple.themeBlockEnabled === true &&
+        (has(couple.themeBlockTitle) || has(couple.themeBlockBody)),
       spk: d.intervenants.length > 0,
       parts: d.partenaires > 0,
-      gallery: gallery.length > 0,
+      gallery: couple.galleryEnabled === true && gallery.length > 0,
+      story: couple.storyEnabled !== false && d.histoire.length > 0,
       countdown: couple.countdownEnabled !== false,
       annonce: has(d.annonce),
       hommage: has(d.hommage?.texte),
@@ -382,8 +715,23 @@ export function buildApp(couple: Couple, ceremonies: Ceremony[], d: V2Data, rsvp
       tel: couple.contactPhone ? `tel:${couple.contactPhone.replace(/\s+/g, "")}` : "",
     },
     img: (key: string) => imgs[key] || "",
+    /** Style d'image pour une URL dynamique (photo de l'étape d'histoire choisie…). */
+    imgCss: (url?: string | null): React.CSSProperties =>
+      url
+        ? {
+            backgroundImage: `url("${url}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
+        : {},
     imgStyle: (key: string): React.CSSProperties =>
-      imgs[key] ? { backgroundImage: `url("${imgs[key]}")`, backgroundSize: "cover", backgroundPosition: "center" } : {},
+      imgs[key]
+        ? {
+            backgroundImage: `url("${imgs[key]}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }
+        : {},
     caption: (key: string) => cap[key] || "",
     copyAddress: (e: React.MouseEvent) => {
       e.preventDefault();
@@ -454,7 +802,9 @@ function useFitText(ref: React.RefObject<HTMLDivElement | null>, names: string[]
       const range = document.createRange();
       // Seuls les textes qui portent un nom saisi : les bandeaux décoratifs
       // (« JOYEUX ANNIVERSAIRE · … ») débordent volontairement.
-      const keys = names.map((n) => n.trim().replace(/\s+/g, " ").toLocaleLowerCase("fr-FR")).filter((n) => n.length >= 3);
+      const keys = names
+        .map((n) => n.trim().replace(/\s+/g, " ").toLocaleLowerCase("fr-FR"))
+        .filter((n) => n.length >= 3);
       if (!keys.length) return;
       for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
         const own = Array.from(el.childNodes)
@@ -466,7 +816,11 @@ function useFitText(ref: React.RefObject<HTMLDivElement | null>, names: string[]
         const o = own.trim();
         // Le nom entier, ou un morceau d'au moins 4 lettres (titre coupé sur deux lignes) ;
         // pas un chiffre seul comme le grand « 40 » décoratif.
-        if (!o || !keys.some((k) => o.includes(k) || (o.length >= 4 && /\p{L}/u.test(o) && k.includes(o)))) continue;
+        if (
+          !o ||
+          !keys.some((k) => o.includes(k) || (o.length >= 4 && /\p{L}/u.test(o) && k.includes(o)))
+        )
+          continue;
         const cs = getComputedStyle(el);
         // Étendue réelle du texte, et non de la boîte (souvent pleine largeur).
         range.selectNodeContents(el);
@@ -480,11 +834,12 @@ function useFitText(ref: React.RefObject<HTMLDivElement | null>, names: string[]
         const overRight = t.right > right + 1;
         const overLeft = t.left < left - 1;
         if (!overRight && !overLeft) continue;
-        const ratio = overRight && overLeft
-          ? (right - left) / t.width
-          : overRight
-            ? (right - Math.max(t.left, left)) / t.width
-            : (Math.min(t.right, right) - left) / t.width;
+        const ratio =
+          overRight && overLeft
+            ? (right - left) / t.width
+            : overRight
+              ? (right - Math.max(t.left, left)) / t.width
+              : (Math.min(t.right, right) - left) / t.width;
         if (ratio < 0.97 && ratio > 0) {
           const size = parseFloat(cs.fontSize);
           // Taille d'origine (style en ligne de la maquette), pour la rétablir au passage suivant.
@@ -534,10 +889,15 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     const d = React.useMemo(() => {
       const base = buildData(couple, ceremonies, family);
       // Clés propres à la maquette (dates dans son format), puis les vraies données.
-      const merged = mod.sample ? (mergeData(adaptSample(mod.sample, base.localISO), base) as V2Data) : base;
+      const merged = mod.sample
+        ? (mergeData(adaptSample(mod.sample, base.localISO), base) as V2Data)
+        : base;
       return extras ? (mergeData(merged, extras(merged, couple)) as V2Data) : merged;
     }, [couple, ceremonies]);
-    const app = React.useMemo(() => buildApp(couple, ceremonies, d, rsvpSlot, guestbookSlot), [couple, ceremonies, d, rsvpSlot, guestbookSlot]);
+    const app = React.useMemo(
+      () => buildApp(couple, ceremonies, d, rsvpSlot, guestbookSlot),
+      [couple, ceremonies, d, rsvpSlot, guestbookSlot],
+    );
     const accent = couple.accentColor || mod.defaultAccent || undefined;
     const Logic = mod.Logic;
     // Rendu dans le navigateur seulement : le compte à rebours dépend de
@@ -547,11 +907,21 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     const inner = React.useRef<HTMLDivElement>(null);
     useFitText(inner, [couple.partner1Name || "", couple.partner2Name || ""], [mounted, d, zoom]);
     return (
-      <div ref={outer} className={`mi-v2 ${mod.scope}`} style={{ width: "100%", display: "flex", justifyContent: "center" }}>
+      <div
+        ref={outer}
+        className={`mi-v2 ${mod.scope}`}
+        style={{ width: "100%", display: "flex", justifyContent: "center" }}
+      >
         <style>{mod.css + V2_BASE_CSS + V2_GUESTBOOK_CSS}</style>
         <div ref={inner} style={{ width: DESIGN_WIDTH, zoom, flex: "none" }}>
           {mounted ? (
-            <Logic d={d} app={app} markup={mod.markup} accent={accent} showStory={couple.storyEnabled !== false} />
+            <Logic
+              d={d}
+              app={app}
+              markup={mod.markup}
+              accent={accent}
+              showStory={couple.storyEnabled !== false}
+            />
           ) : (
             <div style={{ minHeight: "100dvh" }} />
           )}
@@ -572,4 +942,50 @@ const V2_BASE_CSS = `
 .mi-v2 .mi-rsvp-v2 .k-ok+.k-h2{margin-top:18px}
 .mi-v2 .mi-rsvp-v2 .k-lnk{min-height:44px}
 .mi-v2 .k-sec:has(>.k-rsvp .mi-slot:empty){display:none}
+
+/* ---- Galerie générique (grille ou défilement) ---- */
+.mi-v2 .mi-gal{margin-top:18px}
+.mi-v2 .mi-gph{display:block;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden;border-radius:14px}
+.mi-v2 .mi-gph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.mi-v2 .mi-gph:active img{transform:scale(1.04)}
+.mi-v2 .mi-gal-gr{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mi-v2 .mi-gal-gr .mi-gph{aspect-ratio:1/1}
+.mi-v2 .mi-gal-gr .mi-gph:nth-child(3n+1){grid-column:span 2;aspect-ratio:16/10}
+.mi-v2 .mi-gal-gr[data-n="2"] .mi-gph{grid-column:span 1;aspect-ratio:4/5}
+.mi-v2 .mi-gal-mq{display:flex;flex-direction:column;gap:10px}
+.mi-v2 .mi-mqrow{overflow:hidden;border-radius:14px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.mi-v2 .mi-mqtrk{display:flex;gap:10px;width:max-content;animation:mi-mq 30s linear infinite}
+.mi-v2 .mi-mqrev .mi-mqtrk{animation-direction:reverse}
+.mi-v2 .mi-mqtrk .mi-gph{width:150px;height:110px;flex:none}
+@keyframes mi-mq{to{transform:translateX(calc(-50% - 5px))}}
+@media (prefers-reduced-motion:reduce){
+  .mi-v2 .mi-mqtrk{animation:none}
+  .mi-v2 .mi-mqrow{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
+}
+
+/* ---- Visionneuse (portail hors du gabarit zoomé) ---- */
+.mi-v2-lbx{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(10,8,7,.92);padding:16px}
+.mi-v2-lbx img{max-width:100%;max-height:86vh;border-radius:10px;object-fit:contain}
+.mi-v2-lbx button{border:0;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;display:grid;place-items:center}
+.mi-v2-lbx .mi-v2-lbx-x{position:absolute;top:14px;right:14px;width:44px;height:44px;font-size:17px}
+.mi-v2-lbx .mi-v2-lbx-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;font-size:26px;line-height:1}
+.mi-v2-lbx .mi-v2-lbx-prev{left:10px}
+.mi-v2-lbx .mi-v2-lbx-next{right:10px}
+.mi-v2-lbx .mi-v2-lbx-ct{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;opacity:.8}
+
+/* ---- Notre histoire générique ---- */
+.mi-v2 .mi-sty{display:flex;flex-direction:column;gap:22px;margin-top:18px;text-align:left}
+.mi-v2 .mi-sty-it{position:relative;padding-left:20px}
+.mi-v2 .mi-sty-it::before{content:"";position:absolute;left:0;top:6px;bottom:-22px;width:1px;background:currentColor;opacity:.22}
+.mi-v2 .mi-sty-it:last-child::before{bottom:6px}
+.mi-v2 .mi-sty-it::after{content:"";position:absolute;left:-3.5px;top:6px;width:8px;height:8px;border-radius:999px;background:currentColor;opacity:.65}
+.mi-v2 .mi-sty-an{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.mi-v2 .mi-sty-h{font-size:17px;line-height:1.25;margin:3px 0 4px;font-weight:600}
+.mi-v2 .mi-sty-it .k-p{margin:0;text-align:left}
+.mi-v2 .mi-sty-ph{width:100%;aspect-ratio:16/10;border-radius:12px;background-size:cover;background-position:center;margin:0 0 10px}
+
+/* ---- Dress code générique ---- */
+.mi-v2 .mi-drs{margin-top:14px}
+.mi-v2 .mi-drs-sws{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:16px}
+.mi-v2 .mi-drs-sw{width:34px;height:34px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
 `;

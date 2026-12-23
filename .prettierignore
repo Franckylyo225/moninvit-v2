@@ -15,3 +15,6 @@ drizzle/relations.ts
 # Écrits par scripts/convert-dc-opening.mjs à partir des maquettes.
 src/components/public/opening/dc/models/
 src/components/public/opening/dc/catalog.gen.ts
+
+# Écrits par scripts/convert-dc-theme.mjs à partir des maquettes.
+src/components/invitation-templates/v2/themes/

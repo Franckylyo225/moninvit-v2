@@ -910,7 +910,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         open={sheet === "gallery"}
         onOpenChange={(o) => !o && setSheet(null)}
         title="Galerie photos"
-        intro="Une grille de photos affichée après le RSVP."
+        intro="Vos photos sur votre page, en grille ou en défilement. Touchez une photo pour la voir en grand."
         eventId={eventId}
         folder="gallery"
         enabled={couple.galleryEnabled ?? false}
