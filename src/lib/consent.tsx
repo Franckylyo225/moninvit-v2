@@ -9,7 +9,6 @@ import {
 } from "react";
 import { updateFacebookConsent } from "./facebook-pixel";
 
-
 export type ConsentCategories = {
   necessary: true;
   analytics: boolean;
@@ -34,7 +33,19 @@ function readStored(): ConsentRecord | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ConsentRecord;
     if (!parsed || parsed.version !== CONSENT_VERSION) return null;
-    return parsed;
+    // Valeur abîmée ou d'un autre format : on la traite comme absente (le
+    // bandeau réapparaît) plutôt que de faire planter tout le site.
+    const c = parsed.categories as Partial<ConsentCategories> | undefined;
+    if (!c || typeof c !== "object") return null;
+    return {
+      version: parsed.version,
+      date: typeof parsed.date === "string" ? parsed.date : "",
+      categories: {
+        necessary: true,
+        analytics: c.analytics === true,
+        marketing: c.marketing === true,
+      },
+    };
   } catch {
     return null;
   }
@@ -110,7 +121,6 @@ function applyConsent(categories: ConsentCategories) {
   if (categories.analytics) loadAnalytics();
   updateFacebookConsent(categories.analytics || categories.marketing);
 }
-
 
 type ConsentContextValue = {
   consent: ConsentRecord | null;
