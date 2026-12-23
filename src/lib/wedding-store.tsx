@@ -8,7 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { readList, type EventSpeaker, type EventPerk, type EventPartner } from "./entreprise-sections";
+import {
+  readList,
+  type EventSpeaker,
+  type EventPerk,
+  type EventPartner,
+} from "./entreprise-sections";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -358,6 +363,8 @@ interface WeddingState {
   events: WeddingSummary[];
   activeEventId: string | null;
   switchActiveWedding: (id: string) => Promise<void>;
+  /** Relit l'événement actif depuis le serveur (après une écriture faite hors du store). */
+  refreshActiveWedding: () => void;
   createNewWedding: () => Promise<string | null>;
   deleteWedding: (id: string) => Promise<boolean>;
   duplicateWedding: (id: string) => Promise<string | null>;
@@ -966,6 +973,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [eventId, setWeddingId] = useState<string | null>(null);
   const [activeEventId, setActiveWeddingId] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [events, setWeddings] = useState<WeddingSummary[]>([]);
 
   const [account, setAccount] = useState<Account>(defaultAccount);
@@ -1123,7 +1131,12 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       setGuests((gs ?? []).map((g) => rowToGuest(g as GuestRow)));
       setLoading(false);
     })();
-  }, [session, activeEventId]);
+  }, [session, activeEventId, reloadTick]);
+
+  const refreshActiveWedding = useCallback(() => {
+    loadedWeddingId.current = null;
+    setReloadTick((t) => t + 1);
+  }, []);
 
   // Apply data-theme
   useEffect(() => {
@@ -1157,7 +1170,9 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       // La file garde l'ordre des enregistrements : deux frappes successives
       // ne doivent pas arriver à l'envers.
       const save = coupleSaveQueue.current.then(() =>
-        saveOwnWedding({ data: { eventId, patch: row as Record<string, unknown> } }).then(() => undefined),
+        saveOwnWedding({ data: { eventId, patch: row as Record<string, unknown> } }).then(
+          () => undefined,
+        ),
       );
       coupleSaveQueue.current = save.catch(() => undefined);
       await save;
@@ -1534,6 +1549,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       events,
       activeEventId,
       switchActiveWedding,
+      refreshActiveWedding,
       createNewWedding,
       deleteWedding,
       duplicateWedding,
@@ -1564,6 +1580,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       events,
       activeEventId,
       switchActiveWedding,
+      refreshActiveWedding,
       createNewWedding,
       deleteWedding,
       duplicateWedding,

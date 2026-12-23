@@ -1,145 +1,197 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Clock, MapPin, Plus, Eye } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { ChevronRight, Clock, Eye, ListOrdered, MapPin, Plus } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import type { EditorCeremony } from "@/lib/event.functions";
+import { useWedding } from "@/lib/wedding-store";
 import { BackLink } from "@/components/app/back-link";
+import { StepSheet, stepWord } from "@/components/app/StepSheet";
 
 export const Route = createFileRoute("/app/e/$id/programme")({
   head: () => ({ meta: [{ title: "Programme — MonInvit" }] }),
   component: ProgrammePage,
 });
 
-const CEREMONY_TYPES: Record<string, { label: string; bg: string; text: string }> = {
-  civil: { label: "Civil", bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" },
-  religieux: { label: "Religieux", bg: "bg-[#EEF1FB]", text: "text-[#3E66B0]" },
-  reception: { label: "Réception", bg: "bg-[#FDF0F3]", text: "text-[#A3163A]" },
-  dot: { label: "Dot", bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" },
-  conference: { label: "Conférence", bg: "bg-[#E8F6F8]", text: "text-[#1A7A8A]" },
-  cocktail: { label: "Cocktail", bg: "bg-[#FDF0F3]", text: "text-[#A3163A]" },
-  autre: { label: "Autre", bg: "bg-v3-border", text: "text-v3-muted" },
+/** Couleur de l'étiquette, par type d'étape enregistré en base. */
+const TAG: Record<string, { bg: string; text: string }> = {
+  civil: { bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" },
+  religieux: { bg: "bg-[#EEF1FB]", text: "text-[#3E66B0]" },
+  benediction: { bg: "bg-[#EEF1FB]", text: "text-[#3E66B0]" },
+  dot: { bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" },
+  traditionnel: { bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" },
+  diner: { bg: "bg-[#FDF0F3]", text: "text-[#A3163A]" },
+  dejeuner: { bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" },
+  autre: { bg: "bg-v3-bg", text: "text-v3-muted" },
 };
 
-function ProgrammePage() {
-  const { event, ceremonies } = useEditorEvent();
-  const { id } = Route.useParams();
+type Step = EditorCeremony & { program?: unknown; status?: string };
 
-  const isMariage = event.family === "mariage";
-  const isEntreprise = event.family === "entreprise";
+/** Ordre de la page publique : date, puis heure de début. */
+function chronological(a: Step, b: Step) {
+  const da = a.date || "9999-12-31";
+  const db = b.date || "9999-12-31";
+  if (da !== db) return da < db ? -1 : 1;
+  const ta = a.timeStart || "99:99";
+  const tb = b.timeStart || "99:99";
+  return ta < tb ? -1 : ta > tb ? 1 : 0;
+}
+
+function ProgrammePage() {
+  const { event, ceremonies, reload } = useEditorEvent();
+  const { id } = Route.useParams();
+  const { eventId: storeEventId, refreshActiveWedding } = useWedding();
+  const [editing, setEditing] = useState<Step | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  const word = stepWord(event.family);
+  const steps = useMemo(() => (ceremonies as Step[]).slice().sort(chronological), [ceremonies]);
+
+  const afterWrite = async () => {
+    await reload();
+    // L'éditeur de la page lit ses étapes dans le store : on le relit aussi.
+    if (storeEventId === id) refreshActiveWedding();
+  };
 
   return (
     <div className="px-5 pt-2 pb-12">
-      {/* Header */}
       <div className="flex h-16 items-center gap-3">
         <BackLink id={id} to="organisation" />
         <h1 className="flex-1 text-[26px] font-bold tracking-tight">Programme</h1>
-        <button
-          type="button"
-          className="inline-flex h-10 items-center gap-1.5 rounded-pilule border border-v3-border-soft bg-white px-4 text-[14px] font-semibold"
+        <Link
+          to="/app/e/$id/page"
+          params={{ id }}
+          className="inline-flex h-11 items-center gap-1.5 rounded-pilule border border-v3-border-soft bg-white px-4 text-[14px] font-semibold transition active:scale-[0.97]"
         >
           <Eye size={16} strokeWidth={1.8} />
           Aperçu
-        </button>
+        </Link>
       </div>
       <p className="mb-4 text-[14px] font-medium text-v3-muted">
-        {ceremonies.length} {isMariage ? "cérémonie" : "étape"}
-        {ceremonies.length > 1 ? "s" : ""}, dans l'ordre de votre page.
-        Maintenez pour réorganiser.
+        {steps.length === 0
+          ? `Aucune ${word.one} pour l'instant.`
+          : `${steps.length} ${steps.length > 1 ? word.many : word.one}, dans l'ordre chronologique de votre page. Touchez une carte pour la modifier.`}
       </p>
 
-      {/* Timeline */}
       <div className="relative flex flex-col gap-3">
-        {ceremonies.length > 1 && (
+        {steps.length > 1 && (
           <span
             aria-hidden="true"
-            className="absolute left-[21px] top-[30px] w-0.5 bg-v3-border-soft"
-            style={{ bottom: 60 }}
+            className="absolute top-[30px] left-[21px] w-0.5 bg-v3-border-soft"
+            style={{ bottom: 86 }}
           />
         )}
 
-        {ceremonies.map((c) => (
-          <CeremonyCard key={c.id} ceremony={c} isMariage={isMariage} />
+        {steps.map((c) => (
+          <StepCard key={c.id} step={c} onOpen={() => setEditing(c)} />
         ))}
 
-        {ceremonies.length === 0 && (
-          <div className="ml-14 rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
-            <p className="text-[14px] text-v3-muted">
-              {isMariage
-                ? "Ajoutez votre première cérémonie : civil, religieux, réception..."
-                : isEntreprise
-                  ? "Organisez votre agenda : accueil, conférences, déjeuner..."
-                  : "Ajoutez les étapes de votre événement."}
+        {steps.length === 0 && (
+          <div className="ml-14 rounded-feuille border border-v3-border bg-white px-5 py-8 text-center">
+            <span className="mx-auto grid size-12 place-items-center rounded-pilule bg-v3-bg">
+              <ListOrdered size={22} strokeWidth={1.8} />
+            </span>
+            <p className="mt-3 text-[15px] font-bold">Construisez votre programme</p>
+            <p className="mt-1 text-[13.5px] leading-snug text-v3-muted">
+              {event.family === "mariage"
+                ? "Dot, civil, religieux, réception : chaque cérémonie a sa date, son heure et son lieu."
+                : event.family === "entreprise"
+                  ? "Accueil, conférences, déjeuner : chaque session a son heure et son lieu."
+                  : "Chaque étape a sa date, son heure et son lieu."}
             </p>
           </div>
         )}
 
-        {/* Add ceremony — dashed */}
         <button
           type="button"
-          className="ml-14 flex h-14 items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-v3-hover bg-transparent text-[15px] font-bold"
+          onClick={() => setAdding(true)}
+          className="ml-14 flex h-14 items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-v3-hover bg-transparent text-[15px] font-bold transition hover:bg-white active:scale-[0.99]"
         >
           <Plus size={18} strokeWidth={2.2} />
-          Ajouter une {isMariage ? "cérémonie" : isEntreprise ? "session" : "étape"}
+          Ajouter {word.article} {word.one}
         </button>
       </div>
+
+      <StepSheet
+        open={adding || !!editing}
+        initial={editing}
+        onClose={() => {
+          setAdding(false);
+          setEditing(null);
+        }}
+        eventId={event.id}
+        family={event.family}
+        defaultDate={steps[steps.length - 1]?.date ?? event.eventDate ?? ""}
+        nextSortOrder={steps.length}
+        isPublished={event.isPublished}
+        onSaved={afterWrite}
+      />
     </div>
   );
 }
 
-function CeremonyCard({ ceremony, isMariage }: { ceremony: EditorCeremony; isMariage: boolean }) {
-  const typeInfo = CEREMONY_TYPES[ceremony.type] || CEREMONY_TYPES.autre;
-  const dateStr = ceremony.date
-    ? new Date(ceremony.date).toLocaleDateString("fr-FR", {
+function StepCard({ step, onOpen }: { step: Step; onOpen: () => void }) {
+  const tag = TAG[step.type] ?? TAG.autre;
+  const dateStr = step.date
+    ? new Date(`${step.date}T12:00:00`).toLocaleDateString("fr-FR", {
         weekday: "short",
         day: "numeric",
         month: "short",
       })
     : "";
+  const time = [step.timeStart, step.timeEnd]
+    .filter(Boolean)
+    .map((t) => t!.replace(":", " h "))
+    .join(" – ");
+  const items = Array.isArray(step.program) ? step.program.length : 0;
 
   return (
     <div className="relative flex items-start gap-3">
-      {/* Timeline dot */}
-      <span className="flex w-11 shrink-0 flex-col items-center pt-3.5">
+      <span className="flex w-11 shrink-0 flex-col items-center pt-[22px]">
         <span
           className="size-3.5 rounded-pilule bg-v3-ink"
           style={{ border: "3px solid #F6F3EF", boxShadow: "0 0 0 2px #16110F" }}
         />
       </span>
 
-      {/* Card */}
-      <div className="min-w-0 flex-1 overflow-hidden rounded-feuille border border-v3-border bg-white">
-        {/* Photo header placeholder */}
-        <div className="relative h-24 bg-v3-border">
-          <span className={`absolute left-3 top-3 inline-flex h-[26px] items-center rounded-pilule px-2.5 text-[12px] font-bold ${typeInfo.bg} ${typeInfo.text}`}>
-            {ceremony.label || typeInfo.label}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="group min-w-0 flex-1 rounded-feuille border border-v3-border bg-white px-4 py-3.5 text-left transition hover:border-v3-border-soft hover:shadow-[0_6px_18px_rgba(22,17,15,.06)] active:scale-[0.99]"
+      >
+        <span className="flex items-center gap-2">
+          <span
+            className={`inline-flex h-[26px] items-center rounded-pilule px-2.5 text-[12px] font-bold ${tag.bg} ${tag.text}`}
+          >
+            {step.label || "Étape"}
           </span>
-          {/* Drag handle */}
-          <span className="absolute right-2.5 top-2.5 text-white/80" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
-            </svg>
-          </span>
-        </div>
-
-        <div className="px-3.5 py-3 pb-3.5">
-          <b className="text-[16px]">{ceremony.name}</b>
-          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12.5px] font-semibold text-v3-muted">
-            {(dateStr || ceremony.timeStart) && (
-              <span className="flex items-center gap-1.5">
-                <Clock size={14} strokeWidth={1.8} />
-                {dateStr}
-                {ceremony.timeStart && ` · ${ceremony.timeStart.replace(":", " h ")}`}
-              </span>
-            )}
-          </div>
-          {ceremony.venue && (
-            <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-v3-muted">
-              <MapPin size={14} strokeWidth={1.8} />
-              {ceremony.venue}
-            </div>
+          {items > 0 && (
+            <span className="text-[12px] font-semibold text-v3-muted">
+              {items} temps fort{items > 1 ? "s" : ""}
+            </span>
           )}
-        </div>
-      </div>
+          <ChevronRight
+            size={18}
+            className="ml-auto shrink-0 text-v3-muted-light transition group-hover:translate-x-0.5"
+          />
+        </span>
+        <b className="mt-2 block text-[16px] leading-snug">{step.name || "Sans nom"}</b>
+        {(dateStr || time) && (
+          <span className="mt-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-v3-muted">
+            <Clock size={14} strokeWidth={1.8} />
+            {[dateStr, time].filter(Boolean).join(" · ")}
+          </span>
+        )}
+        {step.venue ? (
+          <span className="mt-1 flex items-center gap-1.5 text-[12.5px] text-v3-muted">
+            <MapPin size={14} strokeWidth={1.8} />
+            <span className="truncate">{step.venue}</span>
+          </span>
+        ) : (
+          <span className="mt-1 block text-[12.5px] font-semibold text-[#9A6512]">
+            Lieu à préciser
+          </span>
+        )}
+      </button>
     </div>
   );
 }
