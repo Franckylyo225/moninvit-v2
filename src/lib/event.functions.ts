@@ -191,6 +191,11 @@ export interface EditorEvent {
   practicalParking: string | null;
   practicalAccommodation: string | null;
   rsvpEnabled: boolean;
+  rsvpEverEnabled: boolean;
+  rsvpQuota: number | null;
+  rsvpQuotaBehavior: "message" | "hide";
+  rsvpDeadline: string | null;
+  whatsappInviteTemplate: string;
   registryEnabled: boolean;
   splashEnabled: boolean;
   pricePaid: number | null;
@@ -442,6 +447,58 @@ export const updateEvent = createServerFn({ method: "POST" })
     const updated = await db
       .update(schema.events)
       .set({ ...data.updates, updatedAt: new Date().toISOString() })
+      .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
+      .returning({ id: schema.events.id });
+    if (updated.length === 0) throw new Error(NOT_FOUND);
+
+    return { ok: true };
+  });
+
+/**
+ * Réglages de l'invitation (page Invités) : réponses en ligne, limite de places,
+ * date limite et message WhatsApp. Valeurs typées et bornées ici, en plus des
+ * contraintes de la base.
+ */
+export const updateInvitationSettings = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .validator(
+    (data: {
+      eventId: string;
+      rsvpEnabled: boolean;
+      rsvpQuota: number | null;
+      rsvpQuotaBehavior: "message" | "hide";
+      rsvpDeadline: string | null;
+      whatsappInviteTemplate: string;
+    }) =>
+      z
+        .object({
+          eventId: uuid,
+          rsvpEnabled: z.boolean(),
+          rsvpQuota: z.number().int().min(1).max(100_000).nullable(),
+          rsvpQuotaBehavior: z.enum(["message", "hide"]),
+          rsvpDeadline: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/)
+            .nullable(),
+          whatsappInviteTemplate: z.string().trim().min(1).max(1000),
+        })
+        .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { db, schema } = await import("@/db/index.server");
+    const { and, eq } = await import("drizzle-orm");
+
+    const updated = await db
+      .update(schema.events)
+      .set({
+        rsvpEnabled: data.rsvpEnabled,
+        ...(data.rsvpEnabled ? { rsvpEverEnabled: true } : {}),
+        rsvpQuota: data.rsvpQuota,
+        rsvpQuotaBehavior: data.rsvpQuotaBehavior,
+        rsvpDeadline: data.rsvpDeadline,
+        whatsappInviteTemplate: data.whatsappInviteTemplate,
+        updatedAt: new Date().toISOString(),
+      })
       .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
       .returning({ id: schema.events.id });
     if (updated.length === 0) throw new Error(NOT_FOUND);

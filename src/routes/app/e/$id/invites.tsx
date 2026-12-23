@@ -3,28 +3,17 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { guestsQuery, useInvalidateEvent } from "@/lib/event-queries";
 import { Bone, GuestListSkeleton } from "@/components/app/skeletons";
-import {
-  Search,
-  Plus,
-  Users,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Filter,
-  Download,
-  Upload,
-  MessageCircle,
-  X,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Search, Plus, Users, Settings2, ChevronRight } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import {
-  deleteGuest,
-} from "@/lib/event.functions";
-import type { Guest, RsvpRow, EditorCeremony } from "@/lib/event.functions";
-import { GuestSheet } from "@/components/guests/GuestSheet";
+import { deleteGuest } from "@/lib/event.functions";
+import type { Guest, RsvpRow } from "@/lib/event.functions";
+import { toast } from "sonner";
+import { GuestSheet, guestGroupLabel } from "@/components/guests/GuestSheet";
 import { GuestImportSheet } from "@/components/guests/GuestImportSheet";
-import { GuestDetailSheet } from "@/components/guests/GuestDetailSheet";
+import { GuestDetailSheet, WhatsAppIcon } from "@/components/guests/GuestDetailSheet";
+import { InvitationSettingsSheet } from "@/components/guests/InvitationSettingsSheet";
+import { RelanceSheet } from "@/components/guests/RelanceSheet";
+import { isCustomTemplate } from "@/lib/invite-message";
 import { BackLink } from "@/components/app/back-link";
 
 const EMPTY_GUESTS: Guest[] = [];
@@ -48,8 +37,16 @@ function guestRsvpStatus(guest: Guest, rsvps: RsvpRow[]): RsvpStatus {
 }
 
 const AVATAR_COLORS = [
-  "#E82050", "#3E66B0", "#C98A1B", "#8A4A6A", "#1F8A55", "#6B625E", "#A3163A",
-  "#2D7A9C", "#7C5BBF", "#D4722A",
+  "#E82050",
+  "#3E66B0",
+  "#C98A1B",
+  "#8A4A6A",
+  "#1F8A55",
+  "#6B625E",
+  "#A3163A",
+  "#2D7A9C",
+  "#7C5BBF",
+  "#D4722A",
 ];
 
 function avatarColor(name: string): string {
@@ -58,21 +55,8 @@ function avatarColor(name: string): string {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-const GUEST_TYPES: Record<string, string> = {
-  parent_mariee: "Parent mariée",
-  parent_marie: "Parent marié",
-  ami_mariee: "Ami mariée",
-  ami_marie: "Ami marié",
-  collegue_mariee: "Collègue mariée",
-  collegue_marie: "Collègue marié",
-  vip: "VIP",
-  intervenant: "Intervenant",
-  partenaire: "Partenaire",
-  autre: "Autre",
-};
-
 function InvitesPage() {
-  const { event, ceremonies } = useEditorEvent();
+  const { event, ceremonies, reload } = useEditorEvent();
   const { id } = Route.useParams();
 
   const guestsData = useQuery(guestsQuery(id));
@@ -83,7 +67,8 @@ function InvitesPage() {
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState<RsvpStatus | "all">("all");
-  const [sheet, setSheet] = useState<"add" | "import" | null>(null);
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<"add" | "import" | "settings" | "relance" | null>(null);
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [detailGuest, setDetailGuest] = useState<Guest | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -108,8 +93,24 @@ function InvitesPage() {
     if (statusFilter !== "all") {
       list = list.filter((g) => guestRsvpStatus(g, rsvps) === statusFilter);
     }
+    if (groupFilter) list = list.filter((g) => g.guestType === groupFilter);
     return list;
-  }, [guests, rsvps, query, statusFilter]);
+  }, [guests, rsvps, query, statusFilter, groupFilter]);
+
+  // Groupes réellement présents dans la liste, pour les filtres.
+  const groupsInList = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const g of guests) {
+      if (!g.guestType || g.guestType === "autre" || !guestGroupLabel(g.guestType)) continue;
+      seen.set(g.guestType, (seen.get(g.guestType) ?? 0) + 1);
+    }
+    return [...seen.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+  }, [guests]);
+
+  const pendingGuests = useMemo(
+    () => guests.filter((g) => guestRsvpStatus(g, rsvps) === "pending"),
+    [guests, rsvps],
+  );
 
   const stats = useMemo(() => {
     let confirmed = 0;
@@ -129,7 +130,13 @@ function InvitesPage() {
   }, [guests, rsvps]);
 
   const handleDelete = async (guestId: string) => {
-    await deleteGuest({ data: { guestId } });
+    try {
+      await deleteGuest({ data: { guestId } });
+      toast.success("Invité retiré");
+    } catch (e) {
+      console.error("[guests] delete", e);
+      toast.error("La suppression n'a pas abouti. Réessayez.");
+    }
     await loadGuests();
   };
 
@@ -166,10 +173,11 @@ function InvitesPage() {
         </button>
         <button
           type="button"
-          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
-          aria-label="Filtrer"
+          onClick={() => setSheet("settings")}
+          className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
+          aria-label="Réglages de l'invitation"
         >
-          <SlidersHorizontal size={20} strokeWidth={1.8} />
+          <Settings2 size={20} strokeWidth={1.8} />
         </button>
       </div>
 
@@ -190,7 +198,10 @@ function InvitesPage() {
 
       {/* Summary card : en squelette tant que les chiffres ne sont pas là. */}
       {loading ? (
-        <div aria-hidden="true" className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
+        <div
+          aria-hidden="true"
+          className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5"
+        >
           <div className="flex items-end gap-2">
             <Bone className="h-10 w-12" />
             <Bone className="mb-1 h-3.5 w-48" />
@@ -203,80 +214,128 @@ function InvitesPage() {
           </div>
         </div>
       ) : (
-      <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
-        <div className="flex items-baseline gap-2">
-          <b className="text-[40px] leading-none tracking-tighter">{stats.totalHeads}</b>
-          <span className="text-[14px] text-v3-muted">
-            personnes attendues · {stats.total} invités
-          </span>
-        </div>
-        {/* Stacked bar */}
-        <div className="mt-3.5 flex h-2.5 gap-[3px] overflow-hidden rounded-[10px]">
-          {stats.confirmed > 0 && (
-            <span
-              className="rounded-[10px] bg-v3-ink"
-              style={{ width: `${(stats.confirmed / totalBar) * 100}%` }}
-            />
-          )}
+        <div className="mt-1.5 rounded-feuille border border-v3-border bg-white p-4.5">
+          <div className="flex items-baseline gap-2">
+            <b className="text-[40px] leading-none tracking-tighter">{stats.totalHeads}</b>
+            <span className="text-[14px] text-v3-muted">
+              personnes attendues · {stats.total} invités
+            </span>
+          </div>
+          {/* Stacked bar */}
+          <div className="mt-3.5 flex h-2.5 gap-[3px] overflow-hidden rounded-[10px]">
+            {stats.confirmed > 0 && (
+              <span
+                className="rounded-[10px] bg-v3-ink"
+                style={{ width: `${(stats.confirmed / totalBar) * 100}%` }}
+              />
+            )}
+            {stats.pending > 0 && (
+              <span
+                className="rounded-[10px] bg-[#E9B44C]"
+                style={{ width: `${(stats.pending / totalBar) * 100}%` }}
+              />
+            )}
+            {stats.declined > 0 && (
+              <span
+                className="rounded-[10px] bg-v3-border-soft"
+                style={{ width: `${(stats.declined / totalBar) * 100}%` }}
+              />
+            )}
+          </div>
+          {/* Legend */}
+          <div className="mt-2.5 flex gap-4 text-[12.5px] font-semibold">
+            <span className="flex items-center gap-1.5">
+              <i className="inline-block size-2 rounded-pilule bg-v3-ink" />
+              {stats.confirmed} viennent
+            </span>
+            <span className="flex items-center gap-1.5">
+              <i className="inline-block size-2 rounded-pilule bg-[#E9B44C]" />
+              {stats.pending} en attente
+            </span>
+            <span className="flex items-center gap-1.5 text-v3-muted">
+              <i className="inline-block size-2 rounded-pilule bg-v3-border-soft" />
+              {stats.declined} non
+            </span>
+          </div>
+          {/* Relance CTA */}
           {stats.pending > 0 && (
-            <span
-              className="rounded-[10px] bg-[#E9B44C]"
-              style={{ width: `${(stats.pending / totalBar) * 100}%` }}
-            />
-          )}
-          {stats.declined > 0 && (
-            <span
-              className="rounded-[10px] bg-v3-border-soft"
-              style={{ width: `${(stats.declined / totalBar) * 100}%` }}
-            />
+            <button
+              type="button"
+              onClick={() => setSheet("relance")}
+              className="mt-4 flex h-12 w-full items-center justify-center gap-2.5 rounded-pilule bg-v3-ink text-[14.5px] font-bold text-white transition active:scale-[0.98]"
+            >
+              <WhatsAppIcon />
+              Relancer {stats.pending > 1 ? `les ${stats.pending} invités` : "l'invité"} en attente
+            </button>
           )}
         </div>
-        {/* Legend */}
-        <div className="mt-2.5 flex gap-4 text-[12.5px] font-semibold">
-          <span className="flex items-center gap-1.5">
-            <i className="inline-block size-2 rounded-pilule bg-v3-ink" />
-            {stats.confirmed} viennent
-          </span>
-          <span className="flex items-center gap-1.5">
-            <i className="inline-block size-2 rounded-pilule bg-[#E9B44C]" />
-            {stats.pending} en attente
-          </span>
-          <span className="flex items-center gap-1.5 text-v3-muted">
-            <i className="inline-block size-2 rounded-pilule bg-v3-border-soft" />
-            {stats.declined} non
-          </span>
-        </div>
-        {/* Relance CTA */}
-        {stats.pending > 0 && (
-          <button
-            type="button"
-            className="mt-4 flex h-[46px] w-full items-center justify-center gap-2.5 rounded-pilule bg-v3-ink text-[14.5px] font-bold text-white"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.4-2-1.4-2.4-2.4l1-1-1-2z" fill="currentColor" stroke="none" /></svg>
-            Relancer les {stats.pending} en attente
-          </button>
-        )}
-      </div>
       )}
+
+      {/* Réglages de l'invitation */}
+      <button
+        type="button"
+        onClick={() => setSheet("settings")}
+        className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-feuille border border-v3-border bg-white px-4 py-2.5 text-left transition active:scale-[0.99]"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-v3-bg">
+          <Settings2 size={19} strokeWidth={1.8} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[15px] leading-tight">Réglages de l'invitation</b>
+          <span className="mt-0.5 block truncate text-[12.5px] font-semibold text-v3-muted">
+            {event.rsvpEnabled
+              ? event.rsvpQuota
+                ? `Réponses ouvertes · ${stats.totalHeads}/${event.rsvpQuota} places`
+                : "Réponses ouvertes · sans limite"
+              : "Réponses en ligne désactivées"}
+            {" · "}
+            {isCustomTemplate(event.whatsappInviteTemplate, event.family)
+              ? "message personnalisé"
+              : "message proposé"}
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-v3-muted-light" />
+      </button>
 
       {/* Filter chips */}
       <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1.5 scrollbar-none">
-        {([
-          { key: "all" as const, label: "Tous" },
-          { key: "confirmed" as const, label: "Viennent" },
-          { key: "pending" as const, label: "En attente" },
-        ] as const).map((s) => (
+        {(
+          [
+            { key: "all" as const, label: "Tous", n: stats.total },
+            { key: "confirmed" as const, label: "Viennent", n: stats.confirmed },
+            { key: "pending" as const, label: "En attente", n: stats.pending },
+            { key: "declined" as const, label: "Ne viennent pas", n: stats.declined },
+          ] as const
+        )
+          .filter((c) => c.key === "all" || c.n > 0 || statusFilter === c.key)
+          .map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={statusFilter === c.key}
+              onClick={() => setStatusFilter(c.key)}
+              className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule px-4 text-[14px] font-semibold transition active:scale-[0.97] ${
+                statusFilter === c.key
+                  ? "border border-v3-ink bg-v3-ink text-white"
+                  : "border border-v3-border-soft bg-white"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        {groupsInList.map((g) => (
           <button
-            key={s.key}
+            key={g}
             type="button"
-            onClick={() => setStatusFilter(s.key)}
-            className={`inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-pilule px-4 text-[14px] font-semibold transition ${
-              statusFilter === s.key
+            aria-pressed={groupFilter === g}
+            onClick={() => setGroupFilter(groupFilter === g ? null : g)}
+            className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule px-4 text-[14px] font-semibold transition active:scale-[0.97] ${
+              groupFilter === g
                 ? "border border-v3-ink bg-v3-ink text-white"
-                : "border border-v3-border-soft bg-white"
+                : "border border-dashed border-v3-hover bg-white"
             }`}
           >
-            {s.label}
+            {guestGroupLabel(g)}
           </button>
         ))}
       </div>
@@ -284,12 +343,22 @@ function InvitesPage() {
       {/* Selection bar */}
       {isSelectMode && (
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-[14px] font-bold">{selectedIds.size} sélectionné{selectedIds.size > 1 ? "s" : ""}</span>
+          <span className="text-[14px] font-bold">
+            {selectedIds.size} sélectionné{selectedIds.size > 1 ? "s" : ""}
+          </span>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={selectAll} className="text-[13px] font-bold text-v3-muted">
+            <button
+              type="button"
+              onClick={selectAll}
+              className="text-[13px] font-bold text-v3-muted"
+            >
               Tout sélectionner
             </button>
-            <button type="button" onClick={clearSelection} className="text-[13px] font-bold text-framboise-500">
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="text-[13px] font-bold text-framboise-500"
+            >
               Annuler
             </button>
           </div>
@@ -326,11 +395,12 @@ function InvitesPage() {
             const isSelected = selectedIds.has(g.id);
             const bgColor = avatarColor(g.name);
 
-            const statusPill = status === "confirmed"
-              ? { label: "Vient", bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" }
-              : status === "pending"
-                ? { label: "En attente", bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" }
-                : { label: "Ne vient pas", bg: "bg-[#F3EEEA]", text: "text-v3-muted" };
+            const statusPill =
+              status === "confirmed"
+                ? { label: "Vient", bg: "bg-[#E6F6EC]", text: "text-[#1F8A55]" }
+                : status === "pending"
+                  ? { label: "En attente", bg: "bg-[#FFF4E0]", text: "text-[#9A6512]" }
+                  : { label: "Ne vient pas", bg: "bg-[#F3EEEA]", text: "text-v3-muted" };
 
             return (
               <button
@@ -340,15 +410,28 @@ function InvitesPage() {
                   if (isSelectMode) toggleSelect(g.id);
                   else setDetailGuest(g);
                 }}
-                onContextMenu={(e) => { e.preventDefault(); toggleSelect(g.id); }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  toggleSelect(g.id);
+                }}
                 className="flex w-full items-center gap-3 border-b border-[#ECE6E1] py-3 text-left"
               >
                 {isSelectMode ? (
-                  <div className={`grid size-11 shrink-0 place-items-center rounded-pilule border-2 transition ${
-                    isSelected ? "border-framboise-500 bg-framboise-500" : "border-v3-border-soft bg-white"
-                  }`}>
+                  <div
+                    className={`grid size-11 shrink-0 place-items-center rounded-pilule border-2 transition ${
+                      isSelected
+                        ? "border-framboise-500 bg-framboise-500"
+                        : "border-v3-border-soft bg-white"
+                    }`}
+                  >
                     {isSelected && (
-                      <svg className="size-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <svg
+                        className="size-5 text-white"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                      >
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                     )}
@@ -364,11 +447,13 @@ function InvitesPage() {
                 <span className="min-w-0 flex-1">
                   <b className="block text-[15px]">{g.name}</b>
                   <span className="text-[12.5px] text-v3-muted">
-                    {g.groupName || GUEST_TYPES[g.guestType] || "Invité"}
+                    {g.groupName || guestGroupLabel(g.guestType) || "Invité"}
                     {g.allowedPlusOnes > 0 && ` · ${1 + g.allowedPlusOnes} pers.`}
                   </span>
                 </span>
-                <span className={`inline-flex h-[26px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold ${statusPill.bg} ${statusPill.text}`}>
+                <span
+                  className={`inline-flex h-[26px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold ${statusPill.bg} ${statusPill.text}`}
+                >
                   {statusPill.label}
                 </span>
               </button>
@@ -391,42 +476,82 @@ function InvitesPage() {
         <Plus size={26} strokeWidth={2.4} />
       </button>
 
-      {/* Guest detail sheet */}
       {detailGuest && (
         <GuestDetailSheet
           guest={detailGuest}
           rsvps={rsvps}
           ceremonies={ceremonies}
-          eventSlug={event.slug}
-          eventTitle={event.partner1Name && event.partner2Name ? `${event.partner1Name} & ${event.partner2Name}` : event.partner1Name || ""}
-          eventDate={event.eventDate ? new Date(event.eventDate).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : ""}
+          event={event}
+          avatarColor={avatarColor(detailGuest.name)}
           onClose={() => setDetailGuest(null)}
-          onEdit={() => { setEditingGuest(detailGuest); setDetailGuest(null); }}
+          onEdit={() => {
+            setEditingGuest(detailGuest);
+            setDetailGuest(null);
+          }}
+          onEditMessage={() => {
+            setDetailGuest(null);
+            setSheet("settings");
+          }}
         />
       )}
 
-      {/* Add/edit sheet */}
       {(sheet === "add" || editingGuest) && (
         <GuestSheet
+          key={editingGuest?.id ?? "new"}
           guest={editingGuest}
           eventId={event.id}
           ceremonies={ceremonies}
           family={event.family}
-          onClose={() => { setSheet(null); setEditingGuest(null); }}
-          onSaved={() => { setSheet(null); setEditingGuest(null); loadGuests(); }}
-          onDelete={editingGuest ? () => { handleDelete(editingGuest.id); setEditingGuest(null); } : undefined}
+          onClose={() => {
+            setSheet(null);
+            setEditingGuest(null);
+          }}
+          onSaved={() => {
+            setSheet(null);
+            setEditingGuest(null);
+            loadGuests();
+          }}
+          onDelete={
+            editingGuest
+              ? async () => {
+                  const gid = editingGuest.id;
+                  setEditingGuest(null);
+                  await handleDelete(gid);
+                }
+              : undefined
+          }
+          onImport={() => setSheet("import")}
         />
       )}
 
-      {/* Import sheet */}
       {sheet === "import" && (
         <GuestImportSheet
           eventId={event.id}
           ceremonies={ceremonies}
           onClose={() => setSheet(null)}
-          onImported={() => { setSheet(null); loadGuests(); }}
+          onImported={() => {
+            setSheet(null);
+            loadGuests();
+          }}
         />
       )}
+
+      <InvitationSettingsSheet
+        open={sheet === "settings"}
+        onClose={() => setSheet(null)}
+        event={event}
+        confirmedSeats={stats.totalHeads}
+        sampleGuestName={guests[0]?.name}
+        onSaved={() => reload()}
+      />
+
+      <RelanceSheet
+        open={sheet === "relance"}
+        onClose={() => setSheet(null)}
+        event={event}
+        pending={pendingGuests}
+        onEditMessage={() => setSheet("settings")}
+      />
     </div>
   );
 }

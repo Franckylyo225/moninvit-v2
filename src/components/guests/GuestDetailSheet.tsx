@@ -1,182 +1,287 @@
-import { X, Phone, Users, MessageCircle, Send } from "lucide-react";
-import type { Guest, RsvpRow, EditorCeremony } from "@/lib/event.functions";
+import { useState } from "react";
+import { Check, Copy, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { v3Primary, v3Secondary } from "@/components/app/v3-form";
+import type { Guest, RsvpRow, EditorCeremony, EditorEvent } from "@/lib/event.functions";
+import { buildGuestInviteUrl, createWhatsAppInviteUrl } from "@/lib/whatsapp-invite";
+import { effectiveInviteTemplate, eventNames, renderInviteMessage } from "@/lib/invite-message";
+import { guestGroupLabel } from "@/components/guests/GuestSheet";
+import { cn } from "@/lib/utils";
 
-interface GuestDetailSheetProps {
+interface Props {
   guest: Guest;
   rsvps: RsvpRow[];
   ceremonies: EditorCeremony[];
-  eventSlug: string | null;
-  eventTitle: string;
-  eventDate: string;
+  event: EditorEvent;
+  avatarColor: string;
   onClose: () => void;
   onEdit: () => void;
+  onEditMessage: () => void;
 }
 
-const GUEST_TYPES: Record<string, string> = {
-  parent_mariee: "Famille de la mariée",
-  parent_marie: "Famille du marié",
-  ami_mariee: "Amis d'elle",
-  ami_marie: "Amis de lui",
-  collegue_mariee: "Collègues d'elle",
-  collegue_marie: "Collègues de lui",
-  vip: "VIP",
-  intervenant: "Intervenant",
-  partenaire: "Partenaire",
-  autre: "Autre",
-};
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
+export function WhatsAppIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z" />
+      <path
+        d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.4-2-1.4-2.4-2.4l1-1-1-2z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
 
 export function GuestDetailSheet({
   guest,
   rsvps,
   ceremonies,
-  eventSlug,
-  eventTitle,
-  eventDate,
+  event,
+  avatarColor,
   onClose,
   onEdit,
-}: GuestDetailSheetProps) {
-  const guestRsvps = rsvps.filter((r) => r.guestId === guest.id);
-  const hasResponded = guestRsvps.length > 0;
-  const isAttending = guestRsvps.some((r) => r.attending);
-  const companions = guestRsvps.reduce((a, r) => a + (r.attending ? r.companions : 0), 0);
-  const personCount = isAttending ? 1 + companions : 0;
+  onEditMessage,
+}: Props) {
+  const [copied, setCopied] = useState(false);
+  const own = rsvps.filter((r) => r.guestId === guest.id);
+  const responded = own.length > 0;
+  const attending = own.some((r) => r.attending);
+  const companions = own.reduce((a, r) => Math.max(a, r.attending ? r.companions : 0), 0);
+  const answeredAt = own.map((r) => r.createdAt).sort()[0];
+  const guestMessage = own.find((r) => r.message?.trim())?.message?.trim() || guest.message?.trim();
 
-  const statusLabel = !hasResponded ? "En attente de réponse" : isAttending ? "Vient" : "Ne vient pas";
-  const statusColor = !hasResponded
-    ? "bg-amber-100 text-amber-700"
-    : isAttending
-      ? "bg-green-100 text-green-700"
-      : "bg-red-100 text-red-700";
+  const status = !responded
+    ? { label: "En attente", cls: "bg-[#FFF4E0] text-[#9A6512]" }
+    : attending
+      ? { label: "Vient", cls: "bg-[#E6F6EC] text-[#1F8A55]" }
+      : { label: "Ne vient pas", cls: "bg-[#F3EEEA] text-v3-muted" };
 
-  const phone = guest.phone || "";
-  const maskedPhone = phone
-    ? phone.slice(0, 10) + " •• •• " + phone.slice(-2)
-    : "—";
+  const initials = guest.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  const group = GUEST_TYPES[guest.guestType] || guest.groupName || "—";
+  // Un brouillon a déjà un slug, mais sa page n'est pas visible : pas de lien à envoyer.
+  const live = event.isPublished && !!event.slug;
+  const link = live ? buildGuestInviteUrl(event.slug!, guest.inviteToken) : "";
+  const message = renderInviteMessage({
+    template: effectiveInviteTemplate(event.whatsappInviteTemplate, event.family),
+    guestName: guest.name,
+    names: eventNames(event.partner1Name, event.partner2Name),
+    eventDate: event.eventDate,
+    slug: live ? event.slug : null,
+    inviteToken: guest.inviteToken,
+  });
+  const waUrl = createWhatsAppInviteUrl(guest.phone ?? undefined, message);
+  const waChat = createWhatsAppInviteUrl(guest.phone ?? undefined, "");
 
-  const history: Array<{ label: string; date: string }> = [];
-  const invitedDate = new Date(guest.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-  history.push({ label: "Invitation envoyée sur WhatsApp", date: invitedDate });
-  if (!hasResponded) {
-    history.push({ label: "Pas de réponse à ce jour", date: new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
-    history.push({ label: "Relance prête à envoyer", date: "aujourd'hui" });
-  } else {
-    const rsvpDate = new Date(guestRsvps[0].createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-    history.push({ label: isAttending ? "Présence confirmée" : "A décliné l'invitation", date: rsvpDate });
-  }
+  const invitedTo =
+    ceremonies.length > 1
+      ? ceremonies.filter((c) => guest.ceremonyIds.includes(c.id)).map((c) => c.name)
+      : [];
 
-  const firstName = guest.name.split(" ")[0];
-  const publicUrl = eventSlug ? `moninvit.com/e/${eventSlug}` : "";
-  const whatsappMessage = !hasResponded
-    ? `Bonsoir ${firstName}, ${eventTitle} seraient heureux de vous compter parmi eux le ${eventDate}. Merci de répondre avant le — : ${publicUrl}`
-    : "";
-  const whatsappLink = phone
-    ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappMessage)}`
-    : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Copie impossible. Sélectionnez le lien à la main.");
+    }
+  };
+
+  const rows: Array<[string, string]> = [
+    ["Téléphone", guest.phone || "Non renseigné"],
+    ...(guest.email ? ([["E-mail", guest.email]] as Array<[string, string]>) : []),
+    [
+      "Groupe",
+      [guestGroupLabel(guest.guestType), guest.groupName].filter(Boolean).join(" · ") || "Aucun",
+    ],
+    [
+      "Invitation pour",
+      `${1 + guest.allowedPlusOnes} personne${guest.allowedPlusOnes > 0 ? "s" : ""}`,
+    ],
+    ...(invitedTo.length
+      ? ([["Invité·e à", invitedTo.join(", ")]] as Array<[string, string]>)
+      : []),
+  ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
-      <div
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-feuille bg-greige"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between px-5 pb-2 pt-5">
-          <div className="flex-1">
-            <div className="flex items-center gap-3">
-              <div className="grid size-12 shrink-0 place-items-center rounded-full bg-encre-100 text-[14px] font-bold text-encre-600">
-                {guest.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="font-titre text-[22px] font-semibold">{guest.name}</h2>
-                <span className={`mt-0.5 inline-block rounded-pilule px-2 py-0.5 text-[11px] font-bold ${statusColor}`}>
-                  {statusLabel}
+    <BottomSheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={guest.name}
+      hideAction
+      footer={
+        !live ? (
+          <button type="button" onClick={onClose} className={cn(v3Secondary, "flex-1")}>
+            Fermer
+          </button>
+        ) : !responded && waUrl ? (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(v3Primary, "flex-1")}
+          >
+            <WhatsAppIcon />
+            Envoyer sur WhatsApp
+          </a>
+        ) : waChat ? (
+          <a
+            href={waChat}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(v3Secondary, "flex-1")}
+          >
+            <WhatsAppIcon />
+            Écrire sur WhatsApp
+          </a>
+        ) : (
+          <button type="button" onClick={() => void copy()} className={cn(v3Primary, "flex-1")}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+            {copied ? "Lien copié" : "Copier son lien personnel"}
+          </button>
+        )
+      }
+    >
+      <div className="space-y-5 pb-2">
+        <div className="-mt-1 flex items-center gap-3">
+          <span
+            className="grid size-12 shrink-0 place-items-center rounded-pilule text-[15px] font-bold text-white"
+            style={{ backgroundColor: avatarColor }}
+          >
+            {initials}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span
+              className={cn(
+                "inline-flex h-[26px] items-center rounded-pilule px-2.5 text-[12px] font-bold",
+                status.cls,
+              )}
+            >
+              {status.label}
+            </span>
+            <span className="mt-1 block text-[12.5px] font-semibold text-v3-muted">
+              {responded && answeredAt
+                ? attending
+                  ? `A répondu le ${fmtDay(answeredAt)} · ${1 + companions} personne${companions > 0 ? "s" : ""}`
+                  : `A répondu le ${fmtDay(answeredAt)}`
+                : `Ajouté·e le ${fmtDay(guest.createdAt)}`}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white px-4 text-[14px] font-bold transition active:scale-[0.97]"
+          >
+            <Pencil size={15} strokeWidth={2} />
+            Modifier
+          </button>
+        </div>
+
+        <dl className="overflow-hidden rounded-[20px] border border-v3-border bg-white">
+          {rows.map(([k, v], i) => (
+            <div
+              key={k}
+              className={cn(
+                "flex items-start justify-between gap-4 px-4 py-3",
+                i > 0 && "border-t border-v3-border",
+              )}
+            >
+              <dt className="shrink-0 text-[13.5px] font-semibold text-v3-muted">{k}</dt>
+              <dd className="min-w-0 text-right text-[14px] font-bold break-words">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {guestMessage ? (
+          <div>
+            <p className="mb-2 text-[11.5px] font-extrabold tracking-[0.08em] text-v3-muted uppercase">
+              Son mot
+            </p>
+            <p className="rounded-[18px] border border-v3-border bg-white px-4 py-3 text-[14px] leading-snug italic">
+              « {guestMessage} »
+            </p>
+          </div>
+        ) : null}
+
+        {live ? (
+          <>
+            <div>
+              <p className="mb-2 text-[11.5px] font-extrabold tracking-[0.08em] text-v3-muted uppercase">
+                Lien personnel
+              </p>
+              <div className="flex items-center gap-2 rounded-[18px] border border-v3-border bg-white py-1.5 pr-1.5 pl-4">
+                <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">
+                  {link.replace(/^https:\/\//, "")}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => void copy()}
+                  className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule bg-v3-bg px-3.5 text-[13.5px] font-bold transition active:scale-[0.97]"
+                >
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? "Copié" : "Copier"}
+                </button>
               </div>
+              <p className="mt-1.5 text-[12.5px] font-medium text-v3-muted">
+                Ce lien reconnaît {guest.name.split(/\s+/)[0]} : sa réponse arrive directement dans
+                votre liste.
+              </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={onEdit} className="text-[14px] font-bold text-framboise-500">
-              Modifier
-            </button>
-            <button type="button" onClick={onClose} className="grid size-8 place-items-center rounded-full hover:bg-encre-100">
-              <X className="size-4" />
-            </button>
-          </div>
-        </div>
 
-        {/* Info rows */}
-        <div className="mx-5 mt-3 overflow-hidden rounded-carte bg-white ring-1 ring-encre-100">
-          <div className="flex items-center justify-between border-b border-encre-100 px-4 py-3">
-            <span className="text-[13px] text-encre-500">Téléphone</span>
-            <span className="text-[14px] font-bold">{maskedPhone}</span>
-          </div>
-          <div className="flex items-center justify-between border-b border-encre-100 px-4 py-3">
-            <span className="text-[13px] text-encre-500">Groupe</span>
-            <span className="text-[14px] font-bold">{group}</span>
-          </div>
-          <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-[13px] text-encre-500">Invitation pour</span>
-            <span className="text-[14px] font-bold">{personCount > 0 ? `${personCount} personne${personCount > 1 ? "s" : ""}` : `${1 + guest.allowedPlusOnes} personne${guest.allowedPlusOnes > 0 ? "s" : ""}`}</span>
-          </div>
-        </div>
-
-        {/* History */}
-        <div className="mx-5 mt-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Historique</p>
-          <div className="mt-2 flex flex-col gap-2">
-            {history.map((h, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className={`size-2 rounded-full ${i === history.length - 1 && !hasResponded ? "bg-encre-300" : "bg-encre-900"}`} />
-                  <span className="text-[14px]">{h.label}</span>
+            {!responded && (
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="text-[11.5px] font-extrabold tracking-[0.08em] text-v3-muted uppercase">
+                    Message envoyé
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onEditMessage}
+                    className="h-9 text-[13px] font-bold text-v3-ink underline underline-offset-2"
+                  >
+                    Modifier le message
+                  </button>
                 </div>
-                <span className="text-[12px] text-encre-500">{h.date}</span>
+                <div className="rounded-[20px] bg-[#EFEAE2] p-3">
+                  <p className="rounded-[14px] rounded-tl-[4px] bg-[#DCF8C6] px-3.5 py-2.5 text-[14px] leading-snug break-words whitespace-pre-wrap shadow-[0_1px_1px_rgba(0,0,0,.08)]">
+                    {message}
+                  </p>
+                </div>
+                {!waUrl && (
+                  <p className="mt-2 text-[12.5px] font-semibold text-[#9A6512]">
+                    {guest.phone
+                      ? "Ce numéro n'est pas reconnu par WhatsApp. Vérifiez-le, ou copiez le lien."
+                      : "Ajoutez son numéro pour envoyer le message sur WhatsApp, ou copiez le lien."}
+                  </p>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* WhatsApp message */}
-        {!hasResponded && whatsappMessage && (
-          <div className="mx-5 mt-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-encre-500">Message de relance</p>
-              <button type="button" className="text-[13px] font-bold text-framboise-500">
-                Modifier le modèle
-              </button>
-            </div>
-            <div className="mt-2 rounded-carte bg-[#DCF8C6] px-4 py-3 text-[13px] leading-relaxed text-encre-900">
-              {whatsappMessage}
-            </div>
-            <p className="mt-1 text-[11px] text-encre-500">Le prénom est inséré automatiquement.</p>
-          </div>
+            )}
+          </>
+        ) : (
+          <p className="rounded-[18px] border border-v3-border bg-v3-bg px-4 py-3 text-[13.5px] leading-snug font-semibold text-v3-muted">
+            Le lien personnel de chaque invité sera disponible dès que votre page sera publiée.
+          </p>
         )}
-
-        {/* CTA */}
-        <div className="p-5">
-          {!hasResponded && whatsappLink ? (
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-bouton bg-[#25D366] text-[16px] font-extrabold text-white transition hover:bg-[#20BD5A]"
-            >
-              <MessageCircle className="size-5" />
-              Envoyer sur WhatsApp
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-[48px] w-full items-center justify-center rounded-bouton border border-encre-200 bg-white text-[14px] font-bold transition hover:bg-encre-50"
-            >
-              Fermer
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+    </BottomSheet>
   );
 }
