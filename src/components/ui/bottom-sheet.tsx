@@ -13,6 +13,10 @@ interface BottomSheetProps {
   onAction?: () => void;
   /** Grise le bouton d'action (formulaire incomplet). */
   actionDisabled?: boolean;
+  /** Retire le bouton d'action de l'en-tête (les actions sont dans `footer`). */
+  hideAction?: boolean;
+  /** Barre d'actions fixée sous le contenu défilant. */
+  footer?: ReactNode;
 }
 
 export function BottomSheet({
@@ -24,6 +28,8 @@ export function BottomSheet({
   actionLabel = "Terminer",
   onAction,
   actionDisabled = false,
+  hideAction = false,
+  footer,
 }: BottomSheetProps) {
   const vv = useVisualViewport();
 
@@ -54,18 +60,22 @@ export function BottomSheet({
           </div>
 
           <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-3">
-            <h2 className="min-w-0 font-site text-[20px] font-bold leading-tight tracking-tight">{title}</h2>
-            <button
-              type="button"
-              disabled={actionDisabled}
-              onClick={() => {
-                onAction?.();
-                onOpenChange(false);
-              }}
-              className="flex h-10 shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
-            >
-              {actionLabel}
-            </button>
+            <h2 className="min-w-0 font-site text-[20px] font-bold leading-tight tracking-tight">
+              {title}
+            </h2>
+            {hideAction ? null : (
+              <button
+                type="button"
+                disabled={actionDisabled}
+                onClick={() => {
+                  onAction?.();
+                  onOpenChange(false);
+                }}
+                className="flex h-10 shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
+              >
+                {actionLabel}
+              </button>
+            )}
           </header>
 
           <div
@@ -78,6 +88,14 @@ export function BottomSheet({
           >
             {children}
           </div>
+          {footer ? (
+            <div
+              className="flex items-center gap-2.5 border-t border-v3-border bg-white px-5 pt-3"
+              style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
+            >
+              {footer}
+            </div>
+          ) : null}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
