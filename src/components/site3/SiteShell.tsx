@@ -4,6 +4,7 @@ import "@/styles/site3.css";
 import { ShellCss, ShellFooter, ShellHeader } from "./ShellParts";
 import { MenuMenu } from "./MenuPart";
 import { setupReveal } from "./reveal";
+import { StickyCta } from "./StickyCta";
 
 /**
  * Gabarit du site vitrine V3 : en-tête, menu mobile (maquette W00), pied de page.
@@ -24,6 +25,7 @@ export function SiteShell({ css, children }: { css?: string; children: React.Rea
       <Site3Header />
       <main ref={mainRef}>{children}</main>
       <ShellFooter />
+      <StickyCta />
     </div>
   );
 }

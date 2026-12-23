@@ -232,3 +232,11 @@
   .site3 .mnu-grid>:nth-child(6){animation-delay:.2s}
 }
 @keyframes mnu-in{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+
+/* Bouton « Commencer gratuitement » qui suit le défilement (StickyCta.tsx).
+   Centré par les marges : le transform ne sert qu'au glissement vertical, ce
+   qui laisse intacts les effets génériques des boutons (survol, appui). */
+.site3 .s3-sticky-cta{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;height:54px;padding:0 30px;box-shadow:0 18px 36px -14px rgba(232,32,80,.55),0 2px 6px rgba(22,17,15,.12);transform:translateY(calc(100% + 40px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s ease,visibility 0s linear .55s,background-color .18s ease,box-shadow .18s ease}
+.site3 .s3-sticky-cta.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s ease,visibility 0s,background-color .18s ease,box-shadow .18s ease}
+@media (max-width:760px){.site3 .s3-sticky-cta{height:52px;padding:0 26px;font-size:15.5px}}
+@media (prefers-reduced-motion:reduce){.site3 .s3-sticky-cta,.site3 .s3-sticky-cta.on{transform:none;transition:opacity .2s ease,visibility 0s linear .2s}.site3 .s3-sticky-cta.on{transition:opacity .2s ease}}
