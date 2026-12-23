@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageShell } from "@/components/site/SiteChrome";
+import { Accent, LegalBody, Meta, Section, SitePage } from "@/components/site3/SitePage";
 import { LEGAL_ENTITY } from "@/lib/legal-entity";
 
 export const Route = createFileRoute("/termes-et-conditions")({
@@ -24,11 +24,11 @@ export const Route = createFileRoute("/termes-et-conditions")({
 
 function TermsPage() {
   return (
-    <PageShell
+    <SitePage
       eyebrow="Légal"
       title={
         <>
-          Termes <span className="italic text-[#E82050]">& conditions</span>
+          Termes <Accent>& conditions</Accent>
         </>
       }
       intro="Les règles qui encadrent l'utilisation de MonInvit.com — écrites simplement, pour que tout soit clair avant votre grand jour."
@@ -117,56 +117,15 @@ function TermsPage() {
         <Section title="10. Contact">
           <p>
             Une question ? Écrivez-nous à{" "}
-            <a
-              href="mailto:contact@moninvit.com"
-              className="font-medium text-[#E82050] underline underline-offset-2"
-            >
-              contact@moninvit.com
-            </a>
-            .
+            <a href="mailto:contact@moninvit.com">contact@moninvit.com</a>.
           </p>
           <p className="mt-3">
             {LEGAL_ENTITY.serviceName} est édité par {LEGAL_ENTITY.name}, {LEGAL_ENTITY.legalForm}{" "}
             au capital de {LEGAL_ENTITY.capital}, dont le siège est à {LEGAL_ENTITY.address} (RCCM{" "}
-            {LEGAL_ENTITY.rccm}). Voir les{" "}
-            <a
-              href="/mentions-legales"
-              className="font-medium text-[#E82050] underline underline-offset-2"
-            >
-              mentions légales
-            </a>
-            .
+            {LEGAL_ENTITY.rccm}). Voir les <a href="/mentions-legales">mentions légales</a>.
           </p>
         </Section>
       </LegalBody>
-    </PageShell>
-  );
-}
-
-function LegalBody({ children }: { children: React.ReactNode }) {
-  return (
-    <section className="mx-auto max-w-3xl px-5 pb-24">
-      <div className="rounded-3xl border border-[#F1E3C6]/50 bg-white/60 p-6 shadow-sm backdrop-blur sm:p-10">
-        <div className="space-y-8 text-[15px] leading-relaxed text-[#201A1C]">{children}</div>
-      </div>
-    </section>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <h2 className="font-[family-name:var(--font-display)] text-2xl text-[#201A1C]">{title}</h2>
-      <div className="mt-3 space-y-3 text-[#5A4F52]">{children}</div>
-    </div>
-  );
-}
-
-function Meta({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="inline-flex items-center gap-2 rounded-full bg-[#FDF0F3] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-[#7A6D70]">
-      <span className="inline-block size-1.5 rounded-full bg-[#E82050]" />
-      {children}
-    </p>
+    </SitePage>
   );
 }

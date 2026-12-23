@@ -1,19 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import {
-  Building2,
-  Users,
-  CalendarDays,
-  Palette,
-  Share2,
-  ChevronDown,
-  ArrowRight,
-} from "lucide-react";
-import {
-  SiteHeader,
-  SiteFooter,
-  MobileStickyCta,
-} from "@/components/site/SiteChrome";
+import { SiteShell } from "@/components/site3/SiteShell";
+import { fetchSitePrices } from "@/components/site3/prices";
 
 export const Route = createFileRoute("/evenements_/entreprise")({
   head: () => ({
@@ -22,213 +9,286 @@ export const Route = createFileRoute("/evenements_/entreprise")({
       {
         name: "description",
         content:
-          "Séminaire, lancement, gala, team-building : créez une page d'invitation professionnelle à votre marque. Partagez sur WhatsApp, suivez les inscriptions.",
+          "Séminaire, lancement, gala, team-building : créez une page d'invitation professionnelle. Partagez sur WhatsApp, suivez les inscriptions en direct.",
       },
       { property: "og:title", content: "Invitation d'événement d'entreprise — MonInvit" },
       { property: "og:type", content: "website" },
     ],
     links: [{ rel: "canonical", href: "https://moninvit.com/evenements/entreprise" }],
   }),
+  loader: () => fetchSitePrices(),
   component: EntreprisePage,
 });
 
 const FORMATS = [
-  { title: "Séminaire", text: "Programme, intervenants, lieu : une page complète pour vos collaborateurs." },
-  { title: "Lancement de produit", text: "Présentez votre événement avec votre identité visuelle. Suivi des inscriptions en temps réel." },
-  { title: "Gala et soirée", text: "Dress code, programme, accès : vos invités ont toutes les informations en un lien." },
-  { title: "Team-building", text: "Lieu, horaire, consignes pratiques. Vos équipes confirment en un geste." },
-  { title: "Conférence", text: "Agenda, speakers, sessions parallèles. Une page claire et professionnelle." },
-  { title: "Inauguration", text: "Boutique, bureau, restaurant : invitez vos contacts et suivez les confirmations." },
+  {
+    title: "Séminaire",
+    text: "Programme, intervenants, lieu : une page complète pour vos collaborateurs.",
+  },
+  {
+    title: "Lancement de produit",
+    text: "Présentez votre événement et suivez les inscriptions en temps réel.",
+  },
+  {
+    title: "Gala et soirée",
+    text: "Dress code, programme, accès : vos invités ont toutes les informations en un lien.",
+  },
+  {
+    title: "Team-building",
+    text: "Lieu, horaire, consignes pratiques. Vos équipes confirment en un geste.",
+  },
+  { title: "Conférence", text: "Agenda et intervenants sur une page claire et professionnelle." },
+  {
+    title: "Inauguration",
+    text: "Boutique, bureau, restaurant : invitez vos contacts et suivez les confirmations.",
+  },
 ];
 
-const FEATURES = [
-  { icon: Palette, title: "Votre marque, vos couleurs", text: "Importez votre logo, choisissez votre couleur de marque. Le texte reste lisible, le contraste est vérifié automatiquement." },
-  { icon: CalendarDays, title: "Un agenda structuré", text: "Sessions, pauses, intervenants : chaque moment a sa place. Vos invités savent exactement à quoi s'attendre." },
-  { icon: Users, title: "Suivi des inscriptions", text: "Qui vient, combien de personnes, à quelles sessions. Tout dans votre tableau de bord, en temps réel." },
-  { icon: Share2, title: "Un seul lien à partager", text: "Envoyez le lien par e-mail, WhatsApp ou QR code. Pas d'application à installer pour vos invités." },
+const FEATURES: { title: string; text: string; premium?: boolean }[] = [
+  {
+    title: "Un agenda heure par heure",
+    text: "Accueil, sessions, pauses, cocktail : chaque moment a son heure et son lieu.",
+  },
+  {
+    title: "Les inscriptions en direct",
+    text: "Qui vient, avec combien de personnes, nom et téléphone. Exportez la liste quand vous voulez.",
+  },
+  {
+    title: "Un seul lien à partager",
+    text: "Par WhatsApp, e-mail ou QR code. Rien à installer pour vos invités.",
+  },
+  {
+    title: "Intervenants, partenaires et avantages",
+    text: "Présentez vos intervenants, les logos de vos partenaires et les avantages réservés à vos invités.",
+    premium: true,
+  },
+  {
+    title: "Accueil par QR le jour J",
+    text: "Chacun trouve sa table en scannant un QR, vous suivez les arrivées.",
+    premium: true,
+  },
+  {
+    title: "12 mois en ligne",
+    text: "La page reste consultable après l'événement, le temps de partager le bilan.",
+    premium: true,
+  },
 ];
 
 const FAQ = [
-  { q: "Puis-je utiliser mon logo et mes couleurs ?", a: "Oui. Importez votre logo et choisissez votre couleur de marque. MonInvit ajuste automatiquement le contraste pour que le texte reste lisible." },
-  { q: "Comment gérer un événement avec plusieurs sessions ?", a: "Créez un agenda avec autant de sessions que nécessaire : horaire, lieu, intervenant. Vos invités choisissent les sessions auxquelles ils participent." },
-  { q: "Combien ça coûte ?", a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier : 4 500 F en Standard ou 7 500 F en Premium. Wave, Orange Money ou carte." },
-  { q: "Puis-je exporter la liste des inscrits ?", a: "Oui. En Premium, exportez la liste complète de vos inscrits au format Excel, avec les sessions choisies par chacun." },
-  { q: "Mes invités doivent-ils créer un compte ?", a: "Non. Vos invités ouvrent le lien, lisent l'invitation et confirment leur présence. Pas de compte, pas d'application." },
+  {
+    q: "Comment gérer un événement avec plusieurs temps forts ?",
+    a: "Ajoutez autant de moments que nécessaire au programme : horaire, lieu, description. Vos invités voient tout sur une seule page.",
+  },
+  {
+    q: "Combien ça coûte ?",
+    a: "Vous créez gratuitement. Vous payez une seule fois au moment de publier, par Wave, Orange Money ou carte.",
+  },
+  {
+    q: "Puis-je exporter la liste des inscrits ?",
+    a: "Oui, depuis vos statistiques, avec le nom, le téléphone et le nombre de personnes de chaque inscrit.",
+  },
+  {
+    q: "Mes invités doivent-ils créer un compte ?",
+    a: "Non. Vos invités ouvrent le lien, lisent l'invitation et confirment leur présence. Pas de compte, pas d'application.",
+  },
 ];
 
+const CSS =
+  "@media (max-width:760px){.site3 .s3ent-hero{padding:28px 0 48px !important}.site3 .s3ent-grid{grid-template-columns:1fr !important;gap:28px !important}.site3 .s3ent-ph{min-height:300px !important}.site3 .s3ent-cta{padding:44px 24px !important}.site3 .s3ent-faq{grid-template-columns:1fr !important;gap:16px !important}}";
+
 function EntreprisePage() {
+  const P = Route.useLoaderData();
   return (
-    <div className="min-h-dvh overflow-x-clip bg-white text-encre-900">
-      <SiteHeader />
-      <main id="main">
-        {/* Hero */}
-        <section
-          className="overflow-hidden text-white"
-          style={{ background: "radial-gradient(70% 50% at 30% 90%, rgba(58,110,165,.35), transparent 70%), #161012" }}
-        >
-          <div className="mx-auto max-w-6xl px-4 pb-10 pt-10 lg:flex lg:items-center lg:gap-12 lg:px-5 lg:pt-16">
-            <div className="max-w-xl lg:flex-1">
-              <span className="inline-flex items-center gap-2 rounded-pilule bg-white/10 px-3 py-1 text-[12px] font-bold text-white/80">
-                <Building2 className="size-3.5" /> Événement d'entreprise
-              </span>
-              <h1 className="mt-4 font-site text-[38px] font-extrabold uppercase leading-[1.05] tracking-tight sm:text-[52px]">
-                Vos événements pro, en une page.
+    <SiteShell css={CSS}>
+      <section className="s3ent-hero" style={{ padding: "60px 0 90px" }}>
+        <div className="wrap">
+          <div
+            className="g s3ent-grid"
+            style={{ gridTemplateColumns: "1.05fr 1fr", gap: "60px", alignItems: "center" }}
+          >
+            <div>
+              <span className="eb">Entreprise et gala</span>
+              <h1 className="h1" style={{ marginTop: "18px" }}>
+                Vos événements pro, <span style={{ color: "#E82050" }}>en une page.</span>
               </h1>
-              <p className="mt-4 text-[16px] leading-relaxed text-white/70">
-                Séminaire, lancement, gala, team-building : créez une page d'invitation professionnelle à votre marque. Partagez-la en un lien, suivez les inscriptions en direct.
+              <p className="lead" style={{ margin: "22px 0 0", maxWidth: "560px" }}>
+                Séminaire, lancement, gala, team-building : une page d'invitation professionnelle,
+                partagée en un lien. Vous suivez les inscriptions en direct.
               </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  to="/signup"
-                  className="flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 px-7 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600"
-                >
-                  Créer mon invitation
+              <div
+                className="row stack"
+                style={{ gap: "12px", marginTop: "30px", flexWrap: "wrap" }}
+              >
+                <Link to="/bienvenue" className="btn b-acc">
+                  Créer un événement d'entreprise
                 </Link>
-                <Link
-                  to="/tarifs"
-                  className="flex h-[52px] items-center justify-center rounded-pilule border border-white/30 px-7 text-[15.5px] font-bold text-white transition hover:border-white/50"
-                >
+                <Link to="/tarifs" className="btn b-line">
                   Voir les tarifs
                 </Link>
               </div>
+              <p className="mut" style={{ margin: "18px 0 0", fontSize: "14.5px" }}>
+                Dès {P.autreStandard} F · paiement unique à la publication
+              </p>
             </div>
-            <div className="relative mx-auto mt-8 h-[380px] w-full max-w-md lg:mt-0 lg:flex-1">
-              {/* Phone mockup placeholder */}
-            </div>
+            <div
+              className="ph ph-ent s3ent-ph"
+              role="img"
+              aria-label="Séminaire d'entreprise"
+              style={{ minHeight: "520px", borderRadius: "32px", backgroundColor: "#1E2A44" }}
+            />
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Formats */}
-        <section className="px-4 py-[72px] lg:px-5">
-          <div className="mx-auto max-w-3xl">
-            <h2 className="text-center font-site text-[28px] font-extrabold tracking-tight sm:text-[34px]">
-              Quel type d'événement organisez-vous ?
+      <section className="sec" style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <div style={{ maxWidth: "760px" }}>
+            <div className="eb">Les formats</div>
+            <h2 className="h2" style={{ marginTop: "14px" }}>
+              Quel événement organisez-vous ?
             </h2>
-            <p className="mt-2 text-center text-[15px] text-encre-500">
-              MonInvit s'adapte à chaque format professionnel.
-            </p>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {FORMATS.map((f) => (
-                <div key={f.title} className="rounded-carte border border-encre-100 bg-white p-5">
-                  <h3 className="text-[16px] font-bold">{f.title}</h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-encre-500">{f.text}</p>
-                </div>
-              ))}
-            </div>
           </div>
-        </section>
-
-        {/* Features */}
-        <section className="px-4 py-[72px] lg:px-5">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-center font-site text-[28px] font-extrabold tracking-tight sm:text-[34px]">
-              Conçu pour le monde professionnel
-            </h2>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-carte border border-encre-100 bg-white p-6">
-                  <f.icon className="size-6 text-framboise-500" strokeWidth={1.75} />
-                  <h3 className="mt-3 text-[18px] font-bold">{f.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-encre-500">{f.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Pricing preview */}
-        <section className="px-4 py-[72px] lg:px-5">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className="font-site text-[28px] font-extrabold tracking-tight sm:text-[34px]">
-              Grille B : tous les événements hors mariage
-            </h2>
-            <p className="mt-2 text-[15px] text-encre-500">
-              Un seul paiement, pas d'abonnement.
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-carte border border-encre-100 p-5 text-left">
-                <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-encre-500">Standard</span>
-                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">4 500 F</div>
-                <ul className="mt-3 space-y-2">
-                  {["100 invités", "15 thèmes", "3 semaines en ligne"].map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-[14px] text-encre-700">
-                      <span className="size-1.5 shrink-0 rounded-full bg-encre-500" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
+          <div className="g c3" style={{ marginTop: "36px" }}>
+            {FORMATS.map((f) => (
+              <div key={f.title} className="card" style={{ padding: "26px" }}>
+                <h3 className="h3">{f.title}</h3>
+                <p className="mut" style={{ margin: "8px 0 0" }}>
+                  {f.text}
+                </p>
               </div>
-              <div className="rounded-carte border border-champagne-500 p-5 text-left">
-                <span className="font-marque text-[11px] font-bold uppercase tracking-[0.08em] text-encre-500">Premium</span>
-                <div className="mt-1 font-site text-[32px] font-extrabold tracking-tight">7 500 F</div>
-                <ul className="mt-3 space-y-2">
-                  {["Invités illimités", "30 thèmes", "12 mois en ligne", "Logo et couleurs de marque", "Export Excel"].map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-[14px] text-encre-700">
-                      <span className="size-1.5 shrink-0 rounded-full bg-encre-500" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec dark">
+        <div className="wrap">
+          <div style={{ maxWidth: "760px" }}>
+            <div className="eb">Tout est inclus</div>
+            <h2 className="h2" style={{ marginTop: "14px" }}>
+              Votre agenda, vos invités, votre accueil.
+            </h2>
+          </div>
+          <div className="g c3" style={{ marginTop: "40px" }}>
+            {FEATURES.map((f) => (
+              <div
+                key={f.title}
+                style={{
+                  background: "#221B18",
+                  border: "1px solid #2E2622",
+                  borderRadius: "28px",
+                  padding: "28px",
+                }}
+              >
+                {f.premium && (
+                  <span
+                    className="pill"
+                    style={{
+                      background: "rgba(198,161,91,.16)",
+                      color: "#D9B878",
+                      marginBottom: "14px",
+                    }}
+                  >
+                    Premium
+                  </span>
+                )}
+                <h3 className="h3">{f.title}</h3>
+                <p style={{ margin: "8px 0 0", color: "#CFC7C2" }}>{f.text}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <div style={{ textAlign: "center", maxWidth: "720px", margin: "0 auto" }}>
+            <div className="eb">Tarifs</div>
+            <h2 className="h2" style={{ marginTop: "14px" }}>
+              Payé une seule fois, à la publication.
+            </h2>
+          </div>
+          <div className="g c2" style={{ maxWidth: "820px", margin: "40px auto 0" }}>
+            <div className="card" style={{ padding: "30px" }}>
+              <b style={{ fontSize: "18px" }}>Standard</b>
+              <div
+                style={{
+                  fontSize: "40px",
+                  fontWeight: 800,
+                  letterSpacing: "-.03em",
+                  marginTop: "6px",
+                }}
+              >
+                {P.autreStandard} F
+              </div>
+              <p className="mut" style={{ margin: "4px 0 0", fontSize: "14px" }}>
+                En ligne jusqu'à 3 semaines après l'événement
+              </p>
             </div>
-            <Link to="/tarifs" className="mt-6 inline-flex items-center gap-1 text-[14px] font-bold text-framboise-600 hover:underline">
-              Comparer en détail <ArrowRight className="size-4" />
+            <div className="card dark" style={{ padding: "30px", borderColor: "#16110F" }}>
+              <b style={{ fontSize: "18px" }}>Premium</b>
+              <div
+                style={{
+                  fontSize: "40px",
+                  fontWeight: 800,
+                  letterSpacing: "-.03em",
+                  marginTop: "6px",
+                }}
+              >
+                {P.autrePremium} F
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#A39A95" }}>
+                En ligne 12 mois · intervenants, partenaires, accueil QR
+              </p>
+            </div>
+          </div>
+          <div style={{ textAlign: "center", marginTop: "26px" }}>
+            <Link to="/tarifs" className="btn b-line sm">
+              Comparer en détail
             </Link>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* FAQ */}
-        <section className="px-4 pb-[72px] lg:px-5">
-          <div className="mx-auto max-w-3xl">
-            <h2 className="font-site text-[28px] font-extrabold tracking-tight sm:text-[34px]">
-              Questions fréquentes
-            </h2>
-            <div className="mt-6 flex flex-col">
-              {FAQ.map((f) => (
-                <FaqItem key={f.q} q={f.q} a={f.a} />
+      <section className="sec" style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <div className="g s3ent-faq" style={{ gridTemplateColumns: "1fr 1.6fr", gap: "40px" }}>
+            <div>
+              <div className="eb">Questions fréquentes</div>
+              <h2 className="h2" style={{ marginTop: "14px" }}>
+                Vos questions.
+              </h2>
+            </div>
+            <div>
+              {FAQ.map((f, i) => (
+                <details key={f.q} open={i === 0}>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
               ))}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* CTA */}
-        <section className="px-4 pb-10 lg:px-5">
+      <section style={{ padding: "0 0 110px" }}>
+        <div className="wrap">
           <div
-            className="mx-auto max-w-3xl overflow-hidden rounded-[32px] px-6 py-14 text-center text-white"
-            style={{ background: "radial-gradient(60% 60% at 50% 100%, rgba(58,110,165,.3), transparent 70%), #161012" }}
+            className="dark s3ent-cta"
+            style={{ borderRadius: "36px", padding: "70px 40px", textAlign: "center" }}
           >
-            <h2 className="mx-auto max-w-md font-site text-[28px] font-extrabold leading-[1.1] tracking-tight sm:text-[36px]">
-              Votre prochain événement mérite mieux qu'un e-mail
+            <h2 className="h2" style={{ maxWidth: "640px", margin: "0 auto" }}>
+              Votre prochain événement mérite mieux qu'un e-mail.
             </h2>
-            <p className="mx-auto mt-3 max-w-sm text-[15px] text-white/60">
-              Créez votre page sans engagement. Payez au moment de publier.
+            <p style={{ color: "#CFC7C2", margin: "14px auto 0", maxWidth: "480px" }}>
+              Créez votre page sans engagement. Vous payez au moment de publier.
             </p>
-            <Link
-              to="/signup"
-              className="mt-6 inline-flex h-[52px] items-center justify-center rounded-pilule bg-framboise-500 px-7 text-[15.5px] font-extrabold text-white transition hover:bg-framboise-600"
-            >
+            <Link to="/bienvenue" className="btn b-acc" style={{ marginTop: "28px" }}>
               Créer mon invitation
             </Link>
           </div>
-        </section>
-      </main>
-      <SiteFooter />
-      <MobileStickyCta />
-    </div>
-  );
-}
-
-function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border-b border-encre-100">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-4 py-5 text-left">
-        <span className="text-[16px] font-bold leading-snug text-encre-900">{q}</span>
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-encre-100">
-          <ChevronDown className={`size-4 text-encre-700 transition-transform ${open ? "rotate-180" : ""}`} />
-        </span>
-      </button>
-      {open && <p className="pb-5 pr-12 text-[15px] leading-relaxed text-encre-500">{a}</p>}
-    </div>
+        </div>
+      </section>
+    </SiteShell>
   );
 }
