@@ -27,13 +27,13 @@
 .site3 .chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:999px;font-weight:600;font-size:14.5px;white-space:nowrap;border:1px solid #E6DFDA;background:#FFFFFF}
 .site3 .chip.on{background:#16110F;color:#FFFFFF;border-color:#16110F}
 .site3 .ph{background-size:cover;background-repeat:no-repeat;background-position:50% 40%}
-.site3 .ph-mariage{background-image:url(/media/c35b422493f2bf16acc637842f9307b6.jpg);background-position:50% 30%}
+.site3 .ph-mariage{background-image:url(/media/evt-mariage.jpg);background-position:50% 35%}
 .site3 .ph-dot{background-image:url(/media/97d5ca42925a2653711dd36dd0f7c3cf.jpg);background-position:50% 22%}
-.site3 .ph-anniv{background-image:url(/media/e2b0906629b419dceac4ec5f3938d7d5.jpg);background-position:46% 45%}
-.site3 .ph-bapteme{background-image:url(/media/0c40e2aecab5c061e0d0103f72d4a443.jpg);background-position:58% 45%}
-.site3 .ph-ent{background-image:url(/media/eb1882cff32f0e07318d4397f56a4d0b.jpg);background-position:40% 45%}
+.site3 .ph-anniv{background-image:url(/media/evt-anniversaire.jpg);background-position:50% 55%}
+.site3 .ph-bapteme{background-image:url(/media/evt-bapteme.jpg);background-position:50% 40%}
+.site3 .ph-ent{background-image:url(/media/evt-inauguration.jpg);background-position:50% 45%}
 .site3 .ph-hommage{background-image:url(/media/d2e6a8319b35329d5c86ab4288d1908c.jpg);background-position:50% 40%}
-.site3 .ph-gala{background-image:url(/media/c5618927e5ec771847898ec1347f605d.jpg);background-position:50% 40%}
+.site3 .ph-gala{background-image:url(/media/evt-gala.jpg);background-position:50% 30%}
 .site3 .ph-resto{background-image:url(/media/2244d70c37bd8e8e4b2cdfbf4c826d48.jpg)}
 .site3 .ph-man{background-image:url(/media/6f9ed300f04f331c726fca1ff03fee10.jpg);background-position:50% 25%}
 .site3 .ph-woman{background-image:url(/media/106745a71e12dcbf46bb10cc46c8b2e4.jpg);background-position:50% 25%}
