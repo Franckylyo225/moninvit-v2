@@ -190,16 +190,8 @@ const STORY_PUBLIC_COLUMNS = {
  * pour zéro.
  */
 async function confirmedSeats(eventId: string): Promise<number> {
-  const [row] = await db
-    .select({
-      total: sql<number>`coalesce(sum(1 + greatest(coalesce(${rsvps.companions}, 0), 0)), 0)::int`,
-    })
-    .from(rsvps)
-    .innerJoin(events, eq(events.id, rsvps.eventId))
-    .where(
-      and(eq(rsvps.eventId, eventId), eq(rsvps.attending, true), eq(events.isPublished, true)),
-    );
-  return row?.total ?? 0;
+  // Lu pour un mariage déjà reconnu publié par l'appelant.
+  return seatsTaken(db, eventId);
 }
 
 /**
@@ -414,16 +406,61 @@ async function publishedCeremonyIds(tx: Executor, eventId: string): Promise<stri
   return rows.map((r) => r.id);
 }
 
-/** Les places déjà confirmées, au sens de l'ancienne `rsvp_confirmed_count`. */
-async function seatsTaken(tx: Executor, eventId: string): Promise<number> {
-  const [row] = await tx
-    .select({
-      total: sql<number>`coalesce(sum(1 + greatest(coalesce(${rsvps.companions}, 0), 0)), 0)::int`,
-    })
-    .from(rsvps)
-    .where(and(eq(rsvps.eventId, eventId), eq(rsvps.attending, true)));
-  return row?.total ?? 0;
+/**
+ * Les places déjà confirmées : chaque personne une fois (elle-même plus ses
+ * accompagnants), quel que soit le nombre de cérémonies auxquelles elle a
+ * répondu. Une ligne de `rsvps` existe par cérémonie : les additionner telles
+ * quelles comptait deux fois l'invité d'un mariage à deux cérémonies, et le
+ * quota se remplissait deux fois trop vite.
+ *
+ * `exceptGuestId` retire les places d'un invité qui modifie sa réponse : ses
+ * anciennes lignes vont être remplacées.
+ */
+export async function seatsTaken(
+  tx: Executor,
+  eventId: string,
+  exceptGuestId?: string,
+): Promise<number> {
+  const rows = (await tx.execute(sql`
+    select coalesce(sum(places), 0)::int as total from (
+      select max(1 + greatest(coalesce(r.companions, 0), 0)) as places
+        from rsvps r
+       where r.event_id = ${eventId}
+         and r.attending
+         ${exceptGuestId ? sql`and r.guest_id is distinct from ${exceptGuestId}::uuid` : sql``}
+       group by coalesce(r.guest_id::text, r.id::text)
+    ) personnes`)) as unknown as { total: number }[];
+  return Number(rows[0]?.total ?? 0);
 }
+
+/**
+ * Sérialise les écritures publiques d'un même événement jusqu'à la fin de la
+ * transaction. Sans ce verrou, deux réponses simultanées lisaient le même
+ * nombre de places (et pouvaient dépasser le quota ensemble), et les paliers
+ * étaient sautés : chaque envoi voyait un compteur déjà décalé par les autres.
+ * Le verrou est propre à la transaction, compatible avec le pooler en mode
+ * transaction, et ne bloque que les envois du même événement.
+ */
+export async function lockEventWrites(tx: Tx, scope: "rsvp" | "guestbook", eventId: string) {
+  // L'attente est bornée : au-delà, l'invité reçoit un message clair plutôt
+  // que l'erreur brute de la base (qui annule tout au bout de 2 minutes).
+  await tx.execute(sql`set local lock_timeout = '15s'`);
+  try {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(${scope === "rsvp" ? 1 : 2}::int, hashtext(${eventId}))`,
+    );
+  } catch (error) {
+    const code =
+      (error as { cause?: { code?: string }; code?: string }).cause?.code ??
+      (error as { code?: string }).code;
+    if (code === "55P03" || code === "57014") throw new Error(EVENT_BUSY);
+    throw error;
+  }
+}
+
+/** Message affiché à l'invité quand trop d'envois arrivent en même temps. */
+export const EVENT_BUSY =
+  "Beaucoup de réponses arrivent en même temps. Patientez quelques secondes puis réessayez.";
 
 /** Les invités qui ont confirmé, chacun compté une fois quel que soit le nombre de cérémonies. */
 async function confirmedGuests(tx: Executor, eventId: string): Promise<number> {
@@ -574,6 +611,18 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
     if (!wedding) return { status: "not_found" as const };
     if (!wedding.rsvpEnabled) return { status: "closed" as const };
 
+    const published = await publishedCeremonyIds(tx, wedding.id);
+    // L'invité peut ne retenir qu'une partie des cérémonies ; jamais une
+    // cérémonie non publiée ou d'un autre événement.
+    const picked = input.ceremonyIds?.length
+      ? published.filter((id) => input.ceremonyIds!.includes(id))
+      : [];
+    const ceremonyIds = picked.length ? picked : published;
+
+    // À partir d'ici, une réponse à la fois pour cet événement : la partie
+    // verrouillée est gardée la plus courte possible.
+    await lockEventWrites(tx, "rsvp", wedding.id);
+
     // Le quota n'était vérifié que par l'interface, qui masque le formulaire
     // quand il est atteint. Le poser aussi ici ferme l'écart entre ce que la
     // page montre et ce que la base accepte.
@@ -583,14 +632,6 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
       return { status: "full" as const };
     }
     const before = attending ? await confirmedGuests(tx, wedding.id) : 0;
-
-    const published = await publishedCeremonyIds(tx, wedding.id);
-    // L'invité peut ne retenir qu'une partie des cérémonies ; jamais une
-    // cérémonie non publiée ou d'un autre événement.
-    const picked = input.ceremonyIds?.length
-      ? published.filter((id) => input.ceremonyIds!.includes(id))
-      : [];
-    const ceremonyIds = picked.length ? picked : published;
 
     const [guest] = await tx
       .insert(guests)
@@ -610,19 +651,21 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
 
     // Sans cérémonie publiée, la fiche invité existe et aucune réponse n'est
     // enregistrée — exactement ce que faisait la boucle de l'ancienne fonction.
-    for (const ceremonyId of ceremonyIds) {
-      await tx.insert(rsvps).values({
-        eventId: wedding.id,
-        ceremonyId,
-        guestId: guest.id,
-        guestName: name,
-        guestPhone: phone,
-        guestType,
-        attending,
-        companions: plusOnes,
-        dietaryNotes,
-        message,
-      });
+    if (ceremonyIds.length) {
+      await tx.insert(rsvps).values(
+        ceremonyIds.map((ceremonyId) => ({
+          eventId: wedding.id,
+          ceremonyId,
+          guestId: guest.id,
+          guestName: name,
+          guestPhone: phone,
+          guestType,
+          attending,
+          companions: plusOnes,
+          dietaryNotes,
+          message,
+        })),
+      );
     }
     const mails =
       attending && ceremonyIds.length ? await notifyRsvpConfirmed(tx, wedding, name, before) : [];
@@ -677,19 +720,16 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
     const published = await publishedCeremonyIds(tx, wedding.id);
     const target = invited.length ? invited : published;
 
+    // Une réponse à la fois pour cet événement, à partir d'ici seulement.
+    await lockEventWrites(tx, "rsvp", wedding.id);
+
     if (attending) {
       const quota =
         typeof wedding.rsvpQuota === "number" && wedding.rsvpQuota > 0 ? wedding.rsvpQuota : null;
       if (quota !== null) {
         // Les places que cet invité occupait déjà ne comptent pas contre lui :
         // ses anciennes réponses vont être effacées juste après.
-        const [{ held }] = await tx
-          .select({
-            held: sql<number>`coalesce(sum(1 + greatest(coalesce(${rsvps.companions}, 0), 0)), 0)::int`,
-          })
-          .from(rsvps)
-          .where(and(eq(rsvps.guestId, guest.id), eq(rsvps.attending, true)));
-        const taken = (await seatsTaken(tx, wedding.id)) - held;
+        const taken = await seatsTaken(tx, wedding.id, guest.id);
         if (taken + 1 + plusOnes > quota) return { status: "full" as const };
       }
     }
@@ -707,17 +747,19 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
 
     if (attending) {
       const retained = published.filter((id) => !invited.length || invited.includes(id));
-      for (const ceremonyId of retained) {
-        await tx.insert(rsvps).values({
-          eventId: wedding.id,
-          ceremonyId,
-          guestId: guest.id,
-          guestName: guest.name,
-          guestPhone: guest.phone,
-          guestType: guest.guestType,
-          attending: true,
-          companions: plusOnes,
-        });
+      if (retained.length) {
+        await tx.insert(rsvps).values(
+          retained.map((ceremonyId) => ({
+            eventId: wedding.id,
+            ceremonyId,
+            guestId: guest.id,
+            guestName: guest.name,
+            guestPhone: guest.phone,
+            guestType: guest.guestType,
+            attending: true,
+            companions: plusOnes,
+          })),
+        );
       }
       if (retained.length) mails = await notifyRsvpConfirmed(tx, wedding, guest.name, before);
     }
@@ -769,6 +811,7 @@ export async function addGuestbookMessage(input: {
     if (!wedding) return { status: "not_found" as const };
     // Le livre d'or fait partie de Premium.
     if (!wedding.hasGuestbook || wedding.tier !== "premium") return { status: "closed" as const };
+    await lockEventWrites(tx, "guestbook", wedding.id);
 
     // « Valider avant publication » : le message attend l'accord des hôtes.
     // Un message privé n'est jamais public : la validation ne le concerne pas.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { submitRsvp } from "@/lib/event.functions";
+import { readableError } from "@/lib/rsvp-errors";
 import type { PublicEvent, PublicCeremony } from "@/lib/event.functions";
 
 interface Props {
@@ -21,23 +22,32 @@ export function RsvpForm({ event, ceremonies, accentColor }: Props) {
     ceremonies.length === 1 ? ceremonies[0].id : undefined,
   );
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
     setSubmitting(true);
-    await submitRsvp({
-      data: {
-        eventId: event.id,
-        guestName: name.trim(),
-        guestPhone: phone.trim() || undefined,
-        attending,
-        companions: attending ? companions : 0,
-        message: message.trim() || undefined,
-        ceremonyId: selectedCeremony,
-      },
-    });
-    setSubmitting(false);
-    setStep("done");
+    setError(null);
+    try {
+      await submitRsvp({
+        data: {
+          eventId: event.id,
+          guestName: name.trim(),
+          guestPhone: phone.trim() || undefined,
+          attending,
+          companions: attending ? companions : 0,
+          message: message.trim() || undefined,
+          ceremonyId: selectedCeremony,
+        },
+      });
+      setStep("done");
+    } catch (e) {
+      // Quota atteint, réponses fermées, trop d'envois simultanés : le
+      // serveur explique le refus, l'invité doit pouvoir le lire.
+      setError(readableError(e));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (step === "done") {
@@ -80,7 +90,9 @@ export function RsvpForm({ event, ceremonies, accentColor }: Props) {
             type="button"
             onClick={() => setAttending(true)}
             className={`flex flex-1 items-center justify-center gap-2 rounded-champ border-2 py-2.5 text-[14px] font-bold transition ${
-              attending ? "border-green-500 bg-green-50 text-green-700" : "border-encre-200 text-encre-500"
+              attending
+                ? "border-green-500 bg-green-50 text-green-700"
+                : "border-encre-200 text-encre-500"
             }`}
           >
             <CheckCircle2 className="size-4" /> Présent
@@ -89,7 +101,9 @@ export function RsvpForm({ event, ceremonies, accentColor }: Props) {
             type="button"
             onClick={() => setAttending(false)}
             className={`flex flex-1 items-center justify-center gap-2 rounded-champ border-2 py-2.5 text-[14px] font-bold transition ${
-              !attending ? "border-red-400 bg-red-50 text-red-600" : "border-encre-200 text-encre-500"
+              !attending
+                ? "border-red-400 bg-red-50 text-red-600"
+                : "border-encre-200 text-encre-500"
             }`}
           >
             <XCircle className="size-4" /> Absent
@@ -151,7 +165,9 @@ export function RsvpForm({ event, ceremonies, accentColor }: Props) {
               >
                 −
               </button>
-              <span className="w-6 text-center text-[14px] font-bold tabular-nums">{companions}</span>
+              <span className="w-6 text-center text-[14px] font-bold tabular-nums">
+                {companions}
+              </span>
               <button
                 type="button"
                 onClick={() => setCompanions(Math.min(companions + 1, event.rsvpEnabled ? 10 : 4))}
@@ -171,6 +187,12 @@ export function RsvpForm({ event, ceremonies, accentColor }: Props) {
           rows={2}
           className="w-full rounded-champ border border-encre-200 px-3 py-2.5 text-[14px] outline-none transition placeholder:text-encre-400 focus:border-encre-500 focus:ring-2 focus:ring-encre-200"
         />
+
+        {error && (
+          <p role="alert" className="text-[13px] font-semibold text-red-600">
+            {error}
+          </p>
+        )}
 
         {/* Submit */}
         <button

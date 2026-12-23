@@ -323,7 +323,6 @@ export interface PublicEvent {
   rsvpEnabled: boolean;
   registryEnabled: boolean;
   splashEnabled: boolean;
-  settings: JsonValue;
 }
 
 export interface PublicCeremony {
@@ -389,7 +388,7 @@ export const getPublicEvent = createServerFn({ method: "GET" })
         rsvpEnabled: schema.events.rsvpEnabled,
         registryEnabled: schema.events.registryEnabled,
         splashEnabled: schema.events.splashEnabled,
-        settings: schema.events.settings,
+        // Jamais `settings` : l'organisateur y range son budget et son planning.
       })
       .from(schema.events)
       // Un brouillon (non publié, donc non payé) ne doit pas être visible.
@@ -817,7 +816,11 @@ export const submitRsvp = createServerFn({ method: "POST" })
     // que s'ils appartiennent bien à cet événement.
     const [[event], guestRows, ceremonyRows] = await Promise.all([
       db
-        .select({ id: schema.events.id, rsvpEnabled: schema.events.rsvpEnabled })
+        .select({
+          id: schema.events.id,
+          rsvpEnabled: schema.events.rsvpEnabled,
+          rsvpQuota: schema.events.rsvpQuota,
+        })
         .from(schema.events)
         .where(and(eq(schema.events.id, data.eventId), eq(schema.events.isPublished, true)))
         .limit(1),
@@ -845,21 +848,37 @@ export const submitRsvp = createServerFn({ method: "POST" })
     if (event.rsvpEnabled === false)
       throw new Error("Les réponses sont fermées pour cet événement.");
 
-    const [rsvp] = await db
-      .insert(schema.rsvps)
-      .values({
-        eventId: data.eventId,
-        guestName: data.guestName,
-        guestPhone: data.guestPhone || null,
-        guestEmail: data.guestEmail || null,
-        attending: data.attending,
-        companions: data.companions ?? 0,
-        message: data.message || null,
-        dietaryNotes: data.dietaryNotes || null,
-        ceremonyId: ceremonyRows.length > 0 ? data.ceremonyId! : null,
-        guestId: guestRows.length > 0 ? data.guestId! : null,
-      })
-      .returning({ id: schema.rsvps.id, attending: schema.rsvps.attending });
+    // Même règle que les autres réponses publiques : un envoi à la fois par
+    // événement, et le quota vérifié ici, pas seulement par l'interface.
+    const { lockEventWrites, seatsTaken } = await import("@/lib/public-wedding.server");
+    const guestId = guestRows.length > 0 ? data.guestId! : null;
+    const companions = data.attending ? (data.companions ?? 0) : 0;
+    const rsvp = await db.transaction(async (tx) => {
+      await lockEventWrites(tx, "rsvp", data.eventId);
+      const quota =
+        typeof event.rsvpQuota === "number" && event.rsvpQuota > 0 ? event.rsvpQuota : null;
+      if (data.attending && quota !== null) {
+        const taken = await seatsTaken(tx, data.eventId, guestId ?? undefined);
+        if (taken + 1 + companions > quota) return null;
+      }
+      const [row] = await tx
+        .insert(schema.rsvps)
+        .values({
+          eventId: data.eventId,
+          guestName: data.guestName,
+          guestPhone: data.guestPhone || null,
+          guestEmail: data.guestEmail || null,
+          attending: data.attending,
+          companions,
+          message: data.message || null,
+          dietaryNotes: data.dietaryNotes || null,
+          ceremonyId: ceremonyRows.length > 0 ? data.ceremonyId! : null,
+          guestId,
+        })
+        .returning({ id: schema.rsvps.id, attending: schema.rsvps.attending });
+      return row;
+    });
+    if (!rsvp) throw new Error("Désolé, il n'y a plus de place pour cet événement.");
 
     // Seul l'accusé de réception repart vers la page invitée.
     return { rsvp: rsvp as { id: string; attending: boolean } };
@@ -1185,20 +1204,24 @@ export const findGuestTable = createServerFn({ method: "GET" })
     // Le plan de table public fait partie de Premium.
     if (!event || !event.isPublished || event.tier !== "premium") return null;
 
+    // Ce que la page affiche, et rien d'autre : la ligne lue porte aussi
+    // `settings`, où l'organisateur range son budget et son planning.
+    const publicEvent = {
+      id: event.id,
+      partner1Name: event.partner1Name,
+      partner2Name: event.partner2Name,
+      eventDate: event.eventDate,
+      city: event.city,
+      family: event.family,
+    };
+
     const settings = (event.settings ?? {}) as Record<string, unknown>;
     const openAt = settings.seatingOpenAt as string | undefined;
     if (openAt) {
       const openDate = new Date(openAt);
       if (Date.now() < openDate.getTime()) {
         return {
-          event: event as unknown as {
-            id: string;
-            partner1Name: string;
-            partner2Name: string;
-            eventDate: string | null;
-            city: string | null;
-            family: string;
-          },
+          event: publicEvent,
           notOpenYet: true as const,
           opensAt: openAt,
           results: [] as Array<{
@@ -1216,14 +1239,7 @@ export const findGuestTable = createServerFn({ method: "GET" })
     // Deux lettres au moins : une seule lettre listerait presque toute la liste.
     if (data.query.trim().length < 2) {
       return {
-        event: event as unknown as {
-          id: string;
-          partner1Name: string;
-          partner2Name: string;
-          eventDate: string | null;
-          city: string | null;
-          family: string;
-        },
+        event: publicEvent,
         results: [] as Array<{
           guestId: string;
           guestName: string;
@@ -1298,14 +1314,7 @@ export const findGuestTable = createServerFn({ method: "GET" })
     }>;
 
     return {
-      event: event as unknown as {
-        id: string;
-        partner1Name: string;
-        partner2Name: string;
-        eventDate: string | null;
-        city: string | null;
-        family: string;
-      },
+      event: publicEvent,
       results,
       allTables,
     };
