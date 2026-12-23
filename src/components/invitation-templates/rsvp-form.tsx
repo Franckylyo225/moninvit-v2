@@ -10,6 +10,7 @@ import { RsvpHonorCard } from "./rsvp-honor-card";
 import { RsvpCalendarNote } from "./rsvp-calendar-note";
 import { PhoneField } from "@/components/ui/PhoneField";
 import { readableError, rsvpStatusMessage } from "@/lib/rsvp-errors";
+import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
 
 /**
  * Public RSVP form.
@@ -58,6 +59,11 @@ export function TemplateRsvpForm({
   const [phone, setPhone] = useState("");
   const [guestType, setGuestType] = useState<GuestType | "">("");
   const [plus, setPlus] = useState(0);
+  /** Oui ou non : les thèmes V2 proposent les deux réponses. */
+  const [attending, setAttending] = useState(true);
+  // Le lien avec les mariés n'a de sens que pour un mariage.
+  const askGuestType =
+    !isV2Theme(resolvedTheme) || V2_THEME_DEFS[resolvedTheme].eventFamilies?.[0] === "mariage";
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +78,9 @@ export function TemplateRsvpForm({
   }, [open]);
 
   const canSubmit = useMemo(
-    () => name.trim().length > 1 && guestType !== "" && !submitting,
-    [name, guestType, submitting],
+    () =>
+      name.trim().length > 1 && (guestType !== "" || !attending || !askGuestType) && !submitting,
+    [name, guestType, attending, askGuestType, submitting],
   );
 
   const reset = () => {
@@ -89,7 +96,7 @@ export function TemplateRsvpForm({
     setError(null);
     if (!eventId) {
       setDone(true);
-      onConfirmed?.();
+      if (attending) onConfirmed?.();
       return true;
     }
     setSubmitting(true);
@@ -104,12 +111,13 @@ export function TemplateRsvpForm({
           name: name.trim(),
           phone: phone || null,
           guestType: guestType || null,
-          companions: plus,
+          companions: attending ? plus : 0,
+          attending,
         },
       });
       if (status === "ok") {
         setDone(true);
-        onConfirmed?.();
+        if (attending) onConfirmed?.();
         return true;
       }
       const known = rsvpStatusMessage(status);
@@ -124,6 +132,115 @@ export function TemplateRsvpForm({
   };
 
   const noPublished = !published.length;
+
+  const modal = open
+    ? createPortal(
+        <RsvpModal
+          design={design}
+          published={published}
+          attending={attending}
+          askGuestType={askGuestType}
+          name={name}
+          setName={setName}
+          phone={phone}
+          setPhone={setPhone}
+          guestType={guestType}
+          setGuestType={setGuestType}
+          plus={plus}
+          setPlus={setPlus}
+          submitting={submitting}
+          canSubmit={canSubmit}
+          error={error}
+          onClose={() => setOpen(false)}
+          onSubmit={async () => {
+            const ok = await submit();
+            if (ok) setOpen(false);
+          }}
+        />,
+        document.body,
+      )
+    : null;
+
+  // Thèmes V2 : le formulaire prend la forme du bloc de la maquette, dont le
+  // thème pose déjà le titre. Rien de l'ancienne carte n'est imbriqué.
+  if (isV2Theme(resolvedTheme)) {
+    const family = V2_THEME_DEFS[resolvedTheme].eventFamilies?.[0];
+    const first = name.trim().split(/\s+/)[0] || "";
+    const thTitle = attending
+      ? first
+        ? `Merci ${first}`
+        : "Merci pour votre réponse"
+      : "Merci de nous avoir prévenus";
+    const thText = !eventId
+      ? "Aperçu : la réponse n'a pas été enregistrée."
+      : attending
+        ? family === "entreprise"
+          ? "Votre inscription est bien enregistrée."
+          : "Votre réponse est bien enregistrée."
+        : family === "hommage"
+          ? "Votre soutien compte pour la famille."
+          : family === "entreprise"
+            ? "À une prochaine fois."
+            : "Nous penserons à vous ce jour-là.";
+    const ask = (yes: boolean) => {
+      setAttending(yes);
+      setError(null);
+      setOpen(true);
+    };
+    return (
+      <div className={`mi-rsvp-v2${done ? " mi-rsvp-done" : ""}`}>
+        {noPublished ? (
+          <p className="k-p">Les détails seront ajoutés bientôt. Repassez pour répondre.</p>
+        ) : done ? (
+          <>
+            <span className="k-ok">
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <h2 className="k-h2">{thTitle}</h2>
+            <p className="k-p">{thText}</p>
+            <button type="button" className="k-lnk" onClick={reset}>
+              Modifier ma réponse
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="k-btn" onClick={() => ask(true)}>
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              {family === "entreprise" ? "Confirmer ma présence" : "Je serai là"}
+            </button>
+            <button type="button" className="k-btn2" onClick={() => ask(false)}>
+              Je ne pourrai pas venir
+            </button>
+          </>
+        )}
+        {modal}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -167,31 +284,7 @@ export function TemplateRsvpForm({
         {done && !noPublished ? <RsvpCalendarNote design={design} ceremonies={published} /> : null}
       </RsvpHonorCard>
 
-      {open
-        ? createPortal(
-            <RsvpModal
-              design={design}
-              published={published}
-              name={name}
-              setName={setName}
-              phone={phone}
-              setPhone={setPhone}
-              guestType={guestType}
-              setGuestType={setGuestType}
-              plus={plus}
-              setPlus={setPlus}
-              submitting={submitting}
-              canSubmit={canSubmit}
-              error={error}
-              onClose={() => setOpen(false)}
-              onSubmit={async () => {
-                const ok = await submit();
-                if (ok) setOpen(false);
-              }}
-            />,
-            document.body,
-          )
-        : null}
+      {modal}
     </>
   );
 }
@@ -199,6 +292,10 @@ export function TemplateRsvpForm({
 interface ModalProps {
   design: RsvpDesign;
   published: Ceremony[];
+  /** Faux : réponse « Je ne pourrai pas venir », seul le nom est demandé. */
+  attending?: boolean;
+  /** Faux hors mariage : pas de « Parent de la mariée, Ami du marié… ». */
+  askGuestType?: boolean;
   name: string;
   setName: (v: string) => void;
   phone: string;
@@ -217,6 +314,8 @@ interface ModalProps {
 function RsvpModal({
   design: d,
   published,
+  attending = true,
+  askGuestType = true,
   name,
   setName,
   phone,
@@ -281,8 +380,13 @@ function RsvpModal({
             className={"mt-2 text-center text-2xl sm:text-3xl " + (d.headingItalic ? "italic" : "")}
             style={{ fontFamily: d.headingFont, color: d.ink }}
           >
-            Votre présence
+            {attending ? "Votre présence" : "Votre réponse"}
           </h4>
+          {!attending ? (
+            <p className="mt-2 text-center text-sm" style={{ color: d.mutedInk }}>
+              Indiquez votre nom pour que vos hôtes sachent que vous ne pourrez pas venir.
+            </p>
+          ) : null}
 
           <div className="mt-6 space-y-3">
             <input
@@ -293,35 +397,39 @@ function RsvpModal({
               className={"w-full max-w-full border px-4 py-3 text-sm outline-none " + d.fieldRadius}
               style={{ ...inputStyle, ...placeholderVar(d.placeholderInk) }}
             />
-            <PhoneField
-              value={phone || undefined}
-              onChange={(v: string | undefined) => setPhone(v ?? "")}
-              placeholder="Téléphone WhatsApp (optionnel)"
-              showError
-            />
+            {attending ? (
+              <PhoneField
+                value={phone || undefined}
+                onChange={(v: string | undefined) => setPhone(v ?? "")}
+                placeholder="Téléphone WhatsApp (optionnel)"
+                showError
+              />
+            ) : null}
           </div>
 
-          <div className="mt-6">
-            <p
-              className="text-[10px] uppercase tracking-[0.25em]"
-              style={{ color: d.mutedInk, fontFamily: d.eyebrowFont }}
-            >
-              Vous êtes…
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {guestTypeOrder.map((g) => {
-                const meta = guestTypeMeta[g];
-                const active = guestType === g;
-                return (
-                  <Chip key={g} active={active} design={d} onClick={() => setGuestType(g)}>
-                    {meta.label}
-                  </Chip>
-                );
-              })}
+          {attending && askGuestType ? (
+            <div className="mt-6">
+              <p
+                className="text-[10px] uppercase tracking-[0.25em]"
+                style={{ color: d.mutedInk, fontFamily: d.eyebrowFont }}
+              >
+                Vous êtes…
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {guestTypeOrder.map((g) => {
+                  const meta = guestTypeMeta[g];
+                  const active = guestType === g;
+                  return (
+                    <Chip key={g} active={active} design={d} onClick={() => setGuestType(g)}>
+                      {meta.label}
+                    </Chip>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : null}
 
-          {published.length > 0 && (
+          {attending && published.length > 0 && (
             <div
               className="mt-4 max-w-full overflow-hidden p-4"
               style={{
@@ -374,7 +482,7 @@ function RsvpModal({
               fontFamily: d.eyebrowFont,
             }}
           >
-            {submitting ? "Envoi…" : "Confirmer ma venue"}
+            {submitting ? "Envoi…" : attending ? "Confirmer ma venue" : "Envoyer ma réponse"}
           </button>
         </div>
       </div>

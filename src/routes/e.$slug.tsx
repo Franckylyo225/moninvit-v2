@@ -383,7 +383,12 @@ function PublicInvitationPage() {
       />
     ) : null;
   const rsvpSlot = !rsvpEnabled ? null : quotaReached ? (
-    quotaBehavior === "hide" ? null : (
+    quotaBehavior === "hide" ? null : isV2Theme(coupleTheme.theme) ? (
+      <div className="mi-rsvp-v2 mi-rsvp-done">
+        <h2 className="k-h2">Il n'y a plus de place disponible</h2>
+        <p className="k-p">Le nombre maximum d'invités a été atteint. Merci de votre compréhension.</p>
+      </div>
+    ) : (
       <section className="mt-12 w-full max-w-full px-5 py-8 text-center sm:px-8">
         <p className="font-serif text-xl italic" style={{ color: resolved.accent }}>
           Il n'y a plus de place disponible

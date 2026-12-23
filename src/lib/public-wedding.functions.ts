@@ -74,6 +74,8 @@ const signupSchema = z.object({
   phone: z.string().trim().max(40).optional().nullable(),
   guestType: z.string().trim().max(40).optional().nullable(),
   companions: z.number().int().min(0).max(9).default(0),
+  /** Faux quand l'invité répond « Je ne pourrai pas venir ». */
+  attending: z.boolean().default(true),
 });
 
 /**

@@ -567,4 +567,9 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
 const V2_BASE_CSS = `
 .mi-v2 .mi-slot{width:100%;text-align:left}
 .mi-v2 .k-rsvp .mi-slot{margin-top:6px}
+.mi-v2 .k-rsvp .mi-slot:has(.mi-rsvp-v2),.mi-v2 .mi-rsvp-v2{display:contents}
+.mi-v2 .k-rsvp:has(.mi-rsvp-done)>.k-eb,.mi-v2 .k-rsvp:has(.mi-rsvp-done)>.k-h2,.mi-v2 .k-rsvp:has(.mi-rsvp-done)>.k-p{display:none}
+.mi-v2 .mi-rsvp-v2 .k-ok+.k-h2{margin-top:18px}
+.mi-v2 .mi-rsvp-v2 .k-lnk{min-height:44px}
+.mi-v2 .k-sec:has(>.k-rsvp .mi-slot:empty){display:none}
 `;

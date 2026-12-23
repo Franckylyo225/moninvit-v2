@@ -466,6 +466,8 @@ export interface PublicRsvpSignup {
   phone?: string | null;
   guestType?: string | null;
   companions?: number | null;
+  /** Faux pour un refus : fiche « décliné », sans accompagnant ni place comptée. */
+  attending?: boolean | null;
 }
 
 /**
@@ -479,7 +481,8 @@ export interface PublicRsvpSignup {
 export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOutcome> {
   const name = input.name.trim();
   if (name.length < 2) return "invalid";
-  const plusOnes = Math.max(0, Math.trunc(input.companions ?? 0));
+  const attending = input.attending !== false;
+  const plusOnes = attending ? Math.max(0, Math.trunc(input.companions ?? 0)) : 0;
   const phone = (input.phone ?? "").trim() || null;
   const guestType = (input.guestType ?? "").trim() || GUEST_TYPE_DEFAULT;
 
@@ -493,7 +496,7 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
     // page montre et ce que la base accepte.
     const quota =
       typeof wedding.rsvpQuota === "number" && wedding.rsvpQuota > 0 ? wedding.rsvpQuota : null;
-    if (quota !== null && (await seatsTaken(tx, wedding.id)) + 1 + plusOnes > quota) {
+    if (attending && quota !== null && (await seatsTaken(tx, wedding.id)) + 1 + plusOnes > quota) {
       return "full";
     }
 
@@ -509,7 +512,7 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
         source: "qr_signup",
         ceremonyIds,
         allowedPlusOnes: plusOnes,
-        rsvps: guestRsvpPayload(ceremonyIds, "confirmé", plusOnes),
+        rsvps: guestRsvpPayload(ceremonyIds, attending ? "confirmé" : "décliné", plusOnes),
       })
       .returning({ id: guests.id });
 
@@ -525,10 +528,11 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
           guestName: name,
           guestPhone: phone,
           guestType,
-          attending: true,
+          attending,
           companions: plusOnes,
         })
         .returning({ id: rsvps.id });
+      if (!attending) continue;
       await notifyRsvpConfirmed(
         tx,
         { id: wedding.id, ownerId: wedding.ownerId },

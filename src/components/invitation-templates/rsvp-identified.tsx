@@ -5,6 +5,7 @@ import { resolveRsvpDesign } from "@/lib/rsvp-design";
 import { RsvpHonorCard } from "./rsvp-honor-card";
 import { RsvpCalendarNote } from "./rsvp-calendar-note";
 import { readableError, rsvpStatusMessage } from "@/lib/rsvp-errors";
+import { isV2Theme } from "@/lib/themes-v2";
 
 interface Props {
   theme?: ThemeId;
@@ -52,6 +53,67 @@ export function IdentifiedRsvp({
   };
 
   const firstName = guestName.trim().split(/\s+/)[0] || guestName;
+
+  // Thèmes V2 : mêmes boutons et même remerciement que la maquette, dans le
+  // bloc du thème, sans l'ancienne carte.
+  if (isV2Theme(theme)) {
+    const check = (
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m5 12.5 4.5 4.5L19 7.5" />
+      </svg>
+    );
+    return (
+      <div className={`mi-rsvp-v2${status === "idle" ? "" : " mi-rsvp-done"}`}>
+        {status === "idle" ? (
+          <>
+            <button
+              type="button"
+              className="k-btn"
+              disabled={pending !== null}
+              onClick={() => respond(true)}
+            >
+              {check}
+              {pending === "yes" ? "Envoi…" : "Je serai là"}
+            </button>
+            <button
+              type="button"
+              className="k-btn2"
+              disabled={pending !== null}
+              onClick={() => respond(false)}
+            >
+              {pending === "no" ? "Envoi…" : "Je ne pourrai pas venir"}
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="k-ok">{check}</span>
+            <h2 className="k-h2">
+              {status === "confirmé" ? `Merci ${firstName}` : "Merci de nous avoir prévenus"}
+            </h2>
+            <p className="k-p">
+              {status === "confirmé"
+                ? "Votre présence est confirmée."
+                : "Votre réponse est bien enregistrée."}
+            </p>
+            <button type="button" className="k-lnk" onClick={() => setStatus("idle")}>
+              Modifier ma réponse
+            </button>
+          </>
+        )}
+        {error ? <p className="k-p">{error}</p> : null}
+      </div>
+    );
+  }
 
   return (
     <RsvpHonorCard

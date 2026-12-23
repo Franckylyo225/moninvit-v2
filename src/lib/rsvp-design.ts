@@ -1,5 +1,6 @@
 import type { ThemeId } from "./wedding-store";
 import { THEMES } from "./wedding-theme";
+import { isV2Theme, V2_THEME_DEFS } from "./themes-v2";
 
 /**
  * Design tokens for the public RSVP form, keyed by theme.
@@ -488,8 +489,43 @@ DESIGNS["bougainvillier"] = DESIGNS["terracotta-boheme"];
 DESIGNS["encre-aquarelle"] = DESIGNS["aquarelle"];
 DESIGNS["carnaval-dore"] = DESIGNS["confetti"];
 
+/** Thèmes V2 : la fenêtre de réponse reprend la couleur et la police du thème. */
+function v2Design(theme: string): RsvpDesign | null {
+  if (!isV2Theme(theme)) return null;
+  const t = V2_THEME_DEFS[theme];
+  const accent = t.defaultAccent || "#16110F";
+  const ink = t.defaultText || "#1A1A1A";
+  const body = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+  return {
+    bg: t.defaultBgHex || "#F6F3EF",
+    surface: t.defaultBgHex || "#FFFFFF",
+    ink,
+    mutedInk: alpha(ink, 0.72),
+    accent,
+    accentInk: "#ffffff",
+    border: alpha(accent, 0.22),
+    inputBg: "#ffffff",
+    inputBorder: alpha(accent, 0.3),
+    inputInk: ink,
+    placeholderInk: alpha(ink, 0.45),
+    headingFont: t.fontHeading,
+    bodyFont: body,
+    eyebrowFont: body,
+    headingItalic: false,
+    wrapperRadius: "rounded-3xl",
+    modalRadius: "rounded-t-3xl sm:rounded-3xl",
+    fieldRadius: "rounded-full",
+    chipRadius: "rounded-full",
+    border1: "border",
+    ornament: "diamond",
+    eyebrow: "Votre réponse",
+  };
+}
+
 export function resolveRsvpDesign(theme: ThemeId | undefined | null): RsvpDesign {
   if (theme && DESIGNS[theme]) return DESIGNS[theme]!;
+  const v2 = theme ? v2Design(theme) : null;
+  if (v2) return v2;
   const derived = theme ? derivedDesign(theme) : null;
   return derived ?? DESIGNS["rose-elegance"]!;
 }
