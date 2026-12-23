@@ -56,7 +56,7 @@ const WelcomeEmail = ({ firstName = "", email = "" }: Props) => (
         ))}
       </tbody>
     </table>
-    <EmailButton href={`${siteUrl}/creer`}>Créer mon invitation</EmailButton>
+    <EmailButton href={`${siteUrl}/app`}>Créer mon invitation</EmailButton>
   </EmailLayout>
 );
 
