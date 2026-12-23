@@ -406,6 +406,13 @@ function PublicInvitationPage() {
   ]
     .filter(Boolean)
     .join(" · ");
+  // Le nom de l'événement, comme le thème l'affiche : pour une entreprise, le
+  // second champ porte le nom de l'événement et le premier l'organisateur.
+  const eventTitle =
+    familyOfTheme(coupleTheme.theme) === "entreprise"
+      ? coupleTheme.partner2Name || coupleTheme.partner1Name || ""
+      : ownersLabel;
+  const eventPhoto = coupleTheme.heroImageUrl || coupleTheme.galleryImages?.[0] || undefined;
   const deadlineLabel = couple.rsvpDeadline
     ? `Avant le ${frDay(couple.rsvpDeadline, { day: "numeric", month: "short" })}`
     : undefined;
@@ -458,6 +465,8 @@ function PublicInvitationPage() {
       ceremonies={ceremonies}
       owners={ownersLabel}
       eventLine={eventLine}
+      eventTitle={eventTitle}
+      eventPhoto={eventPhoto}
       deadline={deadlineLabel}
       guestbook={coupleTheme.hasGuestbook ? { eventId: w.id, isPublic: guestbookPublic } : null}
       onConfirmed={() => {

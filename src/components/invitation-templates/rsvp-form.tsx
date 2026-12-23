@@ -35,6 +35,10 @@ interface Props {
   /** Thèmes V2 : « Aya & Konan », ligne de l'événement, date limite, livre d'or. */
   owners?: string;
   eventLine?: string;
+  /** Nom de l'événement en tête du formulaire. */
+  eventTitle?: string;
+  /** Photo principale de l'événement. */
+  eventPhoto?: string;
   deadline?: string;
   guestbook?: { eventId: string; isPublic: boolean } | null;
 }
@@ -57,6 +61,8 @@ export function TemplateRsvpForm({
   slug,
   owners,
   eventLine,
+  eventTitle,
+  eventPhoto,
   deadline,
   guestbook,
 }: Props) {
@@ -181,6 +187,8 @@ export function TemplateRsvpForm({
         ceremonies={ceremonies}
         owners={owners}
         eventLine={eventLine}
+        eventTitle={eventTitle}
+        eventPhoto={eventPhoto}
         deadline={deadline}
         guestbook={guestbook}
         onConfirmed={onConfirmed}

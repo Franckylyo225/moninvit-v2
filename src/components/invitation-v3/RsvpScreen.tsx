@@ -100,6 +100,10 @@ interface Props {
   owners: string;
   /** « Mariage · samedi 9 janvier 2027 · Abidjan » */
   eventLine?: string;
+  /** Nom de l'événement en tête du formulaire. */
+  eventTitle?: string;
+  /** Photo principale de l'événement. */
+  eventPhoto?: string;
   /** « Avant le 2 janv. » */
   deadline?: string;
   family: GuestFamily;
@@ -123,6 +127,8 @@ function RsvpForm({
   ceremonies,
   owners,
   eventLine,
+  eventTitle,
+  eventPhoto,
   deadline,
   family,
   answer: a,
@@ -202,9 +208,21 @@ function RsvpForm({
         </>
       }
     >
-      <div className="rounded-feuille border border-v3-border bg-white px-5 py-4">
-        <p className="text-[17px] font-extrabold">{owners}</p>
-        {eventLine ? <p className="mt-0.5 text-[14px] text-v3-muted">{eventLine}</p> : null}
+      <div className="flex items-center gap-3.5 rounded-feuille border border-v3-border bg-white p-3 pr-5">
+        {eventPhoto ? (
+          <img
+            src={eventPhoto}
+            alt=""
+            className="size-16 shrink-0 rounded-[14px] object-cover"
+            loading="lazy"
+          />
+        ) : null}
+        <div className={`min-w-0 ${eventPhoto ? "" : "px-2 py-1"}`}>
+          <p className="text-[17px] font-extrabold leading-tight">{eventTitle || owners}</p>
+          {eventLine ? (
+            <p className="mt-1 text-[14px] leading-snug text-v3-muted">{eventLine}</p>
+          ) : null}
+        </div>
       </div>
 
       <SectionTitle>Vous</SectionTitle>
@@ -400,14 +418,7 @@ function RsvpForm({
   );
 }
 
-function RsvpSent({
-  eventId,
-  ceremonies,
-  owners,
-  answer: a,
-  onClose,
-  onOpenGuestbook,
-}: Props) {
+function RsvpSent({ eventId, ceremonies, owners, answer: a, onClose, onOpenGuestbook }: Props) {
   const chosen = ceremonies.filter((c) => a.ceremonyIds.includes(c.id));
   const shown = a.attending ? (chosen.length ? chosen : ceremonies) : [];
   const first = [...shown].sort((x, y) =>

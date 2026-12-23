@@ -17,6 +17,10 @@ export interface V2RsvpBlockProps {
   ceremonies: Ceremony[];
   owners?: string;
   eventLine?: string;
+  /** Nom de l'événement en tête du formulaire. */
+  eventTitle?: string;
+  /** Photo principale de l'événement. */
+  eventPhoto?: string;
   deadline?: string;
   /** Livre d'or ouvert pour cet événement, et lisible par les invités ou non. */
   guestbook?: { eventId: string; isPublic: boolean } | null;
@@ -46,6 +50,8 @@ export function V2RsvpBlock({
   ceremonies,
   owners = "",
   eventLine,
+  eventTitle,
+  eventPhoto,
   deadline,
   guestbook,
   onConfirmed,
@@ -112,6 +118,8 @@ export function V2RsvpBlock({
           ceremonies={published}
           owners={hosts}
           eventLine={eventLine}
+          eventTitle={eventTitle}
+          eventPhoto={eventPhoto}
           deadline={deadline}
           family={family}
           answer={answer}
