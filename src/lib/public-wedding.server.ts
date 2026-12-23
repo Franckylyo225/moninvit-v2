@@ -133,6 +133,8 @@ const WEDDING_PUBLIC_COLUMNS = {
   music_enabled: events.musicEnabled,
   music_slug: events.musicSlug,
   has_guestbook: events.hasGuestbook,
+  guestbook_public: events.guestbookPublic,
+  rsvp_deadline: events.rsvpDeadline,
   guestbook_title: events.guestbookTitle,
   guestbook_subtitle: events.guestbookSubtitle,
   splash_enabled: events.splashEnabled,
@@ -194,11 +196,7 @@ async function confirmedSeats(eventId: string): Promise<number> {
     .from(rsvps)
     .innerJoin(events, eq(events.id, rsvps.eventId))
     .where(
-      and(
-        eq(rsvps.eventId, eventId),
-        eq(rsvps.attending, true),
-        eq(events.isPublished, true),
-      ),
+      and(eq(rsvps.eventId, eventId), eq(rsvps.attending, true), eq(events.isPublished, true)),
     );
   return row?.total ?? 0;
 }
@@ -278,7 +276,9 @@ export async function readPublicGuestbook(eventId: string) {
     .select({
       id: guestbookMessages.id,
       author_name: guestbookMessages.authorName,
+      author_relation: guestbookMessages.authorRelation,
       message: guestbookMessages.message,
+      likes: guestbookMessages.likes,
       created_at: guestbookMessages.createdAt,
     })
     .from(guestbookMessages)
@@ -287,13 +287,27 @@ export async function readPublicGuestbook(eventId: string) {
       and(
         eq(guestbookMessages.eventId, eventId),
         eq(guestbookMessages.isApproved, true),
+        eq(guestbookMessages.isPrivate, false),
         eq(events.isPublished, true),
         eq(events.hasGuestbook, true),
+        eq(events.guestbookPublic, true),
         eq(events.tier, "premium"),
       ),
     )
     .orderBy(desc(guestbookMessages.createdAt))
     .limit(200);
+}
+
+/** Un cœur de plus sur un message public. Le navigateur évite le double clic. */
+export async function likeGuestbookMessage(id: string): Promise<number | null> {
+  const rows = (await db.execute(sql`
+    update guestbook_messages m set likes = m.likes + 1
+      from events e
+     where m.id = ${id} and e.id = m.event_id
+       and m.is_approved and not m.is_private
+       and e.is_published and e.has_guestbook and e.guestbook_public and e.tier = 'premium'
+     returning m.likes`)) as unknown as { likes: number }[];
+  return rows[0]?.likes ?? null;
 }
 
 /**
@@ -317,9 +331,7 @@ export async function readGuestByInviteToken(slug: string, token: string) {
     .select({ id: guests.id, name: guests.name })
     .from(guests)
     .innerJoin(events, eq(events.id, guests.eventId))
-    .where(
-      and(eq(events.slug, slug), eq(events.isPublished, true), eq(guests.inviteToken, token)),
-    )
+    .where(and(eq(events.slug, slug), eq(events.isPublished, true), eq(guests.inviteToken, token)))
     .limit(1);
   return guest ?? null;
 }
@@ -344,11 +356,10 @@ export async function readGuestByInviteToken(slug: string, token: string) {
    ces effets sont reproduits explicitement ci-dessous — sans quoi un marié
    cesserait d'être prévenu des confirmations et des messages reçus.
 
-   Reste en dehors : l'email de palier, que le déclencheur envoyait par
-   `net.http_post`. Il lit l'adresse du propriétaire dans `auth.users` et sa clé
-   dans `vault` — ni l'un ni l'autre n'existe sur Neon avant l'étape Auth.
-   Le palier est bien enregistré, donc rien n'est perdu : l'email pourra être
-   rattrapé depuis `rsvp_milestones_sent`.
+   E-mails : jamais un par réponse ni par mot. L'organisateur reçoit une
+   notification dans son tableau de bord à chaque fois, et un e-mail seulement
+   quand un palier est franchi (10, 20, 50, 100…). L'e-mail part après la
+   transaction, pour ne pas la tenir ouverte pendant l'appel à Resend.
 */
 
 /** Ce que rend une écriture publique, dans les termes que l'interface connaît. */
@@ -358,8 +369,20 @@ type Db = typeof db;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Executor = Db | Tx;
 
-/** Les paliers de confirmations qui méritent une notification. */
-const MILESTONES = [1, 5, 10, 25, 50, 100, 200, 500, 1000, 2000] as const;
+/** Les paliers qui valent un e-mail à l'organisateur. */
+const MILESTONES = [10, 20, 50, 100, 200, 500, 1000, 2000] as const;
+
+/** Les paliers franchis en passant de `before` à `after`. */
+function crossedMilestones(before: number, after: number): number[] {
+  return MILESTONES.filter((m) => before < m && m <= after);
+}
+
+/** Un e-mail de palier à envoyer une fois la transaction validée. */
+interface MilestoneMail {
+  kind: "rsvp" | "guestbook";
+  eventId: string;
+  milestone: number;
+}
 
 const CEREMONY_PUBLISHED = "publiée";
 const GUEST_TYPE_DEFAULT = "autre";
@@ -401,58 +424,108 @@ async function seatsTaken(tx: Executor, eventId: string): Promise<number> {
   return row?.total ?? 0;
 }
 
+/** Les invités qui ont confirmé, chacun compté une fois quel que soit le nombre de cérémonies. */
+async function confirmedGuests(tx: Executor, eventId: string): Promise<number> {
+  const [row] = await tx
+    .select({
+      n: sql<number>`count(distinct coalesce(${rsvps.guestId}::text, ${rsvps.id}::text))::int`,
+    })
+    .from(rsvps)
+    .where(and(eq(rsvps.eventId, eventId), eq(rsvps.attending, true)));
+  return row?.n ?? 0;
+}
+
 /**
- * Reproduit ce que faisait le déclencheur `on_rsvp_confirmed`, pour une ligne
- * de `rsvps` qui vient d'être insérée avec `attending = true`.
+ * Un invité vient de confirmer : une notification dans le tableau de bord, et,
+ * si un palier est franchi, sa notification et son e-mail (rendu à l'appelant,
+ * qui l'envoie après la transaction).
  *
- * Fidèle jusque dans une bizarrerie : le déclencheur se déclenchait par ligne,
- * donc un invité confirmant pour trois cérémonies produisait trois
- * notifications. Le comportement est conservé, pour que les compteurs et les
- * paliers restent ceux d'avant la migration.
+ * `before` est le nombre d'invités confirmés avant cette réponse.
  */
 async function notifyRsvpConfirmed(
   tx: Executor,
   wedding: { id: string; ownerId: string },
-  rsvp: { id: string; guestName: string },
-) {
+  guestName: string,
+  before: number,
+): Promise<MilestoneMail[]> {
   await tx.insert(schema.notifications).values({
     userId: wedding.ownerId,
     eventId: wedding.id,
     type: "rsvp_confirmed",
     title: "Nouvelle confirmation",
-    body: `${rsvp.guestName || "Un invité"} a confirmé sa présence.`,
-    data: { guest_name: rsvp.guestName, rsvp_id: rsvp.id },
+    body: `${guestName || "Un invité"} a confirmé sa présence.`,
+    data: { guest_name: guestName },
   });
 
-  // Le palier se mesure en nombre de lignes confirmées, pas en places : c'est
-  // le `COUNT(*)` que faisait le déclencheur.
-  const [{ count }] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(rsvps)
-    .where(and(eq(rsvps.eventId, wedding.id), eq(rsvps.attending, true)));
+  const after = await confirmedGuests(tx, wedding.id);
+  const mails: MilestoneMail[] = [];
+  for (const milestone of crossedMilestones(before, after)) {
+    // Un palier n'est annoncé qu'une fois : la clé (event_id, milestone) le garantit.
+    const posed = await tx
+      .insert(schema.rsvpMilestonesSent)
+      .values({ eventId: wedding.id, milestone })
+      .onConflictDoNothing()
+      .returning({ milestone: schema.rsvpMilestonesSent.milestone });
+    if (!posed.length) continue;
+    await tx.insert(schema.notifications).values({
+      userId: wedding.ownerId,
+      eventId: wedding.id,
+      type: "rsvp_milestone",
+      title: `Cap franchi : ${milestone} confirmations`,
+      body: `${milestone} invités ont confirmé leur présence.`,
+      data: { milestone, total: after },
+    });
+    mails.push({ kind: "rsvp", eventId: wedding.id, milestone });
+  }
+  return mails;
+}
 
-  const milestone = MILESTONES.find((m) => m === count);
-  if (milestone === undefined) return;
-
-  // Le palier n'est notifié qu'une fois : la clé primaire (event_id,
-  // milestone) rend l'enregistrement idempotent, et l'absence d'insertion dit
-  // que quelqu'un est déjà passé par là.
-  const posed = await tx
-    .insert(schema.rsvpMilestonesSent)
-    .values({ eventId: wedding.id, milestone })
-    .onConflictDoNothing()
-    .returning({ milestone: schema.rsvpMilestonesSent.milestone });
-  if (!posed.length) return;
-
-  const s = milestone > 1 ? "s" : "";
-  await tx.insert(schema.notifications).values({
-    userId: wedding.ownerId,
-    eventId: wedding.id,
-    type: "rsvp_milestone",
-    title: `Félicitations ! ${milestone} confirmation${s}`,
-    body: `Vous avez atteint ${milestone} confirmation${s} de présence.`,
-    data: { milestone, total: count },
-  });
+/**
+ * Envoie les e-mails de palier. Ne lève jamais : un e-mail manqué ne doit pas
+ * faire échouer la réponse de l'invité, déjà enregistrée.
+ */
+async function sendMilestoneMails(mails: MilestoneMail[]): Promise<void> {
+  if (!mails.length) return;
+  try {
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    for (const m of mails) {
+      const [owner] = (await db.execute(sql`
+        select coalesce(u.email, p.email) as email,
+               coalesce(p.email_notifications, true) as ok,
+               e.guestbook_notify_email as gb_ok,
+               e.partner1_name as p1, e.partner2_name as p2, e.slug
+          from events e
+          join auth.users u on u.id = e.owner_id
+          left join profiles p on p.id = e.owner_id
+         where e.id = ${m.eventId}`)) as unknown as {
+        email: string | null;
+        ok: boolean;
+        gb_ok: boolean | null;
+        p1: string | null;
+        p2: string | null;
+        slug: string | null;
+      }[];
+      if (!owner?.email || !owner.ok) continue;
+      if (m.kind === "guestbook" && owner.gb_ok === false) continue;
+      const coupleLabel = [owner.p1, owner.p2].filter((n) => n && n.trim()).join(" & ");
+      await sendTemplateEmail(
+        m.kind === "rsvp" ? "rsvp-milestone" : "guestbook-milestone",
+        owner.email,
+        {
+          templateData: {
+            milestone: m.milestone,
+            coupleLabel,
+            slug: owner.slug ?? "",
+            eventId: m.eventId,
+            email: owner.email,
+          },
+          idempotencyKey: `${m.kind}-milestone-${m.eventId}-${m.milestone}`,
+        },
+      );
+    }
+  } catch (e) {
+    console.error("[paliers] e-mail non envoyé", e);
+  }
 }
 
 /** Les réponses d'un invité, telles que `guests.rsvps` les stocke. */
@@ -468,6 +541,11 @@ export interface PublicRsvpSignup {
   companions?: number | null;
   /** Faux pour un refus : fiche « décliné », sans accompagnant ni place comptée. */
   attending?: boolean | null;
+  /** Cérémonies choisies par l'invité ; filtrées sur les publiées. */
+  ceremonyIds?: string[] | null;
+  companionNames?: string | null;
+  dietaryNotes?: string | null;
+  message?: string | null;
 }
 
 /**
@@ -485,11 +563,15 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
   const plusOnes = attending ? Math.max(0, Math.trunc(input.companions ?? 0)) : 0;
   const phone = (input.phone ?? "").trim() || null;
   const guestType = (input.guestType ?? "").trim() || GUEST_TYPE_DEFAULT;
+  const clean = (v?: string | null) => (v ?? "").trim() || null;
+  const companionNames = attending && plusOnes > 0 ? clean(input.companionNames) : null;
+  const dietaryNotes = attending ? clean(input.dietaryNotes) : null;
+  const message = clean(input.message);
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const wedding = await publishedWeddingBySlug(tx, input.slug);
-    if (!wedding) return "not_found";
-    if (!wedding.rsvpEnabled) return "closed";
+    if (!wedding) return { status: "not_found" as const };
+    if (!wedding.rsvpEnabled) return { status: "closed" as const };
 
     // Le quota n'était vérifié que par l'interface, qui masque le formulaire
     // quand il est atteint. Le poser aussi ici ferme l'écart entre ce que la
@@ -497,10 +579,17 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
     const quota =
       typeof wedding.rsvpQuota === "number" && wedding.rsvpQuota > 0 ? wedding.rsvpQuota : null;
     if (attending && quota !== null && (await seatsTaken(tx, wedding.id)) + 1 + plusOnes > quota) {
-      return "full";
+      return { status: "full" as const };
     }
+    const before = attending ? await confirmedGuests(tx, wedding.id) : 0;
 
-    const ceremonyIds = await publishedCeremonyIds(tx, wedding.id);
+    const published = await publishedCeremonyIds(tx, wedding.id);
+    // L'invité peut ne retenir qu'une partie des cérémonies ; jamais une
+    // cérémonie non publiée ou d'un autre événement.
+    const picked = input.ceremonyIds?.length
+      ? published.filter((id) => input.ceremonyIds!.includes(id))
+      : [];
+    const ceremonyIds = picked.length ? picked : published;
 
     const [guest] = await tx
       .insert(guests)
@@ -512,6 +601,8 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
         source: "qr_signup",
         ceremonyIds,
         allowedPlusOnes: plusOnes,
+        companionNames,
+        message,
         rsvps: guestRsvpPayload(ceremonyIds, attending ? "confirmé" : "décliné", plusOnes),
       })
       .returning({ id: guests.id });
@@ -519,32 +610,27 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
     // Sans cérémonie publiée, la fiche invité existe et aucune réponse n'est
     // enregistrée — exactement ce que faisait la boucle de l'ancienne fonction.
     for (const ceremonyId of ceremonyIds) {
-      const [row] = await tx
-        .insert(rsvps)
-        .values({
-          eventId: wedding.id,
-          ceremonyId,
-          guestId: guest.id,
-          guestName: name,
-          guestPhone: phone,
-          guestType,
-          attending,
-          companions: plusOnes,
-        })
-        .returning({ id: rsvps.id });
-      if (!attending) continue;
-      await notifyRsvpConfirmed(
-        tx,
-        { id: wedding.id, ownerId: wedding.ownerId },
-        {
-          id: row.id,
-          guestName: name,
-        },
-      );
+      await tx.insert(rsvps).values({
+        eventId: wedding.id,
+        ceremonyId,
+        guestId: guest.id,
+        guestName: name,
+        guestPhone: phone,
+        guestType,
+        attending,
+        companions: plusOnes,
+        dietaryNotes,
+        message,
+      });
     }
+    const mails =
+      attending && ceremonyIds.length ? await notifyRsvpConfirmed(tx, wedding, name, before) : [];
 
-    return "ok";
+    return { status: "ok" as const, mails };
   });
+
+  if (result.status === "ok") await sendMilestoneMails(result.mails);
+  return result.status;
 }
 
 export interface RsvpTokenResponse {
@@ -564,9 +650,9 @@ export interface RsvpTokenResponse {
  * publiées si sa fiche n'en précise aucune.
  */
 export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<RsvpOutcome> {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const wedding = await publishedWeddingBySlug(tx, input.slug);
-    if (!wedding) return "not_found";
+    if (!wedding) return { status: "not_found" as const };
 
     const [guest] = await tx
       .select({
@@ -579,8 +665,8 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
       .from(guests)
       .where(and(eq(guests.eventId, wedding.id), eq(guests.inviteToken, input.token)))
       .limit(1);
-    if (!guest) return "not_found";
-    if (!wedding.rsvpEnabled) return "closed";
+    if (!guest) return { status: "not_found" as const };
+    if (!wedding.rsvpEnabled) return { status: "closed" as const };
 
     const attending = input.attending;
     const plusOnes = attending ? Math.max(0, Math.trunc(input.companions ?? 0)) : 0;
@@ -603,9 +689,13 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
           .from(rsvps)
           .where(and(eq(rsvps.guestId, guest.id), eq(rsvps.attending, true)));
         const taken = (await seatsTaken(tx, wedding.id)) - held;
-        if (taken + 1 + plusOnes > quota) return "full";
+        if (taken + 1 + plusOnes > quota) return { status: "full" as const };
       }
     }
+
+    // Compté avant d'effacer ses réponses : un invité qui confirme à nouveau ne franchit aucun palier.
+    const before = await confirmedGuests(tx, wedding.id);
+    let mails: MilestoneMail[] = [];
 
     await tx
       .update(guests)
@@ -617,32 +707,25 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
     if (attending) {
       const retained = published.filter((id) => !invited.length || invited.includes(id));
       for (const ceremonyId of retained) {
-        const [row] = await tx
-          .insert(rsvps)
-          .values({
-            eventId: wedding.id,
-            ceremonyId,
-            guestId: guest.id,
-            guestName: guest.name,
-            guestPhone: guest.phone,
-            guestType: guest.guestType,
-            attending: true,
-            companions: plusOnes,
-          })
-          .returning({ id: rsvps.id });
-        await notifyRsvpConfirmed(
-          tx,
-          { id: wedding.id, ownerId: wedding.ownerId },
-          {
-            id: row.id,
-            guestName: guest.name,
-          },
-        );
+        await tx.insert(rsvps).values({
+          eventId: wedding.id,
+          ceremonyId,
+          guestId: guest.id,
+          guestName: guest.name,
+          guestPhone: guest.phone,
+          guestType: guest.guestType,
+          attending: true,
+          companions: plusOnes,
+        });
       }
+      if (retained.length) mails = await notifyRsvpConfirmed(tx, wedding, guest.name, before);
     }
 
-    return "ok";
+    return { status: "ok" as const, mails };
   });
+
+  if (result.status === "ok") await sendMilestoneMails(result.mails);
+  return result.status;
 }
 
 export type GuestbookOutcome = "ok" | "invalid" | "not_found" | "closed";
@@ -661,29 +744,48 @@ export async function addGuestbookMessage(input: {
   eventId: string;
   authorName: string;
   message: string;
+  authorRelation?: string | null;
+  isPrivate?: boolean;
 }): Promise<GuestbookOutcome> {
   const authorName = input.authorName.trim();
   const message = input.message.trim();
   if (!authorName || !message) return "invalid";
+  const authorRelation = (input.authorRelation ?? "").trim() || null;
+  const isPrivate = input.isPrivate === true;
 
-  return db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const [wedding] = await tx
       .select({
         id: events.id,
         ownerId: events.ownerId,
         hasGuestbook: events.hasGuestbook,
         tier: events.tier,
+        moderation: events.guestbookModeration,
       })
       .from(events)
       .where(and(eq(events.id, input.eventId), eq(events.isPublished, true)))
       .limit(1);
-    if (!wedding) return "not_found";
+    if (!wedding) return { status: "not_found" as const };
     // Le livre d'or fait partie de Premium.
-    if (!wedding.hasGuestbook || wedding.tier !== "premium") return "closed";
+    if (!wedding.hasGuestbook || wedding.tier !== "premium") return { status: "closed" as const };
 
+    // « Valider avant publication » : le message attend l'accord des hôtes.
+    // Un message privé n'est jamais public : la validation ne le concerne pas.
+    const pending = wedding.moderation && !isPrivate;
+    const [{ before }] = await tx
+      .select({ before: sql<number>`count(*)::int` })
+      .from(guestbookMessages)
+      .where(eq(guestbookMessages.eventId, wedding.id));
     const [row] = await tx
       .insert(guestbookMessages)
-      .values({ eventId: wedding.id, authorName, message })
+      .values({
+        eventId: wedding.id,
+        authorName,
+        authorRelation,
+        message,
+        isPrivate,
+        isApproved: !pending,
+      })
       .returning({ id: guestbookMessages.id });
 
     // Ce que faisait le déclencheur `on_guestbook_message_created`.
@@ -696,6 +798,35 @@ export async function addGuestbookMessage(input: {
       data: { guestbook_id: row.id, author_name: authorName },
     });
 
-    return "ok";
+    // Palier du livre d'or : notification, et e-mail envoyé après la transaction.
+    const mails: MilestoneMail[] = [];
+    for (const milestone of crossedMilestones(before, before + 1)) {
+      const [seen] = await tx
+        .select({ id: schema.notifications.id })
+        .from(schema.notifications)
+        .where(
+          and(
+            eq(schema.notifications.eventId, wedding.id),
+            eq(schema.notifications.type, "guestbook_milestone"),
+            sql`${schema.notifications.data}->>'milestone' = ${String(milestone)}`,
+          ),
+        )
+        .limit(1);
+      if (seen) continue;
+      await tx.insert(schema.notifications).values({
+        userId: wedding.ownerId,
+        eventId: wedding.id,
+        type: "guestbook_milestone",
+        title: `Cap franchi : ${milestone} mots dans votre livre d'or`,
+        body: `Vos invités vous ont laissé ${milestone} mots.`,
+        data: { milestone },
+      });
+      mails.push({ kind: "guestbook", eventId: wedding.id, milestone });
+    }
+
+    return { status: "ok" as const, mails };
   });
+
+  if (outcome.status === "ok") await sendMilestoneMails(outcome.mails);
+  return outcome.status;
 }

@@ -203,6 +203,8 @@ export async function readOwnGuestbook(userId: string, eventId: string) {
       author_relation: guestbookMessages.authorRelation,
       is_favorite: guestbookMessages.isFavorite,
       is_approved: guestbookMessages.isApproved,
+      is_private: guestbookMessages.isPrivate,
+      likes: guestbookMessages.likes,
       message: guestbookMessages.message,
       created_at: guestbookMessages.createdAt,
     })

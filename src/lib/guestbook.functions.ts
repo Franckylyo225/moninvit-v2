@@ -6,6 +6,9 @@ const submitSchema = z.object({
   eventId: z.string().uuid(),
   authorName: z.string().trim().min(1).max(80),
   message: z.string().trim().min(1).max(600),
+  authorRelation: z.string().trim().max(40).optional().nullable(),
+  /** Vrai : « Seulement pour les hôtes ». */
+  isPrivate: z.boolean().optional(),
 });
 
 export const submitGuestbookMessage = createServerFn({ method: "POST" })
@@ -39,6 +42,13 @@ export const listPublicGuestbook = createServerFn({ method: "GET" })
     return { messages };
   });
 
+export const likeGuestbookEntry = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { likeGuestbookMessage } = await import("@/lib/public-wedding.server");
+    return { likes: await likeGuestbookMessage(data.id) };
+  });
+
 const ownerListSchema = z.object({ eventId: z.string().uuid() });
 
 export interface OwnerGuestbookMessage {
@@ -46,6 +56,9 @@ export interface OwnerGuestbookMessage {
   author_name: string;
   author_relation: string | null;
   is_favorite?: boolean;
+  is_approved?: boolean;
+  is_private?: boolean;
+  likes?: number;
   message: string;
   created_at: string;
 }

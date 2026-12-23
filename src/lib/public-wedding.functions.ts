@@ -76,6 +76,11 @@ const signupSchema = z.object({
   companions: z.number().int().min(0).max(9).default(0),
   /** Faux quand l'invité répond « Je ne pourrai pas venir ». */
   attending: z.boolean().default(true),
+  /** Cérémonies retenues (parmi les publiées). Absent : toutes. */
+  ceremonyIds: z.array(z.string().uuid()).max(20).optional(),
+  companionNames: z.string().trim().max(300).optional().nullable(),
+  dietaryNotes: z.string().trim().max(500).optional().nullable(),
+  message: z.string().trim().max(500).optional().nullable(),
 });
 
 /**

@@ -97,6 +97,7 @@ import { Route as AppEIdRouteImport } from './routes/app/e/$id'
 import { Route as DashboardCeremoniesIdRouteImport } from './routes/dashboard.ceremonies.$id'
 import { Route as DashboardGuestsIndexRouteImport } from './routes/dashboard.guests.index'
 import { Route as DashboardGuestsNewRouteImport } from './routes/dashboard.guests.new'
+import { Route as GuestbookDiaporamaIdRouteImport } from './routes/guestbook.diaporama.$id'
 import { Route as GuestbookPrintIdRouteImport } from './routes/guestbook.print.$id'
 import { Route as ApiPublicBlogImageSplatRouteImport } from './routes/api/public/blog-image.$'
 import { Route as ApiPublicHooksEmailAutomationsRouteImport } from './routes/api/public/hooks/email-automations'
@@ -565,6 +566,11 @@ const DashboardGuestsNewRoute = DashboardGuestsNewRouteImport.update({
   path: '/guests/new',
   getParentRoute: () => DashboardRoute,
 } as any)
+const GuestbookDiaporamaIdRoute = GuestbookDiaporamaIdRouteImport.update({
+  id: '/guestbook/diaporama/$id',
+  path: '/guestbook/diaporama/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuestbookPrintIdRoute = GuestbookPrintIdRouteImport.update({
   id: '/guestbook/print/$id',
   path: '/guestbook/print/$id',
@@ -785,6 +791,7 @@ export interface FileRoutesByFullPath {
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
+  '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
@@ -897,6 +904,7 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
+  '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
@@ -1013,6 +1021,7 @@ export interface FileRoutesById {
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
+  '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
@@ -1130,6 +1139,7 @@ export interface FileRouteTypes {
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
+    | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
     | '/api/public/blog-image/$'
@@ -1242,6 +1252,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
+    | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests'
     | '/api/public/blog-image/$'
@@ -1357,6 +1368,7 @@ export interface FileRouteTypes {
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
+    | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
     | '/api/public/blog-image/$'
@@ -1438,6 +1450,7 @@ export interface RootRouteChildren {
   ApiPublicAdminAuthRoute: typeof ApiPublicAdminAuthRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   AppEIdRoute: typeof AppEIdRouteWithChildren
+  GuestbookDiaporamaIdRoute: typeof GuestbookDiaporamaIdRoute
   GuestbookPrintIdRoute: typeof GuestbookPrintIdRoute
   ApiPublicBlogImageSplatRoute: typeof ApiPublicBlogImageSplatRoute
   ApiPublicHooksEmailAutomationsRoute: typeof ApiPublicHooksEmailAutomationsRoute
@@ -2067,6 +2080,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardGuestsNewRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/guestbook/diaporama/$id': {
+      id: '/guestbook/diaporama/$id'
+      path: '/guestbook/diaporama/$id'
+      fullPath: '/guestbook/diaporama/$id'
+      preLoaderRoute: typeof GuestbookDiaporamaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guestbook/print/$id': {
       id: '/guestbook/print/$id'
       path: '/guestbook/print/$id'
@@ -2448,6 +2468,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAdminAuthRoute: ApiPublicAdminAuthRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   AppEIdRoute: AppEIdRouteWithChildren,
+  GuestbookDiaporamaIdRoute: GuestbookDiaporamaIdRoute,
   GuestbookPrintIdRoute: GuestbookPrintIdRoute,
   ApiPublicBlogImageSplatRoute: ApiPublicBlogImageSplatRoute,
   ApiPublicHooksEmailAutomationsRoute: ApiPublicHooksEmailAutomationsRoute,

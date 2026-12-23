@@ -12,10 +12,8 @@ interface Props {
 }
 
 const MESSAGES: Record<number, string> = {
-  1: "La toute première réponse vient d'arriver.",
-  5: "Cinq invités ont déjà confirmé leur présence. Votre liste prend forme.",
   10: "Dix confirmations : votre événement fait déjà parler de lui.",
-  25: "25 confirmations : le cercle proche se dessine.",
+  20: "20 confirmations : le cercle proche se dessine.",
   50: "50 invités confirmés. Un beau cap.",
   100: "Le cap des 100 confirmations est franchi.",
   200: "200 confirmations : une grande fête se prépare.",
@@ -25,7 +23,8 @@ const MESSAGES: Record<number, string> = {
 };
 
 const Email = ({ milestone = 10, coupleLabel = "", slug = "", email = "" }: Props) => {
-  const message = MESSAGES[milestone] ?? `Vous avez atteint ${milestone} confirmations de présence.`;
+  const message =
+    MESSAGES[milestone] ?? `Vous avez atteint ${milestone} confirmations de présence.`;
   const publicUrl = slug ? `${siteUrl}/e/${slug}` : `${siteUrl}/app`;
   return (
     <EmailLayout
@@ -38,10 +37,30 @@ const Email = ({ milestone = 10, coupleLabel = "", slug = "", email = "" }: Prop
         {coupleLabel ? `${coupleLabel}, vos invités répondent` : "Vos invités répondent"}
       </Heading>
       <Section style={{ ...panel, textAlign: "center" }}>
-        <Text style={{ fontFamily: fonts.sans, fontSize: "44px", fontWeight: 800, lineHeight: "1.1", color: brand.ink, textAlign: "center", margin: 0 }}>
+        <Text
+          style={{
+            fontFamily: fonts.sans,
+            fontSize: "44px",
+            fontWeight: 800,
+            lineHeight: "1.1",
+            color: brand.ink,
+            textAlign: "center",
+            margin: 0,
+          }}
+        >
           {milestone.toLocaleString("fr-FR")}
         </Text>
-        <Text style={{ fontFamily: fonts.sans, fontSize: "11px", fontWeight: 700, letterSpacing: "1.4px", color: brand.faint, textAlign: "center", margin: "6px 0 0" }}>
+        <Text
+          style={{
+            fontFamily: fonts.sans,
+            fontSize: "11px",
+            fontWeight: 700,
+            letterSpacing: "1.4px",
+            color: brand.faint,
+            textAlign: "center",
+            margin: "6px 0 0",
+          }}
+        >
           CONFIRMATION{milestone > 1 ? "S" : ""} DE PRÉSENCE
         </Text>
       </Section>

@@ -15,7 +15,8 @@ const SYSTEM: Record<string, { label: string; when: string }> = {
   signup: { label: "Confirmation d'inscription", when: "À l'inscription" },
   welcome: { label: "Bienvenue", when: "Après confirmation de l'adresse" },
   recovery: { label: "Réinitialisation du mot de passe", when: "Sur demande" },
-  "rsvp-milestone": { label: "Palier de réponses atteint", when: "Quand les réponses arrivent" },
+  "rsvp-milestone": { label: "Palier de réponses atteint", when: "À 10, 20, 50, 100… confirmations" },
+  "guestbook-milestone": { label: "Palier du livre d'or atteint", when: "À 10, 20, 50, 100… mots" },
   "admin-new-user": { label: "Alerte équipe : nouvelle inscription", when: "À chaque inscription, envoyé à l'équipe" },
   system: { label: "Message système", when: "Ponctuel" },
 };

@@ -11,6 +11,7 @@ import { RsvpCalendarNote } from "./rsvp-calendar-note";
 import { PhoneField } from "@/components/ui/PhoneField";
 import { readableError, rsvpStatusMessage } from "@/lib/rsvp-errors";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
+import { V2RsvpBlock } from "@/components/invitation-v3/V2RsvpBlock";
 
 /**
  * Public RSVP form.
@@ -31,6 +32,11 @@ interface Props {
   onConfirmed?: () => void;
   /** Slug public : permet d'inscrire le visiteur dans la liste d'invités. */
   slug?: string;
+  /** Thèmes V2 : « Aya & Konan », ligne de l'événement, date limite, livre d'or. */
+  owners?: string;
+  eventLine?: string;
+  deadline?: string;
+  guestbook?: { eventId: string; isPublic: boolean } | null;
 }
 
 // Legacy tone → representative theme (kept only for invitation.tsx preview)
@@ -49,6 +55,10 @@ export function TemplateRsvpForm({
   ceremonies = [],
   onConfirmed,
   slug,
+  owners,
+  eventLine,
+  deadline,
+  guestbook,
 }: Props) {
   const resolvedTheme: ThemeId | undefined = theme ?? (tone ? TONE_TO_THEME[tone] : undefined);
   const design = resolveRsvpDesign(resolvedTheme);
@@ -161,84 +171,20 @@ export function TemplateRsvpForm({
       )
     : null;
 
-  // Thèmes V2 : le formulaire prend la forme du bloc de la maquette, dont le
-  // thème pose déjà le titre. Rien de l'ancienne carte n'est imbriqué.
+  // Thèmes V2 : boutons dans le bloc du thème, parcours V3 en plein écran.
   if (isV2Theme(resolvedTheme)) {
-    const family = V2_THEME_DEFS[resolvedTheme].eventFamilies?.[0];
-    const first = name.trim().split(/\s+/)[0] || "";
-    const thTitle = attending
-      ? first
-        ? `Merci ${first}`
-        : "Merci pour votre réponse"
-      : "Merci de nous avoir prévenus";
-    const thText = !eventId
-      ? "Aperçu : la réponse n'a pas été enregistrée."
-      : attending
-        ? family === "entreprise"
-          ? "Votre inscription est bien enregistrée."
-          : "Votre réponse est bien enregistrée."
-        : family === "hommage"
-          ? "Votre soutien compte pour la famille."
-          : family === "entreprise"
-            ? "À une prochaine fois."
-            : "Nous penserons à vous ce jour-là.";
-    const ask = (yes: boolean) => {
-      setAttending(yes);
-      setError(null);
-      setOpen(true);
-    };
     return (
-      <div className={`mi-rsvp-v2${done ? " mi-rsvp-done" : ""}`}>
-        {noPublished ? (
-          <p className="k-p">Les détails seront ajoutés bientôt. Repassez pour répondre.</p>
-        ) : done ? (
-          <>
-            <span className="k-ok">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m5 12.5 4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-            <h2 className="k-h2">{thTitle}</h2>
-            <p className="k-p">{thText}</p>
-            <button type="button" className="k-lnk" onClick={reset}>
-              Modifier ma réponse
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="k-btn" onClick={() => ask(true)}>
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m5 12.5 4.5 4.5L19 7.5" />
-              </svg>
-              {family === "entreprise" ? "Confirmer ma présence" : "Je serai là"}
-            </button>
-            <button type="button" className="k-btn2" onClick={() => ask(false)}>
-              Je ne pourrai pas venir
-            </button>
-          </>
-        )}
-        {modal}
-      </div>
+      <V2RsvpBlock
+        theme={resolvedTheme}
+        slug={slug}
+        eventId={eventId}
+        ceremonies={ceremonies}
+        owners={owners}
+        eventLine={eventLine}
+        deadline={deadline}
+        guestbook={guestbook}
+        onConfirmed={onConfirmed}
+      />
     );
   }
 

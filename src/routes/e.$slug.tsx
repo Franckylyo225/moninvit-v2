@@ -15,6 +15,7 @@ import { AmbientMusicPlayer } from "@/components/music/AmbientMusicPlayer";
 import { GuestbookFab } from "@/components/invitation-templates/guestbook-fab";
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { isV2Theme } from "@/lib/themes-v2";
+import { familyOfTheme } from "@/components/invitation-v3/family";
 import { hasOpeningPage } from "@/lib/opening-pages";
 import {
   readList,
@@ -192,6 +193,7 @@ function PublicInvitationPage() {
     partner2Name: w.partner2_name,
     eventDate: w.event_date ?? "",
     city: w.city ?? "Abidjan",
+    rsvpDeadline: (w as { rsvp_deadline?: string | null }).rsvp_deadline ?? undefined,
     introMessage: w.intro_message ?? "",
     coupleStory: w.couple_story ?? undefined,
     storyEnabled: (w as { story_enabled?: boolean | null }).story_enabled ?? true,
@@ -373,20 +375,59 @@ function PublicInvitationPage() {
   const coupleTheme: Couple = { ...couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
 
+  // Parcours V3 (thèmes V2) : qui reçoit, quel événement, jusqu'à quand.
+  const ownersLabel = [coupleTheme.partner1Name, coupleTheme.partner2Name]
+    .filter(Boolean)
+    .join(" & ");
+  const guestbookPublic = (w as { guestbook_public?: boolean | null }).guestbook_public !== false;
+  const frDay = (
+    iso?: string,
+    opts: Intl.DateTimeFormatOptions = {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    },
+  ) => {
+    const d = iso ? new Date(`${iso.slice(0, 10)}T12:00:00`) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", opts) : "";
+  };
+  const TYPE_LABEL: Record<string, string> = {
+    mariage: "Mariage",
+    entreprise: "Événement",
+    anniversaire: "Anniversaire",
+    bapteme: "Baptême",
+    hommage: "Hommage",
+  };
+  const eventLine = [
+    TYPE_LABEL[familyOfTheme(coupleTheme.theme)],
+    frDay(coupleTheme.eventDate),
+    coupleTheme.city,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const deadlineLabel = couple.rsvpDeadline
+    ? `Avant le ${frDay(couple.rsvpDeadline, { day: "numeric", month: "short" })}`
+    : undefined;
+
   // Thèmes V2 : le livre d'or est une section de la page. Les autres thèmes
   // gardent le bouton flottant.
   const guestbookSlot =
     coupleTheme.hasGuestbook && isV2Theme(coupleTheme.theme) ? (
       <V2GuestbookForm
         eventId={w.id}
-        owners={[coupleTheme.partner1Name, coupleTheme.partner2Name].filter(Boolean).join(" & ")}
+        owners={ownersLabel}
+        theme={coupleTheme.theme}
+        isPublic={guestbookPublic}
       />
     ) : null;
   const rsvpSlot = !rsvpEnabled ? null : quotaReached ? (
     quotaBehavior === "hide" ? null : isV2Theme(coupleTheme.theme) ? (
       <div className="mi-rsvp-v2 mi-rsvp-done">
         <h2 className="k-h2">Il n'y a plus de place disponible</h2>
-        <p className="k-p">Le nombre maximum d'invités a été atteint. Merci de votre compréhension.</p>
+        <p className="k-p">
+          Le nombre maximum d'invités a été atteint. Merci de votre compréhension.
+        </p>
       </div>
     ) : (
       <section className="mt-12 w-full max-w-full px-5 py-8 text-center sm:px-8">
@@ -415,6 +456,10 @@ function PublicInvitationPage() {
       slug={slug}
       eventId={w.id}
       ceremonies={ceremonies}
+      owners={ownersLabel}
+      eventLine={eventLine}
+      deadline={deadlineLabel}
+      guestbook={coupleTheme.hasGuestbook ? { eventId: w.id, isPublic: guestbookPublic } : null}
       onConfirmed={() => {
         if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);
       }}

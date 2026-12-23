@@ -1771,6 +1771,8 @@ export interface GuestbookMessage {
   message: string;
   isApproved: boolean;
   isFavorite: boolean;
+  isPrivate: boolean;
+  likes: number;
   createdAt: string;
 }
 
@@ -1814,6 +1816,57 @@ export const toggleGuestbookApproval = createServerFn({ method: "POST" })
       .returning({ id: schema.guestbookMessages.id });
     if (updated.length === 0) throw new Error("Message introuvable.");
 
+    return { ok: true };
+  });
+
+export interface GuestbookSettings {
+  guestbookPublic: boolean;
+  guestbookModeration: boolean;
+  guestbookNotifyEmail: boolean;
+}
+
+export const getGuestbookSettings = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .validator((data: { eventId: string }) => eventIdInput.parse(data))
+  .handler(async ({ data, context }): Promise<GuestbookSettings> => {
+    const { db, schema } = await import("@/db/index.server");
+    const { and, eq } = await import("drizzle-orm");
+    await assertOwnsEvent(data.eventId, context.userId, { premium: true });
+    const [row] = await db
+      .select({
+        guestbookPublic: schema.events.guestbookPublic,
+        guestbookModeration: schema.events.guestbookModeration,
+        guestbookNotifyEmail: schema.events.guestbookNotifyEmail,
+      })
+      .from(schema.events)
+      .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
+      .limit(1);
+    if (!row) throw new Error("Événement introuvable.");
+    return row;
+  });
+
+export const saveGuestbookSettings = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .validator((data: { eventId: string } & Partial<GuestbookSettings>) =>
+    z
+      .object({
+        eventId: uuid,
+        guestbookPublic: z.boolean().optional(),
+        guestbookModeration: z.boolean().optional(),
+        guestbookNotifyEmail: z.boolean().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { db, schema } = await import("@/db/index.server");
+    const { and, eq } = await import("drizzle-orm");
+    await assertOwnsEvent(data.eventId, context.userId, { premium: true });
+    const { eventId, ...patch } = data;
+    if (Object.keys(patch).length === 0) return { ok: true };
+    await db
+      .update(schema.events)
+      .set(patch)
+      .where(and(eq(schema.events.id, eventId), eq(schema.events.ownerId, context.userId)));
     return { ok: true };
   });
 

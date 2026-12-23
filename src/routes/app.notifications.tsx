@@ -38,6 +38,7 @@ const KINDS: Record<string, { label: string; Icon: LucideIcon }> = {
   publication_activated: { label: "Publication", Icon: Rocket },
   guestbook_activated: { label: "Livre d'or", Icon: BookOpen },
   guestbook_message: { label: "Livre d'or", Icon: PenLine },
+  guestbook_milestone: { label: "Palier du livre d'or", Icon: Trophy },
   support_reply: { label: "Support", Icon: MessageCircle },
 };
 

@@ -196,7 +196,7 @@ function ThemeThumbRoute() {
         ceremonies={ceremonies}
         rsvpSlot={null}
         guestbookSlot={
-          isV2 && !isEnt ? <V2GuestbookForm eventId="" owners="Aya & Konan" preview /> : null
+          isV2 && !isEnt ? <V2GuestbookForm eventId="" owners="Aya & Konan" theme={slug} preview /> : null
         }
       />
     </ThemeRoot>

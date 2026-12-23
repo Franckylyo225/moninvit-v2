@@ -67,6 +67,8 @@ export const guestbookMessages = pgTable("guestbook_messages", {
 	isApproved: boolean("is_approved").default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	isFavorite: boolean("is_favorite").default(false).notNull(),
+	isPrivate: boolean("is_private").default(false).notNull(),
+	likes: integer().default(0).notNull(),
 }, (table) => [
 	index("idx_guestbook_event").using("btree", table.eventId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	foreignKey({
@@ -197,6 +199,7 @@ export const guests = pgTable("guests", {
 	groupName: text("group_name").default(""),
 	guestType: text("guest_type").default('autre').notNull(),
 	allowedPlusOnes: integer("allowed_plus_ones").default(0).notNull(),
+	companionNames: text("companion_names"),
 	source: text().default('manuel').notNull(),
 	ceremonyIds: uuid("ceremony_ids").array().default(sql`'{}'::uuid[]`).notNull(),
 	rsvps: jsonb().default([]).notNull(),
@@ -479,6 +482,9 @@ export const events = pgTable("events", {
 	hasGuestbook: boolean("has_guestbook").default(false).notNull(),
 	guestbookTitle: text("guestbook_title"),
 	guestbookSubtitle: text("guestbook_subtitle"),
+	guestbookPublic: boolean("guestbook_public").default(true).notNull(),
+	guestbookModeration: boolean("guestbook_moderation").default(false).notNull(),
+	guestbookNotifyEmail: boolean("guestbook_notify_email").default(true).notNull(),
 	splashEnabled: boolean("splash_enabled").default(true).notNull(),
 	splashBgMode: text("splash_bg_mode").default('theme').notNull(),
 	splashBgColor: text("splash_bg_color"),

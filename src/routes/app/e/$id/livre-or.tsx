@@ -1,10 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download } from "lucide-react";
+import { Download, Heart, Lock, Monitor } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { toggleGuestbookApproval } from "@/lib/event.functions";
-import { guestbookQuery, useInvalidateEvent } from "@/lib/event-queries";
+import {
+  getGuestbookSettings,
+  saveGuestbookSettings,
+  toggleGuestbookApproval,
+  type GuestbookSettings,
+} from "@/lib/event.functions";
+import { eventKey, guestbookQuery, useInvalidateEvent } from "@/lib/event-queries";
 import { GuestbookSkeleton } from "@/components/app/skeletons";
 import type { GuestbookMessage } from "@/lib/event.functions";
 import { BackLink } from "@/components/app/back-link";
@@ -20,9 +25,10 @@ export const Route = createFileRoute("/app/e/$id/livre-or")({
   component: GatedLivreOrPage,
 });
 
-type FilterTab = "all" | "new" | "hidden";
+type FilterTab = "all" | "pending" | "private" | "hidden";
 
 const EMPTY_MESSAGES: GuestbookMessage[] = [];
+const AVATAR = ["#C08A5B", "#16110F", "#4A423E", "#E82050", "#2A4A2E", "#3B4A7A"];
 
 function GatedLivreOrPage() {
   return (
@@ -32,6 +38,15 @@ function GatedLivreOrPage() {
   );
 }
 
+const settingsQuery = (id: string) => ({
+  queryKey: [...eventKey(id), "guestbook-settings"],
+  queryFn: () => getGuestbookSettings({ data: { eventId: id } }),
+});
+
+/** Validation active : un message non publié attend l'accord des hôtes ; sinon il est masqué. */
+const isPending = (m: GuestbookMessage, moderation: boolean) =>
+  !m.isApproved && !m.isPrivate && moderation;
+
 function LivreOrPage() {
   const { event } = useEditorEvent();
   const { id } = Route.useParams();
@@ -39,35 +54,38 @@ function LivreOrPage() {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateEvent(id);
   const query = useQuery(guestbookQuery(id));
+  const settings = useQuery(settingsQuery(id));
   const messages: GuestbookMessage[] = query.data?.messages ?? EMPTY_MESSAGES;
-  const loading = query.isPending;
   const [filter, setFilter] = useState<FilterTab>("all");
+  const moderation = settings.data?.guestbookModeration ?? false;
 
   const isPremium = event.tier === "premium";
 
-  const newCount = useMemo(() => {
-    const twoDaysAgo = Date.now() - 2 * 86_400_000;
-    return messages.filter((m) => m.isApproved && new Date(m.createdAt).getTime() > twoDaysAgo).length;
-  }, [messages]);
-
-  const hiddenCount = useMemo(() => messages.filter((m) => !m.isApproved).length, [messages]);
+  const counts = useMemo(
+    () => ({
+      all: messages.length,
+      private: messages.filter((m) => m.isPrivate).length,
+      pending: messages.filter((m) => isPending(m, moderation)).length,
+      hidden: messages.filter((m) => !m.isApproved && !isPending(m, moderation)).length,
+    }),
+    [messages, moderation],
+  );
 
   const filtered = useMemo(() => {
-    if (filter === "hidden") return messages.filter((m) => !m.isApproved);
-    if (filter === "new") {
-      const twoDaysAgo = Date.now() - 2 * 86_400_000;
-      return messages.filter((m) => m.isApproved && new Date(m.createdAt).getTime() > twoDaysAgo);
-    }
+    if (filter === "private") return messages.filter((m) => m.isPrivate);
+    if (filter === "pending") return messages.filter((m) => isPending(m, moderation));
+    if (filter === "hidden")
+      return messages.filter((m) => !m.isApproved && !isPending(m, moderation));
     return messages;
-  }, [messages, filter]);
+  }, [messages, filter, moderation]);
 
-  const handleToggle = async (msgId: string, currentApproved: boolean) => {
-    await toggleGuestbookApproval({ data: { messageId: msgId, isApproved: !currentApproved } });
+  const setApproved = async (msgId: string, approved: boolean) => {
+    await toggleGuestbookApproval({ data: { messageId: msgId, isApproved: approved } });
     queryClient.setQueryData(guestbookQuery(id).queryKey, (prev) =>
       prev
         ? {
             messages: prev.messages.map((m) =>
-              m.id === msgId ? { ...m, isApproved: !currentApproved } : m,
+              m.id === msgId ? { ...m, isApproved: approved } : m,
             ),
           }
         : prev,
@@ -75,104 +93,253 @@ function LivreOrPage() {
     void invalidate();
   };
 
+  const saveSetting = async (patch: Partial<GuestbookSettings>) => {
+    queryClient.setQueryData(settingsQuery(id).queryKey, (prev: GuestbookSettings | undefined) =>
+      prev ? { ...prev, ...patch } : prev,
+    );
+    try {
+      await saveGuestbookSettings({ data: { eventId: id, ...patch } });
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: settingsQuery(id).queryKey });
+    }
+  };
+
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - d.getTime();
-    const diffDays = Math.floor(diffMs / 86_400_000);
-    if (diffDays === 0) return "aujourd'hui";
+    const diffDays = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+    if (diffDays <= 0) return "aujourd'hui";
     if (diffDays === 1) return "hier";
+    if (diffDays < 7) return `${diffDays} j`;
     return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   };
 
-  if (loading) {
-    return <GuestbookSkeleton />;
-  }
+  if (query.isPending) return <GuestbookSkeleton />;
 
   return (
     <div className="px-5 pt-2 pb-12">
-      {/* Header */}
       <div className="flex h-16 items-center gap-3">
         <BackLink id={id} to="organisation" />
         <h1 className="flex-1 text-[26px] font-bold tracking-tight">Livre d'or</h1>
         {!isPremium && <PremiumPill />}
       </div>
-      <p className="text-[13px] text-v3-muted">
-        {messages.length} message{messages.length > 1 ? "s" : ""}. Vous seuls les lisez.
-      </p>
 
-      {/* Filter chips */}
-      <div className="mt-3 flex gap-2">
-        {([
-          { key: "all" as const, label: "Tous", count: messages.length },
-          { key: "new" as const, label: "Nouveaux", count: newCount },
-          { key: "hidden" as const, label: "Masqués", count: hiddenCount },
-        ]).map((t) => (
+      <div className="grid grid-cols-3 gap-2.5">
+        {(
+          [
+            ["Messages", counts.all],
+            ["Privés", counts.private],
+            ["En attente", counts.pending],
+          ] as const
+        ).map(([label, n]) => (
+          <div key={label} className="rounded-feuille border border-v3-border bg-white px-4 py-3">
+            <p className="text-[12px] font-semibold text-v3-muted">{label}</p>
+            <p className="mt-0.5 text-[24px] font-extrabold leading-tight">{n}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 rounded-feuille border border-v3-border bg-white px-4">
+        <Toggle
+          title="Afficher les messages aux invités"
+          sub="Le livre d'or se lit depuis votre page"
+          on={settings.data?.guestbookPublic ?? true}
+          disabled={!settings.data}
+          onChange={(v) => saveSetting({ guestbookPublic: v })}
+        />
+        <Toggle
+          title="Valider avant publication"
+          sub="Chaque nouveau message attend votre accord"
+          on={moderation}
+          disabled={!settings.data}
+          onChange={(v) => saveSetting({ guestbookModeration: v })}
+          border
+        />
+        <Toggle
+          title="Me prévenir des nouveaux mots"
+          sub="Un e-mail à 10, 20, 50, 100… mots"
+          on={settings.data?.guestbookNotifyEmail ?? true}
+          disabled={!settings.data}
+          onChange={(v) => saveSetting({ guestbookNotifyEmail: v })}
+          border
+        />
+      </div>
+
+      <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1">
+        {(
+          [
+            ["all", "Tous", counts.all],
+            ["pending", "En attente", counts.pending],
+            ["private", "Privés", counts.private],
+            ["hidden", "Masqués", counts.hidden],
+          ] as const
+        ).map(([key, label, n]) => (
           <button
-            key={t.key}
+            key={key}
             type="button"
-            onClick={() => setFilter(t.key)}
-            className={`inline-flex h-[38px] items-center rounded-pilule px-4 text-[14px] font-semibold transition ${
-              filter === t.key
+            onClick={() => setFilter(key)}
+            aria-pressed={filter === key}
+            className={`inline-flex h-[40px] shrink-0 items-center rounded-pilule px-4 text-[14px] font-semibold transition ${
+              filter === key
                 ? "border border-v3-ink bg-v3-ink text-white"
                 : "border border-v3-border-soft bg-white"
             }`}
           >
-            {t.label} · {t.count}
+            {label} · {n}
           </button>
         ))}
       </div>
 
-      {/* Messages */}
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-3 flex flex-col gap-3">
         {filtered.length === 0 && (
           <div className="rounded-feuille border border-v3-border bg-white px-4 py-10 text-center">
             <p className="text-[15px] font-bold">Aucun message</p>
             <p className="mt-1 text-[13px] text-v3-muted">
-              {filter === "hidden" ? "Aucun message masqué." : "Les messages de vos invités apparaîtront ici."}
+              {filter === "all"
+                ? "Les mots de vos invités apparaîtront ici."
+                : "Rien dans cette liste pour l'instant."}
             </p>
           </div>
         )}
 
-        {filtered.map((m) => (
-          <div
-            key={m.id}
-            className={`rounded-feuille border border-v3-border bg-white px-4 py-4 ${!m.isApproved ? "opacity-60" : ""}`}
-          >
-            <p className="font-titre text-[15px] leading-relaxed italic">
-              « {m.message} »
-            </p>
-            <div className="mt-3 flex items-center justify-between">
-              <p className="text-[13px]">
-                <strong>{m.authorName}</strong>
-                {m.authorRelation && <span className="text-v3-muted"> · {m.authorRelation}</span>}
-                <span className="text-v3-hover"> · {formatDate(m.createdAt)}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => handleToggle(m.id, m.isApproved)}
-                className="rounded-pilule border border-v3-border-soft px-3 py-1.5 text-[12px] font-bold transition hover:bg-v3-border/40"
-              >
-                {m.isApproved ? "Masquer" : "Afficher"}
-              </button>
-            </div>
-          </div>
-        ))}
+        {filtered.map((m, i) => {
+          const pending = isPending(m, moderation);
+          const hidden = !m.isApproved && !pending;
+          return (
+            <article
+              key={m.id}
+              className={`rounded-feuille border border-v3-border bg-white px-4 py-4 ${hidden ? "opacity-60" : ""}`}
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-full text-[13px] font-extrabold text-white"
+                  style={{ background: AVATAR[i % AVATAR.length] }}
+                  aria-hidden="true"
+                >
+                  {m.authorName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase())
+                    .join("")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-bold">{m.authorName}</p>
+                  <p className="text-[12px] text-v3-muted">
+                    {[m.authorRelation, formatDate(m.createdAt)].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                {m.isPrivate ? (
+                  <span className="inline-flex items-center gap-1 rounded-pilule bg-v3-bg px-2.5 py-1 text-[12px] font-bold">
+                    <Lock size={12} aria-hidden="true" /> Privé
+                  </span>
+                ) : pending ? (
+                  <span
+                    className="rounded-pilule px-2.5 py-1 text-[12px] font-bold"
+                    style={{ background: "#FDE7EC", color: "#B4123A" }}
+                  >
+                    En attente
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-3 font-titre text-[17px] leading-relaxed italic">« {m.message} »</p>
+              <div className="mt-3 flex items-center gap-2">
+                {!m.isPrivate && m.likes > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-v3-muted">
+                    <Heart size={14} aria-hidden="true" /> {m.likes}
+                  </span>
+                ) : null}
+                <span className="flex-1" />
+                {m.isPrivate ? null : pending ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setApproved(m.id, true)}
+                      className="min-h-[40px] rounded-pilule bg-v3-ink px-4 text-[13px] font-bold text-white"
+                    >
+                      Publier
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setApproved(m.id, !m.isApproved)}
+                    className="min-h-[40px] rounded-pilule border border-v3-border-soft px-4 text-[13px] font-bold"
+                    style={m.isApproved ? { color: "#B4123A" } : undefined}
+                  >
+                    {m.isApproved ? "Masquer" : "Afficher"}
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
-      {/* Print button */}
       {messages.length > 0 && (
-        <div className="mt-6">
-          <button
-            type="button"
-            onClick={() => window.print()}
+        <div className="mt-6 flex flex-col gap-3">
+          <Link
+            to="/guestbook/print/$id"
+            params={{ id }}
+            target="_blank"
+            className="flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
+          >
+            <Download size={18} aria-hidden="true" />
+            Télécharger en PDF
+          </Link>
+          <Link
+            to="/guestbook/diaporama/$id"
+            params={{ id }}
+            target="_blank"
             className="flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold"
           >
-            <Download size={18} />
-            Imprimer le livre d'or en PDF
-          </button>
+            <Monitor size={18} aria-hidden="true" />
+            Diaporama pour le jour J
+          </Link>
         </div>
       )}
     </div>
+  );
+}
+
+function Toggle({
+  title,
+  sub,
+  on,
+  onChange,
+  disabled,
+  border,
+}: {
+  title: string;
+  sub: string;
+  on: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  border?: boolean;
+}) {
+  return (
+    <label
+      className={`flex min-h-[68px] cursor-pointer items-center gap-4 py-3 ${border ? "border-t border-v3-border" : ""}`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-bold">{title}</span>
+        <span className="block text-[13px] text-v3-muted">{sub}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className="peer sr-only"
+        checked={on}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span
+        aria-hidden="true"
+        className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-v3-ink ${on ? "bg-v3-ink" : "bg-v3-border-soft"}`}
+      >
+        <span
+          className={`absolute top-[3px] size-6 rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`}
+        />
+      </span>
+    </label>
   );
 }
