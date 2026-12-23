@@ -2,7 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { AuthLayout, Field, inkLink, inputClass } from "@/components/auth/auth-layout";
+import {
+  AuthLayout,
+  AuthStateScreen,
+  Field,
+  inkLink,
+  inputClass,
+  TipsCard,
+} from "@/components/auth/auth-layout";
 import { Notice, primaryButton, secondaryButton } from "@/components/app/account-ui";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -56,50 +63,57 @@ function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <AuthLayout
+      <AuthStateScreen
+        icon={<Mail size={34} strokeWidth={1.7} />}
         title="Vérifiez votre boîte mail"
-        subtitle={
+        lead={
           <>
-            Nous avons envoyé un lien de réinitialisation à{" "}
-            <b className="text-v3-ink">{email.trim()}</b>. Ouvrez-le depuis ce téléphone.
+            Nous avons envoyé un lien à <b className="text-v3-ink">{email.trim()}</b>. Ouvrez-le
+            depuis ce téléphone pour choisir votre nouveau mot de passe.
           </>
         }
-        footer={
-          <button type="button" onClick={() => setSent(false)} className={inkLink}>
-            Utiliser une autre adresse
-          </button>
+        actions={
+          <>
+            {resent && !error && <Notice tone="success">Un nouveau lien vient de partir.</Notice>}
+            {error && <Notice tone="error">{error}</Notice>}
+            <button
+              type="button"
+              disabled={loading}
+              onClick={async () => setResent(await send())}
+              className={secondaryButton}
+            >
+              {loading && <Loader2 size={17} className="animate-spin" />}
+              {loading ? "Envoi…" : "Renvoyer le lien"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSent(false);
+                setResent(false);
+              }}
+              className="flex min-h-11 items-center justify-center text-[14.5px] font-bold text-v3-ink underline underline-offset-[3px]"
+            >
+              Utiliser une autre adresse
+            </button>
+          </>
         }
       >
-        <div className="flex flex-col gap-4">
-          <span className="grid size-16 place-items-center rounded-[20px] border border-v3-border bg-white">
-            <Mail size={28} strokeWidth={1.7} />
-          </span>
-          <Notice title="Rien reçu après quelques minutes ?">
-            Regardez dans les courriers indésirables et l'onglet Promotions, ou renvoyez le lien.
-          </Notice>
-          {resent && !error && <Notice tone="success">Un nouveau lien vient de partir.</Notice>}
-          {error && <Notice tone="error">{error}</Notice>}
-          <button
-            type="button"
-            disabled={loading}
-            onClick={async () => setResent(await send())}
-            className={secondaryButton}
-          >
-            {loading && <Loader2 size={17} className="animate-spin" />}
-            {loading ? "Envoi…" : "Renvoyer le lien"}
-          </button>
-          <Link to="/login" className={primaryButton}>
-            Retour à la connexion
-          </Link>
-        </div>
-      </AuthLayout>
+        <TipsCard
+          title="Rien reçu après quelques minutes ?"
+          tips={[
+            "Regardez dans les courriers indésirables et l'onglet Promotions.",
+            "Vérifiez que l'adresse saisie est bien celle de votre compte.",
+            "Le lien ne sert qu'une fois. S'il a expiré, utilisez le code à 6 chiffres du même e-mail.",
+          ]}
+        />
+      </AuthStateScreen>
     );
   }
 
   return (
     <AuthLayout
       title="Mot de passe oublié"
-      subtitle="Indiquez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe."
+      subtitle="Indiquez l'adresse e-mail de votre compte. Nous vous envoyons un lien pour en choisir un nouveau."
       footer={
         <>
           Vous vous en souvenez ?{" "}
@@ -132,6 +146,12 @@ function ForgotPasswordPage() {
           {loading && <Loader2 size={17} className="animate-spin" />}
           {loading ? "Envoi…" : "Recevoir le lien"}
         </button>
+
+        {/* Les comptes de l'ancienne version ont été importés sans mot de passe. */}
+        <Notice title="Première connexion sur la nouvelle version ?">
+          Votre compte et vos événements sont bien là. Indiquez votre adresse habituelle pour
+          choisir un mot de passe.
+        </Notice>
       </form>
     </AuthLayout>
   );

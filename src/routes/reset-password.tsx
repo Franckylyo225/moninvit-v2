@@ -1,8 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
-import { AuthLayout, Field, inkLink, inputClass } from "@/components/auth/auth-layout";
+import { Check, Loader2 } from "lucide-react";
+import {
+  AuthLayout,
+  AuthStateScreen,
+  Field,
+  inkLink,
+  inputClass,
+} from "@/components/auth/auth-layout";
 import { PasswordChecklist, validatePassword } from "@/components/auth/password-strength";
 import { Notice, PasswordInput, primaryButton } from "@/components/app/account-ui";
 
@@ -148,7 +154,7 @@ function ResetPasswordPage() {
       return;
     }
     setDone(true);
-    setTimeout(() => navigate({ to: "/dashboard", replace: true }), 1500);
+    setTimeout(() => navigate({ to: "/app", replace: true }), 2500);
   };
 
   const submitCode = async (e: React.FormEvent) => {
@@ -173,13 +179,31 @@ function ResetPasswordPage() {
     setReady(true);
   };
 
+  if (done) {
+    return (
+      <AuthStateScreen
+        icon={<Check size={36} strokeWidth={2.4} />}
+        title="Mot de passe enregistré"
+        lead="Il vous servira désormais pour vous connecter. Ouverture de votre espace…"
+        backTo="/app"
+        backLabel="Ouvrir mon espace"
+        actions={
+          <Link to="/app" replace className={primaryButton}>
+            Ouvrir mon espace
+          </Link>
+        }
+      />
+    );
+  }
+
   return (
     <AuthLayout
-      title={invalid ? "Ce lien ne fonctionne plus" : "Nouveau mot de passe"}
+      eyebrow={invalid ? undefined : "Mot de passe"}
+      title={invalid ? "Ce lien ne fonctionne plus" : "Choisissez-en un nouveau"}
       subtitle={
         invalid
           ? "Il a expiré ou a déjà servi. Saisissez le code à 6 chiffres reçu dans le même e-mail, ou demandez un nouveau lien."
-          : "Il vous servira à vous reconnecter à votre espace MonInvit."
+          : "Vos événements vous attendent. Il ne reste qu'à choisir un mot de passe."
       }
       footer={
         invalid ? (
@@ -222,10 +246,6 @@ function ResetPasswordPage() {
             {otpLoading ? "Vérification…" : "Valider le code"}
           </button>
         </form>
-      ) : done ? (
-        <Notice tone="success" title="Mot de passe mis à jour">
-          Ouverture de votre espace…
-        </Notice>
       ) : !ready ? (
         <div className="flex items-center gap-3 text-[15px] text-v3-muted" role="status">
           <Loader2 size={18} className="animate-spin" />
