@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AuthFrame } from "@/components/auth/auth-layout";
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -92,141 +93,145 @@ function SignupPage() {
   };
 
   return (
-    <div
-      className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink"
-      style={{ maxWidth: 480, margin: "0 auto" }}
-    >
-      <header className="flex h-14 items-center px-5">
-        <Link to="/">
-          <Logo variant="framboise" />
-        </Link>
-      </header>
+    <AuthFrame variant="signup">
+      <div
+        className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink lg:min-h-0 lg:w-full lg:py-10"
+        style={{ maxWidth: 480, margin: "0 auto" }}
+      >
+        <header className="flex h-14 items-center px-5">
+          <Link to="/">
+            <Logo variant="framboise" />
+          </Link>
+        </header>
 
-      <div className="flex flex-1 flex-col px-5 pb-7">
-        <div className="mt-7">
-          <h1 className="text-[28px] font-bold leading-[1.2] tracking-tight">Créez votre compte</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-v3-muted">
-            Créez votre page, payez à la publication. À partir de 4 500 F, sans abonnement.
-          </p>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-4">
-          {/* Google */}
-          <div className="flex flex-col gap-2">
-            <GoogleAuthButton onError={setGoogleError} />
-            {googleError && (
-              <p role="alert" className="text-[13px] leading-[1.4] text-erreur">
-                {googleError}
-              </p>
-            )}
+        <div className="flex flex-1 flex-col px-5 pb-7">
+          <div className="mt-7">
+            <h1 className="text-[28px] font-bold leading-[1.2] tracking-tight">
+              Créez votre compte
+            </h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-v3-muted">
+              Créez votre page, payez à la publication. À partir de 4 500 F, sans abonnement.
+            </p>
           </div>
 
-          <div className="flex items-center gap-3 text-[13px] text-v3-muted">
-            <span className="h-px flex-1 bg-v3-border-soft" />
-            ou avec votre e-mail
-            <span className="h-px flex-1 bg-v3-border-soft" />
-          </div>
-
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[13px] font-bold text-v3-muted">
-                E-mail
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => {
-                  const v = e.target.value.toLowerCase().trim();
-                  setEmail(v);
-                  checkEmail(v);
-                }}
-                placeholder="aya.kouassi@exemple.ci"
-                className={inputClass}
-                aria-invalid={emailStatus === "used"}
-              />
-              {emailStatus === "used" && (
-                <p className="flex items-center gap-1.5 text-[12px] text-erreur">
-                  Cette adresse est déjà utilisée.{" "}
-                  <Link
-                    to="/login"
-                    className="font-bold text-v3-ink underline underline-offset-[3px]"
-                  >
-                    Se connecter
-                  </Link>
+          <div className="mt-6 flex flex-col gap-4">
+            {/* Google */}
+            <div className="flex flex-col gap-2">
+              <GoogleAuthButton onError={setGoogleError} />
+              {googleError && (
+                <p role="alert" className="text-[13px] leading-[1.4] text-erreur">
+                  {googleError}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="pw" className="text-[13px] font-bold text-v3-muted">
-                Mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="pw"
-                  type={showPw ? "text" : "password"}
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="8 caractères minimum"
-                  className={`${inputClass} pr-[52px]`}
-                />
-                <button
-                  type="button"
-                  aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  onClick={() => setShowPw((v) => !v)}
-                  className="absolute right-1 top-1 flex size-[44px] items-center justify-center text-v3-muted"
-                >
-                  {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                </button>
-              </div>
-              <span className="text-[12.5px] text-v3-muted">8 caractères minimum.</span>
+            <div className="flex items-center gap-3 text-[13px] text-v3-muted">
+              <span className="h-px flex-1 bg-v3-border-soft" />
+              ou avec votre e-mail
+              <span className="h-px flex-1 bg-v3-border-soft" />
             </div>
 
-            {error && <p className="text-[13px] text-erreur">{error}</p>}
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="email" className="text-[13px] font-bold text-v3-muted">
+                  E-mail
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    const v = e.target.value.toLowerCase().trim();
+                    setEmail(v);
+                    checkEmail(v);
+                  }}
+                  placeholder="aya.kouassi@exemple.ci"
+                  className={inputClass}
+                  aria-invalid={emailStatus === "used"}
+                />
+                {emailStatus === "used" && (
+                  <p className="flex items-center gap-1.5 text-[12px] text-erreur">
+                    Cette adresse est déjà utilisée.{" "}
+                    <Link
+                      to="/login"
+                      className="font-bold text-v3-ink underline underline-offset-[3px]"
+                    >
+                      Se connecter
+                    </Link>
+                  </p>
+                )}
+              </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex h-14 items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition hover:bg-framboise-600 disabled:opacity-60"
-            >
-              {loading ? "Création..." : "Créer mon compte"}
-            </button>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="pw" className="text-[13px] font-bold text-v3-muted">
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <input
+                    id="pw"
+                    type={showPw ? "text" : "password"}
+                    required
+                    minLength={8}
+                    maxLength={128}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="8 caractères minimum"
+                    className={`${inputClass} pr-[52px]`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPw ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    onClick={() => setShowPw((v) => !v)}
+                    className="absolute right-1 top-1 flex size-[44px] items-center justify-center text-v3-muted"
+                  >
+                    {showPw ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  </button>
+                </div>
+                <span className="text-[12.5px] text-v3-muted">8 caractères minimum.</span>
+              </div>
 
-            <p className="text-[12.5px] leading-[1.45] text-v3-muted">
-              En créant un compte, vous acceptez les{" "}
-              <Link
-                to="/conditions-generales-de-vente"
-                className="font-bold text-v3-ink underline underline-offset-[3px]"
+              {error && <p className="text-[13px] text-erreur">{error}</p>}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex h-14 items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition hover:bg-framboise-600 disabled:opacity-60"
               >
-                conditions d'utilisation
-              </Link>{" "}
-              et la{" "}
-              <Link
-                to="/politique-de-confidentialite"
-                className="font-bold text-v3-ink underline underline-offset-[3px]"
-              >
-                politique de confidentialité
-              </Link>
-              .
-            </p>
-          </form>
-        </div>
+                {loading ? "Création..." : "Créer mon compte"}
+              </button>
 
-        <div className="mt-auto pt-10 text-center text-[14px] text-v3-muted">
-          Déjà un compte ?{" "}
-          <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">
-            Se connecter
-          </Link>
+              <p className="text-[12.5px] leading-[1.45] text-v3-muted">
+                En créant un compte, vous acceptez les{" "}
+                <Link
+                  to="/conditions-generales-de-vente"
+                  className="font-bold text-v3-ink underline underline-offset-[3px]"
+                >
+                  conditions d'utilisation
+                </Link>{" "}
+                et la{" "}
+                <Link
+                  to="/politique-de-confidentialite"
+                  className="font-bold text-v3-ink underline underline-offset-[3px]"
+                >
+                  politique de confidentialité
+                </Link>
+                .
+              </p>
+            </form>
+          </div>
+
+          <div className="mt-auto pt-10 text-center text-[14px] text-v3-muted">
+            Déjà un compte ?{" "}
+            <Link to="/login" className="font-bold text-v3-ink underline underline-offset-[3px]">
+              Se connecter
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </AuthFrame>
   );
 }
 
