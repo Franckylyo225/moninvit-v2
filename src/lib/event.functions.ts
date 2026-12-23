@@ -305,6 +305,8 @@ export interface PublicEvent {
   dressCodeNote: string | null;
   dressCodeColors: string[];
   hasGuestbook: boolean;
+  /** Faux : l'organisateur garde les messages du livre d'or pour lui. */
+  guestbookPublic: boolean;
   hasEnvelopeAnimation: boolean;
   hasOpeningEffect: boolean;
   musicEnabled: boolean;
@@ -370,6 +372,7 @@ export const getPublicEvent = createServerFn({ method: "GET" })
         dressCodeNote: schema.events.dressCodeNote,
         dressCodeColors: schema.events.dressCodeColors,
         hasGuestbook: schema.events.hasGuestbook,
+        guestbookPublic: schema.events.guestbookPublic,
         hasEnvelopeAnimation: schema.events.hasEnvelopeAnimation,
         hasOpeningEffect: schema.events.hasOpeningEffect,
         musicEnabled: schema.events.musicEnabled,

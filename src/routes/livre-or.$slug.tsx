@@ -1,157 +1,148 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChevronLeft, ImagePlus, Lock } from "lucide-react";
+import { BookOpen, PenLine } from "lucide-react";
 import { getPublicEvent } from "@/lib/event.functions";
-import { submitGuestbookMessage } from "@/lib/guestbook.functions";
 import type { PublicEvent } from "@/lib/event.functions";
+import {
+  GuestbookReadScreen,
+  GuestbookWriteScreen,
+} from "@/components/invitation-v3/GuestbookScreens";
+import { familyOfTheme, hostsWord, type GuestFamily } from "@/components/invitation-v3/family";
+import { isV2Theme } from "@/lib/themes-v2";
+import { NotFoundPage } from "@/components/public/NotFoundPage";
 
+/**
+ * Livre d'or par lien direct (`/livre-or/<slug>`), pour les liens déjà
+ * partagés. Mêmes écrans que dans la page de l'événement (V3.33 et V3.34).
+ */
 export const Route = createFileRoute("/livre-or/$slug")({
   head: () => ({
-    meta: [{ title: "Livre d'or — MonInvit" }],
+    meta: [{ title: "Livre d'or — MonInvit" }, { name: "robots", content: "noindex" }],
   }),
-  loader: async ({ params }) => {
-    const data = await getPublicEvent({ data: { slug: params.slug } });
-    return data;
-  },
+  loader: async ({ params }) => getPublicEvent({ data: { slug: params.slug } }),
   component: LivreOrPublic,
 });
 
+const FAMILIES: GuestFamily[] = ["mariage", "entreprise", "anniversaire", "bapteme", "hommage"];
+
+function familyOf(ev: PublicEvent): GuestFamily {
+  if (isV2Theme(ev.theme)) return familyOfTheme(ev.theme);
+  return FAMILIES.includes(ev.family as GuestFamily) ? (ev.family as GuestFamily) : "mariage";
+}
+
 function LivreOrPublic() {
   const data = Route.useLoaderData() as { event: PublicEvent } | null;
+  const [screen, setScreen] = useState<null | "write" | "read">(null);
 
-  const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!data?.event) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#FDF8F0] font-ui">
-        <p className="text-[16px] text-[#5C3D2E]">Page introuvable</p>
-      </div>
-    );
-  }
+  if (!data?.event) return <NotFoundPage />;
 
   const ev = data.event;
+  const family = familyOf(ev);
   const p1 = ev.partner1Name || "";
   const p2 = ev.partner2Name || "";
-  const title = p1 && p2 ? `${p1} & ${p2}` : p1 || "les organisateurs";
-
-  const handleSubmit = async () => {
-    if (!name.trim() || !message.trim()) return;
-    setSending(true);
-    setError(null);
-    try {
-      await submitGuestbookMessage({
-        data: {
-          eventId: ev.id,
-          authorName: name.trim(),
-          message: message.trim(),
-        },
-      });
-      setSent(true);
-    } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Votre message n'a pas pu être envoyé. Réessayez dans un instant.",
-      );
-    } finally {
-      setSending(false);
-    }
-  };
-
-  if (sent) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FDF8F0] px-6 font-ui text-center">
-        <div className="size-12 rounded-full border-2 border-[#C6A15B] grid place-items-center">
-          <svg className="size-6 text-[#C6A15B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h1 className="mt-4 font-[Fraunces] text-[24px] font-semibold text-[#3A2520]">Merci pour votre mot</h1>
-        <p className="mt-2 text-[14px] text-[#5C3D2E]">
-          Seuls {title} liront votre message.
-        </p>
-      </div>
-    );
-  }
+  const owners = family === "entreprise" ? p2 || p1 : p1 && p2 ? `${p1} & ${p2}` : p1 || p2 || "";
+  const hosts = owners || hostsWord(family);
+  const open = ev.hasGuestbook && ev.tier === "premium";
+  const isPublic = ev.guestbookPublic !== false;
+  const day = ev.eventDate ? new Date(`${ev.eventDate.slice(0, 10)}T12:00:00`) : null;
+  const line = [
+    day ? day.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "",
+    ev.city,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="min-h-dvh bg-[#FDF8F0] font-ui">
-      {/* Theme band */}
-      <div className="h-2 bg-gradient-to-r from-[#8B4513] via-[#C6A15B] to-[#8B4513]" />
+    <div className="v3-app mx-auto flex min-h-dvh max-w-[480px] flex-col bg-v3-bg px-5 pb-[max(24px,env(safe-area-inset-bottom))] font-site text-v3-ink">
+      <div className="flex h-16 items-center">
+        <Link to="/" aria-label="MonInvit, accueil" className="flex h-11 items-center">
+          <img src="/media/a53d13c7-logo-moninvit.png" alt="MonInvit" className="h-7 w-auto" />
+        </Link>
+      </div>
 
-      <div className="mx-auto max-w-md px-6 pb-10 pt-6 text-center">
-        <button
-          type="button"
-          onClick={() => window.history.back()}
-          className="absolute left-4 top-6 text-[#5C3D2E]"
-        >
-          <ChevronLeft className="size-6" />
-        </button>
-
-        <h1 className="font-[Fraunces] text-[28px] font-semibold text-[#3A2520]">Livre d'or</h1>
-        <div className="mx-auto mt-1 flex items-center justify-center gap-2">
-          <span className="h-px w-6 bg-[#C6A15B]" />
-          <span className="size-1.5 rotate-45 bg-[#C6A15B]" />
-          <span className="h-px w-6 bg-[#C6A15B]" />
+      <div className="flex items-center gap-3.5 rounded-feuille border border-v3-border bg-white p-3 pr-5">
+        {ev.heroImageUrl ? (
+          <img
+            src={ev.heroImageUrl}
+            alt=""
+            className="size-16 shrink-0 rounded-[14px] object-cover"
+          />
+        ) : null}
+        <div className={`min-w-0 ${ev.heroImageUrl ? "" : "px-2 py-1"}`}>
+          <p className="text-[17px] leading-tight font-extrabold">{owners || "Livre d'or"}</p>
+          {line && <p className="mt-1 text-[14px] text-v3-muted">{line}</p>}
         </div>
-        <p className="mt-2 font-[Fraunces] text-[15px] italic text-[#5C3D2E]">
-          Un mot pour {title}, qu'ils garderont après le jour J.
+      </div>
+
+      <div className="mt-9">
+        <p className="text-[12px] font-bold tracking-[0.12em] text-framboise-500 uppercase">
+          Livre d'or
+        </p>
+        <h1 className="mt-2 text-[30px] leading-[1.08] font-extrabold tracking-tight">
+          {open ? `Un mot pour ${hosts}` : "Le livre d'or est fermé"}
+        </h1>
+        <p className="mt-2.5 text-[15.5px] leading-[1.45] text-v3-muted">
+          {open
+            ? isPublic
+              ? "Laissez un mot, et lisez ceux des autres invités. Ils le garderont longtemps après le jour J."
+              : `Laissez un mot : seuls ${hosts} le liront.`
+            : "Il n'accepte plus de nouveaux messages. Vous pouvez toujours ouvrir l'invitation."}
         </p>
       </div>
 
-      <div className="mx-auto max-w-md px-6 pb-12">
-        <label className="text-[14px] font-bold text-[#3A2520]">Votre nom</label>
-        <input
-          type="text"
-          value={name}
-          maxLength={80}
-          onChange={(e) => setName(e.target.value)}
-          className="mt-1 h-12 w-full rounded-[10px] border border-[#D9CFC5] bg-white px-4 text-[15px] text-[#3A2520] outline-none focus:border-[#C6A15B] focus:ring-2 focus:ring-[#C6A15B]/20"
-        />
-
-        <label className="mt-4 block text-[14px] font-bold text-[#3A2520]">Votre message</label>
-        <textarea
-          value={message}
-          maxLength={600}
-          onChange={(e) => setMessage(e.target.value)}
-          rows={5}
-          className="mt-1 w-full rounded-[10px] border border-[#D9CFC5] bg-white px-4 py-3 text-[15px] text-[#3A2520] outline-none focus:border-[#C6A15B] focus:ring-2 focus:ring-[#C6A15B]/20"
-        />
-
-        <p className="mt-4 text-[14px] font-bold text-[#3A2520]">
-          Une photo <span className="font-normal text-[#5C3D2E]">· facultatif</span>
-        </p>
-        <button
-          type="button"
-          className="mt-1 flex h-14 w-full items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#D9CFC5] bg-white text-[14px] text-[#5C3D2E] transition hover:border-[#C6A15B]"
-        >
-          <ImagePlus className="size-5" />
-          Ajouter une photo
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={!name.trim() || !message.trim() || sending}
-          className="mt-6 flex h-[52px] w-full items-center justify-center rounded-[14px] bg-[#3A2520] text-[16px] font-extrabold text-white transition hover:bg-[#2A1A15] disabled:opacity-50"
-        >
-          {sending ? "Envoi..." : "Envoyer mon mot"}
-        </button>
-        {error && (
-          <p role="alert" className="mt-3 text-center text-[14px] text-[#B3261E]">
-            {error}
-          </p>
+      <div className="mt-auto flex flex-col gap-2.5 pt-10">
+        {open ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setScreen("write")}
+              className="flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98]"
+            >
+              <PenLine size={18} aria-hidden="true" /> Écrire un mot
+            </button>
+            {isPublic && (
+              <button
+                type="button"
+                onClick={() => setScreen("read")}
+                className="flex h-14 w-full items-center justify-center gap-2.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold"
+              >
+                <BookOpen size={18} aria-hidden="true" /> Lire les messages
+              </button>
+            )}
+          </>
+        ) : null}
+        {ev.slug && (
+          <a
+            href={`/e/${ev.slug}`}
+            className={
+              open
+                ? "flex min-h-11 items-center justify-center text-[14.5px] font-bold underline underline-offset-[3px]"
+                : "flex h-14 w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
+            }
+          >
+            Voir l'invitation
+          </a>
         )}
-
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-[#8B7D75]">
-          <Lock className="size-3" />
-          Seuls {title} liront votre message.
-        </p>
       </div>
+
+      {screen === "write" && (
+        <GuestbookWriteScreen
+          eventId={ev.id}
+          owners={hosts}
+          family={family}
+          onClose={() => setScreen(null)}
+          onRead={isPublic ? () => setScreen("read") : undefined}
+        />
+      )}
+      {screen === "read" && (
+        <GuestbookReadScreen
+          eventId={ev.id}
+          owners={hosts}
+          family={family}
+          onClose={() => setScreen(null)}
+          onWrite={() => setScreen("write")}
+        />
+      )}
     </div>
   );
 }
