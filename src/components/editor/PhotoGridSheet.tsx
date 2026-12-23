@@ -145,7 +145,6 @@ export function PhotoGridSheet({
     }
   };
 
-
   function safeUuid(): string {
     if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
       return crypto.randomUUID();
@@ -172,33 +171,34 @@ export function PhotoGridSheet({
         <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
           <div>
             <p className="text-sm font-medium">Afficher ce bloc</p>
-            <p className="text-[11px] opacity-60">
-              Vos invités verront ce bloc sur votre page.
-            </p>
+            <p className="text-[11px] opacity-60">Vos invités verront ce bloc sur votre page.</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={enabled}
             onClick={() => onEnabledChange(!enabled)}
-            className={
-              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
-            }
+            className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                (enabled ? "translate-x-5" : "translate-x-0.5")
+                "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
               }
-            />
+            >
+              <span
+                className={
+                  "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                  (enabled ? "translate-x-5" : "")
+                }
+              />
+            </span>
           </button>
         </label>
 
         <div
           className={
-            "space-y-4 transition-opacity " +
-            (!enabled ? "pointer-events-none opacity-40" : "")
+            "space-y-4 transition-opacity " + (!enabled ? "pointer-events-none opacity-40" : "")
           }
         >
           {titleField && (
@@ -262,7 +262,6 @@ export function PhotoGridSheet({
           )}
 
           {extraControls}
-
 
           <div>
             <div className="mb-2 flex items-center justify-between">
@@ -383,14 +382,10 @@ function DisplayOption({
       aria-pressed={active}
       className={
         "flex flex-col overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] " +
-        (active
-          ? "border-v3-ink shadow-sm"
-          : "border-v3-border-soft hover:border-v3-ink/40")
+        (active ? "border-v3-ink shadow-sm" : "border-v3-border-soft hover:border-v3-ink/40")
       }
     >
-      <div className="grid h-16 w-full place-items-center bg-v3-border-soft/40 px-2">
-        {preview}
-      </div>
+      <div className="grid h-16 w-full place-items-center bg-v3-border-soft/40 px-2">{preview}</div>
       <div className="border-t border-v3-border-soft bg-white px-3 py-2">
         <p className="text-[12px] font-medium">{title}</p>
         <p className="text-[10px] opacity-60">{subtitle}</p>
@@ -403,10 +398,7 @@ function GridPreview() {
   return (
     <div className="grid w-full max-w-[80px] grid-cols-3 gap-1">
       {Array.from({ length: 6 }).map((_, i) => (
-        <span
-          key={i}
-          className="aspect-square rounded-[3px] bg-v3-ink/60"
-        />
+        <span key={i} className="aspect-square rounded-[3px] bg-v3-ink/60" />
       ))}
     </div>
   );

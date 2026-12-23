@@ -3,6 +3,7 @@ import { BookOpen, Calendar, Gift, Info, Lock, Timer, Users } from "lucide-react
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { Card, Chip, RowButton } from "./ui";
 import type { EditorApi } from "./types";
+import { familyCopy } from "@/lib/family-copy";
 
 const CAPTION_SUGGESTIONS = [
   "Nous nous marions",
@@ -98,7 +99,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
       <Card>
         <RowButton
           icon={<Users size={18} strokeWidth={1.9} />}
-          title="Vos prénoms"
+          title={familyCopy(api.family).namesTitle}
           value={
             couple.isLocked ? (
               <span className="inline-flex items-center gap-1">
@@ -142,7 +143,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
         />
         <RowButton
           icon={<Gift size={18} strokeWidth={1.9} />}
-          title="Liste de mariage"
+          title={familyCopy(api.family).registryTitle}
           value={
             !couple.registryEnabled
               ? "Masquée"
@@ -154,7 +155,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
         />
         <RowButton
           icon={<BookOpen size={18} strokeWidth={1.9} />}
-          title="Thème du mariage"
+          title={familyCopy(api.family).themeBlockTitle}
           value={
             !couple.themeBlockEnabled
               ? "Masqué"

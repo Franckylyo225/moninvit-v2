@@ -53,8 +53,8 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Musique d'ambiance">
       <div className="space-y-5">
         <p className="text-[12px] opacity-70">
-          Choisissez une musique qui se lance automatiquement à l'ouverture de
-          votre page. Les invités peuvent la couper via le bouton flottant.
+          Choisissez une musique qui se lance automatiquement à l'ouverture de votre page. Les
+          invités peuvent la couper via le bouton flottant.
         </p>
 
         <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
@@ -69,24 +69,26 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
             role="switch"
             aria-checked={enabled}
             onClick={() => onPatch({ musicEnabled: !enabled })}
-            className={
-              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
-            }
+            className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                (enabled ? "translate-x-5" : "translate-x-0.5")
+                "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
               }
-            />
+            >
+              <span
+                className={
+                  "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                  (enabled ? "translate-x-5" : "")
+                }
+              />
+            </span>
           </button>
         </label>
 
         <div className={enabled ? "space-y-2" : "pointer-events-none space-y-2 opacity-40"}>
-          <p className="text-[13px] font-bold text-[#4A423E]">
-            Bibliothèque
-          </p>
+          <p className="text-[13px] font-bold text-[#4A423E]">Bibliothèque</p>
           {MUSIC_TRACKS.map((t) => {
             const active = currentSlug === t.slug;
             const isPlaying = playing === t.slug;
@@ -114,15 +116,9 @@ export function MusicSheet({ open, onOpenChange, currentSlug, enabled, onPatch }
                   className="flex-1 text-left"
                 >
                   <p className="text-sm font-medium">{t.name}</p>
-                  {t.mood && (
-                    <p className="text-[11px] opacity-60">{t.mood}</p>
-                  )}
+                  {t.mood && <p className="text-[11px] opacity-60">{t.mood}</p>}
                 </button>
-                {active && (
-                  <span className="text-[11px] font-semibold text-v3-muted">
-                    Choisie
-                  </span>
-                )}
+                {active && <span className="text-[11px] font-semibold text-v3-muted">Choisie</span>}
               </div>
             );
           })}

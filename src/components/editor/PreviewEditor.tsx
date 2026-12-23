@@ -27,6 +27,9 @@ import { PremiumSheet } from "./v3/PremiumSheet";
 import type { EditorApi, EditorTab, SheetKey } from "./v3/types";
 import { Lock, X, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Toggle } from "./v3/ui";
+import { Segmented } from "@/components/app/v3-form";
+import { familyCopy } from "@/lib/family-copy";
 
 type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
 type Sheet = null | SheetKey;
@@ -362,7 +365,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <BottomSheet
         open={sheet === "names"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title="Vos prénoms"
+        title={familyCopy(family).namesTitle}
       >
         {couple.isLocked ? (
           <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
@@ -372,12 +375,12 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         ) : (
           <div className="space-y-4">
             <Field
-              label="Prénom 1"
+              label={familyCopy(family).first}
               value={couple.partner1Name}
               onChange={(v) => persist({ partner1Name: v })}
             />
             <Field
-              label="Prénom 2"
+              label={familyCopy(family).second}
               value={couple.partner2Name}
               onChange={(v) => persist({ partner2Name: v })}
             />
@@ -394,7 +397,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         <div className="space-y-4">
           <div>
             <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-              Date du mariage
+              {familyCopy(family).dateLabel}
             </label>
             <input
               type="date"
@@ -407,184 +410,127 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         </div>
       </BottomSheet>
 
-      {/* Countdown sheet */}
+      {/* Countdown sheet : courte, pour garder le compte à rebours visible au-dessus. */}
       <BottomSheet
         open={sheet === "countdown"}
         onOpenChange={(o) => !o && setSheet(null)}
         title="Compte à rebours"
       >
         {weddingPast ? (
-          <div className="rounded-[16px] border border-v3-border-soft bg-v3-border-soft/40 p-4 text-sm">
-            <Timer className="mb-2 size-4" />
-            La date du mariage est passée. Le compte à rebours est automatiquement masqué sur votre
-            page.
-          </div>
+          <p className="flex items-start gap-2.5 rounded-[16px] bg-v3-bg px-4 py-3 text-[13.5px] leading-snug font-semibold text-v3-muted">
+            <Timer className="mt-0.5 size-4 shrink-0" />
+            La date est passée : le compte à rebours n'apparaît plus sur votre page.
+          </p>
         ) : (
-          <div className="space-y-5">
-            {/* Toggle */}
-            <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
-              <div>
-                <p className="text-sm font-medium">Afficher le compte à rebours</p>
-                <p className="text-[11px] opacity-60">
-                  Il s'affiche au-dessus de votre message d'accueil.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={countdownEnabled}
-                onClick={() => persist({ countdownEnabled: !countdownEnabled })}
-                className={cn(
-                  "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                  countdownEnabled ? "bg-framboise-500" : "bg-v3-border-soft",
-                )}
-              >
-                <span
-                  className={cn(
-                    "inline-block size-5 rounded-full bg-white shadow transition-transform",
-                    countdownEnabled ? "translate-x-5" : "translate-x-0.5",
-                  )}
-                />
-              </button>
-            </label>
-
-            {/* Units */}
-            <div
-              className={cn(
-                "space-y-2 transition-opacity",
-                !countdownEnabled && "pointer-events-none opacity-40",
-              )}
-            >
-              <p className="text-[13px] font-bold text-[#4A423E]">Unités affichées</p>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { u: "days", label: "Jours" },
-                    { u: "hours", label: "Heures" },
-                    { u: "minutes", label: "Minutes" },
-                    { u: "seconds", label: "Secondes" },
-                  ] as { u: CountdownUnit; label: string }[]
-                ).map(({ u, label }) => {
-                  const active = countdownUnits.includes(u);
-                  const isLast = active && countdownUnits.length === 1;
-                  return (
-                    <button
-                      key={u}
-                      type="button"
-                      disabled={isLast}
-                      onClick={() => toggleUnit(u)}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl border px-3 py-3 text-left text-sm transition",
-                        active
-                          ? "border-v3-ink bg-v3-ink text-white"
-                          : "border-v3-border-soft bg-white",
-                        isLast && "cursor-not-allowed opacity-70",
-                      )}
-                    >
-                      <span>{label}</span>
-                      <span
-                        className={cn(
-                          "grid size-5 place-items-center rounded-full border text-[10px]",
-                          active ? "border-white/30 bg-white/10" : "border-v3-border-soft",
-                        )}
-                      >
-                        {active ? "✓" : ""}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {countdownUnits.length === 1 && (
-                <p className="text-[11px] opacity-60">Au moins une unité doit rester affichée.</p>
-              )}
+          <div className="space-y-4 pb-1">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px] leading-tight">Afficher sur la page</b>
+                <span className="mt-0.5 block text-[12.5px] font-semibold text-v3-muted">
+                  Il disparaît de lui-même le jour J.
+                </span>
+              </span>
+              <Toggle
+                checked={countdownEnabled}
+                onChange={(v) => persist({ countdownEnabled: v })}
+                label="Afficher le compte à rebours"
+              />
             </div>
 
-            {/* Style controls */}
-            <div
-              className={cn(
-                "space-y-4 rounded-xl border border-v3-border-soft p-3 transition-opacity",
-                !countdownEnabled && "pointer-events-none opacity-40",
-              )}
-            >
-              <p className="text-[13px] font-bold text-[#4A423E]">Style</p>
+            {countdownEnabled && (
+              <>
+                <div>
+                  <p className="mb-1.5 text-[13px] font-bold">Unités</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {(
+                      [
+                        { u: "days", label: "Jours" },
+                        { u: "hours", label: "Heures" },
+                        { u: "minutes", label: "Min." },
+                        { u: "seconds", label: "Sec." },
+                      ] as { u: CountdownUnit; label: string }[]
+                    ).map(({ u, label }) => {
+                      const active = countdownUnits.includes(u);
+                      const isLast = active && countdownUnits.length === 1;
+                      return (
+                        <button
+                          key={u}
+                          type="button"
+                          aria-pressed={active}
+                          disabled={isLast}
+                          title={isLast ? "Au moins une unité reste affichée" : undefined}
+                          onClick={() => toggleUnit(u)}
+                          className={cn(
+                            "h-11 rounded-pilule border-[1.5px] text-[13.5px] font-bold transition active:scale-[0.97]",
+                            active
+                              ? "border-v3-ink bg-v3-ink text-white"
+                              : "border-v3-border-soft bg-white text-v3-muted",
+                            isLast && "cursor-not-allowed",
+                          )}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-              <StyleRow label="Couleur">
-                {(
-                  [
-                    { v: "auto", label: "Auto" },
-                    { v: "ivoire", label: "Ivoire" },
-                    { v: "noir", label: "Noir" },
-                  ] as const
-                ).map((o) => (
-                  <StylePill
-                    key={o.v}
-                    active={styleColor === o.v}
-                    onClick={() => updateCountdownStyle({ color: o.v })}
-                  >
-                    {o.label}
-                  </StylePill>
-                ))}
-              </StyleRow>
-
-              <StyleRow label="Taille">
-                {(
-                  [
-                    { v: "sm", label: "S" },
-                    { v: "md", label: "M" },
-                    { v: "lg", label: "L" },
-                  ] as const
-                ).map((o) => (
-                  <StylePill
-                    key={o.v}
-                    active={styleSize === o.v}
-                    onClick={() => updateCountdownStyle({ size: o.v })}
-                  >
-                    {o.label}
-                  </StylePill>
-                ))}
-              </StyleRow>
-
-              <StyleRow label="Typographie">
-                {(
-                  [
-                    { v: "serif", label: "Serif", cls: "font-serif italic" },
-                    { v: "sans", label: "Sans", cls: "font-sans" },
-                    { v: "mono", label: "Mono", cls: "font-mono" },
-                  ] as const
-                ).map((o) => (
-                  <StylePill
-                    key={o.v}
-                    active={styleFont === o.v}
-                    onClick={() => updateCountdownStyle({ font: o.v })}
-                    className={o.cls}
-                  >
-                    {o.label}
-                  </StylePill>
-                ))}
-              </StyleRow>
-
-              <StyleRow label="Animation">
-                {(
-                  [
-                    { v: "none", label: "Aucune" },
-                    { v: "pulse", label: "Pulse" },
-                    { v: "flip", label: "Flip" },
-                  ] as const
-                ).map((o) => (
-                  <StylePill
-                    key={o.v}
-                    active={styleAnimation === o.v}
-                    onClick={() => updateCountdownStyle({ animation: o.v })}
-                  >
-                    {o.label}
-                  </StylePill>
-                ))}
-              </StyleRow>
-            </div>
-
-            <p className="text-[11px] opacity-60">
-              Le compte à rebours disparaîtra automatiquement le jour du mariage.
-            </p>
+                <div className="grid grid-cols-2 gap-x-2.5 gap-y-3">
+                  <div>
+                    <p className="mb-1.5 text-[13px] font-bold">Couleur</p>
+                    <Segmented
+                      label="Couleur"
+                      value={styleColor}
+                      onChange={(v) => updateCountdownStyle({ color: v })}
+                      options={[
+                        { value: "auto", label: "Auto" },
+                        { value: "ivoire", label: "Ivoire" },
+                        { value: "noir", label: "Noir" },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[13px] font-bold">Taille</p>
+                    <Segmented
+                      label="Taille"
+                      value={styleSize}
+                      onChange={(v) => updateCountdownStyle({ size: v })}
+                      options={[
+                        { value: "sm", label: "S" },
+                        { value: "md", label: "M" },
+                        { value: "lg", label: "L" },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[13px] font-bold">Police</p>
+                    <Segmented
+                      label="Police"
+                      value={styleFont}
+                      onChange={(v) => updateCountdownStyle({ font: v })}
+                      options={[
+                        { value: "serif", label: "Serif", className: "font-serif italic" },
+                        { value: "sans", label: "Sans", className: "font-sans" },
+                        { value: "mono", label: "Mono", className: "font-mono" },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <p className="mb-1.5 text-[13px] font-bold">Animation</p>
+                    <Segmented
+                      label="Animation"
+                      value={styleAnimation}
+                      onChange={(v) => updateCountdownStyle({ animation: v })}
+                      options={[
+                        { value: "none", label: "Aucune" },
+                        { value: "pulse", label: "Pulse" },
+                        { value: "flip", label: "Flip" },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </BottomSheet>
@@ -608,17 +554,21 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               role="switch"
               aria-checked={practicalEnabled}
               onClick={() => persist({ practicalInfoEnabled: !practicalEnabled })}
-              className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                practicalEnabled ? "bg-framboise-500" : "bg-v3-border-soft",
-              )}
+              className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
             >
               <span
-                className={cn(
-                  "inline-block size-5 rounded-full bg-white shadow transition-transform",
-                  practicalEnabled ? "translate-x-5" : "translate-x-0.5",
-                )}
-              />
+                className={
+                  "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                  (practicalEnabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
+                }
+              >
+                <span
+                  className={
+                    "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                    (practicalEnabled ? "translate-x-5" : "")
+                  }
+                />
+              </span>
             </button>
           </label>
 
@@ -736,7 +686,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <BottomSheet
         open={sheet === "registry"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title="Liste de mariage"
+        title={familyCopy(family).registryTitle}
       >
         <div className="space-y-5">
           <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
@@ -751,17 +701,21 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               role="switch"
               aria-checked={registryEnabled}
               onClick={() => persist({ registryEnabled: !registryEnabled })}
-              className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-                registryEnabled ? "bg-framboise-500" : "bg-v3-border-soft",
-              )}
+              className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
             >
               <span
-                className={cn(
-                  "inline-block size-5 rounded-full bg-white shadow transition-transform",
-                  registryEnabled ? "translate-x-5" : "translate-x-0.5",
-                )}
-              />
+                className={
+                  "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                  (registryEnabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
+                }
+              >
+                <span
+                  className={
+                    "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                    (registryEnabled ? "translate-x-5" : "")
+                  }
+                />
+              </span>
             </button>
           </label>
 
@@ -920,14 +874,14 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <ThemeBlockSheet
         open={sheet === "themeblock"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title="Thème du mariage"
+        title={familyCopy(family).themeBlockTitle}
         intro="Un bloc pour un verset biblique ou une phrase forte."
         enabled={couple.themeBlockEnabled ?? false}
         onEnabledChange={(v) => persist({ themeBlockEnabled: v })}
         titleField={{
           label: "Titre du bloc",
           value: couple.themeBlockTitle ?? "",
-          placeholder: "Thème du mariage",
+          placeholder: familyCopy(family).themeBlockTitle,
           onChange: (v) => persist({ themeBlockTitle: v }),
         }}
         bodyField={{

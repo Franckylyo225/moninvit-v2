@@ -192,17 +192,21 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             role="switch"
             aria-checked={enabled}
             onClick={() => persist({ storyEnabled: !enabled })}
-            className={
-              "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-              (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
-            }
+            className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
           >
             <span
               className={
-                "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                (enabled ? "translate-x-5" : "translate-x-0.5")
+                "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
               }
-            />
+            >
+              <span
+                className={
+                  "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                  (enabled ? "translate-x-5" : "")
+                }
+              />
+            </span>
           </button>
         </label>
 
@@ -235,7 +239,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                   className={
                     "rounded-xl border p-2 text-left transition " +
                     (layout === l.id
-                      ? "border-framboise-500 bg-framboise-500/5"
+                      ? "border-v3-ink bg-white ring-1 ring-v3-ink"
                       : "border-v3-border-soft bg-white")
                   }
                 >
@@ -256,7 +260,9 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
                   onClick={() => persist({ storyPhotoShape: s.id })}
                   className={
                     "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
-                    (shape === s.id ? "border-framboise-500 bg-framboise-500/5" : "border-v3-border-soft bg-white")
+                    (shape === s.id
+                      ? "border-v3-ink bg-white ring-1 ring-v3-ink"
+                      : "border-v3-border-soft bg-white")
                   }
                 >
                   <span
@@ -281,7 +287,7 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
               <button
                 type="button"
                 onClick={addStep}
-                className="inline-flex items-center gap-1 rounded-full bg-framboise-500 px-3 py-1.5 text-[12px] font-medium text-white"
+                className="inline-flex h-11 items-center gap-1.5 rounded-pilule bg-framboise-500 px-4 text-[13.5px] font-bold text-white transition active:scale-[0.97]"
               >
                 <Plus className="size-3.5" /> Ajouter
               </button>

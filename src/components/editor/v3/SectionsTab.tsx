@@ -6,6 +6,7 @@ import { GoldDot } from "@/components/organisation/ui";
 import { cn } from "@/lib/utils";
 import { GroupLabel, Toggle } from "./ui";
 import type { EditorApi, SheetKey } from "./types";
+import { familyCopy } from "@/lib/family-copy";
 
 type FlagKey =
   | "storyEnabled"
@@ -213,7 +214,11 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
                     className="min-w-0 flex-1 text-left"
                   >
                     <b className="flex items-center gap-1.5 text-[15px] leading-tight">
-                      {s.title}
+                      {s.flag === "registryEnabled"
+                        ? familyCopy(api.family).registryTitle
+                        : s.flag === "themeBlockEnabled"
+                          ? familyCopy(api.family).themeBlockTitle
+                          : s.title}
                       {!isPremium && <GoldDot size={16} />}
                     </b>
                     <span

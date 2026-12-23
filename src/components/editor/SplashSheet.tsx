@@ -235,17 +235,21 @@ export function SplashSheet({
               role="switch"
               aria-checked={enabled}
               onClick={() => patchOpening({ enabled: !enabled })}
-              className={
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                (enabled ? "bg-framboise-500" : "bg-v3-border-soft")
-              }
+              className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
             >
               <span
                 className={
-                  "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                  (enabled ? "translate-x-5" : "translate-x-0.5")
+                  "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                  (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
                 }
-              />
+              >
+                <span
+                  className={
+                    "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                    (enabled ? "translate-x-5" : "")
+                  }
+                />
+              </span>
             </button>
           </label>
 
@@ -564,17 +568,21 @@ export function SplashSheet({
                   role="switch"
                   aria-checked={showDate}
                   onClick={() => patchOpening({ showDate: !showDate })}
-                  className={
-                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                    (showDate ? "bg-framboise-500" : "bg-v3-border-soft")
-                  }
+                  className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
                 >
                   <span
                     className={
-                      "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                      (showDate ? "translate-x-5" : "translate-x-0.5")
+                      "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
+                      (showDate ? "bg-v3-ink" : "bg-[#E0D8D2]")
                     }
-                  />
+                  >
+                    <span
+                      className={
+                        "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
+                        (showDate ? "translate-x-5" : "")
+                      }
+                    />
+                  </span>
                 </button>
               </label>
             )}

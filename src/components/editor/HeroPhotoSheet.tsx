@@ -6,6 +6,8 @@ import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Camera, Crop, ImageIcon, Loader2, RotateCw, Trash2 } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
+import { v3Primary, v3Secondary } from "@/components/app/v3-form";
+import { cn } from "@/lib/utils";
 
 interface HeroPhotoSheetProps {
   open: boolean;
@@ -203,116 +205,143 @@ export function HeroPhotoSheet({
     }
   };
 
+  const busy = loadingCurrent;
+
   return (
-    <BottomSheet open={open} onOpenChange={handleClose} title="Photo de couverture">
+    <BottomSheet
+      open={open}
+      onOpenChange={(o) => step !== "uploading" && handleClose(o)}
+      title={step === "crop" ? "Recadrer la photo" : "Photo principale"}
+      hideAction={step !== "source"}
+      footer={
+        step === "crop" ? (
+          <>
+            <button type="button" onClick={reset} className={cn(v3Secondary, "flex-1")}>
+              Annuler
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleConfirm()}
+              disabled={!croppedArea || !eventId}
+              className={cn(v3Primary, "flex-[1.4]")}
+            >
+              Utiliser cette photo
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void handleFile(f);
+        }}
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void handleFile(f);
+        }}
+      />
+
       {step === "source" && (
-        <div className="space-y-3">
-          {currentUrl ? (
-            <img
-              src={currentUrl}
-              alt=""
-              className="aspect-[2/3] w-full rounded-[20px] object-cover"
-            />
-          ) : (
-            <div className="grid aspect-[2/3] w-full place-items-center rounded-[20px] border-2 border-dashed border-v3-border-soft bg-v3-border-soft/40 text-[13px] font-bold text-[#4A423E]">
-              Aucune photo
-            </div>
-          )}
-
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="user"
-            hidden
-            onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
-          />
-          <input
-            ref={galleryInputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
-          />
-
-          <button
-            type="button"
-            onClick={() => cameraInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98]"
-          >
-            <span className="grid size-10 place-items-center rounded-[16px] bg-framboise-500/10 text-framboise-500">
-              <Camera className="size-5" />
-            </span>
-            <div>
-              <p className="text-sm font-medium">Prendre une photo</p>
-              <p className="text-[11px] opacity-60">Utiliser l'appareil photo</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => galleryInputRef.current?.click()}
-            className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98]"
-          >
-            <span className="grid size-10 place-items-center rounded-[16px] bg-framboise-500/10 text-framboise-500">
-              <ImageIcon className="size-5" />
-            </span>
-            <div>
-              <p className="text-sm font-medium">Choisir depuis mes photos</p>
-              <p className="text-[11px] opacity-60">Galerie de l'appareil</p>
-            </div>
-          </button>
-
-          {currentUrl && (
-            <button
-              type="button"
-              onClick={() => void recropCurrent()}
-              disabled={loadingCurrent}
-              className="flex w-full items-center gap-3 rounded-[20px] border border-v3-border-soft bg-white p-4 text-left transition active:scale-[0.98] disabled:opacity-60"
-            >
-              <span className="grid size-10 place-items-center rounded-[16px] bg-v3-bg text-v3-ink">
-                {loadingCurrent ? (
+        <div className="space-y-4 pb-1">
+          <div className="flex items-center gap-4">
+            <div className="relative h-[120px] w-[80px] shrink-0 overflow-hidden rounded-[16px] bg-v3-bg">
+              {currentUrl ? (
+                <img
+                  src={currentUrl}
+                  alt="Photo principale actuelle"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span className="grid size-full place-items-center border-[1.5px] border-dashed border-v3-hover text-v3-muted rounded-[16px]">
+                  <ImageIcon className="size-6" strokeWidth={1.6} />
+                </span>
+              )}
+              {busy && (
+                <span className="absolute inset-0 grid place-items-center bg-white/70">
                   <Loader2 className="size-5 animate-spin" />
-                ) : (
-                  <Crop className="size-5" />
-                )}
-              </span>
-              <div>
-                <p className="text-sm font-medium">Recadrer cette photo</p>
-                <p className="text-[11px] opacity-60">Ajuster le cadrage sans la remplacer</p>
-              </div>
-            </button>
-          )}
+                </span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <b className="block text-[15px] leading-tight">
+                {currentUrl ? "Votre photo est en place" : "Aucune photo pour l'instant"}
+              </b>
+              <p className="mt-1 text-[13px] leading-snug font-medium text-v3-muted">
+                Elle s'affiche en haut de votre page, au format portrait. Un visage bien éclairé
+                rend le mieux.
+              </p>
+              {currentUrl && (
+                <div className="mt-1.5 flex flex-wrap gap-x-4">
+                  <button
+                    type="button"
+                    onClick={() => void recropCurrent()}
+                    disabled={busy}
+                    className="inline-flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-v3-ink disabled:opacity-50"
+                  >
+                    <Crop className="size-4" />
+                    Recadrer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onRemove();
+                      onOpenChange(false);
+                    }}
+                    className="inline-flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-[#B3261E]"
+                  >
+                    <Trash2 className="size-4" />
+                    Retirer
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
-          {currentUrl && (
+          <div className="flex gap-2.5">
             <button
               type="button"
-              onClick={async () => {
-                await onRemove();
-                onOpenChange(false);
-              }}
-              className="flex w-full items-center gap-3 rounded-[20px] border border-red-500/20 bg-red-500/5 p-4 text-left text-red-500 transition active:scale-[0.98]"
+              onClick={() => galleryInputRef.current?.click()}
+              disabled={!eventId}
+              className={cn(v3Primary, "flex-[1.4] px-3")}
             >
-              <span className="grid size-10 place-items-center rounded-[16px] bg-red-500/10">
-                <Trash2 className="size-5" />
-              </span>
-              <div>
-                <p className="text-sm font-medium">Retirer la photo</p>
-                <p className="text-[11px] opacity-60">Revenir au dégradé par défaut</p>
-              </div>
+              <ImageIcon className="size-[18px]" />
+              {currentUrl ? "Changer de photo" : "Choisir une photo"}
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => cameraInputRef.current?.click()}
+              disabled={!eventId}
+              className={cn(v3Secondary, "flex-1 px-3")}
+            >
+              <Camera className="size-[18px]" />
+              Appareil
+            </button>
+          </div>
 
           {!eventId && (
-            <p className="text-[11px] text-amber-600">
-              Terminez d'abord votre profil pour uploader une photo.
+            <p className="text-[12.5px] font-semibold text-[#9A6512]">
+              Enregistrez d'abord votre page pour ajouter une photo.
             </p>
           )}
 
           {error && (
             <p
               role="alert"
-              className="rounded-[14px] bg-red-500/10 px-3 py-2.5 text-[13px] font-semibold text-red-600"
+              className="rounded-[14px] bg-[#FDECEC] px-3.5 py-2.5 text-[13px] font-semibold text-[#B3261E]"
             >
               {error}
             </p>
@@ -321,8 +350,11 @@ export function HeroPhotoSheet({
       )}
 
       {step === "crop" && imageSrc && (
-        <div className="space-y-3">
-          <div className="relative mx-auto aspect-[2/3] w-full max-w-sm overflow-hidden rounded-[20px] bg-black">
+        <div className="space-y-3 pb-1">
+          <div
+            className="relative mx-auto aspect-[2/3] overflow-hidden rounded-[18px] bg-v3-ink"
+            style={{ height: "min(46dvh, 400px)" }}
+          >
             <Cropper
               image={imageSrc}
               crop={crop}
@@ -336,57 +368,48 @@ export function HeroPhotoSheet({
             />
           </div>
 
-          <div>
-            <label className="mb-1 flex items-center justify-between text-[13px] font-bold text-[#4A423E]">
-              <span>Zoom</span>
-              <span>{zoom.toFixed(1)}×</span>
+          <div className="flex items-center gap-3">
+            <label htmlFor="hero-zoom" className="shrink-0 text-[13px] font-bold">
+              Zoom
             </label>
             <input
+              id="hero-zoom"
               type="range"
               min={1}
               max={4}
               step={0.05}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full accent-framboise-500"
+              className="h-11 min-w-0 flex-1 accent-v3-ink"
             />
-          </div>
-
-          <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setRotation((r) => (r + 90) % 360)}
-              className="flex items-center gap-1.5 rounded-[16px] border border-v3-border-soft bg-white px-3 py-2 text-[13px] transition active:scale-[0.97] font-bold"
+              aria-label="Pivoter d'un quart de tour"
+              className="grid size-11 shrink-0 place-items-center rounded-pilule border-[1.5px] border-v3-border-soft bg-white transition active:scale-95"
             >
-              <RotateCw className="size-3.5" />
-              Pivoter
-            </button>
-            <button
-              type="button"
-              onClick={reset}
-              className="rounded-[16px] border border-v3-border-soft bg-white px-3 py-2 text-[13px] transition active:scale-[0.97] font-bold"
-            >
-              Recommencer
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirm}
-              className="ml-auto rounded-[16px] bg-v3-ink px-4 py-2 text-[13px] text-white transition active:scale-[0.97] font-bold"
-            >
-              Confirmer
+              <RotateCw className="size-[18px]" />
             </button>
           </div>
+          <p className="text-center text-[12.5px] font-medium text-v3-muted">
+            Faites glisser la photo pour la placer dans le cadre.
+          </p>
 
           {error && (
-            <p className="rounded-lg bg-red-500/10 px-3 py-2 text-[11px] text-red-500">{error}</p>
+            <p
+              role="alert"
+              className="rounded-[14px] bg-[#FDECEC] px-3.5 py-2.5 text-[13px] font-semibold text-[#B3261E]"
+            >
+              {error}
+            </p>
           )}
         </div>
       )}
 
       {step === "uploading" && (
-        <div className="grid place-items-center gap-3 py-16">
-          <Loader2 className="size-8 animate-spin opacity-50" />
-          <p className="text-[13px] font-bold text-[#4A423E]">Envoi de la photo…</p>
+        <div className="flex items-center gap-3 py-8">
+          <Loader2 className="size-6 animate-spin text-v3-muted" />
+          <p className="text-[14px] font-bold">Envoi de la photo…</p>
         </div>
       )}
     </BottomSheet>
