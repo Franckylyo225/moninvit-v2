@@ -92,8 +92,8 @@ function CgvPage() {
           <p>
             La publication est activée immédiatement après confirmation du paiement. Votre
             invitation devient alors accessible via son lien public et vous pouvez la partager avec
-            vos invités. Une facture au format PDF est disponible depuis votre tableau de bord,
-            rubrique «&nbsp;Paiement &amp; facture&nbsp;».
+            vos invités. Une confirmation d'achat, avec le montant payé et la référence du paiement,
+            vous est envoyée par e-mail.
           </p>
         </Section>
 

@@ -843,7 +843,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                 <summary>{"Puis-je obtenir une facture ?"}</summary>
                 <p>
                   {
-                    "Oui, elle est envoyée par e-mail après chaque paiement, au nom d'une personne ou d'une société."
+                    "Après chaque paiement, vous recevez par e-mail une confirmation d'achat avec le montant et la référence. Pour une facture au nom d'une société, écrivez-nous."
                   }
                 </p>
               </details>

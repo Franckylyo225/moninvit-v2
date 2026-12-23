@@ -85,7 +85,7 @@ export async function activatePayment(
     return "unauthorized";
   }
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [paiement] = await tx
       .select()
       .from(payments)
@@ -199,6 +199,92 @@ export async function activatePayment(
 
     return "activated";
   });
+
+  // Une seule confirmation par paiement : seul l'appel qui l'active
+  // (webhook ou retour de paiement) l'envoie, hors transaction.
+  if (result === "activated") await sendPurchaseConfirmation(reference);
+  return result;
+}
+
+const METHODS: Record<string, string> = {
+  card: "Carte bancaire",
+  mobile_money: "Mobile Money",
+  ussd: "USSD",
+  bank: "Virement",
+  bank_transfer: "Virement",
+  qr: "QR code",
+};
+
+/**
+ * E-mail « Paiement confirmé » au propriétaire de l'événement. Ne lève
+ * jamais : le paiement est déjà enregistré, un e-mail manqué ne doit pas le
+ * faire échouer. Rien n'est envoyé pour un paiement noté à rembourser.
+ */
+async function sendPurchaseConfirmation(reference: string): Promise<void> {
+  try {
+    const [row] = (await db.execute(sql`
+      select p.amount_fcfa, p.payment_method, p.payment_type, p.kind, p.tier,
+             p.metadata, coalesce(p.confirmed_at, p.updated_at) as paid_at, p.event_id,
+             coalesce(u.email, pr.email) as email,
+             e.family, e.partner1_name as p1, e.partner2_name as p2
+        from payments p
+        join auth.users u on u.id = p.user_id
+        left join profiles pr on pr.id = p.user_id
+        left join events e on e.id = p.event_id
+       where p.paystack_reference = ${reference} and p.status = 'success'`)) as unknown as {
+      amount_fcfa: number;
+      payment_method: string | null;
+      payment_type: string;
+      kind: string;
+      tier: string | null;
+      metadata: Record<string, unknown> | null;
+      paid_at: string;
+      event_id: string | null;
+      email: string | null;
+      family: string | null;
+      p1: string | null;
+      p2: string | null;
+    }[];
+    if (!row?.email || row.metadata?.["needs_refund"] === true) return;
+
+    const target = (row.metadata?.["target_tier"] as string | undefined) ?? row.tier;
+    const offerLabel =
+      row.payment_type === "addon_guestbook"
+        ? "Livre d'or"
+        : row.kind === "upgrade"
+          ? "Passage en Premium"
+          : target === "premium"
+            ? "Premium"
+            : target === "standard"
+              ? "Standard"
+              : "Publication de l'invitation";
+
+    const p1 = row.p1?.trim() ?? "";
+    const p2 = row.p2?.trim() ?? "";
+    const eventLabel =
+      row.family === "mariage" || !row.family
+        ? [p1, p2].filter(Boolean).join(" & ")
+        : row.family === "entreprise"
+          ? p2 || p1
+          : [p1, p2].filter(Boolean).join(" · ");
+
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    await sendTemplateEmail("purchase-confirmation", row.email, {
+      templateData: {
+        email: row.email,
+        eventLabel,
+        eventId: row.event_id ?? "",
+        offerLabel,
+        amountFcfa: row.amount_fcfa,
+        method: row.payment_method ? (METHODS[row.payment_method] ?? row.payment_method) : "",
+        paidAt: row.paid_at,
+        reference,
+      },
+      idempotencyKey: `purchase-${reference}`,
+    });
+  } catch (e) {
+    console.error("[paiement] e-mail de confirmation non envoyé", reference, e);
+  }
 }
 
 /**
@@ -225,7 +311,8 @@ async function activateOfferPayment(
       .update(payments)
       .set({
         status,
-        paystackTransactionId: charge.id != null ? String(charge.id) : paiement.paystackTransactionId,
+        paystackTransactionId:
+          charge.id != null ? String(charge.id) : paiement.paystackTransactionId,
         paymentMethod: charge.channel ?? paiement.paymentMethod,
         metadata: { ...meta, ...extra } as Json,
         confirmedAt: status === "success" ? sql`now()` : paiement.confirmedAt,
@@ -238,8 +325,17 @@ async function activateOfferPayment(
   const recu = typeof charge.amount === "number" ? charge.amount : null;
   const devise = (charge.currency ?? "").toUpperCase();
   if (recu === null || recu !== attendu * 100 || devise !== "XOF") {
-    console.error("[paystack] montant ou devise non conformes", paiement.paystackReference, recu, devise);
-    await noter("failed", { amount_mismatch: true, received_amount: recu, received_currency: devise });
+    console.error(
+      "[paystack] montant ou devise non conformes",
+      paiement.paystackReference,
+      recu,
+      devise,
+    );
+    await noter("failed", {
+      amount_mismatch: true,
+      received_amount: recu,
+      received_currency: devise,
+    });
     return "rejected";
   }
 
@@ -260,7 +356,10 @@ async function activateOfferPayment(
 
   // Déjà acquis (double paiement, ou code appliqué entre-temps).
   if (tierRank(ev.tier as "standard" | "premium" | null) >= tierRank(target)) {
-    console.error("[paystack] offre déjà acquise, paiement à rembourser", paiement.paystackReference);
+    console.error(
+      "[paystack] offre déjà acquise, paiement à rembourser",
+      paiement.paystackReference,
+    );
     await noter("success", { needs_refund: true, reason: "already_owned" });
     return "already";
   }
@@ -280,7 +379,9 @@ async function activateOfferPayment(
 
   let slug = ev.slug;
   if (meta["publish_after"] === true && !ev.isPublished) {
-    slug = (await publishLockedEvent(tx, granted, { slug: (meta["slug"] as string | null) ?? null })).slug;
+    slug = (
+      await publishLockedEvent(tx, granted, { slug: (meta["slug"] as string | null) ?? null })
+    ).slug;
   }
 
   if (paiement.userId) {
