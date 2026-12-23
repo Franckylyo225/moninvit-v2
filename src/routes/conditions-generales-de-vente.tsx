@@ -93,7 +93,8 @@ function CgvPage() {
             La publication est activée immédiatement après confirmation du paiement. Votre
             invitation devient alors accessible via son lien public et vous pouvez la partager avec
             vos invités. Une confirmation d'achat, avec le montant payé et la référence du paiement,
-            vous est envoyée par e-mail.
+            vous est envoyée par e-mail. Si vous ne la recevez pas, écrivez-nous en indiquant
+            l'adresse e-mail de votre compte.
           </p>
         </Section>
 

@@ -202,9 +202,25 @@ export async function activatePayment(
 
   // Une seule confirmation par paiement : seul l'appel qui l'active
   // (webhook ou retour de paiement) l'envoie, hors transaction.
-  if (result === "activated") await sendPurchaseConfirmation(reference);
+  // L'attente est plafonnée : un fournisseur d'e-mail lent ne doit pas
+  // retarder la réponse au webhook Paystack ou au retour de paiement.
+  if (result === "activated") {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      sendPurchaseConfirmation(reference),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          console.warn(`[payments] confirmation ${reference} : délai d'envoi dépassé`);
+          resolve();
+        }, CONFIRMATION_TIMEOUT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
+  }
   return result;
 }
+
+const CONFIRMATION_TIMEOUT_MS = 5000;
 
 const METHODS: Record<string, string> = {
   card: "Carte bancaire",
