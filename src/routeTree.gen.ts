@@ -23,6 +23,7 @@ import { Route as InvitationRouteImport } from './routes/invitation'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MariagesRouteImport } from './routes/mariages'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as ModelesRouteImport } from './routes/modeles'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PolitiqueDeConfidentialiteRouteImport } from './routes/politique-de-confidentialite'
 import { Route as PublishRouteImport } from './routes/publish'
@@ -194,6 +195,11 @@ const MariagesRoute = MariagesRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelesRoute = ModelesRouteImport.update({
+  id: '/modeles',
+  path: '/modeles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -724,6 +730,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/modeles': typeof ModelesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
   '/publish': typeof PublishRoute
@@ -839,6 +846,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/modeles': typeof ModelesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
   '/publish': typeof PublishRoute
@@ -956,6 +964,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mariages': typeof MariagesRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/modeles': typeof ModelesRoute
   '/onboarding': typeof OnboardingRouteWithChildren
   '/politique-de-confidentialite': typeof PolitiqueDeConfidentialiteRoute
   '/publish': typeof PublishRoute
@@ -1075,6 +1084,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mariages'
     | '/mentions-legales'
+    | '/modeles'
     | '/onboarding'
     | '/politique-de-confidentialite'
     | '/publish'
@@ -1190,6 +1200,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mariages'
     | '/mentions-legales'
+    | '/modeles'
     | '/onboarding'
     | '/politique-de-confidentialite'
     | '/publish'
@@ -1306,6 +1317,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/mariages'
     | '/mentions-legales'
+    | '/modeles'
     | '/onboarding'
     | '/politique-de-confidentialite'
     | '/publish'
@@ -1424,6 +1436,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MariagesRoute: typeof MariagesRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  ModelesRoute: typeof ModelesRoute
   OnboardingRoute: typeof OnboardingRouteWithChildren
   PolitiqueDeConfidentialiteRoute: typeof PolitiqueDeConfidentialiteRoute
   PublishRoute: typeof PublishRoute
@@ -1572,6 +1585,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modeles': {
+      id: '/modeles'
+      path: '/modeles'
+      fullPath: '/modeles'
+      preLoaderRoute: typeof ModelesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -2451,6 +2471,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MariagesRoute: MariagesRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  ModelesRoute: ModelesRoute,
   OnboardingRoute: OnboardingRouteWithChildren,
   PolitiqueDeConfidentialiteRoute: PolitiqueDeConfidentialiteRoute,
   PublishRoute: PublishRoute,
