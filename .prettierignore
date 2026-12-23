@@ -11,3 +11,7 @@ routeTree.gen.ts
 # introspection les réécrirait dans son propre style.
 drizzle/schema.ts
 drizzle/relations.ts
+
+# Écrits par scripts/convert-dc-opening.mjs à partir des maquettes.
+src/components/public/opening/dc/models/
+src/components/public/opening/dc/catalog.gen.ts

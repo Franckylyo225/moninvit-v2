@@ -1,5 +1,6 @@
 import type { Couple } from "@/lib/wedding-store";
-import { openingModelMeta, type OpeningEffect, type OpeningModel } from "./types";
+import { dcAvailableFor, dcDefaultFor, dcModelsFor, isDcModelId } from "./dc/families";
+import { OPENING_MODELS, openingModelMeta, type OpeningEffect, type OpeningModel } from "./types";
 
 /**
  * Les réglages de la page d'ouverture vivent sur deux générations de champs :
@@ -22,7 +23,34 @@ export type OpeningCouple = Pick<
   | "openingPageEffect"
   | "openingPageConfig"
   | "heroImageUrl"
+  | "isPublished"
+  | "publishedAt"
 >;
+
+/**
+ * Mise en ligne des pages d'ouverture des maquettes. Une page publiée avant
+ * cette date garde son ancien modèle tant qu'elle ne le change pas ; partout
+ * ailleurs, un ancien modèle (y compris « classique », la valeur par défaut
+ * en base) devient le modèle par défaut du type d'événement.
+ */
+export const LEGACY_OPENING_CUTOFF = "2026-12-24T00:00:00Z";
+
+/** Cette page affiche encore un ancien modèle et peut en changer pour un autre ancien. */
+export function legacyOpeningsAllowed(couple: OpeningCouple): boolean {
+  const raw = couple.openingPageModel ?? "classique";
+  if (isDcModelId(raw) || !couple.isPublished || !couple.publishedAt) return false;
+  const at = Date.parse(couple.publishedAt);
+  return Number.isFinite(at) && at < Date.parse(LEGACY_OPENING_CUTOFF);
+}
+
+/** Le modèle réellement affiché, selon le type d'événement. */
+export function effectiveOpeningModel(couple: OpeningCouple, family?: string | null): OpeningModel {
+  const raw = couple.openingPageModel ?? "classique";
+  if (isDcModelId(raw))
+    return (dcAvailableFor(raw, family) ? raw : dcDefaultFor(family)) as OpeningModel;
+  if (legacyOpeningsAllowed(couple)) return openingModelMeta(raw).id;
+  return dcDefaultFor(family) as OpeningModel;
+}
 
 export interface ResolvedOpening {
   enabled: boolean;
@@ -41,15 +69,18 @@ export interface ResolvedOpening {
   textTone: "auto" | "light" | "dark";
 }
 
-export function resolveOpening(couple: OpeningCouple): ResolvedOpening {
-  const model = (couple.openingPageModel ?? "classique") as OpeningModel;
+export function resolveOpening(couple: OpeningCouple, family?: string | null): ResolvedOpening {
+  const model = effectiveOpeningModel(couple, family);
   const meta = openingModelMeta(model);
   const config = couple.openingPageConfig ?? {};
 
   return {
     enabled: couple.splashEnabled !== false,
     model: meta.id,
-    effect: (couple.openingPageEffect as OpeningEffect) ?? meta.defaultEffect,
+    // Les modèles des maquettes ont leur propre animation, ouverte d'un toucher.
+    effect: meta.designed
+      ? "tap"
+      : ((couple.openingPageEffect as OpeningEffect) ?? meta.defaultEffect),
     color: config.color || meta.defaultColor || null,
     photoUrl: config.photoUrl || couple.splashBgImageUrl || couple.heroImageUrl || null,
     bgMode: couple.splashBgMode ?? "theme",
@@ -126,4 +157,15 @@ export function openingPatch(couple: OpeningCouple, change: OpeningChange): Part
 
   if (configTouched) patch.openingPageConfig = config;
   return patch;
+}
+
+/**
+ * Ce que la galerie de l'éditeur propose : les modèles du type d'événement,
+ * puis, pour une page publiée qui affiche encore un ancien modèle, les anciens.
+ */
+export function openingGallery(couple: OpeningCouple, family?: string | null) {
+  return {
+    designed: dcModelsFor(family).map((m) => openingModelMeta(m.id)),
+    legacy: legacyOpeningsAllowed(couple) ? OPENING_MODELS : [],
+  };
 }

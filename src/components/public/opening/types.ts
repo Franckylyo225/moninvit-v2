@@ -1,4 +1,7 @@
-export type OpeningModel =
+import { DC_CATALOG } from "./dc/catalog.gen";
+
+/** Les modèles d'avant les maquettes de 2026-12 : réservés aux pages déjà publiées qui les affichent. */
+export type LegacyOpeningModel =
   | "classique"
   | "presse"
   | "olive"
@@ -9,6 +12,9 @@ export type OpeningModel =
   | "chiffres_geants"
   | "save_the_date"
   | "monogramme";
+
+/** Modèle d'ouverture : un ancien modèle, ou une maquette « oNN » (voir dc/catalog.gen.ts). */
+export type OpeningModel = LegacyOpeningModel | `o${string}`;
 
 export type OpeningEffect = "tap" | "swipe_up" | "swipe_down";
 
@@ -43,6 +49,11 @@ export interface OpeningModelMeta {
   defaultEffect: OpeningEffect;
   defaultColor?: string;
   fields: OpeningField[];
+  /**
+   * Modèle des maquettes : son animation est dessinée avec lui (pas de choix
+   * du geste) et il affiche toujours la date et le lieu.
+   */
+  designed?: boolean;
 }
 
 export function modelSupports(meta: OpeningModelMeta, field: OpeningField): boolean {
@@ -64,8 +75,11 @@ export function modelFieldsLabel(meta: OpeningModelMeta): string {
   return meta.fields.map((f) => FIELD_LABELS[f]).join(", ");
 }
 
-/** Ordre d'affichage dans la galerie : le modèle historique en premier. */
-export const OPENING_MODELS: OpeningModelMeta[] = [
+/**
+ * Anciens modèles, dans l'ordre de leur galerie. Ils ne sont plus proposés
+ * qu'aux pages publiées qui en affichent déjà un (voir legacyOpeningsAllowed).
+ */
+export const OPENING_MODELS: Array<OpeningModelMeta & { id: LegacyOpeningModel }> = [
   {
     id: "classique",
     label: "Classique",
@@ -145,6 +159,20 @@ export const OPENING_MODELS: OpeningModelMeta[] = [
 ];
 
 export function openingModelMeta(id: OpeningModel | string | null | undefined): OpeningModelMeta {
+  const dc = DC_CATALOG.find((m) => m.id === id);
+  if (dc) {
+    const fields: OpeningField[] = [];
+    if (dc.photo) fields.push("photo");
+    if (dc.keys.includes("phrase")) fields.push("quote");
+    return {
+      id: dc.id as OpeningModel,
+      label: dc.label,
+      description: "",
+      defaultEffect: "tap",
+      fields,
+      designed: true,
+    };
+  }
   return OPENING_MODELS.find((m) => m.id === id) ?? OPENING_MODELS[0];
 }
 

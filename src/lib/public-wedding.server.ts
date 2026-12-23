@@ -92,6 +92,7 @@ const WEDDING_PUBLIC_COLUMNS = {
   hashtag: events.hashtag,
   slug: events.slug,
   is_published: events.isPublished,
+  published_at: events.publishedAt,
   has_envelope_animation: events.hasEnvelopeAnimation,
   has_opening_effect: events.hasOpeningEffect,
   opening_effect_slug: events.openingEffectSlug,

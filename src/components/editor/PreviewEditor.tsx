@@ -1025,6 +1025,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         couple={couple}
         theme={resolvedTheme}
         onPatch={(patch) => persist(patch)}
+        family={family}
       />
     </>
   );

@@ -11,20 +11,21 @@ import { HexEditor } from "./HexEditor";
 import { OpeningPage } from "@/components/public/opening/OpeningPage";
 import {
   OPENING_EFFECTS,
-  OPENING_MODELS,
   modelFieldsLabel,
   modelSupports,
   openingModelMeta,
   type OpeningEffect,
   type OpeningField,
   type OpeningModel,
+  type OpeningModelMeta,
 } from "@/components/public/opening/types";
 import {
   openingPatch,
+  openingGallery,
   resolveOpening,
   type OpeningChange,
 } from "@/components/public/opening/config";
-import type { Couple } from "@/lib/wedding-store";
+import { useWedding, type Couple } from "@/lib/wedding-store";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 import { OpeningModelThumbnail, previewPhotoFor } from "./OpeningModelThumbnail";
 
@@ -44,6 +45,8 @@ interface Props {
   couple: Couple;
   theme: ResolvedTheme;
   onPatch: (patch: Partial<Couple>) => void;
+  /** Type d'événement : il fixe les modèles proposés. */
+  family: string;
 }
 
 function safeUuid(): string {
@@ -53,7 +56,16 @@ function safeUuid(): string {
   return `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 }
 
-export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatch }: Props) {
+export function SplashSheet({
+  open,
+  onOpenChange,
+  eventId,
+  couple,
+  theme,
+  onPatch,
+  family,
+}: Props) {
+  const { ceremonies } = useWedding();
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -75,7 +87,8 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
   }, [open]);
 
   const [editingModelColor, setEditingModelColor] = useState(false);
-  const opening = resolveOpening(couple);
+  const opening = resolveOpening(couple, family);
+  const gallery = openingGallery(couple, family);
   const model = opening.model;
   const effect = opening.effect;
   const modelMeta = openingModelMeta(model);
@@ -156,6 +169,47 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
     }
   };
 
+  const renderModel = (m: OpeningModelMeta) => {
+    const active = model === m.id;
+    return (
+      <Button
+        key={m.id}
+        type="button"
+        variant="outline"
+        onClick={() => {
+          patchOpening({ model: m.id });
+          openPreview(m.id, m.defaultEffect);
+        }}
+        aria-pressed={active}
+        aria-label={`${m.label}${active ? ", sélectionné" : ""}`}
+        className={
+          "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-white p-1.5 pb-2 shadow-none transition " +
+          (active
+            ? "border-framboise-500 ring-2 ring-framboise-500/15"
+            : "border-v3-border-soft hover:border-framboise-500/50")
+        }
+      >
+        <OpeningModelThumbnail
+          model={m.id}
+          couple={couple}
+          theme={theme}
+          family={family}
+          ceremonies={ceremonies}
+        />
+        {active ? (
+          <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-framboise-500 text-white shadow-sm">
+            <Check className="size-3.5" />
+          </span>
+        ) : null}
+        <span
+          className={active ? "text-xs font-semibold text-framboise-500" : "text-xs font-medium"}
+        >
+          {m.label}
+        </span>
+      </Button>
+    );
+  };
+
   return (
     <>
       <BottomSheet open={open} onOpenChange={onOpenChange} title="Page d'ouverture">
@@ -202,86 +256,59 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
           >
             {/* Étape 1 — modèle */}
             <div>
-              <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
-                Modèle
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                {OPENING_MODELS.map((m) => {
-                  const active = model === m.id;
-                  return (
-                    <Button
-                      key={m.id}
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        patchOpening({ model: m.id });
-                        openPreview(m.id, m.defaultEffect);
-                      }}
-                      aria-pressed={active}
-                      aria-label={`${m.label}${active ? ", sélectionné" : ""}`}
-                      className={
-                        "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-white p-1.5 pb-2 shadow-none transition " +
-                        (active
-                          ? "border-framboise-500 ring-2 ring-framboise-500/15"
-                          : "border-v3-border-soft hover:border-framboise-500/50")
-                      }
-                    >
-                      <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
-                      {active ? (
-                        <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-framboise-500 text-white shadow-sm">
-                          <Check className="size-3.5" />
-                        </span>
-                      ) : null}
-                      <span
-                        className={
-                          active ? "text-xs font-semibold text-framboise-500" : "text-xs font-medium"
-                        }
-                      >
-                        {m.label}
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
-              <p className="mt-2.5 text-[11px] leading-snug opacity-70">
-                {modelMeta.description}
-                <br />
-                <span className="opacity-80">
-                  Réglages de ce modèle : {modelFieldsLabel(modelMeta)}.
-                </span>
-              </p>
+              <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Modèle</p>
+              <div className="grid grid-cols-2 gap-3">{gallery.designed.map(renderModel)}</div>
+              {gallery.legacy.length > 0 && (
+                <>
+                  <p className="mt-4 mb-2 text-[13px] font-bold text-[#4A423E]">Anciens modèles</p>
+                  <p className="mb-2 text-[11px] leading-snug opacity-70">
+                    Votre page publiée utilise encore l'un d'eux. En choisissant un nouveau modèle,
+                    ils ne seront plus proposés.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">{gallery.legacy.map(renderModel)}</div>
+                </>
+              )}
+              {(modelMeta.description || modelMeta.fields.length > 0) && (
+                <p className="mt-2.5 text-[11px] leading-snug opacity-70">
+                  {modelMeta.description}
+                  {modelMeta.description && modelMeta.fields.length > 0 && <br />}
+                  {modelMeta.fields.length > 0 && (
+                    <span className="opacity-80">
+                      Réglages de ce modèle : {modelFieldsLabel(modelMeta)}.
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
 
-            {/* Étape 2 — effet d'ouverture */}
-            <div>
-              <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
-                Effet d'ouverture
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                {OPENING_EFFECTS.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    onClick={() => patchOpening({ effect: e.id })}
-                    className={
-                      "rounded-xl border px-2 py-2 text-[11px] transition " +
-                      (effect === e.id
-                        ? "border-v3-ink bg-v3-ink text-white"
-                        : "border-v3-border-soft bg-white hover:border-v3-ink/40")
-                    }
-                  >
-                    {e.label}
-                  </button>
-                ))}
+            {/* Étape 2 — effet d'ouverture (les modèles des maquettes ont le leur) */}
+            {!modelMeta.designed && (
+              <div>
+                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Effet d'ouverture</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {OPENING_EFFECTS.map((e) => (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => patchOpening({ effect: e.id })}
+                      className={
+                        "rounded-xl border px-2 py-2 text-[11px] transition " +
+                        (effect === e.id
+                          ? "border-v3-ink bg-v3-ink text-white"
+                          : "border-v3-border-soft bg-white hover:border-v3-ink/40")
+                      }
+                    >
+                      {e.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Couleur du modèle (modèles à fond coloré) */}
             {has("color") && (
               <div>
-                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
-                  Couleur du modèle
-                </p>
+                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Couleur du modèle</p>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -304,60 +331,60 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
 
             {has("quote") || has("textTone") ? (
               <div className="space-y-4">
-                <div>
-                  <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
-                    Lisibilité du texte
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: "auto", label: "Auto" },
-                        { id: "light", label: "Clair" },
-                        { id: "dark", label: "Foncé" },
-                      ] as const
-                    ).map((tone) => (
-                      <button
-                        key={tone.id}
-                        type="button"
-                        onClick={() => patchOpening({ textTone: tone.id })}
-                        className={
-                          "rounded-xl border px-3 py-2 text-[12px] transition " +
-                          ((couple.openingPageConfig?.textTone ?? "auto") === tone.id
-                            ? "border-v3-ink bg-v3-ink text-white"
-                            : "border-v3-border-soft bg-white hover:border-v3-ink/40")
-                        }
-                      >
-                        {tone.label}
-                      </button>
-                    ))}
+                {has("textTone") && (
+                  <div>
+                    <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Lisibilité du texte</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: "auto", label: "Auto" },
+                          { id: "light", label: "Clair" },
+                          { id: "dark", label: "Foncé" },
+                        ] as const
+                      ).map((tone) => (
+                        <button
+                          key={tone.id}
+                          type="button"
+                          onClick={() => patchOpening({ textTone: tone.id })}
+                          className={
+                            "rounded-xl border px-3 py-2 text-[12px] transition " +
+                            ((couple.openingPageConfig?.textTone ?? "auto") === tone.id
+                              ? "border-v3-ink bg-v3-ink text-white"
+                              : "border-v3-border-soft bg-white hover:border-v3-ink/40")
+                          }
+                        >
+                          {tone.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                <div>
-                  <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-                    Citation facultative
-                  </label>
-                  <textarea
-                    value={couple.openingPageConfig?.quote ?? ""}
-                    maxLength={140}
-                    rows={3}
-                    placeholder="Notre plus belle histoire commence ici…"
-                    onChange={(event) => patchOpening({ quote: event.target.value })}
-                    className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
-                  />
-                  <p className="mt-1 text-right text-[10px] opacity-50">
-                    {(couple.openingPageConfig?.quote ?? "").length}/140
-                  </p>
-                </div>
+                {has("quote") && (
+                  <div>
+                    <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
+                      {modelMeta.designed ? "Phrase" : "Citation facultative"}
+                    </label>
+                    <textarea
+                      value={couple.openingPageConfig?.quote ?? ""}
+                      maxLength={140}
+                      rows={3}
+                      placeholder="Notre plus belle histoire commence ici…"
+                      onChange={(event) => patchOpening({ quote: event.target.value })}
+                      className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
+                    />
+                    <p className="mt-1 text-right text-[10px] opacity-50">
+                      {(couple.openingPageConfig?.quote ?? "").length}/140
+                    </p>
+                  </div>
+                )}
               </div>
             ) : null}
 
             {/* Background mode */}
             {has("backgroundMode") ? (
               <div>
-                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
-                  Arrière-plan
-                </p>
+                <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Arrière-plan</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
@@ -526,29 +553,31 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
               </div>
             ) : null}
 
-            <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
-              <div>
-                <p className="text-sm font-medium">Afficher la date et la ville</p>
-                <p className="text-[11px] opacity-60">Sous vos prénoms.</p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showDate}
-                onClick={() => patchOpening({ showDate: !showDate })}
-                className={
-                  "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
-                  (showDate ? "bg-framboise-500" : "bg-v3-border-soft")
-                }
-              >
-                <span
+            {!modelMeta.designed && (
+              <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
+                <div>
+                  <p className="text-sm font-medium">Afficher la date et la ville</p>
+                  <p className="text-[11px] opacity-60">Sous vos prénoms.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showDate}
+                  onClick={() => patchOpening({ showDate: !showDate })}
                   className={
-                    "inline-block size-5 rounded-full bg-white shadow transition-transform " +
-                    (showDate ? "translate-x-5" : "translate-x-0.5")
+                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors " +
+                    (showDate ? "bg-framboise-500" : "bg-v3-border-soft")
                   }
-                />
-              </button>
-            </label>
+                >
+                  <span
+                    className={
+                      "inline-block size-5 rounded-full bg-white shadow transition-transform " +
+                      (showDate ? "translate-x-5" : "translate-x-0.5")
+                    }
+                  />
+                </button>
+              </label>
+            )}
 
             <Button
               type="button"
@@ -587,6 +616,10 @@ export function SplashSheet({ open, onOpenChange, eventId, couple, theme, onPatc
                   // la sienne, pour que l'aperçu ne soit jamais vide.
                   photoUrl: previewPhotoFor(previewModel ?? model, couple),
                 }}
+                family={family}
+                couple={couple}
+                ceremonies={ceremonies}
+                samplePhotos
                 partner1Name={couple.partner1Name}
                 partner2Name={couple.partner2Name}
                 eventDate={couple.eventDate}

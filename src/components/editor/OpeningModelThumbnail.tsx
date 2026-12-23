@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import coupleFront from "@/assets/couples/front-view-smiley-couple-posing-together.jpg.asset.json";
 import coupleEmbraced from "@/assets/couples/side-view-embraced-smiley-couple.jpg.asset.json";
 import ring from "@/assets/engagement-ring.jpg.asset.json";
@@ -17,15 +17,18 @@ import {
   OPENING_EFFECT_LABEL,
   formatOpeningDate,
   openingModelMeta,
+  type LegacyOpeningModel,
   type OpeningModel,
   type OpeningModelProps,
   type OpeningEffect,
 } from "@/components/public/opening/types";
 import { resolveOpening } from "@/components/public/opening/config";
-import type { Couple } from "@/lib/wedding-store";
+import type { Ceremony, Couple } from "@/lib/wedding-store";
+import { DcOpening } from "@/components/public/opening/dc/DcOpening";
+import { dcEventData } from "@/components/public/opening/dc/values";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 
-const DEMO_PHOTOS: Record<OpeningModel, string> = {
+const DEMO_PHOTOS: Record<LegacyOpeningModel, string> = {
   classique: bouquet.url,
   presse: coupleFront.url,
   olive: ring.url,
@@ -51,8 +54,9 @@ const MODELS = {
 } as const;
 
 /** La photo réelle du couple, ou une image de démonstration pour ne rien montrer de vide. */
-export function previewPhotoFor(model: OpeningModel, couple: Couple): string {
-  return resolveOpening(couple).photoUrl || DEMO_PHOTOS[model];
+export function previewPhotoFor(model: OpeningModel, couple: Couple): string | null {
+  // Les modèles des maquettes ont leurs propres photos d'exemple (DcOpening).
+  return resolveOpening(couple).photoUrl || DEMO_PHOTOS[model as LegacyOpeningModel] || null;
 }
 
 function numericDate(date?: string | null): string {
@@ -70,9 +74,36 @@ interface Props {
   model: OpeningModel;
   couple: Couple;
   theme: ResolvedTheme;
+  family?: string;
+  ceremonies?: Ceremony[];
 }
 
-export function OpeningModelThumbnail({ model, couple, theme }: Props) {
+export function OpeningModelThumbnail(props: Props) {
+  if (openingModelMeta(props.model).designed) return <DesignedThumbnail {...props} />;
+  return <LegacyThumbnail {...props} />;
+}
+
+function DesignedThumbnail({ model, couple, family = "mariage", ceremonies }: Props) {
+  const opening = resolveOpening(couple, family);
+  const data = useMemo(
+    () => dcEventData(couple, ceremonies, family, opening.quote),
+    [couple, ceremonies, family, opening.quote],
+  );
+  return (
+    <div className="opening-model-thumbnail" aria-hidden>
+      <DcOpening
+        mode="thumb"
+        modelId={model}
+        family={family}
+        data={data}
+        photoUrl={opening.photoUrl}
+        samplePhotos
+      />
+    </div>
+  );
+}
+
+function LegacyThumbnail({ model, couple, theme }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
   const meta = openingModelMeta(model);
@@ -98,7 +129,7 @@ export function OpeningModelThumbnail({ model, couple, theme }: Props) {
     dateLabel: formatOpeningDate(couple.eventDate) || "12 septembre 2026",
     numericDate: numericDate(couple.eventDate),
     city: couple.city || "Abidjan",
-    photoUrl,
+    photoUrl: photoUrl ?? undefined,
     color: (model === opening.model ? opening.color : meta.defaultColor) || theme.accent,
     accent: theme.accent,
     fontHeading: theme.fontHeading,
@@ -130,7 +161,7 @@ export function OpeningModelThumbnail({ model, couple, theme }: Props) {
       />
     );
   } else {
-    const Model = MODELS[model];
+    const Model = MODELS[model as keyof typeof MODELS];
     visual = <Model {...shared} />;
   }
 

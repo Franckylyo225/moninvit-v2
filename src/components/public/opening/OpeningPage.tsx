@@ -1,6 +1,9 @@
-import { Suspense, lazy, type ComponentType } from "react";
+import { Suspense, lazy, useMemo, type ComponentType } from "react";
 import { InvitationSplash } from "@/components/public/InvitationSplash";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
+import type { Ceremony, Couple } from "@/lib/wedding-store";
+import { DcOpening } from "./dc/DcOpening";
+import { dcEventData } from "./dc/values";
 import { OpeningShell } from "./OpeningShell";
 import type { ResolvedOpening } from "./config";
 import {
@@ -45,6 +48,12 @@ interface Props {
   greeting?: string | null;
   onDone: () => void;
   onOpenStart?: () => void;
+  /** Modèles des maquettes : type d'événement, étapes et réglages de l'événement. */
+  family?: string | null;
+  couple?: Couple;
+  ceremonies?: Ceremony[];
+  /** Aperçu de l'éditeur : photos d'exemple quand l'événement n'en a pas. */
+  samplePhotos?: boolean;
 }
 
 export function OpeningPage({
@@ -57,8 +66,37 @@ export function OpeningPage({
   greeting,
   onDone,
   onOpenStart,
+  family,
+  couple,
+  ceremonies,
+  samplePhotos,
 }: Props) {
   const meta = openingModelMeta(opening.model);
+  const dcData = useMemo(
+    () =>
+      dcEventData(
+        couple ?? { partner1Name, partner2Name, eventDate: eventDate ?? "", city: city ?? "" },
+        ceremonies,
+        family ?? "mariage",
+        opening.quote,
+      ),
+    [couple, ceremonies, family, opening.quote, partner1Name, partner2Name, eventDate, city],
+  );
+
+  if (meta.designed) {
+    return (
+      <DcOpening
+        mode="live"
+        modelId={meta.id}
+        family={family ?? "mariage"}
+        data={dcData}
+        photoUrl={opening.photoUrl}
+        samplePhotos={samplePhotos}
+        onOpenStart={onOpenStart}
+        onDone={onDone}
+      />
+    );
+  }
 
   if (meta.id === "classique") {
     return (

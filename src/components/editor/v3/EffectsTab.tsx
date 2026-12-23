@@ -3,8 +3,9 @@ import { Check, Pause, Play, SlidersHorizontal, VolumeX } from "lucide-react";
 import { resolveTheme } from "@/lib/wedding-theme";
 import { MUSIC_TRACKS } from "@/lib/music/tracks";
 import { PARTICLE_STYLE_LIST } from "@/lib/particles/styles";
-import { OPENING_MODELS } from "@/components/public/opening/types";
-import { openingPatch, resolveOpening } from "@/components/public/opening/config";
+import type { OpeningModelMeta } from "@/components/public/opening/types";
+import { openingGallery, openingPatch, resolveOpening } from "@/components/public/opening/config";
+import { useWedding } from "@/lib/wedding-store";
 import { OpeningModelThumbnail } from "../OpeningModelThumbnail";
 import { cn } from "@/lib/utils";
 import { Chip, GroupLabel, Note, Rail } from "./ui";
@@ -15,7 +16,9 @@ import { hasOpeningPage } from "@/lib/opening-pages";
 export function EffectsTab({ api }: { api: EditorApi }) {
   const { couple, persist, openSheet, isPremium } = api;
   const theme = resolveTheme(couple);
-  const opening = resolveOpening(couple);
+  const opening = resolveOpening(couple, api.family);
+  const gallery = openingGallery(couple, api.family);
+  const { ceremonies } = useWedding();
   const particle = couple.particleEffectSlug ?? null;
   const musicSlug = couple.musicEnabled ? (couple.musicSlug ?? null) : null;
 
@@ -46,6 +49,40 @@ export function EffectsTab({ api }: { api: EditorApi }) {
     );
   };
 
+  const renderModel = (m: OpeningModelMeta) => {
+    const active = opening.enabled && opening.model === m.id;
+    return (
+      <button
+        key={m.id}
+        type="button"
+        aria-pressed={active}
+        onClick={() => persist(openingPatch(couple, { enabled: true, model: m.id }))}
+        className="w-[92px] shrink-0 text-left transition active:scale-[0.97]"
+      >
+        <span
+          className="relative block w-[92px] overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
+          style={{
+            boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
+          }}
+        >
+          <OpeningModelThumbnail
+            model={m.id}
+            couple={couple}
+            theme={theme}
+            family={api.family}
+            ceremonies={ceremonies}
+          />
+          {active && (
+            <span className="absolute bottom-2 left-2 grid size-6 place-items-center rounded-pilule bg-v3-ink text-white">
+              <Check size={14} strokeWidth={3} />
+            </span>
+          )}
+        </span>
+        <span className="mt-2 block truncate text-[13px] leading-tight font-bold">{m.label}</span>
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-6">
       {!isPremium && <Note>Les effets sont inclus en Premium. Essayez-les dans l'aperçu.</Note>}
@@ -65,7 +102,7 @@ export function EffectsTab({ api }: { api: EditorApi }) {
               </button>
             }
           >
-            Page d'ouverture · {OPENING_MODELS.length} modèles
+            Page d'ouverture · {gallery.designed.length} modèles
           </GroupLabel>
           <Rail className="pt-1.5">
             <button
@@ -88,35 +125,13 @@ export function EffectsTab({ api }: { api: EditorApi }) {
               </span>
               <span className="mt-2 block truncate text-[13px] font-bold">Aucune</span>
             </button>
-            {OPENING_MODELS.map((m) => {
-              const active = opening.enabled && opening.model === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => persist(openingPatch(couple, { enabled: true, model: m.id }))}
-                  className="w-[92px] shrink-0 text-left transition active:scale-[0.97]"
-                >
-                  <span
-                    className="relative block w-[92px] overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
-                    style={{
-                      boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
-                    }}
-                  >
-                    <OpeningModelThumbnail model={m.id} couple={couple} theme={theme} />
-                    {active && (
-                      <span className="absolute bottom-2 left-2 grid size-6 place-items-center rounded-pilule bg-v3-ink text-white">
-                        <Check size={14} strokeWidth={3} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-2 block truncate text-[13px] leading-tight font-bold">
-                    {m.label}
-                  </span>
-                </button>
-              );
-            })}
+            {gallery.designed.map(renderModel)}
+            {gallery.legacy.length > 0 && (
+              <span className="flex w-[64px] shrink-0 items-center text-center text-[11.5px] leading-tight font-bold text-v3-muted">
+                Anciens modèles
+              </span>
+            )}
+            {gallery.legacy.map(renderModel)}
           </Rail>
         </section>
       )}

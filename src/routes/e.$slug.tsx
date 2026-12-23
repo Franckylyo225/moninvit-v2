@@ -258,6 +258,7 @@ function PublicInvitationPage() {
     hashtag: w.hashtag ?? undefined,
     slug: w.slug ?? undefined,
     isPublished: true,
+    publishedAt: (w as { published_at?: string | null }).published_at ?? undefined,
     isLocked: true,
     contactName: (w as { contact_name?: string | null }).contact_name ?? undefined,
     contactPhone: (w as { contact_phone?: string | null }).contact_phone ?? undefined,
@@ -369,7 +370,8 @@ function PublicInvitationPage() {
   const quotaBehavior = w.rsvp_quota_behavior === "hide" ? "hide" : "message";
 
   const resolved = resolveTheme(couple);
-  const opening = resolveOpening(couple);
+  const eventFamily = (data.wedding as { event_type?: string | null } | null)?.event_type ?? null;
+  const opening = resolveOpening(couple, eventFamily);
   // Override couple.accent with resolved accent so templates that read couple.accent
   // reflect the user's chosen colour.
   const coupleTheme: Couple = { ...couple, accent: resolved.accent };
@@ -490,6 +492,9 @@ function PublicInvitationPage() {
           theme={resolved}
           onDone={handleSplashDone}
           onOpenStart={handleSplashOpenStart}
+          family={eventFamily}
+          couple={coupleTheme}
+          ceremonies={ceremonies}
         />
       ) : null}
       <ThemeRoot
