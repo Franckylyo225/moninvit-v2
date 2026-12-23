@@ -1,5 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { guestsQuery } from "@/lib/event-queries";
+import { guestsCsv, downloadText } from "@/lib/guests-csv";
+import { guestGroupLabel } from "@/components/guests/GuestSheet";
 import { Download, Lock } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { statsQuery } from "@/lib/event-queries";
@@ -15,15 +20,32 @@ export const Route = createFileRoute("/app/e/$id/statistiques")({
 });
 
 function StatistiquesPage() {
-  const { event } = useEditorEvent();
+  const { event, ceremonies } = useEditorEvent();
   const { id } = Route.useParams();
+  const queryClient = useQueryClient();
+  const [exporting, setExporting] = useState(false);
+
+  const exportList = async () => {
+    setExporting(true);
+    try {
+      const { guests, rsvps } = await queryClient.fetchQuery(guestsQuery(id));
+      const name = (event.slug || "invites").replace(/[^a-z0-9-]/gi, "");
+      downloadText(`${name}-invites.csv`, guestsCsv(guests, rsvps, ceremonies, guestGroupLabel));
+    } catch (e) {
+      console.error("[stats] export", e);
+      toast.error("L'export n'a pas abouti. Réessayez.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const { data, isPending: loading } = useQuery(statsQuery(id));
 
   const isPremium = event.tier === "premium";
-  const title = event.partner1Name && event.partner2Name
-    ? `${event.partner1Name} & ${event.partner2Name}`
-    : event.partner1Name || "Événement";
+  const title =
+    event.partner1Name && event.partner2Name
+      ? `${event.partner1Name} & ${event.partner2Name}`
+      : event.partner1Name || "Événement";
 
   const daysUntil = event.eventDate
     ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))
@@ -36,7 +58,10 @@ function StatistiquesPage() {
   if (!data) return null;
 
   const responseDate = event.eventDate
-    ? new Date(new Date(event.eventDate).getTime() - 21 * 86_400_000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+    ? new Date(new Date(event.eventDate).getTime() - 21 * 86_400_000).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+      })
     : null;
 
   return (
@@ -61,17 +86,23 @@ function StatistiquesPage() {
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div className="rounded-feuille border border-v3-border bg-white px-3 py-3">
           <p className="text-[11px] font-semibold text-v3-muted">Viennent</p>
-          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">{data.confirmedCount}</p>
+          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">
+            {data.confirmedCount}
+          </p>
           <p className="mt-1 text-[11px] text-v3-muted">{data.confirmedHeads} personnes</p>
         </div>
         <div className="rounded-feuille border border-v3-border bg-white px-3 py-3">
           <p className="text-[11px] font-semibold text-v3-muted">En attente</p>
-          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">{data.pendingCount}</p>
+          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">
+            {data.pendingCount}
+          </p>
           <p className="mt-1 text-[11px] text-v3-muted">{data.pendingRelanced} déjà relancés</p>
         </div>
         <div className="rounded-feuille border border-v3-border bg-white px-3 py-3">
           <p className="text-[11px] font-semibold text-v3-muted">Ne viennent pas</p>
-          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">{data.declinedCount}</p>
+          <p className="mt-1 text-[28px] font-extrabold leading-none tabular-nums">
+            {data.declinedCount}
+          </p>
         </div>
       </div>
 
@@ -80,7 +111,10 @@ function StatistiquesPage() {
         <h2 className="text-[18px] font-bold tracking-tight">Réponses reçues</h2>
         {data.responseCurve.length > 0 && (
           <span className="absolute right-0 top-0.5 text-[13px] text-v3-muted">
-            cumul <strong className="text-v3-ink">{data.responseCurve[data.responseCurve.length - 1]?.cumul ?? 0}</strong>
+            cumul{" "}
+            <strong className="text-v3-ink">
+              {data.responseCurve[data.responseCurve.length - 1]?.cumul ?? 0}
+            </strong>
           </span>
         )}
 
@@ -123,7 +157,9 @@ function StatistiquesPage() {
                 <div key={g.group}>
                   <div className="flex items-center justify-between">
                     <span className="text-[14px] font-bold">{g.group}</span>
-                    <span className="text-[14px] tabular-nums text-v3-muted">{g.confirmed} / {g.total}</span>
+                    <span className="text-[14px] tabular-nums text-v3-muted">
+                      {g.confirmed} / {g.total}
+                    </span>
                   </div>
                   <div className="mt-1 h-2 w-full overflow-hidden rounded-pilule bg-v3-border">
                     <div
@@ -137,7 +173,8 @@ function StatistiquesPage() {
           </div>
           {data.byGroup.length > 1 && (
             <p className="mt-3 text-[12px] text-v3-muted">
-              Confirmés sur invités du groupe. {data.byGroup[data.byGroup.length - 1]?.group} répondent le moins : une relance ciblée est prête.
+              Confirmés sur invités du groupe. {data.byGroup[data.byGroup.length - 1]?.group}{" "}
+              répondent le moins : une relance ciblée est prête.
             </p>
           )}
         </div>
@@ -159,10 +196,16 @@ function StatistiquesPage() {
             </Link>
           </div>
           <p className="mt-1">
-            <span className="text-[28px] font-extrabold tabular-nums">{data.pageViews.toLocaleString("fr-FR")}</span>
+            <span className="text-[28px] font-extrabold tabular-nums">
+              {data.pageViews.toLocaleString("fr-FR")}
+            </span>
             {data.firstViewDate && (
               <span className="ml-2 text-[13px] text-v3-muted">
-                depuis le {new Date(data.firstViewDate).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                depuis le{" "}
+                {new Date(data.firstViewDate).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "short",
+                })}
               </span>
             )}
           </p>
@@ -177,9 +220,13 @@ function StatistiquesPage() {
             En Standard, votre page reste en ligne jusqu'au{" "}
             <strong className="text-v3-ink">
               {event.eventDate
-                ? new Date(new Date(event.eventDate).getTime() + 7 * 86_400_000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+                ? new Date(new Date(event.eventDate).getTime() + 7 * 86_400_000).toLocaleDateString(
+                    "fr-FR",
+                    { day: "numeric", month: "long" },
+                  )
                 : "7 jours après l'événement"}
-            </strong>. En Premium, 12 mois.
+            </strong>
+            . En Premium, 12 mois.
           </p>
         </div>
       )}
@@ -189,10 +236,12 @@ function StatistiquesPage() {
         {isPremium && (
           <button
             type="button"
-            className="flex h-14 flex-1 items-center justify-center gap-2.5 rounded-pilule bg-framboise-500 text-[16px] font-bold text-white"
+            onClick={() => void exportList()}
+            disabled={exporting}
+            className="flex h-14 flex-1 items-center justify-center gap-2.5 rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
           >
             <Download size={18} />
-            Exporter la liste
+            {exporting ? "Export…" : "Exporter la liste"}
           </button>
         )}
         <Link
@@ -203,12 +252,14 @@ function StatistiquesPage() {
           Tableau
         </Link>
         {!isPremium && (
-          <button
-            type="button"
-            className="flex h-14 flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white"
+          <Link
+            to="/app/e/$id/offre"
+            params={{ id }}
+            search={{ target: "premium", from: `/app/e/${id}/statistiques` }}
+            className="flex h-14 flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[16px] font-bold text-white transition active:scale-[0.98]"
           >
             Passer en Premium
-          </button>
+          </Link>
         )}
       </div>
     </div>
@@ -224,7 +275,7 @@ function ResponseCurve({ points }: { points: Array<{ date: string; cumul: number
 
   const pathPoints = points.map((p, i) => {
     const x = pad + (i / Math.max(points.length - 1, 1)) * (W - pad * 2);
-    const y = H - pad - ((p.cumul / max) * (H - pad * 2));
+    const y = H - pad - (p.cumul / max) * (H - pad * 2);
     return `${x},${y}`;
   });
 
@@ -232,13 +283,21 @@ function ResponseCurve({ points }: { points: Array<{ date: string; cumul: number
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="size-full" preserveAspectRatio="none">
-      <path d={d} fill="none" stroke="#E82050" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {points.length > 0 && (() => {
-        const last = points[points.length - 1];
-        const x = pad + ((points.length - 1) / Math.max(points.length - 1, 1)) * (W - pad * 2);
-        const y = H - pad - ((last.cumul / max) * (H - pad * 2));
-        return <circle cx={x} cy={y} r="4" fill="#E82050" />;
-      })()}
+      <path
+        d={d}
+        fill="none"
+        stroke="#E82050"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {points.length > 0 &&
+        (() => {
+          const last = points[points.length - 1];
+          const x = pad + ((points.length - 1) / Math.max(points.length - 1, 1)) * (W - pad * 2);
+          const y = H - pad - (last.cumul / max) * (H - pad * 2);
+          return <circle cx={x} cy={y} r="4" fill="#E82050" />;
+        })()}
     </svg>
   );
 }
