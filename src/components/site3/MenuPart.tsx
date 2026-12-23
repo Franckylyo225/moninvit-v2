@@ -6,6 +6,28 @@ import { whatsappSupportUrl } from "@/lib/support-contact";
 
 export const MenuCss = "";
 
+type MenuEvent = {
+  label: string;
+  to: "/mariages" | "/evenements" | "/evenements/entreprise";
+  ph: string;
+  sub?: string;
+  big?: boolean;
+};
+
+const MENU_EVENTS: MenuEvent[] = [
+  {
+    label: "Mariage",
+    sub: "Dot, civil, religieux, réception",
+    to: "/mariages",
+    ph: "ph-mariage",
+    big: true,
+  },
+  { label: "Entreprise et gala", to: "/evenements/entreprise", ph: "ph-gala" },
+  { label: "Anniversaire", to: "/evenements", ph: "ph-anniv" },
+  { label: "Baptême", to: "/evenements", ph: "ph-bapteme" },
+  { label: "Inauguration", to: "/evenements", ph: "ph-ent" },
+];
+
 export function MenuMenu({ onMenu }: { onMenu: () => void }) {
   return (
     <>
@@ -49,118 +71,26 @@ export function MenuMenu({ onMenu }: { onMenu: () => void }) {
             </svg>
           </button>
         </div>
-        <div className="eb" style={{ color: "#8A807B", marginTop: "10px" }}>
-          {"Événements"}
+        <div className="mnu-head">
+          <span className="eb" style={{ color: "#8A807B" }}>
+            {"Pour quel événement ?"}
+          </span>
+          <Link to="/evenements" className="mnu-all">
+            {"Tout voir"}
+          </Link>
         </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "10px",
-            marginTop: "12px",
-          }}
-        >
-          <Link
-            to="/mariages"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"💍"}</span>
-            {"Mariage"}
-          </Link>
-          <Link
-            to="/evenements/entreprise"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"🏢"}</span>
-            {"Entreprise et gala"}
-          </Link>
-          <Link
-            to="/evenements"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"🎂"}</span>
-            {"Anniversaire"}
-          </Link>
-          <Link
-            to="/evenements"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"🕊️"}</span>
-            {"Baptême"}
-          </Link>
-          <Link
-            to="/evenements"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"🎀"}</span>
-            {"Inauguration"}
-          </Link>
-          <Link
-            to="/evenements"
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #EEE8E3",
-              borderRadius: "18px",
-              padding: "14px",
-              fontWeight: "700",
-              fontSize: "14.5px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-            }}
-          >
-            <span style={{ fontSize: "22px" }}>{"🕯️"}</span>
-            {"Hommage"}
+        <div className="mnu-grid">
+          {MENU_EVENTS.map((e) => (
+            <Link key={e.label} to={e.to} className={`mnu-tile ph ${e.ph}${e.big ? " big" : ""}`}>
+              <span className="mnu-cap">
+                <b>{e.label}</b>
+                {e.big ? <span>{e.sub}</span> : null}
+              </span>
+            </Link>
+          ))}
+          <Link to="/evenements" className="mnu-tile mnu-more">
+            <b>{"Autres événements"}</b>
+            <span>{"Hommage, fiançailles, retraite…"}</span>
           </Link>
         </div>
         <div style={{ marginTop: "18px" }}>
