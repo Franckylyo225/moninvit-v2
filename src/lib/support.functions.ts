@@ -57,6 +57,17 @@ async function profileOf(userId: string | null | undefined) {
   return readProfileFor(userId);
 }
 
+/**
+ * Droits d'administration pour le support : rôle admin ET double
+ * authentification validée (aal2). Sans le code, un admin est traité comme
+ * un utilisateur ordinaire : il ne voit que ses propres tickets.
+ */
+async function actsAsAdmin(userId: string, claims: unknown): Promise<boolean> {
+  if ((claims as { aal?: string } | null)?.aal !== "aal2") return false;
+  const { isAdminUser } = await import("@/lib/support.server");
+  return isAdminUser(userId);
+}
+
 export const supportUnreadCount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -70,8 +81,8 @@ export const adminSupportUnreadCount = createServerFn({ method: "GET" })
     // Pas de `requireAdminMiddleware` ici : la pastille est demandée par
     // l'interface pour tout le monde, et un non-administrateur doit obtenir
     // zéro plutôt qu'une erreur.
-    const { isAdminUser, readAdminUnreadCount } = await import("@/lib/support.server");
-    if (!(await isAdminUser(context.userId))) return { count: 0 };
+    const { readAdminUnreadCount } = await import("@/lib/support.server");
+    if (!(await actsAsAdmin(context.userId, context.claims))) return { count: 0 };
     return { count: await readAdminUnreadCount() };
   });
 
@@ -86,10 +97,10 @@ export const getTicket = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { ticketId: string }) => data)
   .handler(async ({ data, context }) => {
-    const { readTicket, isAdminUser } = await import("@/lib/support.server");
+    const { readTicket } = await import("@/lib/support.server");
     // L'appartenance est vérifiée : l'ancienne version lisait n'importe quel
     // ticket à partir de son identifiant et comptait sur la RLS.
-    const admin = await isAdminUser(context.userId);
+    const admin = await actsAsAdmin(context.userId, context.claims);
     const res = await readTicket(context.userId, data.ticketId, admin);
     if (!res) throw new Error("Ticket introuvable.");
     return {
@@ -148,12 +159,22 @@ export const replyToTicket = createServerFn({ method: "POST" })
     return { ticketId: data.ticketId, body };
   })
   .handler(async ({ data, context }) => {
-    const { replyTo, isAdminUser } = await import("@/lib/support.server");
-    const admin = await isAdminUser(context.userId);
+    const { replyTo } = await import("@/lib/support.server");
+    const admin = await actsAsAdmin(context.userId, context.claims);
     // Rend `null` si le ticket n'est pas le sien et qu'il n'est pas
     // administrateur : l'ancienne version insérait sans vérifier.
     const res = await replyTo(context.userId, data.ticketId, data.body, admin);
     if (!res) throw new Error("Ticket introuvable.");
+    if (admin) {
+      const { recordAdminAction } = await import("@/lib/admin-audit.server");
+      await recordAdminAction({
+        actorId: context.userId,
+        actorEmail: (context.claims as { email?: string }).email ?? null,
+        action: "replyToTicket",
+        ok: true,
+        data: { ticketId: data.ticketId },
+      });
+    }
 
     if (admin) {
       const profile = await profileOf(res.ticketUserId);

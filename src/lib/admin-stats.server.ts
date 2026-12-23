@@ -536,3 +536,18 @@ export async function emailExists(email: string) {
     .limit(1);
   return !!row;
 }
+
+/** Le compte créé il y a moins de 15 minutes avec cette adresse, sinon null. */
+export async function recentSignup(
+  email: string,
+): Promise<{ id: string; email: string; name: string } | null> {
+  const rows = (await db.execute(sql`
+    select u.id, u.email,
+           coalesce(nullif(trim(p.display_name), ''), split_part(u.email, '@', 1)) as name
+      from auth.users u
+      left join profiles p on p.id = u.id
+     where lower(u.email) = lower(${email.trim()})
+       and u.created_at > now() - interval '15 minutes'
+     limit 1`)) as unknown as { id: string; email: string; name: string }[];
+  return rows[0] ?? null;
+}

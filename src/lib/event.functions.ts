@@ -750,6 +750,8 @@ export const submitRsvp = createServerFn({ method: "POST" })
         .parse(data),
   )
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.rsvp, data.eventId);
     const { db, schema } = await import("@/db/index.server");
     const { and, eq } = await import("drizzle-orm");
 
@@ -1102,6 +1104,8 @@ export const findGuestTable = createServerFn({ method: "GET" })
     z.object({ slug: z.string().min(1).max(120), query: z.string().max(80) }).parse(data),
   )
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.tableSearch, data.slug);
     const { db, schema } = await import("@/db/index.server");
     const { eq, and, ilike, isNotNull } = await import("drizzle-orm");
 
@@ -1325,6 +1329,8 @@ export const registerArrival = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.arrival, data.slug);
     const { db, schema } = await import("@/db/index.server");
     const { eq, and, isNull } = await import("drizzle-orm");
 

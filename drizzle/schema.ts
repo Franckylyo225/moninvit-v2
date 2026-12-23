@@ -703,3 +703,24 @@ export const rsvpMilestonesSent = pgTable("rsvp_milestones_sent", {
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.eventId, table.milestone], name: "rsvp_milestones_sent_pkey"}),
 ]);
+
+export const adminAuditLog = pgTable("admin_audit_log", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	actorId: uuid("actor_id").notNull(),
+	actorEmail: text("actor_email"),
+	action: text().notNull(),
+	ok: boolean().default(true).notNull(),
+	details: jsonb(),
+	ip: text(),
+}, (table) => [
+	index("idx_admin_audit_log_created_at").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+]);
+
+export const rateLimits = pgTable("rate_limits", {
+	key: text().primaryKey().notNull(),
+	windowStart: timestamp("window_start", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	hits: integer().default(1).notNull(),
+}, (table) => [
+	index("idx_rate_limits_window_start").using("btree", table.windowStart.asc().nullsLast().op("timestamptz_ops")),
+]);

@@ -43,6 +43,13 @@
       "when": 1793555342257,
       "tag": "0005_create_site_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798050916561,
+      "tag": "0006_admin_audit_and_rate_limits",
+      "breakpoints": true
     }
   ]
 }

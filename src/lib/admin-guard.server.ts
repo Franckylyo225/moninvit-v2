@@ -27,10 +27,44 @@ import { requireAuth as requireSupabaseAuth } from "@/lib/auth-middleware";
  * Il porte aussi `isAdmin` dans le contexte, pour les rares handlers qui
  * veulent le savoir sans redemander.
  */
+/** Message unique, pour que l'écran admin sache renvoyer vers la vérification. */
+export const ADMIN_MFA_REQUIRED = "Double authentification requise.";
+
 export const requireAdminMiddleware = createMiddleware({ type: "function" })
   .middleware([requireSupabaseAuth])
-  .server(async ({ next, context }) => {
+  .server(async ({ next, context, data, method, serverFnMeta }) => {
     const { requireAdmin } = await import("@/lib/admin-role.server");
-    await requireAdmin(context.userId);
-    return next({ context: { isAdmin: true as const } });
+    const { recordAdminAction } = await import("@/lib/admin-audit.server");
+    const actor = {
+      actorId: context.userId,
+      actorEmail: (context.claims as { email?: string }).email ?? null,
+      action: serverFnMeta?.name ?? "inconnue",
+    };
+    // Seules les actions qui modifient (POST) sont journalisées, et les refus.
+    const logged = method === "POST";
+
+    try {
+      await requireAdmin(context.userId);
+      // Double authentification obligatoire : une session ouverte avec le seul
+      // mot de passe (aal1) n'a accès à aucune fonction d'administration.
+      if ((context.claims as { aal?: string }).aal !== "aal2") {
+        throw new Error(ADMIN_MFA_REQUIRED);
+      }
+    } catch (error) {
+      await recordAdminAction({ ...actor, ok: false, data, error: (error as Error).message });
+      throw error;
+    }
+
+    if (!logged) return next({ context: { isAdmin: true as const } });
+    try {
+      const result = await next({ context: { isAdmin: true as const } });
+      const value = (result as { result?: unknown }).result as
+        { ok?: unknown; success?: unknown } | null | undefined;
+      const failed = value?.ok === false || value?.success === false;
+      await recordAdminAction({ ...actor, ok: !failed, data });
+      return result;
+    } catch (error) {
+      await recordAdminAction({ ...actor, ok: false, data, error: (error as Error).message });
+      throw error;
+    }
   });

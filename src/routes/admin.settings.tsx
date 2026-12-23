@@ -15,6 +15,7 @@ import {
   revokeAdminAccess,
   saveMyAdminProfile,
 } from "@/lib/admin-v3.functions";
+import { listAdminAuditLog } from "@/lib/admin.functions";
 import { GA_ID } from "@/lib/consent";
 import { FB_PIXEL_ID } from "@/lib/facebook-pixel";
 
@@ -251,11 +252,21 @@ function PasswordCard({ email, hasPassword }: { email: string | null; hasPasswor
     setBusy(true);
     try {
       if (hasPassword) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password: current });
+        // Vérification sur un client à part : la session en cours, validée par
+        // la double authentification, n'est pas remplacée par une session
+        // « mot de passe seul » qui ne pourrait plus changer le mot de passe.
+        const { createClient } = await import("@supabase/supabase-js");
+        const probe = createClient(
+          import.meta.env.VITE_SUPABASE_URL as string,
+          import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
+          { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+        );
+        const { error } = await probe.auth.signInWithPassword({ email, password: current });
         if (error) {
           setErr("Le mot de passe actuel est incorrect.");
           return;
         }
+        await probe.auth.signOut({ scope: "local" });
       }
       const { error } = await supabase.auth.updateUser({ password: next });
       if (error) {
@@ -557,8 +568,13 @@ function SecurityTab() {
       <Card title="Accès au back-office">
         <InfoRow label="Qui peut entrer">Comptes avec le rôle administrateur</InfoRow>
         <InfoRow label="Contrôle">Côté serveur, à chaque action</InfoRow>
-        <InfoRow label="Connexion">E-mail et mot de passe, ou Google</InfoRow>
-        <StatusRow title="Double authentification" sub="Code à usage unique à la connexion" ok={false} koLabel="Pas encore disponible" />
+        <InfoRow label="Connexion">E-mail et mot de passe, ou Google, puis code à 6 chiffres</InfoRow>
+        <StatusRow
+          title="Double authentification"
+          sub="Obligatoire pour toute l'équipe, vérifiée côté serveur"
+          ok
+          okLabel="Activée"
+        />
       </Card>
       <Card title="Sessions">
         <p className="mut" style={{ fontSize: 13.5, margin: "0 0 14px" }}>
@@ -568,6 +584,100 @@ function SecurityTab() {
           {busy ? "Déconnexion…" : "Me déconnecter de tous les appareils"}
         </button>
       </Card>
+      <div style={{ gridColumn: "1 / -1" }}>
+        <AuditLogCard />
+      </div>
     </div>
+  );
+}
+
+const AUDIT_LABELS: Record<string, string> = {
+  recordAdminLogin: "Connexion au back-office",
+  adminDeleteUser: "Suppression d'un compte",
+  adminSetUserDisabled: "Blocage ou réactivation d'un compte",
+  adminResetUserMfa: "Réinitialisation d'une double authentification",
+  sendPasswordResetEmail: "Envoi d'un lien de réinitialisation",
+  setUserRole: "Changement de rôle",
+  grantAdminAccess: "Ajout d'un membre de l'équipe",
+  revokeAdminAccess: "Retrait d'un membre de l'équipe",
+  saveMyAdminProfile: "Modification de son profil",
+  saveGridPrices: "Modification des prix",
+  saveFamilySetting: "Réglage d'une famille d'événements",
+  saveTheme: "Modification d'un thème",
+  upsertPromoCode: "Code promo enregistré",
+  deletePromoCode: "Code promo supprimé",
+  upsertSiteBanner: "Bandeau enregistré",
+  deleteSiteBanner: "Bandeau supprimé",
+  upsertBlogPost: "Article enregistré",
+  deleteBlogPost: "Article supprimé",
+  setBlogPostPublished: "Article publié ou dépublié",
+  uploadBlogImageFn: "Image d'article envoyée",
+  adminUpdateTicketStatus: "Statut d'un ticket support",
+  updateEmailAutomation: "Réglage d'un e-mail automatique",
+  runEmailAutomationsNow: "Envoi manuel des e-mails automatiques",
+  sendAutomationTest: "E-mail de test",
+  sendCampaignTest: "Campagne : e-mail de test",
+  sendCampaignBatch: "Campagne : envoi",
+  previewCampaign: "Campagne : aperçu",
+};
+
+/** Les 200 dernières actions d'administration, refus compris. */
+function AuditLogCard() {
+  const fetchLog = useServerFn(listAdminAuditLog);
+  const [onlyRefused, setOnlyRefused] = useState(false);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin", "audit"],
+    queryFn: () => fetchLog(),
+  });
+  const rows = (data ?? []).filter((r) => !onlyRefused || !r.ok);
+
+  return (
+    <Card
+      title="Journal des actions"
+      sub="Chaque modification faite depuis le back-office, avec son auteur et son adresse IP."
+      right={
+        <button type="button" className={`chip${onlyRefused ? " on" : ""}`} onClick={() => setOnlyRefused((v) => !v)}>
+          Refus seulement
+        </button>
+      }
+    >
+      {isLoading ? <p className="mut">Chargement…</p> : null}
+      {error ? <Empty>Journal indisponible.</Empty> : null}
+      {data && rows.length === 0 ? <Empty>Aucune action pour l'instant.</Empty> : null}
+      {rows.length ? (
+        <div style={{ overflowX: "auto" }}>
+          <table className="tb">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Qui</th>
+                <th>Action</th>
+                <th>Résultat</th>
+                <th>Adresse IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} title={r.details}>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {new Date(r.createdAt).toLocaleString("fr-FR", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Africa/Abidjan",
+                    })}
+                  </td>
+                  <td>{r.actorEmail ?? "?"}</td>
+                  <td>{AUDIT_LABELS[r.action] ?? r.action}</td>
+                  <td>{r.ok ? <Pill tone="gr">Fait</Pill> : <Pill tone="rd">Refusé ou échoué</Pill>}</td>
+                  <td className="mut">{r.ip}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </Card>
   );
 }

@@ -39,7 +39,13 @@ function AdminLayout() {
         setUser(data.user);
         try {
           const role = await check();
-          if (!cancelled) setStatus(role.isAdmin ? "ok" : "denied");
+          if (cancelled) return;
+          // Sans double authentification validée, retour à l'étape de code.
+          if (role.isAdmin && !role.mfaVerified) {
+            navigate({ to: "/admin/login", replace: true });
+            return;
+          }
+          setStatus(role.isAdmin ? "ok" : "denied");
         } catch {
           if (!cancelled) setStatus("denied");
         }

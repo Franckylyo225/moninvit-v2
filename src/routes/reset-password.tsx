@@ -34,6 +34,10 @@ function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  // Comptes protégés par la double authentification (équipe) : le code est
+  // demandé avant de changer le mot de passe.
+  const [needMfa, setNeedMfa] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
   const [otpEmail, setOtpEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -143,6 +147,29 @@ function ResetPasswordPage() {
       return;
     }
     setLoading(true);
+    const { data: lvl } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (lvl?.nextLevel === "aal2" && lvl.currentLevel !== "aal2") {
+      if (!needMfa || mfaCode.replace(/\s/g, "").length < 6) {
+        setNeedMfa(true);
+        setLoading(false);
+        setError("Saisissez le code à 6 chiffres de votre application d'authentification.");
+        return;
+      }
+      const { data: factors } = await supabase.auth.mfa.listFactors();
+      const factor = factors?.totp.find((f) => f.status === "verified");
+      const { error: mfaErr } = factor
+        ? await supabase.auth.mfa.challengeAndVerify({
+            factorId: factor.id,
+            code: mfaCode.replace(/\s/g, ""),
+          })
+        : { error: new Error("no factor") };
+      if (mfaErr) {
+        setLoading(false);
+        setMfaCode("");
+        setError("Code incorrect ou expiré. Saisissez le code affiché en ce moment.");
+        return;
+      }
+    }
     const { error: err } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (err) {
@@ -274,6 +301,22 @@ function ResetPasswordPage() {
               invalid={!!confirm && confirm !== password}
             />
           </Field>
+          {needMfa ? (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="rp-otp" className="text-[13px] font-bold text-v3-ink">
+                Code de double authentification
+              </label>
+              <input
+                id="rp-otp"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={7}
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/[^\d ]/g, ""))}
+                className="h-[52px] w-full rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-center text-[20px] font-bold tracking-[0.3em] text-v3-ink outline-none focus:border-v3-ink"
+              />
+            </div>
+          ) : null}
           {error && <Notice tone="error">{error}</Notice>}
           <button type="submit" disabled={loading} className={primaryButton}>
             {loading && <Loader2 size={17} className="animate-spin" />}

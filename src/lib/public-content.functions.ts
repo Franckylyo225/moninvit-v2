@@ -45,6 +45,8 @@ export const recordPageView = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.pageView);
     const { addPageView } = await import("@/lib/admin-content.server");
     return { ok: await addPageView(data.eventId, data.referrer ?? null) };
   });

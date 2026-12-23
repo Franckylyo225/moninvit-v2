@@ -92,7 +92,6 @@ import { Route as OnboardingThemeRouteImport } from './routes/onboarding.theme'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as TableSlugRouteImport } from './routes/table.$slug'
 import { Route as ThemeThumbSlugRouteImport } from './routes/theme-thumb.$slug'
-import { Route as ApiPublicAdminAuthRouteImport } from './routes/api/public/admin-auth'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AppEIdRouteImport } from './routes/app/e/$id'
 import { Route as DashboardCeremoniesIdRouteImport } from './routes/dashboard.ceremonies.$id'
@@ -543,11 +542,6 @@ const ThemeThumbSlugRoute = ThemeThumbSlugRouteImport.update({
   path: '/theme-thumb/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicAdminAuthRoute = ApiPublicAdminAuthRouteImport.update({
-  id: '/api/public/admin-auth',
-  path: '/api/public/admin-auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   id: '/api/public/health',
   path: '/api/public/health',
@@ -799,7 +793,6 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -915,7 +908,6 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogIndexRoute
   '/creer': typeof CreerIndexRoute
   '/dashboard': typeof DashboardIndexRoute
-  '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
   '/dashboard/guests/new': typeof DashboardGuestsNewRoute
@@ -1033,7 +1025,6 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/api/public/admin-auth': typeof ApiPublicAdminAuthRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/app/e/$id': typeof AppEIdRouteWithChildren
   '/dashboard/ceremonies/$id': typeof DashboardCeremoniesIdRoute
@@ -1153,7 +1144,6 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
-    | '/api/public/admin-auth'
     | '/api/public/health'
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
@@ -1269,7 +1259,6 @@ export interface FileRouteTypes {
     | '/blog'
     | '/creer'
     | '/dashboard'
-    | '/api/public/admin-auth'
     | '/api/public/health'
     | '/dashboard/ceremonies/$id'
     | '/dashboard/guests/new'
@@ -1386,7 +1375,6 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/creer/'
     | '/dashboard/'
-    | '/api/public/admin-auth'
     | '/api/public/health'
     | '/app/e/$id'
     | '/dashboard/ceremonies/$id'
@@ -1472,7 +1460,6 @@ export interface RootRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
   CreerIndexRoute: typeof CreerIndexRoute
-  ApiPublicAdminAuthRoute: typeof ApiPublicAdminAuthRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   AppEIdRoute: typeof AppEIdRouteWithChildren
   GuestbookDiaporamaIdRoute: typeof GuestbookDiaporamaIdRoute
@@ -2070,13 +2057,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ThemeThumbSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/admin-auth': {
-      id: '/api/public/admin-auth'
-      path: '/api/public/admin-auth'
-      fullPath: '/api/public/admin-auth'
-      preLoaderRoute: typeof ApiPublicAdminAuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/health': {
       id: '/api/public/health'
       path: '/api/public/health'
@@ -2507,7 +2487,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
   CreerIndexRoute: CreerIndexRoute,
-  ApiPublicAdminAuthRoute: ApiPublicAdminAuthRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   AppEIdRoute: AppEIdRouteWithChildren,
   GuestbookDiaporamaIdRoute: GuestbookDiaporamaIdRoute,

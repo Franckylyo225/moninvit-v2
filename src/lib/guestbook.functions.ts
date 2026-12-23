@@ -14,6 +14,8 @@ const submitSchema = z.object({
 export const submitGuestbookMessage = createServerFn({ method: "POST" })
   .inputValidator((input) => submitSchema.parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.guestbook, data.eventId);
     const { addGuestbookMessage } = await import("@/lib/public-wedding.server");
     const status = await addGuestbookMessage(data);
     if (status !== "ok") {
@@ -45,6 +47,8 @@ export const listPublicGuestbook = createServerFn({ method: "GET" })
 export const likeGuestbookEntry = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.like);
     const { likeGuestbookMessage } = await import("@/lib/public-wedding.server");
     return { likes: await likeGuestbookMessage(data.id) };
   });

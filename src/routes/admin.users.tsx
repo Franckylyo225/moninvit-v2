@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Ban, Download, ExternalLink, Key, Mail, Search, Shield, Trash } from "lucide-react";
+import { Ban, Download, ExternalLink, Mail, Search, Shield, Trash } from "lucide-react";
 import { toast } from "sonner";
 import {
   adminDeleteUser,
+  adminResetUserMfa,
   adminSetUserDisabled,
-  adminSetUserPassword,
   listAllUsers,
   listAllWeddings,
   sendPasswordResetEmail,
@@ -57,28 +57,32 @@ function relative(d: string | null) {
 }
 
 const isTeam = (u: Row) => u.roles.some((r) => r === "admin" || r === "owner" || r === "moderator");
-const active30 = (u: Row) => !!u.last_sign_in_at && Date.now() - new Date(u.last_sign_in_at).getTime() < 30 * DAY;
+const active30 = (u: Row) =>
+  !!u.last_sign_in_at && Date.now() - new Date(u.last_sign_in_at).getTime() < 30 * DAY;
 
 function AdminUsers() {
   const fetchUsers = useServerFn(listAllUsers);
   const fetchEvents = useServerFn(listAllWeddings);
   const toggleRole = useServerFn(setUserRole);
   const sendReset = useServerFn(sendPasswordResetEmail);
-  const setPassword = useServerFn(adminSetUserPassword);
   const setDisabled = useServerFn(adminSetUserDisabled);
+  const resetMfa = useServerFn(adminResetUserMfa);
   const deleteUser = useServerFn(adminDeleteUser);
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ["admin", "users"], queryFn: () => fetchUsers() });
-  const { data: events } = useQuery({ queryKey: ["admin", "events"], queryFn: () => fetchEvents() });
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => fetchUsers(),
+  });
+  const { data: events } = useQuery({
+    queryKey: ["admin", "events"],
+    queryFn: () => fetchEvents(),
+  });
 
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [selId, setSelId] = useState<string | null>(null);
-  const [pwTarget, setPwTarget] = useState<Row | null>(null);
-  const [newPassword, setNewPassword] = useState("");
-  const [saving, setSaving] = useState(false);
 
   const users = data ?? [];
   const authKnown = users.some((u) => u.auth_status_available);
@@ -105,7 +109,8 @@ function AdminUsers() {
     return users.filter((u) => {
       if (tab === "paying" && !(u.paid_count > 0)) return false;
       if (tab === "publishers" && !(u.weddings_published > 0)) return false;
-      if (tab === "unconfirmed" && !(u.auth_status_available && !u.email_confirmed_at)) return false;
+      if (tab === "unconfirmed" && !(u.auth_status_available && !u.email_confirmed_at))
+        return false;
       if (tab === "inactive" && !(u.auth_status_available && !active30(u))) return false;
       if (tab === "team" && !isTeam(u)) return false;
       if (tab === "disabled" && !u.is_disabled) return false;
@@ -127,7 +132,14 @@ function AdminUsers() {
 
   async function handleToggleAdmin(u: Row) {
     const isAdmin = u.roles.includes("admin");
-    if (!confirm(isAdmin ? `Retirer les droits admin de ${u.email} ?` : `Donner les droits admin à ${u.email} ?`)) return;
+    if (
+      !confirm(
+        isAdmin
+          ? `Retirer les droits admin de ${u.email} ?`
+          : `Donner les droits admin à ${u.email} ?`,
+      )
+    )
+      return;
     try {
       await toggleRole({ data: { userId: u.id, role: "admin", grant: !isAdmin } });
       toast.success(isAdmin ? "Droits admin retirés." : "Droits admin accordés.");
@@ -147,24 +159,28 @@ function AdminUsers() {
     }
   }
 
-  async function handleSetPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pwTarget) return;
-    setSaving(true);
+  async function handleResetMfa(u: Row) {
+    if (
+      !confirm(
+        `Retirer la double authentification de ${u.email ?? "ce compte"} ? Un nouveau QR code lui sera demandé à sa prochaine connexion.`,
+      )
+    )
+      return;
     try {
-      await setPassword({ data: { userId: pwTarget.id, password: newPassword } });
-      toast.success("Mot de passe mis à jour.");
-      setPwTarget(null);
-      setNewPassword("");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec de la mise à jour");
-    } finally {
-      setSaving(false);
+      await resetMfa({ data: { userId: u.id } });
+      toast.success("Double authentification réinitialisée.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action impossible");
     }
   }
 
   async function handleDisabled(u: Row) {
-    if (!confirm(`Voulez-vous ${u.is_disabled ? "réactiver" : "bloquer"} le compte ${u.email ?? ""} ?`)) return;
+    if (
+      !confirm(
+        `Voulez-vous ${u.is_disabled ? "réactiver" : "bloquer"} le compte ${u.email ?? ""} ?`,
+      )
+    )
+      return;
     try {
       await setDisabled({ data: { userId: u.id, disabled: !u.is_disabled } });
       toast.success(u.is_disabled ? "Compte réactivé." : "Compte bloqué.");
@@ -189,7 +205,18 @@ function AdminUsers() {
 
   const exportCsv = () =>
     downloadCsv("utilisateurs.csv", [
-      ["Nom", "E-mail", "Inscription", "Dernière connexion", "Pages", "Publiées", "Dépensé (F)", "Rôles", "E-mail confirmé", "Bloqué"],
+      [
+        "Nom",
+        "E-mail",
+        "Inscription",
+        "Dernière connexion",
+        "Pages",
+        "Publiées",
+        "Dépensé (F)",
+        "Rôles",
+        "E-mail confirmé",
+        "Bloqué",
+      ],
       ...filtered.map((u) => [
         nameOf(u),
         u.email,
@@ -216,9 +243,27 @@ function AdminUsers() {
 
   const segments = [
     { label: "Ont payé", value: counts.paying, color: "#E82050" },
-    { label: "Page publiée, sans paiement", value: Math.max(0, counts.publishers - users.filter((u) => u.weddings_published > 0 && u.paid_count > 0).length), color: "#16110F" },
-    { label: "Brouillon seulement", value: users.filter((u) => u.weddings_total > 0 && u.weddings_published === 0 && u.paid_count === 0).length, color: "#C9BFB8" },
-    { label: "Aucune page", value: users.filter((u) => u.weddings_total === 0 && u.paid_count === 0).length, color: "#EDE6E0" },
+    {
+      label: "Page publiée, sans paiement",
+      value: Math.max(
+        0,
+        counts.publishers -
+          users.filter((u) => u.weddings_published > 0 && u.paid_count > 0).length,
+      ),
+      color: "#16110F",
+    },
+    {
+      label: "Brouillon seulement",
+      value: users.filter(
+        (u) => u.weddings_total > 0 && u.weddings_published === 0 && u.paid_count === 0,
+      ).length,
+      color: "#C9BFB8",
+    },
+    {
+      label: "Aucune page",
+      value: users.filter((u) => u.weddings_total === 0 && u.paid_count === 0).length,
+      color: "#EDE6E0",
+    },
   ];
 
   return (
@@ -230,18 +275,30 @@ function AdminUsers() {
       </PageHead>
 
       <div className="g c5">
-        <Kpi label="Inscrites" value={isLoading ? "…" : fmtN(counts.all)} foot={`${fmtN(counts.new30)} sur 30 jours`} />
+        <Kpi
+          label="Inscrites"
+          value={isLoading ? "…" : fmtN(counts.all)}
+          foot={`${fmtN(counts.new30)} sur 30 jours`}
+        />
         <Kpi
           label="Actives sur 30 j"
           value={authKnown ? fmtN(counts.active) : "—"}
-          foot={authKnown ? `${fmtPct(counts.all ? (counts.active / counts.all) * 100 : null, 0)} des inscrites` : "connexions indisponibles"}
+          foot={
+            authKnown
+              ? `${fmtPct(counts.all ? (counts.active / counts.all) * 100 : null, 0)} des inscrites`
+              : "connexions indisponibles"
+          }
         />
         <Kpi
           label="Clientes qui paient"
           value={fmtN(counts.paying)}
           foot={`${fmtPct(counts.all ? (counts.paying / counts.all) * 100 : null, 1)} des inscrites`}
         />
-        <Kpi label="Dépense moyenne" value={counts.paying ? fmtF(revenue / counts.paying) : "—"} foot="par cliente qui paie" />
+        <Kpi
+          label="Dépense moyenne"
+          value={counts.paying ? fmtF(revenue / counts.paying) : "—"}
+          foot="par cliente qui paie"
+        />
         <Kpi
           label="Connexion Google"
           value={authKnown ? fmtN(counts.google) : "—"}
@@ -249,7 +306,10 @@ function AdminUsers() {
         />
       </div>
 
-      <div className="g" style={{ gridTemplateColumns: "minmax(0,1fr) 340px", alignItems: "start" }}>
+      <div
+        className="g"
+        style={{ gridTemplateColumns: "minmax(0,1fr) 340px", alignItems: "start" }}
+      >
         <Card>
           <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             {tabs
@@ -327,12 +387,16 @@ function AdminUsers() {
                       </td>
                       <td className="r">
                         {fmtN(u.weddings_total)}
-                        {u.weddings_published ? <span className="mut"> · {u.weddings_published} en ligne</span> : null}
+                        {u.weddings_published ? (
+                          <span className="mut"> · {u.weddings_published} en ligne</span>
+                        ) : null}
                       </td>
                       <td className="r" style={{ fontWeight: 700 }}>
                         {u.spent_fcfa ? fmtF(u.spent_fcfa) : <span className="mut">—</span>}
                       </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{u.auth_status_available ? relative(u.last_sign_in_at) : "—"}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {u.auth_status_available ? relative(u.last_sign_in_at) : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -367,7 +431,13 @@ function AdminUsers() {
                 <StatusPill u={sel} />
                 {sel.roles.map((r) => (
                   <Pill key={r} tone="ink">
-                    {r === "admin" ? "Admin" : r === "owner" ? "Propriétaire" : r === "moderator" ? "Modération" : r}
+                    {r === "admin"
+                      ? "Admin"
+                      : r === "owner"
+                        ? "Propriétaire"
+                        : r === "moderator"
+                          ? "Modération"
+                          : r}
                   </Pill>
                 ))}
                 {sel.provider === "google" ? <Pill tone="gy">Google</Pill> : null}
@@ -375,7 +445,14 @@ function AdminUsers() {
               <div className="g c3" style={{ gap: 8, marginBottom: 16 }}>
                 <MiniStat label="Dépensé" value={sel.spent_fcfa ? fmtF(sel.spent_fcfa) : "0 F"} />
                 <MiniStat label="Pages" value={`${fmtN(sel.weddings_total)}`} />
-                <MiniStat label="Inscrite le" value={fmtDate(sel.created_at, { day: "numeric", month: "short", year: "2-digit" })} />
+                <MiniStat
+                  label="Inscrite le"
+                  value={fmtDate(sel.created_at, {
+                    day: "numeric",
+                    month: "short",
+                    year: "2-digit",
+                  })}
+                />
               </div>
 
               <div className="eb" style={{ marginBottom: 8 }}>
@@ -391,12 +468,17 @@ function AdminUsers() {
                     <div key={e.id} className="row" style={{ alignItems: "flex-start" }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 13.5 }}>
-                          {[e.partner1_name, e.partner2_name].filter(Boolean).join(" & ") || "Sans nom"}
+                          {[e.partner1_name, e.partner2_name].filter(Boolean).join(" & ") ||
+                            "Sans nom"}
                         </div>
                         <div className="mut" style={{ fontSize: 12 }}>
                           {familyLabel(e.event_type)} · {e.is_published ? "en ligne" : "brouillon"}
-                          {e.tier === "premium" ? " · Premium" : e.tier === "standard" ? " · Standard" : ""} ·{" "}
-                          {fmtN(e.rsvp_count)} réponses
+                          {e.tier === "premium"
+                            ? " · Premium"
+                            : e.tier === "standard"
+                              ? " · Standard"
+                              : ""}{" "}
+                          · {fmtN(e.rsvp_count)} réponses
                         </div>
                       </div>
                       {e.slug && e.is_published ? (
@@ -421,28 +503,38 @@ function AdminUsers() {
               )}
 
               <div style={{ display: "grid", gap: 8 }}>
-                <button type="button" className="bt" onClick={() => void handleSendReset(sel)} disabled={!sel.email}>
-                  <Mail size={15} aria-hidden="true" /> Envoyer un lien de réinitialisation
-                </button>
                 <button
                   type="button"
                   className="bt"
-                  onClick={() => {
-                    setPwTarget(sel);
-                    setNewPassword("");
-                  }}
+                  onClick={() => void handleSendReset(sel)}
+                  disabled={!sel.email}
                 >
-                  <Key size={15} aria-hidden="true" /> Définir le mot de passe
+                  <Mail size={15} aria-hidden="true" /> Envoyer un lien de réinitialisation
                 </button>
                 <button type="button" className="bt" onClick={() => void handleToggleAdmin(sel)}>
                   <Shield size={15} aria-hidden="true" />
                   {sel.roles.includes("admin") ? "Retirer le rôle admin" : "Donner le rôle admin"}
                 </button>
+                {isTeam(sel) ? (
+                  <button type="button" className="bt" onClick={() => void handleResetMfa(sel)}>
+                    <Shield size={15} aria-hidden="true" /> Réinitialiser la double authentification
+                  </button>
+                ) : null}
                 <div className="row" style={{ gap: 8 }}>
-                  <button type="button" className="bt" style={{ flex: 1, color: "#C23B3B" }} onClick={() => void handleDisabled(sel)}>
+                  <button
+                    type="button"
+                    className="bt"
+                    style={{ flex: 1, color: "#C23B3B" }}
+                    onClick={() => void handleDisabled(sel)}
+                  >
                     <Ban size={15} aria-hidden="true" /> {sel.is_disabled ? "Réactiver" : "Bloquer"}
                   </button>
-                  <button type="button" className="bt" style={{ flex: 1, color: "#C23B3B" }} onClick={() => void handleDelete(sel)}>
+                  <button
+                    type="button"
+                    className="bt"
+                    style={{ flex: 1, color: "#C23B3B" }}
+                    onClick={() => void handleDelete(sel)}
+                  >
                     <Trash size={15} aria-hidden="true" /> Supprimer
                   </button>
                 </div>
@@ -491,57 +583,35 @@ function AdminUsers() {
           )}
         </Card>
       </div>
-
-      {pwTarget ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pw-title"
-          style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(22,17,15,.45)", padding: 16 }}
-          onClick={() => setPwTarget(null)}
-        >
-          <form onSubmit={handleSetPassword} onClick={(e) => e.stopPropagation()} className="card" style={{ width: "100%", maxWidth: 380 }}>
-            <h2 id="pw-title" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-              Nouveau mot de passe
-            </h2>
-            <p className="mut" style={{ fontSize: 13, margin: "4px 0 14px" }}>
-              {pwTarget.email}
-            </p>
-            <input
-              className="inp"
-              type="text"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete="off"
-              placeholder="8 caractères, une majuscule, un chiffre"
-              aria-label="Nouveau mot de passe"
-            />
-            <p className="mut" style={{ fontSize: 12, margin: "10px 0 16px" }}>
-              Communiquez ce mot de passe à la cliente et invitez-la à le changer depuis son profil.
-            </p>
-            <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
-              <button type="button" className="bt" onClick={() => setPwTarget(null)}>
-                Annuler
-              </button>
-              <button type="submit" className="bt acc" disabled={saving}>
-                {saving ? "Enregistrement…" : "Mettre à jour"}
-              </button>
-            </div>
-          </form>
-        </div>
-      ) : null}
     </>
   );
 }
 
 function StatusPill({ u }: { u: Row }) {
-  if (u.is_disabled) return <Pill tone="rd" dot>Bloquée</Pill>;
-  if (u.paid_count > 0) return <Pill tone="pk" dot>Payante</Pill>;
-  if (u.weddings_published > 0) return <Pill tone="gr" dot>Page en ligne</Pill>;
-  if (u.auth_status_available && !u.email_confirmed_at) return <Pill tone="am" dot>Non confirmée</Pill>;
+  if (u.is_disabled)
+    return (
+      <Pill tone="rd" dot>
+        Bloquée
+      </Pill>
+    );
+  if (u.paid_count > 0)
+    return (
+      <Pill tone="pk" dot>
+        Payante
+      </Pill>
+    );
+  if (u.weddings_published > 0)
+    return (
+      <Pill tone="gr" dot>
+        Page en ligne
+      </Pill>
+    );
+  if (u.auth_status_available && !u.email_confirmed_at)
+    return (
+      <Pill tone="am" dot>
+        Non confirmée
+      </Pill>
+    );
   return <Pill tone="gy">Inscrite</Pill>;
 }
 

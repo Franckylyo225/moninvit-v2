@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth as requireSupabaseAuth } from "@/lib/auth-middleware";
 import { requireAdminMiddleware } from "@/lib/admin-guard.server";
@@ -16,7 +17,8 @@ export const checkIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { isAdminUser } = await import("@/lib/admin-role.server");
-    return { isAdmin: await isAdminUser(context.userId) };
+    const aal = (context.claims as { aal?: string }).aal ?? "aal1";
+    return { isAdmin: await isAdminUser(context.userId), mfaVerified: aal === "aal2" };
   });
 
 export interface StatsRangeInput {
@@ -65,9 +67,9 @@ export const listAllUsers = createServerFn({ method: "GET" })
             provider: (u.app_metadata?.provider as string | undefined) ?? null,
             email: u.email ?? null,
             name:
-              ((u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.user_metadata?.first_name) as
-                | string
-                | undefined) ?? null,
+              ((u.user_metadata?.full_name ??
+                u.user_metadata?.name ??
+                u.user_metadata?.first_name) as string | undefined) ?? null,
           },
         ]),
       );
@@ -109,7 +111,14 @@ export const listEmailLog = createServerFn({ method: "GET" })
   });
 type ActivityItem = {
   id: string;
-  kind: "signup" | "wedding_created" | "wedding_published" | "rsvp" | "payment" | "ticket" | "email_failed";
+  kind:
+    | "signup"
+    | "wedding_created"
+    | "wedding_published"
+    | "rsvp"
+    | "payment"
+    | "ticket"
+    | "email_failed";
   label: string;
   subtitle: string | null;
   created_at: string;
@@ -234,26 +243,35 @@ export const sendPasswordResetEmail = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSetUserPassword = createServerFn({ method: "POST" })
+/** Retire la double authentification d'un membre de l'équipe (téléphone perdu). */
+export const adminResetUserMfa = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string; password: string }) => data)
+  .inputValidator((data: { userId: string }) => ({
+    ...data,
+    userId: z.string().uuid().parse(data.userId).toLowerCase(),
+  }))
   .handler(async ({ data, context }) => {
-    const pw = data.password ?? "";
-    if (pw.length < 8 || !/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/\d/.test(pw)) {
-      throw new Error(
-        "Mot de passe trop faible : 8 caractères minimum, une majuscule, une minuscule et un chiffre.",
-      );
+    if (data.userId === context.userId.toLowerCase()) {
+      throw new Error("Vous ne pouvez pas retirer votre propre double authentification.");
+    }
+    // Réservé aux membres de l'équipe : les clients n'ont pas de double authentification.
+    const { isAdminUser } = await import("@/lib/admin-role.server");
+    if (!(await isAdminUser(data.userId))) {
+      throw new Error("Ce compte ne fait pas partie de l'équipe.");
     }
     const { runAdminAuthAction } = await import("@/lib/admin-auth-actions.server");
-    await runAdminAuthAction({ action: "set_password", userId: data.userId, password: pw });
+    await runAdminAuthAction({ action: "reset_mfa", userId: data.userId });
     return { ok: true };
   });
 
 export const adminSetUserDisabled = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string; disabled: boolean }) => data)
+  .inputValidator((data: { userId: string; disabled: boolean }) => ({
+    ...data,
+    userId: z.string().uuid().parse(data.userId).toLowerCase(),
+  }))
   .handler(async ({ data, context }) => {
-    if (data.userId === context.userId) {
+    if (data.userId === context.userId.toLowerCase()) {
       throw new Error("Vous ne pouvez pas désactiver votre propre compte.");
     }
     const { runAdminAuthAction } = await import("@/lib/admin-auth-actions.server");
@@ -267,9 +285,12 @@ export const adminSetUserDisabled = createServerFn({ method: "POST" })
 
 export const adminDeleteUser = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string }) => data)
+  .inputValidator((data: { userId: string }) => ({
+    ...data,
+    userId: z.string().uuid().parse(data.userId).toLowerCase(),
+  }))
   .handler(async ({ data, context }) => {
-    if (data.userId === context.userId) {
+    if (data.userId === context.userId.toLowerCase()) {
       throw new Error("Vous ne pouvez pas supprimer votre propre compte.");
     }
     const { runAdminAuthAction } = await import("@/lib/admin-auth-actions.server");
@@ -548,4 +569,27 @@ export const runEmailAutomationsNow = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { runEmailAutomations } = await import("@/lib/email-automation.server");
     return await runEmailAutomations();
+  });
+
+/* ------------------------------------------------------ journal admin --- */
+
+/** Notée par le journal (POST) : une connexion au back-office validée par le code. */
+export const recordAdminLogin = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .handler(async () => ({ ok: true }));
+
+export const listAdminAuditLog = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async () => {
+    const { listAdminAudit } = await import("@/lib/admin-audit.server");
+    const rows = await listAdminAudit(200);
+    return rows.map((r) => ({
+      id: r.id,
+      createdAt: r.createdAt,
+      actorEmail: r.actorEmail,
+      action: r.action,
+      ok: r.ok,
+      ip: r.ip,
+      details: JSON.stringify(r.details ?? {}),
+    }));
   });

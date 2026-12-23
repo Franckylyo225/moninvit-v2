@@ -29,6 +29,8 @@ const inviteTokenSchema = z.object({
 export const getGuestByInviteToken = createServerFn({ method: "GET" })
   .inputValidator((input) => inviteTokenSchema.parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.inviteToken);
     const { readGuestByInviteToken } = await import("@/lib/public-wedding.server");
     const guest = await readGuestByInviteToken(data.slug, data.token);
     return { guest };
@@ -48,6 +50,8 @@ const slugCheckSchema = z.object({
 export const checkSlugAvailability = createServerFn({ method: "GET" })
   .inputValidator((input) => slugCheckSchema.parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.slugCheck);
     const { slugTaken } = await import("@/lib/admin-stats.server");
     try {
       return { available: !(await slugTaken(data.slug, data.excludeId)) };
@@ -93,6 +97,8 @@ const signupSchema = z.object({
 export const submitPublicRsvp = createServerFn({ method: "POST" })
   .inputValidator((input) => signupSchema.parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.rsvp, data.slug);
     const { signUpPublicRsvp } = await import("@/lib/public-wedding.server");
     return { status: await signUpPublicRsvp(data) };
   });
@@ -114,6 +120,8 @@ const tokenResponseSchema = z.object({
 export const respondToRsvpByToken = createServerFn({ method: "POST" })
   .inputValidator((input) => tokenResponseSchema.parse(input))
   .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.rsvp, data.slug);
     const { respondRsvpByToken } = await import("@/lib/public-wedding.server");
     return { status: await respondRsvpByToken(data) };
   });
