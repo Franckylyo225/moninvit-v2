@@ -116,7 +116,19 @@ function DashboardPage() {
     : null;
   const steps = facts ? milestones(facts) : [];
   const progress = milestoneProgress(steps);
-  const upNext = nextMilestones(steps, facts?.eventDate ?? null, today);
+  // Avant publication, le bandeau rouge porte déjà « Publier » : la liste montre
+  // la suite, avec ce que chaque étape attend.
+  const unpublished = !event.isPublished;
+  const upNext = unpublished
+    ? [
+        ...nextMilestones(steps, facts?.eventDate ?? null, today, 4).filter(
+          (m) => m.id !== "publier",
+        ),
+        ...(isPast(event.eventDate ?? null, today)
+          ? []
+          : steps.filter((m) => m.blocked && !m.done)),
+      ].slice(0, 3)
+    : nextMilestones(steps, facts?.eventDate ?? null, today);
   const doneSteps = steps.filter((m) => m.done);
   const past = isPast(event.eventDate ?? null, today);
   const firstStep = facts ? premiumFirstStep(facts, today) : null;
@@ -360,9 +372,11 @@ function DashboardPage() {
             <h2 id="prep-title" className="text-[18px] font-bold tracking-tight">
               Votre préparation
             </h2>
-            <span className="text-[13px] font-semibold text-v3-muted">
-              {progress.done} sur {progress.total}
-            </span>
+            {!unpublished && (
+              <span className="text-[13px] font-semibold text-v3-muted">
+                {progress.done} sur {progress.total}
+              </span>
+            )}
           </div>
           <div className="mt-2.5 overflow-hidden rounded-feuille border border-v3-border bg-white">
             {upNext.map((m, i) => (
@@ -374,7 +388,9 @@ function DashboardPage() {
                   ? "Votre événement est passé. Vos listes restent disponibles dans Organisation."
                   : progress.done === progress.total
                     ? "Tout est prêt. Il ne reste qu'à profiter de votre événement."
-                    : "Les prochaines étapes arrivent avec les réponses de vos invités."}
+                    : unpublished
+                      ? "Il ne reste qu'à publier votre page."
+                      : "Les prochaines étapes arrivent avec les réponses de vos invités."}
               </p>
             )}
             {doneSteps.length > 0 && (

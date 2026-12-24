@@ -15,7 +15,11 @@ export function StepRow({
   today: string;
 }) {
   const link = milestoneLink(m, id);
-  const due = m.done ? null : m.blocked ? "Plus tard" : dueLabel(m.dueDate, today);
+  const due = m.done
+    ? null
+    : m.blocked
+      ? (m.blockedLabel ?? "Plus tard")
+      : dueLabel(m.dueDate, today);
   const urgent =
     !m.blocked && (due === "À faire dès maintenant" || due === "Aujourd'hui" || due === "Demain");
   return (

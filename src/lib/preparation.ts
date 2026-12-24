@@ -46,6 +46,8 @@ export interface Milestone {
   done: boolean;
   /** Pas encore faisable : il faut d'abord une autre étape. */
   blocked: boolean;
+  /** Ce qu'on attend, quand l'étape n'est pas encore faisable. */
+  blockedLabel: string | null;
   dueDate: string | null;
   target: MilestoneTarget;
   premium: boolean;
@@ -68,6 +70,7 @@ export function milestones(f: PrepFacts): Milestone[] {
       doneLabel: `Programme : ${plural(f.ceremonyCount, "étape", "étapes")}`,
       done: f.ceremonyCount > 0,
       blocked: false,
+      blockedLabel: null,
       dueDate: due(90),
       target: "programme",
       premium: false,
@@ -79,6 +82,7 @@ export function milestones(f: PrepFacts): Milestone[] {
       doneLabel: plural(f.guestCount, "invité ajouté", "invités ajoutés"),
       done: f.guestCount > 0,
       blocked: false,
+      blockedLabel: null,
       dueDate: due(75),
       target: "invites",
       premium: false,
@@ -90,6 +94,7 @@ export function milestones(f: PrepFacts): Milestone[] {
       doneLabel: "Page en ligne",
       done: f.isPublished,
       blocked: false,
+      blockedLabel: null,
       dueDate: due(60),
       target: "offre",
       premium: false,
@@ -105,6 +110,7 @@ export function milestones(f: PrepFacts): Milestone[] {
         doneLabel: `Budget prévu : ${formatFcfa(f.budgetPlanned)}`,
         done: f.budgetPlanned > 0,
         blocked: false,
+        blockedLabel: null,
         dueDate: due(180),
         target: "budget",
         premium: true,
@@ -116,6 +122,7 @@ export function milestones(f: PrepFacts): Milestone[] {
         doneLabel: plural(f.planningTaskCount, "tâche au planning", "tâches au planning"),
         done: f.planningTaskCount > 0,
         blocked: false,
+        blockedLabel: null,
         dueDate: due(150),
         target: "planning",
         premium: true,
@@ -137,6 +144,7 @@ export function milestones(f: PrepFacts): Milestone[] {
       doneLabel: "Tous vos invités ont répondu",
       done: f.isPublished && f.pendingCount === 0,
       blocked: !f.isPublished,
+      blockedLabel: f.isPublished ? null : "Après la publication",
       dueDate: due(30),
       target: "invites",
       premium: false,
@@ -152,6 +160,7 @@ export function milestones(f: PrepFacts): Milestone[] {
         doneLabel: plural(f.tableCount, "table créée", "tables créées"),
         done: f.tableCount > 0,
         blocked: false,
+        blockedLabel: null,
         dueDate: due(21),
         target: "plan-de-table",
         premium: true,
@@ -168,6 +177,12 @@ export function milestones(f: PrepFacts): Milestone[] {
         doneLabel: "Tous les invités confirmés ont leur table",
         done: f.tableCount > 0 && f.confirmedCount > 0 && f.confirmedUnplaced === 0,
         blocked: f.tableCount === 0 || f.confirmedCount === 0,
+        blockedLabel:
+          f.tableCount === 0
+            ? "Après la création des tables"
+            : f.confirmedCount === 0
+              ? "Quand des invités auront confirmé"
+              : null,
         dueDate: due(7),
         target: "plan-de-table",
         premium: true,

@@ -91,7 +91,12 @@ function PlanningPage() {
     tableCount: stats?.tableCount ?? 0,
     confirmedUnplaced: stats?.confirmedUnplaced ?? 0,
   })
-    .filter((m) => m.target !== "planning")
+    // « Fixer le budget global » de la liste conseillée dit déjà la même chose.
+    .filter(
+      (m) =>
+        m.target !== "planning" &&
+        !(m.id === "budget" && planning.tasks.some((t) => t.category === "Budget")),
+    )
     .map((m) => (!m.done && m.dueDate && m.dueDate < today ? { ...m, dueDate: today } : m));
   // L'anneau ne compte que vos tâches : les étapes ont leur avancement sur le tableau de bord.
   const myDone = planning.tasks.filter((t) => t.done).length;
@@ -307,11 +312,11 @@ function groupRows(rows: Row[], today: string, eventDate: string | null) {
 
   for (const r of rows) {
     const due = r.task.dueDate;
-    if (!due) put("nodate", "Sans date", 90, r);
-    else if (due < today) {
-      if (r.task.done) put("done", "Terminées", 99, r);
-      else put("late", "En retard", 0, r);
-    } else if (daysBetween(today, due) <= 7) put("week", "Cette semaine", 1, r);
+    // Ce qui est fait rejoint « Terminées », quelle que soit sa date.
+    if (r.task.done) put("done", "Terminées", 99, r);
+    else if (!due) put("nodate", "Sans date", 90, r);
+    else if (due < today) put("late", "En retard", 0, r);
+    else if (daysBetween(today, due) <= 7) put("week", "Cette semaine", 1, r);
     else if (j30 && j7) {
       if (due <= j30) put("j30", `Avant le ${longDate(j30)} · J-30`, 2, r);
       else if (due <= j7) put("j7", `Avant le ${longDate(j7)} · J-7`, 3, r);
@@ -450,7 +455,9 @@ function AutoTaskRow({
           </b>
           <span className="mt-1.5 flex items-center gap-2">
             <span className="text-[12px] font-semibold text-v3-muted">
-              {task.blocked && !task.done ? "Plus tard" : dateLabel(task.dueDate, today)}
+              {task.blocked && !task.done
+                ? (task.blockedLabel ?? "Plus tard")
+                : dateLabel(task.dueDate, today)}
             </span>
             <span className="inline-flex h-[22px] items-center rounded-pilule bg-[#FDF0F3] px-2 text-[11.5px] font-bold text-framboise-700">
               MonInvit
