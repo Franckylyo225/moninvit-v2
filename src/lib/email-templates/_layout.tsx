@@ -1,5 +1,15 @@
 import * as React from "react";
-import { Body, Container, Head, Html, Img, Link, Preview, Section, Text } from "@react-email/components";
+import {
+  Body,
+  Container,
+  Head,
+  Html,
+  Img,
+  Link,
+  Preview,
+  Section,
+  Text,
+} from "@react-email/components";
 import { LEGAL_ENTITY } from "@/lib/legal-entity";
 import { WHATSAPP_BUSINESS_NUMBER } from "@/lib/support-contact";
 import {
@@ -19,14 +29,13 @@ import {
   footerText,
   headerLabel,
   headerRow,
-  logoHeartUrl,
+  logoFullUrl,
   main,
   notePanel,
   noteText,
   panel,
   signoff as signoffStyle,
   siteUrl,
-  wordmark,
 } from "./_brand";
 
 const whatsappUrl = `https://wa.me/${WHATSAPP_BUSINESS_NUMBER}`;
@@ -54,7 +63,15 @@ interface LayoutProps {
  * `renderShellHtml` plus bas en est le jumeau en chaîne de caractères, pour
  * les envois construits à partir de HTML stocké en base.
  */
-export function EmailLayout({ preview, label, eyebrow, recipient, reason, signoff = true, children }: LayoutProps) {
+export function EmailLayout({
+  preview,
+  label,
+  eyebrow,
+  recipient,
+  reason,
+  signoff = true,
+  children,
+}: LayoutProps) {
   return (
     <Html lang="fr" dir="ltr">
       <Head>
@@ -70,16 +87,13 @@ export function EmailLayout({ preview, label, eyebrow, recipient, reason, signof
               <tbody>
                 <tr>
                   <td>
-                    <table role="presentation" cellPadding={0} cellSpacing={0}>
-                      <tbody>
-                        <tr>
-                          <td style={{ paddingRight: "8px" }}>
-                            <Img src={logoHeartUrl} width="20" height="20" alt="" style={{ display: "block", border: 0 }} />
-                          </td>
-                          <td style={wordmark}>MonInvit</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <Img
+                      src={logoFullUrl}
+                      width="132"
+                      height="28"
+                      alt="MonInvit"
+                      style={{ display: "block", border: 0, height: "28px", width: "132px" }}
+                    />
                   </td>
                   {label ? (
                     <td align="right" style={headerLabel}>
@@ -98,7 +112,15 @@ export function EmailLayout({ preview, label, eyebrow, recipient, reason, signof
 
           {signoff ? (
             <Section style={signoffStyle}>
-              <Text style={{ fontFamily: fonts.sans, fontSize: "14px", lineHeight: "1.6", color: brand.bodyInk, margin: 0 }}>
+              <Text
+                style={{
+                  fontFamily: fonts.sans,
+                  fontSize: "14px",
+                  lineHeight: "1.6",
+                  color: brand.bodyInk,
+                  margin: 0,
+                }}
+              >
                 À très vite,
                 <br />
                 <strong style={{ color: brand.ink }}>L'équipe MonInvit</strong>
@@ -119,12 +141,19 @@ export function EmailLayout({ preview, label, eyebrow, recipient, reason, signof
               <tbody>
                 <tr>
                   <td style={footerBrand}>
-                    <strong style={{ color: "#FFFFFF", fontSize: "13px" }}>MonInvit</strong> · {brand.tagline}
+                    <strong style={{ color: "#FFFFFF", fontSize: "13px" }}>MonInvit</strong> ·{" "}
+                    {brand.tagline}
                     <br />
                     {LEGAL_ENTITY.name} · Abidjan, Côte d'Ivoire
                   </td>
-                  <td align="right" style={{ ...footerBrand, color: brand.footerLink, whiteSpace: "nowrap" }}>
-                    <Link href={`${siteUrl}/contact`} style={{ color: brand.footerLink, textDecoration: "underline" }}>
+                  <td
+                    align="right"
+                    style={{ ...footerBrand, color: brand.footerLink, whiteSpace: "nowrap" }}
+                  >
+                    <Link
+                      href={`${siteUrl}/contact`}
+                      style={{ color: brand.footerLink, textDecoration: "underline" }}
+                    >
                       Aide
                     </Link>
                     {"  ·  "}
@@ -157,7 +186,11 @@ export function EmailButton({ href, children }: { href: string; children: React.
     <table role="presentation" cellPadding={0} cellSpacing={0} style={buttonWrap}>
       <tbody>
         <tr>
-          <td align="center" style={buttonCell} {...({ bgcolor: brand.ink } as Record<string, string>)}>
+          <td
+            align="center"
+            style={buttonCell}
+            {...({ bgcolor: brand.ink } as Record<string, string>)}
+          >
             <a href={href} style={buttonLink}>
               {children}
             </a>
@@ -228,7 +261,7 @@ export function renderShellHtml(opts: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${brand.pageBg}"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:100%;background:#FFFFFF;border-radius:24px;overflow:hidden">
 <tr><td class="px" style="padding:26px 40px 22px;border-bottom:1px solid ${brand.softBorder}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-  <td><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right:8px"><img src="${logoHeartUrl}" width="20" height="20" alt="" style="display:block;border:0"></td><td style="font-family:${f};font-size:18px;font-weight:800;color:${brand.ink};letter-spacing:-.2px">MonInvit</td></tr></table></td>
+  <td><img src="${logoFullUrl}" width="132" height="28" alt="MonInvit" style="display:block;border:0;width:132px;height:28px"></td>
   ${label ? `<td align="right" style="font-family:${f};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${brand.faint}">${label}</td>` : ""}
 </tr></table></td></tr>
 <tr><td class="px content" style="padding:34px 40px 8px;font-family:${f};font-size:15px;line-height:1.6;color:${brand.bodyInk}">

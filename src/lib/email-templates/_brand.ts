@@ -44,6 +44,8 @@ export const siteUrl = (
 
 /** Cœur du logo, servi par le domaine principal (présent en V1 comme en V2). */
 export const logoHeartUrl = "https://www.moninvit.com/media/d10bd409-logo-heart.png";
+/** Logo complet (cœur et « moninvit.com »), 1920x406, pour l'en-tête des e-mails. */
+export const logoFullUrl = "https://www.moninvit.com/media/a53d13c7-logo-moninvit.png";
 /** Anciennes constantes, gardées pour les imports existants. */
 export const logoUrl = logoHeartUrl;
 export const logoWhiteUrl = "https://www.moninvit.com/media/logo-moninvit-blanc.png";

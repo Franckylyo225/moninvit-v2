@@ -36,6 +36,11 @@ export const sendWelcomeEmail = createServerFn({ method: "POST" })
         templateData: { firstName, email },
         idempotencyKey: `welcome-${context.userId}`,
       });
+      // Sans ce marqueur, l'automatisation « welcome » enverrait un second
+      // e-mail de bienvenue au même compte.
+      await db.execute(sql`
+        update profiles set welcome_email_sent_at = now()
+         where id = ${context.userId} and welcome_email_sent_at is null`);
       return { sent: true };
     } catch (error) {
       console.error("sendWelcomeEmail failed", error);
