@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Palette,
   PenLine,
+  Quote,
   Search,
   Send,
   Settings,
@@ -67,6 +68,7 @@ function groups(support: number): { label: string; items: Item[] }[] {
         { to: "/admin/campaigns", label: "Campagnes", Icon: Send },
         { to: "/admin/automatisations", label: "Automatisations", Icon: Zap },
         { to: "/admin/blog", label: "Blog et Guide", Icon: PenLine },
+        { to: "/admin/temoignages", label: "Témoignages", Icon: Quote },
       ],
     },
     {

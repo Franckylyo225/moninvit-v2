@@ -49,6 +49,7 @@ import { Route as AdminRevenusRouteImport } from './routes/admin.revenus'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminTarifsRouteImport } from './routes/admin.tarifs'
+import { Route as AdminTemoignagesRouteImport } from './routes/admin.temoignages'
 import { Route as AdminThemesRouteImport } from './routes/admin.themes'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWeddingsRouteImport } from './routes/admin.weddings'
@@ -322,6 +323,11 @@ const AdminSupportRoute = AdminSupportRouteImport.update({
 const AdminTarifsRoute = AdminTarifsRouteImport.update({
   id: '/tarifs',
   path: '/tarifs',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTemoignagesRoute = AdminTemoignagesRouteImport.update({
+  id: '/temoignages',
+  path: '/temoignages',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminThemesRoute = AdminThemesRouteImport.update({
@@ -731,6 +737,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/temoignages': typeof AdminTemoignagesRoute
   '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
@@ -843,6 +850,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/temoignages': typeof AdminTemoignagesRoute
   '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
@@ -957,6 +965,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/tarifs': typeof AdminTarifsRoute
+  '/admin/temoignages': typeof AdminTemoignagesRoute
   '/admin/themes': typeof AdminThemesRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/weddings': typeof AdminWeddingsRoute
@@ -1073,6 +1082,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/support'
     | '/admin/tarifs'
+    | '/admin/temoignages'
     | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
@@ -1185,6 +1195,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/support'
     | '/admin/tarifs'
+    | '/admin/temoignages'
     | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
@@ -1298,6 +1309,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/support'
     | '/admin/tarifs'
+    | '/admin/temoignages'
     | '/admin/themes'
     | '/admin/users'
     | '/admin/weddings'
@@ -1715,6 +1727,13 @@ declare module '@tanstack/react-router' {
       path: '/tarifs'
       fullPath: '/admin/tarifs'
       preLoaderRoute: typeof AdminTarifsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/temoignages': {
+      id: '/admin/temoignages'
+      path: '/temoignages'
+      fullPath: '/admin/temoignages'
+      preLoaderRoute: typeof AdminTemoignagesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/themes': {
@@ -2239,6 +2258,7 @@ interface AdminRouteChildren {
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
   AdminTarifsRoute: typeof AdminTarifsRoute
+  AdminTemoignagesRoute: typeof AdminTemoignagesRoute
   AdminThemesRoute: typeof AdminThemesRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWeddingsRoute: typeof AdminWeddingsRoute
@@ -2260,6 +2280,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,
   AdminTarifsRoute: AdminTarifsRoute,
+  AdminTemoignagesRoute: AdminTemoignagesRoute,
   AdminThemesRoute: AdminThemesRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWeddingsRoute: AdminWeddingsRoute,

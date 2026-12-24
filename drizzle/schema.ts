@@ -381,6 +381,26 @@ export const emailSendState = pgTable("email_send_state", {
 	check("email_send_state_id_check", sql`id = 1`),
 ]);
 
+export const siteTestimonials = pgTable("site_testimonials", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	quote: text().notNull(),
+	authorName: text("author_name").notNull(),
+	authorDetail: text("author_detail"),
+	photoUrl: text("photo_url"),
+	rating: smallint().default(5).notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	isPublished: boolean("is_published").default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_site_testimonials_order").using("btree", table.isPublished.asc().nullsLast().op("bool_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
+	check("site_testimonials_quote_check", sql`char_length(quote) BETWEEN 10 AND 400`),
+	check("site_testimonials_author_check", sql`char_length(author_name) BETWEEN 1 AND 80`),
+	check("site_testimonials_detail_check", sql`author_detail IS NULL OR char_length(author_detail) <= 80`),
+	check("site_testimonials_rating_check", sql`rating BETWEEN 1 AND 5`),
+	check("site_testimonials_photo_check", sql`photo_url IS NULL OR photo_url ~ '^(/|https://)'`),
+]);
+
 export const blogPosts = pgTable("blog_posts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	slug: text().notNull(),

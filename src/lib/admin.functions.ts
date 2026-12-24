@@ -593,3 +593,76 @@ export const listAdminAuditLog = createServerFn({ method: "GET" })
       details: JSON.stringify(r.details ?? {}),
     }));
   });
+
+// ---------- Témoignages de la page d'accueil ----------
+
+const testimonialInput = z.object({
+  id: z.string().uuid().optional(),
+  quote: z
+    .string()
+    .trim()
+    .min(10, "Le témoignage doit faire au moins 10 caractères.")
+    .max(400, "Le témoignage ne doit pas dépasser 400 caractères."),
+  authorName: z
+    .string()
+    .trim()
+    .min(1, "Indiquez le nom de la personne.")
+    .max(80, "Le nom ne doit pas dépasser 80 caractères."),
+  authorDetail: z
+    .string()
+    .trim()
+    .max(80, "La précision ne doit pas dépasser 80 caractères.")
+    .transform((v) => v || null)
+    .nullable(),
+  photoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (v) => !v || v.startsWith("/") || v.startsWith("https://"),
+      "Adresse de photo invalide.",
+    )
+    .transform((v) => v || null)
+    .nullable(),
+  rating: z.number().int().min(1).max(5),
+  isPublished: z.boolean(),
+});
+
+export const listTestimonials = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async () => {
+    const { listTestimonialsAdmin } = await import("@/lib/testimonials.server");
+    return listTestimonialsAdmin();
+  });
+
+export const saveTestimonial = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((data) => testimonialInput.parse(data))
+  .handler(async ({ data }) => {
+    const { saveTestimonialAdmin } = await import("@/lib/testimonials.server");
+    return saveTestimonialAdmin(data);
+  });
+
+export const setTestimonialPublished = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((data) => z.object({ id: z.string().uuid(), isPublished: z.boolean() }).parse(data))
+  .handler(async ({ data }) => {
+    const { setTestimonialPublishedAdmin } = await import("@/lib/testimonials.server");
+    return setTestimonialPublishedAdmin(data.id, data.isPublished);
+  });
+
+export const deleteTestimonial = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const { deleteTestimonialAdmin } = await import("@/lib/testimonials.server");
+    return deleteTestimonialAdmin(data.id);
+  });
+
+export const reorderTestimonials = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((data) => z.object({ ids: z.array(z.string().uuid()).max(50) }).parse(data))
+  .handler(async ({ data }) => {
+    const { reorderTestimonialsAdmin } = await import("@/lib/testimonials.server");
+    return reorderTestimonialsAdmin(data.ids);
+  });

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { AccueilCss, AccueilSections } from "@/components/site3/pages/Accueil";
 import { fetchSitePrices } from "@/components/site3/prices";
+import { fetchHomeTestimonials } from "@/components/site3/testimonials-data";
 
 const OG_IMAGE_URL = "https://moninvit.com/media/og-image-v3.jpg";
 
@@ -80,15 +81,18 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  loader: () => fetchSitePrices(),
+  loader: async () => {
+    const [prices, testimonials] = await Promise.all([fetchSitePrices(), fetchHomeTestimonials()]);
+    return { prices, testimonials };
+  },
   component: Page,
 });
 
 function Page() {
-  const P = Route.useLoaderData();
+  const { prices: P, testimonials } = Route.useLoaderData();
   return (
     <SiteShell css={AccueilCss}>
-      <AccueilSections P={P} />
+      <AccueilSections P={P} T={testimonials} />
     </SiteShell>
   );
 }
