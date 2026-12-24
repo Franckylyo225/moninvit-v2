@@ -384,7 +384,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               className="card"
               style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}
             >
-              <div className="ph ph-resto s3evenements9" style={{ height: "220px" }}></div>
+              <div className="ph ph-autres s3evenements9" style={{ height: "220px" }}></div>
               <div
                 style={{
                   padding: "22px 22px 24px",
