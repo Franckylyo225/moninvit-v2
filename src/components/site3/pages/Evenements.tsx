@@ -102,7 +102,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 }}
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
-                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"💍 Mariage"}</b>
+                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"Mariage"}</b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
                   {"Dot, civil, religieux, réception : un programme en plusieurs temps."}
@@ -151,7 +151,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>
-                    {"🏢 Entreprise et gala"}
+                    {"Entreprise et gala"}
                   </b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
@@ -200,7 +200,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 }}
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
-                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"🎂 Anniversaire"}</b>
+                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"Anniversaire"}</b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
                   {"Des 1 an aux 60 ans : compte à rebours, dress code et liste de cadeaux."}
@@ -248,7 +248,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 }}
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
-                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"🕊️ Baptême"}</b>
+                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"Baptême"}</b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
                   {"Messe, réception, parrain et marraine : une page douce et lumineuse."}
@@ -296,7 +296,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 }}
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
-                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"🎀 Inauguration"}</b>
+                  <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>{"Inauguration"}</b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
                   {"Boutique, siège, maison : l'adresse, l'heure, et qui sera là."}
@@ -334,7 +334,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               className="card"
               style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}
             >
-              <div className="ph ph-portrait s3evenements8" style={{ height: "220px" }}></div>
+              <div className="ph ph-souvenir s3evenements8" style={{ height: "220px" }}></div>
               <div
                 style={{
                   padding: "22px 22px 24px",
@@ -345,7 +345,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>
-                    {"🕯️ Hommage et funérailles"}
+                    {"Hommage et funérailles"}
                   </b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
@@ -395,7 +395,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               >
                 <div className="row" style={{ justifyContent: "space-between" }}>
                   <b style={{ fontSize: "19px", letterSpacing: "-.01em" }}>
-                    {"✨ Autres célébrations"}
+                    {"Autres célébrations"}
                   </b>
                 </div>
                 <p className="mut" style={{ margin: "8px 0 18px", fontSize: "14.5px" }}>
@@ -1089,7 +1089,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             }}
           >
             <div className="card" style={{ padding: "32px" }}>
-              <b style={{ fontSize: "19px" }}>{"💍 Mariage"}</b>
+              <b style={{ fontSize: "19px" }}>{"Mariage"}</b>
               <div className="row" style={{ gap: "28px", marginTop: "16px" }}>
                 <div>
                   <div className="mut" style={{ fontSize: "13.5px", fontWeight: "600" }}>

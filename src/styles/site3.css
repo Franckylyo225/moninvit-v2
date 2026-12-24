@@ -38,6 +38,7 @@
 .site3 .ph-man{background-image:url(/media/6f9ed300f04f331c726fca1ff03fee10.jpg);background-position:50% 25%}
 .site3 .ph-woman{background-image:url(/media/106745a71e12dcbf46bb10cc46c8b2e4.jpg);background-position:50% 25%}
 .site3 .ph-portrait{background-image:url(/media/4e1c45b6809299d44cce87912f2bb266.jpg);background-position:50% 25%}
+.site3 .ph-souvenir{background-image:url(/media/evt-hommage.jpg);background-position:50% 55%}
 .site3 .sec{padding:110px 0}
 .site3 .g{display:grid;gap:20px}
 .site3 .c2{grid-template-columns:1fr 1fr}.site3 .c3{grid-template-columns:repeat(3,1fr)}.site3 .c4{grid-template-columns:repeat(4,1fr)}
