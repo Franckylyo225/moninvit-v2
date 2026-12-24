@@ -240,3 +240,35 @@
 .site3 .s3-sticky-cta.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s ease,visibility 0s,background-color .18s ease,box-shadow .18s ease}
 @media (max-width:760px){.site3 .s3-sticky-cta{height:52px;padding:0 26px;font-size:15.5px}}
 @media (prefers-reduced-motion:reduce){.site3 .s3-sticky-cta,.site3 .s3-sticky-cta.on{transform:none;transition:opacity .2s ease,visibility 0s linear .2s}.site3 .s3-sticky-cta.on{transition:opacity .2s ease}}
+
+/* Accueil : modèles qui défilent, dans des téléphones dessinés */
+.site3 .s3mm{margin-top:56px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.site3 .s3mm-track{display:flex;width:max-content;animation:s3marquee 70s linear infinite}
+.site3 .s3mm:hover .s3mm-track,.site3 .s3mm:focus-within .s3mm-track{animation-play-state:paused}
+.site3 .s3mm-row{display:flex;flex:none;align-items:flex-start;gap:30px;padding:14px 15px 40px}
+.site3 .s3mm-card{flex:none;width:208px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#FFFFFF;text-decoration:none}
+.site3 .s3mm-card:nth-child(even){margin-top:34px}
+/* Cadre clair et doux : aluminium champagne, liseré lumineux, ombre diffuse */
+.site3 .s3mm-phone{position:relative;display:block;width:208px;height:432px;padding:7px;border-radius:42px;
+  background:linear-gradient(150deg,#F6F1EC 0%,#E4DBD3 45%,#F3EDE7 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 0 0 2.5px rgba(140,120,105,.18),0 2px 4px rgba(0,0,0,.18),0 34px 60px -26px rgba(0,0,0,.75);
+  transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s ease}
+.site3 .s3mm-screen{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:35px;background:#2A2320;box-shadow:0 0 0 1.5px rgba(22,17,15,.85)}
+.site3 .s3mm-screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.site3 .s3mm-screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 32%)}
+.site3 .s3mm-island{position:absolute;z-index:2;top:9px;left:50%;width:64px;height:19px;margin-left:-32px;border-radius:12px;background:#0E0B0A}
+.site3 .s3mm-btn{position:absolute;width:3px;border-radius:2px;background:#D8CEC5}
+.site3 .s3mm-btn-a{left:-2px;top:88px;height:26px}
+.site3 .s3mm-btn-b{left:-2px;top:124px;height:42px}
+.site3 .s3mm-btn-c{right:-2px;top:116px;height:58px}
+.site3 .s3mm-card b{margin-top:18px;font-size:15.5px}
+.site3 .s3mm-fam{margin-top:2px;font-size:13px;color:#A99F99}
+@media (hover:hover){.site3 .s3mm-card:hover .s3mm-phone{transform:translateY(-8px) rotate(-1.2deg);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 0 0 2.5px rgba(140,120,105,.18),0 2px 4px rgba(0,0,0,.18),0 44px 70px -26px rgba(0,0,0,.8)}}
+.site3 .s3mm-card:focus-visible{outline:none}
+.site3 .s3mm-card:focus-visible .s3mm-phone{outline:3px solid #E82050;outline-offset:5px}
+@media (max-width:760px){.site3 .s3mm{margin-top:36px}.site3 .s3mm-row{gap:18px;padding-bottom:30px}.site3 .s3mm-card{width:158px}.site3 .s3mm-card:nth-child(even){margin-top:24px}
+  .site3 .s3mm-phone{width:158px;height:328px;padding:5px;border-radius:33px}.site3 .s3mm-screen{border-radius:28px}
+  .site3 .s3mm-island{top:7px;width:48px;height:14px;margin-left:-24px}
+  .site3 .s3mm-btn-a{top:66px;height:20px}.site3 .s3mm-btn-b{top:94px;height:32px}.site3 .s3mm-btn-c{top:88px;height:44px}
+  .site3 .s3mm-track{animation-duration:55s}}
+@media (prefers-reduced-motion:reduce){.site3 .s3mm-track{animation:none}.site3 .s3mm{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.site3 .s3mm-row[aria-hidden=true]{display:none}}
