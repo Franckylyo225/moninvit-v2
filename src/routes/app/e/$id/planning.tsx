@@ -6,14 +6,14 @@ import { useOrganisation } from "@/lib/use-organisation";
 import {
   TASK_CATEGORIES,
   addDays,
-  autoTasks,
   daysBetween,
   newId,
-  planningProgress,
   suggestedTasks,
+  summarizeBudget,
   todayIso,
 } from "@/lib/organisation";
-import type { AutoTask, AutoTaskTarget, PlanningData, PlanningTask, TaskAssignee } from "@/lib/organisation";
+import type { PlanningData, PlanningTask, TaskAssignee } from "@/lib/organisation";
+import { milestoneLink, milestones, type Milestone } from "@/lib/preparation";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   ChoiceChips,
@@ -39,17 +39,8 @@ export const Route = createFileRoute("/app/e/$id/planning")({
 
 type Filter = "toutes" | "moi" | "partenaire" | "moninvit";
 
-/** Ligne affichée : tâche saisie ou tâche « MonInvit » calculée. */
-type Row =
-  | { kind: "user"; task: PlanningTask }
-  | { kind: "auto"; task: AutoTask };
-
-const TARGET_ROUTES: Record<AutoTaskTarget, "/app/e/$id/programme" | "/app/e/$id/invites" | "/app/e/$id/partage" | "/app/e/$id/plan-de-table"> = {
-  programme: "/app/e/$id/programme",
-  invites: "/app/e/$id/invites",
-  partage: "/app/e/$id/partage",
-  "plan-de-table": "/app/e/$id/plan-de-table",
-};
+/** Ligne affichée : tâche saisie ou étape « MonInvit » (lib/preparation). */
+type Row = { kind: "user"; task: PlanningTask } | { kind: "auto"; task: Milestone };
 
 function initialsOf(name: string | null | undefined): string {
   return (name ?? "")
@@ -83,19 +74,34 @@ function PlanningPage() {
   const today = todayIso();
   const planning = org.planning;
   const stats = org.stats;
-  const auto = autoTasks(event.eventDate, {
+  // Les étapes MonInvit, les mêmes que sur le tableau de bord. « Créer votre
+  // planning » n'a pas sa place ici : on y est. Une étape en retard se lit « à
+  // faire maintenant », pas « en retard ».
+  const auto = milestones({
+    eventDate: event.eventDate,
+    family: event.family,
+    tier: event.tier,
     isPublished: event.isPublished,
     ceremonyCount: ceremonies.length,
     guestCount: stats?.guestCount ?? 0,
     pendingCount: stats?.pendingCount ?? 0,
+    confirmedCount: stats?.confirmedCount ?? 0,
+    budgetPlanned: isPremium ? summarizeBudget(org.budget).planned : 0,
+    planningTaskCount: isPremium ? planning.tasks.length : 0,
     tableCount: stats?.tableCount ?? 0,
-    unplacedCount: (stats?.guestCount ?? 0) - (stats?.placedCount ?? 0),
-  });
-  const progress = planningProgress(planning.tasks, auto);
+    confirmedUnplaced: stats?.confirmedUnplaced ?? 0,
+  })
+    .filter((m) => m.target !== "planning")
+    .map((m) => (!m.done && m.dueDate && m.dueDate < today ? { ...m, dueDate: today } : m));
+  // L'anneau ne compte que vos tâches : les étapes ont leur avancement sur le tableau de bord.
+  const myDone = planning.tasks.filter((t) => t.done).length;
+  const progress = {
+    done: myDone,
+    total: planning.tasks.length,
+    pct: planning.tasks.length > 0 ? Math.round((myDone / planning.tasks.length) * 100) : 0,
+  };
   const daysLeft = event.eventDate ? daysBetween(today, event.eventDate) : null;
-  const lateCount =
-    planning.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length +
-    auto.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
+  const lateCount = planning.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
 
   const hasPartner = event.family === "mariage" && !!event.partner2Name;
   const people = {
@@ -104,7 +110,9 @@ function PlanningPage() {
   };
 
   const rows: Row[] = [
-    ...(filter === "toutes" || filter === "moninvit" ? auto.map((t) => ({ kind: "auto" as const, task: t })) : []),
+    ...(filter === "toutes" || filter === "moninvit"
+      ? auto.map((t) => ({ kind: "auto" as const, task: t }))
+      : []),
     ...(filter === "moninvit"
       ? []
       : planning.tasks
@@ -128,7 +136,9 @@ function PlanningPage() {
     daysLeft === null
       ? "Ajoutez la date de l'événement pour dater les tâches."
       : `${daysLeft > 0 ? `Jour J dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""}.` : daysLeft === 0 ? "C'est le jour J." : "L'événement est passé."} ${
-          lateCount > 0 ? `${lateCount} tâche${lateCount > 1 ? "s" : ""} en retard.` : "Vous êtes dans les temps."
+          lateCount > 0
+            ? `${lateCount} tâche${lateCount > 1 ? "s" : ""} en retard.`
+            : "Vous êtes dans les temps."
         }`;
 
   return (
@@ -146,14 +156,20 @@ function PlanningPage() {
             <ProgressRing pct={progress.pct} />
             <div className="min-w-0 flex-1">
               <b className="text-[17px]">
-                {progress.done} tâche{progress.done > 1 ? "s" : ""} sur {progress.total}
+                {progress.total > 0
+                  ? `${progress.done} tâche${progress.done > 1 ? "s" : ""} faite${progress.done > 1 ? "s" : ""} sur ${progress.total}`
+                  : "Aucune tâche pour l'instant"}
               </b>
               <p className="mt-1 text-[13px] text-v3-muted">{status}</p>
             </div>
           </section>
 
           {/* Filtres */}
-          <div className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 scrollbar-none" role="tablist" aria-label="Filtrer les tâches">
+          <div
+            className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 scrollbar-none"
+            role="tablist"
+            aria-label="Filtrer les tâches"
+          >
             {(
               [
                 { key: "toutes", label: "Toutes" },
@@ -169,7 +185,9 @@ function PlanningPage() {
                 aria-selected={filter === f.key}
                 onClick={() => setFilter(f.key)}
                 className={`h-11 shrink-0 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
-                  filter === f.key ? "border-v3-ink bg-v3-ink text-white" : "border-v3-border-soft bg-white"
+                  filter === f.key
+                    ? "border-v3-ink bg-v3-ink text-white"
+                    : "border-v3-border-soft bg-white"
                 }`}
               >
                 {f.label}
@@ -187,13 +205,16 @@ function PlanningPage() {
                 <span className="min-w-0 flex-1">
                   <b className="block text-[14.5px]">Partir d'une liste conseillée</b>
                   <span className="text-[12.5px] text-v3-muted">
-                    Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout modifier.
+                    Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout
+                    modifier.
                   </span>
                 </span>
               </span>
               <button
                 type="button"
-                onClick={() => org.setPlanning({ tasks: suggestedTasks(event.family, event.eventDate) })}
+                onClick={() =>
+                  org.setPlanning({ tasks: suggestedTasks(event.family, event.eventDate) })
+                }
                 className="mt-3 flex h-11 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[14.5px] font-bold"
               >
                 Ajouter la liste conseillée
@@ -202,12 +223,18 @@ function PlanningPage() {
           )}
 
           {groups.length === 0 && filter !== "toutes" && (
-            <p className="mt-6 text-center text-[13.5px] text-v3-muted">Aucune tâche pour ce filtre.</p>
+            <p className="mt-6 text-center text-[13.5px] text-v3-muted">
+              Aucune tâche pour ce filtre.
+            </p>
           )}
 
           {groups.map((g) => (
             <section key={g.key}>
-              <h2 className={`mt-5 mb-1 text-[16px] font-bold ${g.key === "late" ? "text-framboise-700" : ""}`}>{g.label}</h2>
+              <h2
+                className={`mt-5 mb-1 text-[16px] font-bold ${g.key === "late" ? "text-framboise-700" : ""}`}
+              >
+                {g.label}
+              </h2>
               <div className="rounded-feuille border border-v3-border bg-white px-3.5">
                 {g.rows.map((r, i) =>
                   r.kind === "user" ? (
@@ -221,7 +248,13 @@ function PlanningPage() {
                       onOpen={() => openSheet(r.task.id)}
                     />
                   ) : (
-                    <AutoTaskRow key={r.task.id} id={id} task={r.task} first={i === 0} today={today} />
+                    <AutoTaskRow
+                      key={r.task.id}
+                      id={id}
+                      task={r.task}
+                      first={i === 0}
+                      today={today}
+                    />
                   ),
                 )}
               </div>
@@ -350,11 +383,19 @@ function UserTaskRow({
       >
         <CheckCircle done={task.done} />
       </button>
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left"
+      >
         <span className="min-w-0 flex-1">
-          <b className={`block text-[14.5px] ${task.done ? "text-v3-muted line-through" : ""}`}>{task.title}</b>
+          <b className={`block text-[14.5px] ${task.done ? "text-v3-muted line-through" : ""}`}>
+            {task.title}
+          </b>
           <span className="mt-1.5 flex items-center gap-2">
-            <span className={`text-[12px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}>
+            <span
+              className={`text-[12px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}
+            >
               {dateLabel(task.dueDate, today)}
             </span>
             {task.category && (
@@ -378,31 +419,48 @@ function UserTaskRow({
   );
 }
 
-function AutoTaskRow({ id, task, first, today }: { id: string; task: AutoTask; first: boolean; today: string }) {
-  const late = !task.done && !!task.dueDate && task.dueDate < today;
+function AutoTaskRow({
+  id,
+  task,
+  first,
+  today,
+}: {
+  id: string;
+  task: Milestone;
+  first: boolean;
+  today: string;
+}) {
+  const link = milestoneLink(task, id);
+  const title = task.done ? task.doneLabel : task.title;
   return (
     <Link
-      to={TARGET_ROUTES[task.target]}
+      to={link.to}
       params={{ id }}
+      search={link.search as never}
       className={`flex items-start gap-1.5 py-1.5 ${first ? "" : "border-t border-[#F1ECE8]"}`}
-      aria-label={`${task.title}${task.done ? ", fait" : ", à faire"}. Ouvrir.`}
+      aria-label={`${title}${task.done ? ", fait" : ", à faire"}. Ouvrir.`}
     >
       <span className="-ml-2 grid size-11 shrink-0 place-items-center">
         <CheckCircle done={task.done} />
       </span>
       <span className="flex min-w-0 flex-1 items-start gap-2 py-2">
         <span className="min-w-0 flex-1">
-          <b className={`block text-[14.5px] ${task.done ? "text-v3-muted line-through" : ""}`}>{task.title}</b>
+          <b className={`block text-[14.5px] ${task.done || task.blocked ? "text-v3-muted" : ""}`}>
+            {title}
+          </b>
           <span className="mt-1.5 flex items-center gap-2">
-            <span className={`text-[12px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}>
-              {dateLabel(task.dueDate, today)}
+            <span className="text-[12px] font-semibold text-v3-muted">
+              {task.blocked && !task.done ? "Plus tard" : dateLabel(task.dueDate, today)}
             </span>
             <span className="inline-flex h-[22px] items-center rounded-pilule bg-[#FDF0F3] px-2 text-[11.5px] font-bold text-framboise-700">
               MonInvit
             </span>
           </span>
         </span>
-        <span className="grid size-[26px] shrink-0 place-items-center rounded-pilule bg-[#F1ECE8] text-v3-muted" aria-hidden="true">
+        <span
+          className="grid size-[26px] shrink-0 place-items-center rounded-pilule bg-[#F1ECE8] text-v3-muted"
+          aria-hidden="true"
+        >
           <Sparkles size={13} strokeWidth={2} />
         </span>
       </span>
@@ -471,7 +529,9 @@ function TaskSheet({
       done: task?.done ?? false,
     };
     onSave({
-      tasks: task ? planning.tasks.map((t) => (t.id === task.id ? next : t)) : [...planning.tasks, next],
+      tasks: task
+        ? planning.tasks.map((t) => (t.id === task.id ? next : t))
+        : [...planning.tasks, next],
     });
   };
 
@@ -494,7 +554,12 @@ function TaskSheet({
         />
       </Field>
       <Field label="Échéance">
-        <input type="date" className={inputClass} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+        <input
+          type="date"
+          className={inputClass}
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+        />
       </Field>
       <ChoiceChips
         label="Qui s'en occupe"

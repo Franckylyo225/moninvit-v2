@@ -13,7 +13,10 @@ import type { BudgetData, PlanningData } from "@/lib/organisation";
  */
 
 const money = z.number().int().min(0).max(10_000_000_000);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .nullable();
 
 const budgetSchema = z.object({
   categories: z
@@ -68,6 +71,8 @@ export interface OrganisationData {
     pendingCount: number;
     tableCount: number;
     placedCount: number;
+    /** Invités qui ont confirmé et n'ont pas encore de table. */
+    confirmedUnplaced: number;
     guestbookCount: number;
     latestGuestbook: string | null;
   };
@@ -103,7 +108,12 @@ export const getOrganisationData = createServerFn({ method: "GET" })
       db
         .select({ message: schema.guestbookMessages.message })
         .from(schema.guestbookMessages)
-        .where(and(eq(schema.guestbookMessages.eventId, event.id), eq(schema.guestbookMessages.isApproved, true)))
+        .where(
+          and(
+            eq(schema.guestbookMessages.eventId, event.id),
+            eq(schema.guestbookMessages.isApproved, true),
+          ),
+        )
         .orderBy(desc(schema.guestbookMessages.createdAt)),
     ]);
 
@@ -115,10 +125,14 @@ export const getOrganisationData = createServerFn({ method: "GET" })
     }
     let confirmedCount = 0;
     let pendingCount = 0;
+    let confirmedUnplaced = 0;
     for (const g of guests) {
       const a = answer.get(g.name.toLowerCase());
       if (a === undefined) pendingCount++;
-      else if (a) confirmedCount++;
+      else if (a) {
+        confirmedCount++;
+        if (!g.tableId) confirmedUnplaced++;
+      }
     }
 
     const settings = (event.settings ?? {}) as Record<string, unknown>;
@@ -138,6 +152,7 @@ export const getOrganisationData = createServerFn({ method: "GET" })
         pendingCount,
         tableCount: tables.length,
         placedCount: guests.filter((g) => g.tableId).length,
+        confirmedUnplaced,
         guestbookCount: messages.length,
         latestGuestbook: premium ? (messages[0]?.message ?? null) : null,
       },

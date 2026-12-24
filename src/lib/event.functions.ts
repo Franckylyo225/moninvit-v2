@@ -1643,7 +1643,13 @@ export interface DashboardData {
   pendingCount: number;
   pageViews: number;
   premiumFeatures: string[];
-  checklistSteps: Array<{ key: string; label: string; done: boolean }>;
+  /** Faits pour « Votre préparation » (voir lib/preparation.ts). */
+  prep: {
+    budgetPlanned: number;
+    planningTaskCount: number;
+    tableCount: number;
+    confirmedUnplaced: number;
+  };
 }
 
 export const getDashboardData = createServerFn({ method: "GET" })
@@ -1655,7 +1661,7 @@ export const getDashboardData = createServerFn({ method: "GET" })
 
     // Cinq lectures indépendantes : en parallèle plutôt qu'en file. Le filtre
     // propriétaire porte sur l'événement ; sans lui, tout le reste est jeté.
-    const [[event], guests, rsvps, ceremonies, [pvRow]] = await Promise.all([
+    const [[event], guests, rsvps, ceremonies, [pvRow], [tableRow]] = await Promise.all([
       db
         .select()
         .from(schema.events)
@@ -1668,6 +1674,10 @@ export const getDashboardData = createServerFn({ method: "GET" })
         .select({ count: sql<number>`count(*)` })
         .from(schema.pageViews)
         .where(eq(schema.pageViews.eventId, data.eventId)),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(schema.seatingTables)
+        .where(eq(schema.seatingTables.eventId, data.eventId)),
     ]);
     if (!event) return null;
 
@@ -1685,6 +1695,7 @@ export const getDashboardData = createServerFn({ method: "GET" })
     let confirmedHeads = 0;
     let declinedCount = 0;
     let pendingCount = 0;
+    let confirmedUnplaced = 0;
     for (const g of guests) {
       const r = rsvpByGuest.get(g.name.toLowerCase());
       if (!r) {
@@ -1694,6 +1705,7 @@ export const getDashboardData = createServerFn({ method: "GET" })
       if (r.attending) {
         confirmedCount++;
         confirmedHeads += 1 + r.companions;
+        if (!g.tableId) confirmedUnplaced++;
       } else declinedCount++;
     }
 
@@ -1705,19 +1717,21 @@ export const getDashboardData = createServerFn({ method: "GET" })
     if (event.storyEnabled) premiumFeatures.push("Notre histoire");
     if (event.galleryEnabled) premiumFeatures.push("Galerie");
 
-    const checklistSteps = [
-      {
-        key: "ceremonies",
-        label: `Programme : ${ceremonies.length} étape${ceremonies.length > 1 ? "s" : ""}`,
-        done: ceremonies.length > 0,
-      },
-      {
-        key: "guests",
-        label: `${guests.length} invité${guests.length > 1 ? "s" : ""} ajouté${guests.length > 1 ? "s" : ""}`,
-        done: guests.length > 0,
-      },
-      { key: "publish", label: "Publier et partager le lien", done: event.isPublished },
-    ];
+    // Budget et planning vivent dans `settings` ; on ne lit que les deux
+    // chiffres utiles, et seulement en Premium (ailleurs, l'étape n'existe pas).
+    const settings = (event.settings ?? {}) as {
+      budget?: { categories?: Array<{ planned?: unknown }> };
+      planning?: { tasks?: unknown[] };
+    };
+    const premium = event.tier === "premium";
+    const budgetPlanned = premium
+      ? (settings.budget?.categories ?? []).reduce(
+          (sum, c) => sum + (typeof c?.planned === "number" && c.planned > 0 ? c.planned : 0),
+          0,
+        )
+      : 0;
+    const planningTaskCount =
+      premium && Array.isArray(settings.planning?.tasks) ? settings.planning.tasks.length : 0;
 
     return {
       guestCount: guests.length,
@@ -1729,7 +1743,12 @@ export const getDashboardData = createServerFn({ method: "GET" })
       pendingCount,
       pageViews: Number(pvRow?.count ?? 0),
       premiumFeatures,
-      checklistSteps,
+      prep: {
+        budgetPlanned,
+        planningTaskCount,
+        tableCount: Number(tableRow?.count ?? 0),
+        confirmedUnplaced,
+      },
     } as DashboardData;
   });
 

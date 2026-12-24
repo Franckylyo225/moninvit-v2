@@ -33,7 +33,11 @@ export const eventKey = (id: string) => ["event", id] as const;
 export const dashboardQuery = (id: string) =>
   queryOptions({
     queryKey: [...eventKey(id), "dashboard"],
-    queryFn: async () => (await getDashboardData({ data: { eventId: id } })) as DashboardData | null,
+    queryFn: async () =>
+      (await getDashboardData({ data: { eventId: id } })) as DashboardData | null,
+    // Le cache s'affiche aussitôt, mais on relit à chaque visite : « Votre
+    // préparation » doit refléter ce qui vient d'être fait (budget, tables…).
+    staleTime: 0,
   });
 
 export const guestsQuery = (id: string) =>

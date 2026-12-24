@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Clock, LayoutGrid, Sparkles, Users, Wallet } from "lucide-react";
+import { BookOpen, CalendarClock, Clock, LayoutGrid, Sparkles, Wallet } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { offerQuery } from "@/lib/event-queries";
 import { formatPrice } from "@/lib/offer.functions";
@@ -108,7 +108,6 @@ const BENEFITS: Array<{
     title: "Budget et planning",
     sub: "Dépenses et tâches au même endroit",
   },
-  { id: "guests", icon: Users, title: "Invités illimités", sub: "Et relances WhatsApp" },
   { id: "online", icon: Clock, title: "En ligne 12 mois", sub: "Votre page devient un souvenir" },
 ];
 

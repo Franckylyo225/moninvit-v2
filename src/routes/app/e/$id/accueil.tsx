@@ -1,10 +1,38 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, Eye, Sparkles, Pencil, BookOpen, Share2, QrCode, MoreHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Eye,
+  Sparkles,
+  Pencil,
+  BookOpen,
+  QrCode,
+  MoreHorizontal,
+  X,
+} from "lucide-react";
+import { StepRow } from "@/components/organisation/StepRow";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { dashboardQuery, offerQuery } from "@/lib/event-queries";
 import { formatPrice } from "@/lib/offer.functions";
 import { ChecklistSkeleton, SkeletonRegion, StatTilesSkeleton } from "@/components/app/skeletons";
+import { todayIso } from "@/lib/organisation";
+import {
+  dueLabel,
+  isPast,
+  milestoneLink,
+  milestoneProgress,
+  milestones,
+  nextMilestones,
+  premiumFirstStep,
+  premiumSuggestion,
+  TOOL_LABEL,
+  type Milestone,
+  type PrepFacts,
+  type PremiumTool,
+} from "@/lib/preparation";
 
 export const Route = createFileRoute("/app/e/$id/accueil")({
   head: () => ({ meta: [{ title: "Tableau de bord — MonInvit" }] }),
@@ -16,22 +44,37 @@ export const Route = createFileRoute("/app/e/$id/accueil")({
 });
 
 const SeatingIcon = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <circle cx="12" cy="12" r="4" /><circle cx="12" cy="3.5" r="1.5" /><circle cx="12" cy="20.5" r="1.5" /><circle cx="3.5" cy="12" r="1.5" /><circle cx="20.5" cy="12" r="1.5" />
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="12" cy="3.5" r="1.5" />
+    <circle cx="12" cy="20.5" r="1.5" />
+    <circle cx="3.5" cy="12" r="1.5" />
+    <circle cx="20.5" cy="12" r="1.5" />
   </svg>
 );
 
 function DashboardPage() {
-  const { event } = useEditorEvent();
+  const { event, ceremonies } = useEditorEvent();
   const { id } = Route.useParams();
 
   // L'en-tête vient du gabarit (déjà chargé) : seuls les chiffres attendent.
   const { data, isPending: loading } = useQuery(dashboardQuery(id));
 
   const isMariage = event.family === "mariage";
-  const title = event.partner1Name && event.partner2Name
-    ? `${event.partner1Name} & ${event.partner2Name}`
-    : event.partner1Name || "Mon événement";
+  const title =
+    event.partner1Name && event.partner2Name
+      ? `${event.partner1Name} & ${event.partner2Name}`
+      : event.partner1Name || "Mon événement";
 
   const eventDate = event.eventDate
     ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
@@ -55,8 +98,31 @@ function DashboardPage() {
     offer ? (offer.tier === "standard" ? offer.upgradePrice : offer.prices.premium) : null,
   );
 
-  const checklistSteps = data?.checklistSteps || [];
-  const doneCount = checklistSteps.filter((s) => s.done).length;
+  // « Votre préparation » : mêmes étapes et même avancement que la page
+  // Organisation (lib/preparation.ts).
+  const today = todayIso();
+  const facts: PrepFacts | null = data
+    ? {
+        eventDate: event.eventDate ?? null,
+        family: event.family,
+        tier: (event.tier ?? null) as PrepFacts["tier"],
+        isPublished: !!event.isPublished,
+        ceremonyCount: ceremonies.length,
+        guestCount: data.guestCount,
+        pendingCount: data.pendingCount,
+        confirmedCount: data.confirmedCount,
+        ...data.prep,
+      }
+    : null;
+  const steps = facts ? milestones(facts) : [];
+  const progress = milestoneProgress(steps);
+  const upNext = nextMilestones(steps, facts?.eventDate ?? null, today);
+  const doneSteps = steps.filter((m) => m.done);
+  const past = isPast(event.eventDate ?? null, today);
+  const firstStep = facts ? premiumFirstStep(facts, today) : null;
+  const suggestion = facts ? premiumSuggestion(facts, today) : null;
+  const [dismissed, dismiss] = useDismissed(id);
+  const [showDone, setShowDone] = useState(false);
 
   const shortcuts = [
     { label: "Plan de table", Icon: SeatingIcon, to: `/app/e/${id}/plan-de-table`, premium: true },
@@ -74,7 +140,9 @@ function DashboardPage() {
         style={{
           height: 280,
           // Sans couverture : fond sombre, pour que les textes blancs restent lisibles.
-          background: event.heroImageUrl ? "#16110F" : "linear-gradient(160deg,#4A3B35 0%,#16110F 100%)",
+          background: event.heroImageUrl
+            ? "#16110F"
+            : "linear-gradient(160deg,#4A3B35 0%,#16110F 100%)",
         }}
       >
         {event.heroImageUrl && (
@@ -113,7 +181,10 @@ function DashboardPage() {
         {/* Bottom content */}
         <div className="absolute inset-x-4.5 bottom-4 flex items-end gap-3">
           <div className="min-w-0 flex-1 text-white">
-            <span className="block font-titre text-[29px] font-bold leading-[1.05]" style={{ textShadow: "0 2px 14px rgba(0,0,0,.35)" }}>
+            <span
+              className="block font-titre text-[29px] font-bold leading-[1.05]"
+              style={{ textShadow: "0 2px 14px rgba(0,0,0,.35)" }}
+            >
               {title}
             </span>
             <span className="text-[13px] opacity-90">
@@ -144,10 +215,14 @@ function DashboardPage() {
             <div className="h-1.5 flex-1 overflow-hidden rounded-pilule bg-white/30">
               <div
                 className="h-full rounded-pilule bg-white transition-all"
-                style={{ width: `${checklistSteps.length > 0 ? (doneCount / checklistSteps.length) * 100 : 0}%` }}
+                style={{ width: `${progress.pct}%` }}
               />
             </div>
-            {!loading && <span className="text-[12.5px] font-bold">{doneCount}/{checklistSteps.length}</span>}
+            {!loading && progress.total > 0 && (
+              <span className="text-[12.5px] font-bold">
+                {progress.done}/{progress.total}
+              </span>
+            )}
             <Link
               to="/app/e/$id/offre"
               params={{ id }}
@@ -156,6 +231,45 @@ function DashboardPage() {
             >
               Publier
             </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Premium actif, aucun outil encore ouvert : une première action. */}
+      {event.isPublished && firstStep && !dismissed.has("first-step") && (
+        <div className="relative mt-3.5 overflow-hidden rounded-[26px] bg-framboise-500 px-4.5 pt-4.5 pb-4 text-white">
+          <div className="pointer-events-none absolute -top-[30px] -right-[30px] size-[140px] rounded-pilule border-[22px] border-white/12" />
+          <button
+            type="button"
+            onClick={() => dismiss("first-step")}
+            aria-label="Masquer cette suggestion"
+            className="absolute top-2 right-2 grid size-11 place-items-center rounded-pilule text-white/85"
+          >
+            <X size={18} strokeWidth={2} />
+          </button>
+          <span className="text-[12px] font-bold tracking-wider opacity-90">PREMIUM EST ACTIF</span>
+          <b className="mt-1.5 block pr-8 text-[21px] leading-[1.15] tracking-tight">
+            {firstStep.title}
+          </b>
+          <p className="mt-1.5 text-[13.5px] leading-snug opacity-90">{firstStep.text}</p>
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              to={`/app/e/$id/${firstStep.tool}`}
+              params={{ id }}
+              className="inline-flex h-[44px] items-center rounded-pilule bg-v3-ink px-4.5 text-[14px] font-bold text-white"
+            >
+              {firstStep.cta}
+            </Link>
+            {firstStep.others.map((t) => (
+              <Link
+                key={t}
+                to={`/app/e/$id/${t}`}
+                params={{ id }}
+                className="inline-flex h-11 items-center text-[13.5px] font-bold underline underline-offset-[3px]"
+              >
+                {TOOL_LABEL[t]}
+              </Link>
+            ))}
           </div>
         </div>
       )}
@@ -196,9 +310,7 @@ function DashboardPage() {
             className="flex flex-col gap-0.5 rounded-feuille border border-v3-border bg-white px-3.5 py-3.5"
           >
             <span className="text-[12.5px] font-semibold text-v3-muted">Aperçus</span>
-            <b className="mt-2 text-[26px] leading-none tracking-tight">
-              {data.pageViews || "—"}
-            </b>
+            <b className="mt-2 text-[26px] leading-none tracking-tight">{data.pageViews || "—"}</b>
             <span className="text-[11.5px] text-v3-muted">
               {data.pageViews > 0 ? "visites" : "lien de relecture"}
             </span>
@@ -216,7 +328,10 @@ function DashboardPage() {
           {isPremium ? "Premium actif" : premiumPrice ? `Premium · ${premiumPrice}` : "Premium"}
         </span>
       </div>
-      <div className="-mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1.5 scrollbar-none" style={{ scrollSnapType: "x mandatory", scrollPadding: "0 20px" }}>
+      <div
+        className="-mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1.5 scrollbar-none"
+        style={{ scrollSnapType: "x mandatory", scrollPadding: "0 20px" }}
+      >
         {shortcuts.map((s) => (
           <Link
             key={s.label}
@@ -237,37 +352,146 @@ function DashboardPage() {
         ))}
       </div>
 
-      {/* Preparation checklist */}
+      {/* Votre préparation */}
       {loading && <ChecklistSkeleton />}
-      {checklistSteps.length > 0 && (
-        <>
+      {facts && steps.length > 0 && (
+        <section aria-labelledby="prep-title">
           <div className="mt-6 flex items-center justify-between">
-            <h2 className="text-[18px] font-bold tracking-tight">Votre préparation</h2>
-            <span className="text-[13px] font-semibold text-v3-muted">{doneCount} sur {checklistSteps.length}</span>
+            <h2 id="prep-title" className="text-[18px] font-bold tracking-tight">
+              Votre préparation
+            </h2>
+            <span className="text-[13px] font-semibold text-v3-muted">
+              {progress.done} sur {progress.total}
+            </span>
           </div>
-          <div className="mt-2.5 rounded-feuille border border-v3-border bg-white px-4">
-            {checklistSteps.map((step, i) => (
-              <div
-                key={step.key}
-                className={`flex items-center gap-3 py-3.5 ${i > 0 ? "border-t border-[#F1ECE8]" : ""}`}
-              >
-                <span className={`grid size-7 shrink-0 place-items-center rounded-pilule ${
-                  step.done ? "bg-v3-ink text-white" : "border-2 border-dashed border-v3-border-soft"
-                }`}>
-                  {step.done && <Check size={14} strokeWidth={3} />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[15px]">{step.label}</b>
-                  {(step as any).subtitle && (
-                    <span className="text-[12.5px] text-v3-muted">{(step as any).subtitle}</span>
-                  )}
-                </span>
-                <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-v3-hover" />
-              </div>
+          <div className="mt-2.5 overflow-hidden rounded-feuille border border-v3-border bg-white">
+            {upNext.map((m, i) => (
+              <StepRow key={m.id} id={id} m={m} first={i === 0} today={today} />
             ))}
+            {upNext.length === 0 && (
+              <p className="px-4 py-4 text-[14px] text-v3-muted">
+                {past
+                  ? "Votre événement est passé. Vos listes restent disponibles dans Organisation."
+                  : progress.done === progress.total
+                    ? "Tout est prêt. Il ne reste qu'à profiter de votre événement."
+                    : "Les prochaines étapes arrivent avec les réponses de vos invités."}
+              </p>
+            )}
+            {doneSteps.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowDone((v) => !v)}
+                  aria-expanded={showDone}
+                  className="flex min-h-[48px] w-full items-center gap-2 border-t border-[#F1ECE8] px-4 text-left text-[13.5px] font-semibold text-v3-muted"
+                >
+                  <span className="flex-1">
+                    {doneSteps.length} étape{doneSteps.length > 1 ? "s" : ""} faite
+                    {doneSteps.length > 1 ? "s" : ""}
+                  </span>
+                  <ChevronDown
+                    size={17}
+                    strokeWidth={2}
+                    className={`transition-transform ${showDone ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {showDone &&
+                  doneSteps.map((m) => (
+                    <StepRow key={m.id} id={id} m={m} first={false} today={today} />
+                  ))}
+              </>
+            )}
           </div>
-        </>
+          <Link
+            to="/app/e/$id/organisation"
+            params={{ id }}
+            hash="etapes"
+            className="mt-1 inline-flex h-11 items-center text-[13.5px] font-bold text-v3-ink underline underline-offset-[3px]"
+          >
+            Voir toute l'organisation
+          </Link>
+
+          {/* Standard : une suggestion Premium, discrète, qui se ferme. */}
+          {suggestion && !dismissed.has(`suggest-${suggestion.tool}`) && (
+            <PremiumHint
+              id={id}
+              tool={suggestion.tool}
+              title={suggestion.title}
+              text={suggestion.text}
+              onClose={() => dismiss(`suggest-${suggestion.tool}`)}
+            />
+          )}
+        </section>
       )}
     </div>
   );
+}
+
+/** Une étape : toute la ligne mène à l'endroit où l'on agit. */
+/** Suggestion Premium pour un événement Standard : signal champagne, jamais un bouton d'action. */
+function PremiumHint({
+  id,
+  tool,
+  title,
+  text,
+  onClose,
+}: {
+  id: string;
+  tool: PremiumTool;
+  title: string;
+  text: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="relative mt-3 rounded-feuille border border-v3-border bg-white py-3.5 pr-12 pl-4">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Masquer cette suggestion"
+        className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-pilule text-v3-muted"
+      >
+        <X size={17} strokeWidth={2} />
+      </button>
+      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-v3-muted">
+        <span className="grid size-[18px] place-items-center rounded-pilule bg-v3-gold text-v3-ink">
+          <Sparkles size={10} strokeWidth={2.4} />
+        </span>
+        Avec Premium
+      </span>
+      <b className="mt-1 block text-[15px] leading-snug">{title}</b>
+      <p className="mt-0.5 text-[13px] leading-snug text-v3-muted">{text}</p>
+      <Link
+        to={`/app/e/$id/${tool}`}
+        params={{ id }}
+        className="mt-1 inline-flex h-11 items-center text-[13.5px] font-bold text-v3-ink underline underline-offset-[3px]"
+      >
+        Découvrir
+      </Link>
+    </div>
+  );
+}
+
+/** Suggestions fermées par l'organisateur, gardées sur cet appareil. */
+function useDismissed(eventId: string): [Set<string>, (key: string) => void] {
+  const storageKey = `moninvit.prep.dismissed.${eventId}`;
+  const [set, setSet] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      setSet(new Set(raw ? (JSON.parse(raw) as string[]) : []));
+    } catch {
+      /* stockage indisponible : rien n'est masqué */
+    }
+  }, [storageKey]);
+  const dismiss = (key: string) =>
+    setSet((prev) => {
+      const next = new Set(prev).add(key);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...next]));
+      } catch {
+        /* sans stockage, la suggestion revient au prochain passage */
+      }
+      return next;
+    });
+  return [set, dismiss];
 }

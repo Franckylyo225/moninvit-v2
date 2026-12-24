@@ -1,6 +1,6 @@
 import { Drawer } from "vaul";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarClock, Globe, LayoutGrid, Palette, Rows3, Users, X } from "lucide-react";
+import { CalendarClock, Globe, LayoutGrid, Palette, Rows3, X } from "lucide-react";
 import { formatPrice } from "@/lib/offer.functions";
 import { PremiumPill } from "@/components/organisation/ui";
 
@@ -13,8 +13,11 @@ const BENEFITS = [
     title: "Budget et planning",
     text: "Toute l'organisation au même endroit",
   },
-  { icon: Users, title: "Invités illimités", text: "Et relances WhatsApp" },
-  { icon: Globe, title: "En ligne plus longtemps", text: "Votre page reste accessible après le jour J" },
+  {
+    icon: Globe,
+    title: "En ligne plus longtemps",
+    text: "Votre page reste accessible après le jour J",
+  },
 ];
 
 interface Props {

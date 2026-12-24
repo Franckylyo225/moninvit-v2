@@ -34,7 +34,16 @@ export interface BudgetData {
   expenses: BudgetExpense[];
 }
 
-export const BUDGET_COLORS = ["#16110F", "#E82050", "#C98A1B", "#1F8A55", "#3E66B0", "#8A4A6A", "#6B625E", "#B5552E"];
+export const BUDGET_COLORS = [
+  "#16110F",
+  "#E82050",
+  "#C98A1B",
+  "#1F8A55",
+  "#3E66B0",
+  "#8A4A6A",
+  "#6B625E",
+  "#B5552E",
+];
 
 export function defaultBudget(family: string): BudgetData {
   const labels = [
@@ -124,26 +133,6 @@ export const TASK_CATEGORIES = [
   "Autre",
 ];
 
-/** Faits sur l'événement qui cochent seules les tâches « MonInvit ». */
-export interface AutoTaskFacts {
-  isPublished: boolean;
-  ceremonyCount: number;
-  guestCount: number;
-  pendingCount: number;
-  tableCount: number;
-  unplacedCount: number;
-}
-
-export type AutoTaskTarget = "programme" | "invites" | "partage" | "plan-de-table";
-
-export interface AutoTask {
-  id: string;
-  title: string;
-  dueDate: string | null;
-  done: boolean;
-  target: AutoTaskTarget;
-}
-
 export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + days);
@@ -156,29 +145,6 @@ export function todayIso(): string {
   return local.toISOString().slice(0, 10);
 }
 
-export function autoTasks(eventDate: string | null, f: AutoTaskFacts): AutoTask[] {
-  const due = (days: number) => (eventDate ? addDays(eventDate, -days) : null);
-  return [
-    { id: "auto-programme", title: "Compléter le programme", dueDate: due(90), done: f.ceremonyCount > 0, target: "programme" },
-    { id: "auto-invites", title: "Ajouter vos invités", dueDate: due(75), done: f.guestCount > 0, target: "invites" },
-    { id: "auto-publier", title: "Publier la page et envoyer les invitations", dueDate: due(60), done: f.isPublished, target: "partage" },
-    {
-      id: "auto-relance",
-      title: "Relancer les invités sans réponse",
-      dueDate: due(30),
-      done: f.isPublished && f.guestCount > 0 && f.pendingCount === 0,
-      target: "invites",
-    },
-    {
-      id: "auto-plan",
-      title: "Finaliser le plan de table",
-      dueDate: due(7),
-      done: f.tableCount > 0 && f.guestCount > 0 && f.unplacedCount === 0,
-      target: "plan-de-table",
-    },
-  ];
-}
-
 /** Liste conseillée, en jours avant le jour J. */
 export function suggestedTasks(family: string, eventDate: string | null): PlanningTask[] {
   const rows: Array<[string, string, number]> = [
@@ -187,7 +153,9 @@ export function suggestedTasks(family: string, eventDate: string | null): Planni
     ["Choisir le traiteur", "Traiteur", 120],
     ["Réserver le photographe", "Photo", 120],
     ["Choisir les tenues", "Tenues", 90],
-    ...(family === "mariage" ? ([["Préparer la dot et le coutumier", "Dot", 60]] as Array<[string, string, number]>) : []),
+    ...(family === "mariage"
+      ? ([["Préparer la dot et le coutumier", "Dot", 60]] as Array<[string, string, number]>)
+      : []),
     ["Réserver le DJ et la sono", "Musique", 45],
     ["Confirmer le menu avec le traiteur", "Traiteur", 30],
     ["Essayage des tenues", "Tenues", 21],
@@ -204,12 +172,6 @@ export function suggestedTasks(family: string, eventDate: string | null): Planni
   }));
 }
 
-export function planningProgress(tasks: PlanningTask[], auto: AutoTask[]) {
-  const total = tasks.length + auto.length;
-  const done = tasks.filter((t) => t.done).length + auto.filter((t) => t.done).length;
-  return { total, done, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
-}
-
 // ---------------------------------------------------------------------------
 // Formats
 // ---------------------------------------------------------------------------
@@ -219,11 +181,17 @@ export function formatFcfa(n: number): string {
 }
 
 export function formatShortDate(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 export function daysBetween(fromIso: string, toIso: string): number {
-  return Math.round((new Date(`${toIso}T12:00:00`).getTime() - new Date(`${fromIso}T12:00:00`).getTime()) / 86_400_000);
+  return Math.round(
+    (new Date(`${toIso}T12:00:00`).getTime() - new Date(`${fromIso}T12:00:00`).getTime()) /
+      86_400_000,
+  );
 }
 
 export function newId(prefix: string): string {
