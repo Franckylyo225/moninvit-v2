@@ -111,7 +111,18 @@ export function trackPageView(path: string, title?: string) {
   });
 }
 
+/**
+ * `/theme-thumb/*` sert d'aperçu (vignettes, téléphone de l'accueil en iframe) :
+ * jamais de mesure d'audience ni de pixel, quel que soit le consentement.
+ */
+export function isPreviewRoute(
+  path: string = typeof window === "undefined" ? "" : window.location.pathname,
+) {
+  return path.startsWith("/theme-thumb/");
+}
+
 function applyConsent(categories: ConsentCategories) {
+  if (isPreviewRoute()) return;
   gtag("consent", "update", {
     analytics_storage: categories.analytics ? "granted" : "denied",
     ad_storage: categories.marketing ? "granted" : "denied",
