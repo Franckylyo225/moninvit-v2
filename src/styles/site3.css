@@ -272,3 +272,110 @@
   .site3 .s3mm-btn-a{top:66px;height:20px}.site3 .s3mm-btn-b{top:94px;height:32px}.site3 .s3mm-btn-c{top:88px;height:44px}
   .site3 .s3mm-track{animation-duration:55s}}
 @media (prefers-reduced-motion:reduce){.site3 .s3mm-track{animation:none}.site3 .s3mm{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.site3 .s3mm-row[aria-hidden=true]{display:none}}
+
+/* Page Modèles : les ouvertures, dans des téléphones dessinés */
+.site3 .s3op-grid{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:40px 28px}
+.site3 .s3op-grid li:nth-child(even){margin-top:36px}
+.site3 .s3op-card{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;color:#FFFFFF}
+.site3 .s3op-phone{position:relative;display:block;width:100%;max-width:232px;aspect-ratio:9/18.6;padding:7px;border-radius:42px;
+  background:linear-gradient(150deg,#F6F1EC 0%,#E4DBD3 45%,#F3EDE7 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 0 0 2.5px rgba(140,120,105,.18),0 2px 4px rgba(0,0,0,.18),0 34px 60px -26px rgba(0,0,0,.75);
+  transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.site3 .s3op-screen{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:35px;background:#2A2320;box-shadow:0 0 0 1.5px rgba(22,17,15,.85)}
+.site3 .s3op-screen .dc-op-thumb{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.site3 .s3op-screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 32%)}
+.site3 .s3op-island{position:absolute;z-index:3;top:9px;left:50%;width:64px;height:19px;margin-left:-32px;border-radius:12px;background:#0E0B0A}
+.site3 .s3op-play{position:absolute;z-index:4;right:-12px;bottom:34px;display:grid;place-items:center;width:46px;height:46px;border-radius:999px;
+  background:#FFFFFF;color:#E82050;box-shadow:0 10px 24px -8px rgba(0,0,0,.55),0 0 0 4px rgba(22,17,15,.35);transition:background .2s ease,color .2s ease,scale .2s ease}
+.site3 .s3op-play svg{margin-left:2px}
+.site3 .s3op-card b{margin-top:18px;font-size:15.5px}
+.site3 .s3op-meta{margin-top:3px;font-size:13px;line-height:1.4;color:#A99F99}
+@media (hover:hover){
+  .site3 .s3op-card:hover .s3op-phone{transform:translateY(-8px) rotate(-1.2deg)}
+  .site3 .s3op-card:hover .s3op-play{background:#E82050;color:#FFFFFF;scale:1.06}
+}
+.site3 .s3op-card:active .s3op-play{scale:.96}
+.site3 .s3op-card:focus-visible .s3op-phone{outline:3px solid #E82050;outline-offset:5px}
+.site3 .s3op-live{position:fixed;inset:0;z-index:9998;background:#16110F}
+.site3 .s3op-close{position:fixed;z-index:10000;top:max(16px,env(safe-area-inset-top));right:16px;height:44px;padding:0 18px;border:0;border-radius:999px;
+  background:rgba(22,17,15,.72);color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.site3 .s3op-close:focus-visible{outline:3px solid #E82050;outline-offset:3px}
+.site3 .s3op-premium{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(198,161,91,.55);color:#E3C88E;font-size:14px;font-weight:700;white-space:nowrap}
+.site3 .s3op-premium i{width:8px;height:8px;border-radius:8px;background:#C6A15B}
+@media (max-width:980px){.site3 .s3op-grid{grid-template-columns:repeat(2,1fr);gap:34px 18px}}
+@media (max-width:760px){.site3 .s3op-grid{margin-top:32px}.site3 .s3op-grid li:nth-child(even){margin-top:26px}
+  .site3 .s3op-phone{padding:5px;border-radius:32px}.site3 .s3op-screen{border-radius:27px}.site3 .s3op-island{top:7px;width:46px;height:14px;margin-left:-23px}
+  .site3 .s3op-play{width:44px;height:44px;right:-8px;bottom:24px}}
+@media (prefers-reduced-motion:reduce){.site3 .s3op-phone{transition:none}}
+
+/* Accueil : téléphone du hero (même cadre que la bande des modèles) */
+.site3 .s3hp{position:relative;display:block;width:270px;height:560px;padding:7px;border-radius:46px;
+  background:linear-gradient(150deg,#4A4643 0%,#1F1C1B 42%,#2E2A28 70%,#45413E 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 2.5px rgba(0,0,0,.35),0 2px 4px rgba(22,17,15,.18),0 40px 70px -30px rgba(22,17,15,.55)}
+.site3 .s3hp-screen{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:39px;background:#1E5A3C;box-shadow:0 0 0 1.5px #0E0B0A}
+.site3 .s3hp-screen img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.site3 .s3hp-screen iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;transition:opacity .6s ease;background:transparent}
+.site3 .s3hp-screen::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 32%)}
+.site3 .s3hp-island{position:absolute;z-index:3;top:10px;left:50%;width:78px;height:23px;margin-left:-39px;border-radius:14px;background:#0E0B0A}
+.site3 .s3hp-btn{position:absolute;width:3px;border-radius:2px;background:#3A3633}
+.site3 .s3hp-btn-a{left:-2px;top:110px;height:30px}
+.site3 .s3hp-btn-b{left:-2px;top:152px;height:52px}
+.site3 .s3hp-btn-c{right:-2px;top:142px;height:70px}
+@media (max-width:760px){.site3 .s3hp{width:240px;height:500px;padding:6px;border-radius:41px}.site3 .s3hp-screen{border-radius:35px}
+  .site3 .s3hp-island{top:9px;width:68px;height:20px;margin-left:-34px}}
+
+/* Accueil, « La solution » : téléphone graphite coupé par le bas de la carte */
+.site3 .s3sp-crop{position:relative;margin-top:auto;height:300px;overflow:hidden;display:flex;justify-content:center;padding-top:6px}
+.site3 .s3sp{position:relative;display:block;flex:none;width:236px;height:490px;padding:7px;border-radius:44px;
+  background:linear-gradient(150deg,#4A4643 0%,#1F1C1B 42%,#2E2A28 70%,#45413E 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 2.5px rgba(0,0,0,.35),0 2px 4px rgba(22,17,15,.14),0 26px 50px -24px rgba(22,17,15,.5);
+  transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.site3 .s3sp-screen{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:37px;box-shadow:0 0 0 1.5px #0E0B0A}
+.site3 .s3sp-status{position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:4px 22px 0 26px;font-size:12px;letter-spacing:-.01em}
+.site3 .s3sp-icons{display:inline-flex;align-items:center;gap:5px}
+.site3 .s3sp-screen img{position:absolute;left:0;right:0;top:36px;display:block;width:100%;height:calc(100% - 36px);object-fit:cover;object-position:top}
+.site3 .s3sp-screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 30%)}
+.site3 .s3sp-island{position:absolute;z-index:2;top:8px;left:50%;width:70px;height:21px;margin-left:-35px;border-radius:13px;background:#0E0B0A}
+.site3 .s3sp-btn{position:absolute;width:3px;border-radius:2px;background:#3A3633}
+.site3 .s3sp-btn-a{left:-2px;top:96px;height:26px}
+.site3 .s3sp-btn-b{left:-2px;top:134px;height:46px}
+.site3 .s3sp-btn-c{right:-2px;top:126px;height:62px}
+/* Bas de carte adouci : le téléphone s'y enfonce au lieu d'être tranché net */
+.site3 .s3sp-crop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.9))}
+@media (hover:hover){.site3 .card:hover .s3sp{transform:translateY(-10px)}}
+@media (max-width:760px){.site3 .s3sp-crop{height:250px}.site3 .s3sp{width:210px;height:436px;border-radius:40px;padding:6px}.site3 .s3sp-screen{border-radius:34px}}
+@media (prefers-reduced-motion:reduce){.site3 .s3sp{transition:none}}
+
+/* Accueil, « Le problème » : groupe WhatsApp dans le téléphone graphite coupé */
+.site3 .s3wa{position:relative;height:560px;overflow:hidden;border-radius:32px;display:flex;justify-content:center;padding-top:44px;
+  background:radial-gradient(120% 80% at 50% 0%,#3A2A24 0%,#221C19 60%)}
+.site3 .s3wa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;pointer-events:none;background:linear-gradient(180deg,rgba(34,28,25,0),#221C19)}
+.site3 .s3wa-phone{width:300px;height:640px;border-radius:50px;padding:8px}
+.site3 .s3wa-screen{border-radius:42px;background:#EFE7DD;display:flex;flex-direction:column}
+.site3 .s3wa-status{position:relative;flex:none;background:#F7F5F2;color:#16110F}
+.site3 .s3wa-head{flex:none;display:flex;align-items:center;gap:8px;padding:6px 14px 10px;background:#F7F5F2;color:#16110F;border-bottom:1px solid #E6DFD8}
+.site3 .s3wa-unread{font-size:13px;font-weight:600;color:#16110F}
+.site3 .s3wa-avatar{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:999px;background:#E82050}
+.site3 .s3wa-title{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.site3 .s3wa-title b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site3 .s3wa-sub{font-size:11.5px;color:#6B625E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site3 .s3wa.typing .s3wa-sub{color:#1E7B4F}
+.site3 .s3wa-chat{position:relative;flex:none;height:372px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:12px 10px 10px;
+  background-color:#EFE7DD;background-image:radial-gradient(rgba(120,95,70,.10) 1.2px,transparent 1.3px);background-size:14px 14px}
+.site3 .s3wa-msg,.site3 .s3wa-day{flex:none}
+.site3 .s3wa-input{flex:1;display:flex;align-items:flex-start;padding:8px 10px;background:#F7F5F2}
+.site3 .s3wa-input span{flex:1;height:36px;display:flex;align-items:center;padding:0 14px;border-radius:999px;background:#FFFFFF;color:#A39A95;font-size:13px}
+.site3 .s3wa-day{align-self:center;margin-bottom:4px;padding:3px 10px;border-radius:8px;background:#FFFFFF;color:#6B625E;font-size:11px;font-weight:600;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.site3 .s3wa-msg{max-width:84%;padding:5px 8px 6px;border-radius:10px;font-size:13px;line-height:1.35;color:#16110F;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.site3 .s3wa-msg.in{align-self:flex-start;background:#FFFFFF;border-top-left-radius:3px}
+.site3 .s3wa-msg.out{align-self:flex-end;background:#D9FDD3;border-top-right-radius:3px}
+.site3 .s3wa-from{display:block;font-size:11.5px;margin-bottom:1px}
+.site3 .s3wa-time{display:inline-flex;align-items:center;gap:3px;float:right;margin:6px 0 -3px 10px;font-size:10px;color:#8A807B}
+@media (prefers-reduced-motion:no-preference){
+  .site3 .s3wa-msg{transform-origin:left bottom;animation:s3wa-in .42s cubic-bezier(.2,.8,.2,1) both}
+  .site3 .s3wa-msg.out{transform-origin:right bottom}
+}
+@keyframes s3wa-in{from{opacity:0;translate:0 12px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+@media (max-width:760px){.site3 .s3wa{height:440px;padding-top:30px;border-radius:26px;margin-top:30px}
+  .site3 .s3wa-phone{width:260px;height:560px;border-radius:44px;padding:7px}.site3 .s3wa-screen{border-radius:37px}
+  .site3 .s3wa-msg{font-size:12.5px}.site3 .s3wa-chat{height:262px}}
