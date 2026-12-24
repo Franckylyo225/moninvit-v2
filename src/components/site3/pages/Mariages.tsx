@@ -2,6 +2,8 @@
 // Les retouches à la main sont possibles, mais une nouvelle conversion les écrase.
 /* eslint-disable */
 import { HeroThemePhone } from "@/components/site3/HeroThemePhone";
+import { SolutionPhone } from "@/components/site3/SolutionPhone";
+import { WeddingThemes } from "@/components/site3/WeddingThemes";
 import { Link } from "@tanstack/react-router";
 import { whatsappSupportUrl } from "@/lib/support-contact";
 import type { SitePrices } from "@/components/site3/prices";
@@ -235,148 +237,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               </svg>
             </Link>
           </div>
-          <div className="g c4 m2" style={{ marginTop: "44px", gap: "16px" }}>
-            <div>
-              <div
-                className="ph ph-mariage s3mariages4"
-                style={{ height: "380px", borderRadius: "28px", position: "relative" }}
-              >
-                <span
-                  className="pill"
-                  style={{
-                    position: "absolute",
-                    left: "14px",
-                    top: "14px",
-                    background: "#E82050",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  {"Premium"}
-                </span>
-                <div
-                  className="inv"
-                  style={{
-                    position: "absolute",
-                    left: "0",
-                    right: "0",
-                    bottom: "0",
-                    padding: "18px",
-                    borderRadius: "0 0 28px 28px",
-                    background: "linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  <span style={{ fontSize: "28px" }}>{"Aya & Konan"}</span>
-                </div>
-              </div>
-              <b style={{ display: "block", marginTop: "12px" }}>{"Arche aquarelle"}</b>
-            </div>
-            <div>
-              <div
-                className="ph ph-dot s3mariages5"
-                style={{ height: "380px", borderRadius: "28px", position: "relative" }}
-              >
-                <span
-                  className="pill"
-                  style={{
-                    position: "absolute",
-                    left: "14px",
-                    top: "14px",
-                    background: "#FFFFFF",
-                    color: "#16110F",
-                  }}
-                >
-                  {"Standard"}
-                </span>
-                <div
-                  className="inv"
-                  style={{
-                    position: "absolute",
-                    left: "0",
-                    right: "0",
-                    bottom: "0",
-                    padding: "18px",
-                    borderRadius: "0 0 28px 28px",
-                    background: "linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  <span style={{ fontSize: "28px" }}>{"Aya & Konan"}</span>
-                </div>
-              </div>
-              <b style={{ display: "block", marginTop: "12px" }}>{"Nikah"}</b>
-            </div>
-            <div>
-              <div
-                className="ph ph-gala s3mariages6"
-                style={{ height: "380px", borderRadius: "28px", position: "relative" }}
-              >
-                <span
-                  className="pill"
-                  style={{
-                    position: "absolute",
-                    left: "14px",
-                    top: "14px",
-                    background: "#E82050",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  {"Premium"}
-                </span>
-                <div
-                  className="inv"
-                  style={{
-                    position: "absolute",
-                    left: "0",
-                    right: "0",
-                    bottom: "0",
-                    padding: "18px",
-                    borderRadius: "0 0 28px 28px",
-                    background: "linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  <span style={{ fontSize: "28px" }}>{"Aya & Konan"}</span>
-                </div>
-              </div>
-              <b style={{ display: "block", marginTop: "12px" }}>{"Nuit bogolan"}</b>
-            </div>
-            <div>
-              <div
-                className="ph ph-resto s3mariages7"
-                style={{ height: "380px", borderRadius: "28px", position: "relative" }}
-              >
-                <span
-                  className="pill"
-                  style={{
-                    position: "absolute",
-                    left: "14px",
-                    top: "14px",
-                    background: "#FFFFFF",
-                    color: "#16110F",
-                  }}
-                >
-                  {"Standard"}
-                </span>
-                <div
-                  className="inv"
-                  style={{
-                    position: "absolute",
-                    left: "0",
-                    right: "0",
-                    bottom: "0",
-                    padding: "18px",
-                    borderRadius: "0 0 28px 28px",
-                    background: "linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  <span style={{ fontSize: "28px" }}>{"Aya & Konan"}</span>
-                </div>
-              </div>
-              <b style={{ display: "block", marginTop: "12px" }}>{"Ivoire classique"}</b>
-            </div>
-          </div>
+          <WeddingThemes />
         </div>
       </section>
       <section className="sec" style={{ paddingTop: "0" }}>
@@ -479,136 +340,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#FBF7F2",
-                      padding: "60px 20px 0",
-                    }}
-                  >
-                    <div className="inv" style={{ fontSize: "30px", textAlign: "center" }}>
-                      {"Programme"}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        letterSpacing: ".2em",
-                        textAlign: "center",
-                        color: "#9A7B4F",
-                        marginTop: "4px",
-                      }}
-                    >
-                      {"SAMEDI 14 FÉVRIER"}
-                    </div>
-                    <div style={{ display: "flex", gap: "14px", marginTop: "20px" }}>
-                      <div
-                        className="inv"
-                        style={{ fontSize: "24px", width: "50px", color: "#9A7B4F" }}
-                      >
-                        {"Ven."}
-                      </div>
-                      <div
-                        style={{ flex: "1", borderLeft: "1px solid #E6D9C6", paddingLeft: "14px" }}
-                      >
-                        <b style={{ fontSize: "14px" }}>{"La dot"}</b>
-                        <div style={{ fontSize: "12px", color: "#6B5A48" }}>
-                          {"Domicile familial, Angré"}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            color: "#E82050",
-                            fontWeight: "700",
-                            marginTop: "4px",
-                          }}
-                        >
-                          {"Itinéraire →"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: "14px", marginTop: "20px" }}>
-                      <div
-                        className="inv"
-                        style={{ fontSize: "24px", width: "50px", color: "#9A7B4F" }}
-                      >
-                        {"10 h"}
-                      </div>
-                      <div
-                        style={{ flex: "1", borderLeft: "1px solid #E6D9C6", paddingLeft: "14px" }}
-                      >
-                        <b style={{ fontSize: "14px" }}>{"Mariage civil"}</b>
-                        <div style={{ fontSize: "12px", color: "#6B5A48" }}>
-                          {"Mairie de Cocody"}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            color: "#E82050",
-                            fontWeight: "700",
-                            marginTop: "4px",
-                          }}
-                        >
-                          {"Itinéraire →"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: "14px", marginTop: "20px" }}>
-                      <div
-                        className="inv"
-                        style={{ fontSize: "24px", width: "50px", color: "#9A7B4F" }}
-                      >
-                        {"15 h"}
-                      </div>
-                      <div
-                        style={{ flex: "1", borderLeft: "1px solid #E6D9C6", paddingLeft: "14px" }}
-                      >
-                        <b style={{ fontSize: "14px" }}>{"Bénédiction"}</b>
-                        <div style={{ fontSize: "12px", color: "#6B5A48" }}>
-                          {"Paroisse Saint-Jean"}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            color: "#E82050",
-                            fontWeight: "700",
-                            marginTop: "4px",
-                          }}
-                        >
-                          {"Itinéraire →"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: "14px", marginTop: "20px" }}>
-                      <div
-                        className="inv"
-                        style={{ fontSize: "24px", width: "50px", color: "#9A7B4F" }}
-                      >
-                        {"19 h"}
-                      </div>
-                      <div
-                        style={{ flex: "1", borderLeft: "1px solid #E6D9C6", paddingLeft: "14px" }}
-                      >
-                        <b style={{ fontSize: "14px" }}>{"Réception"}</b>
-                        <div style={{ fontSize: "12px", color: "#6B5A48" }}>{"Hôtel Ivoire"}</div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            color: "#E82050",
-                            fontWeight: "700",
-                            marginTop: "4px",
-                          }}
-                        >
-                          {"Itinéraire →"}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-programme.jpg"
+                alt="Le programme d'un mariage sur la page d'invitation : la dot, la mairie, la bénédiction et la réception"
+                bar="#FBF4EE"
+                ink="#16110F"
+              />
             </div>
           </div>
           <div
@@ -632,136 +371,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#F6F3EF",
-                      padding: "56px 16px 0",
-                      fontSize: "12.5px",
-                    }}
-                  >
-                    <div style={{ fontSize: "18px", fontWeight: "800" }}>{"Votre réponse"}</div>
-                    <div style={{ color: "#8A807B", fontSize: "11.5px" }}>
-                      {"Aya & Konan · 14 février"}
-                    </div>
-                    <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
-                      <div style={{ flex: "1" }}>
-                        <div style={{ fontWeight: "700", fontSize: "11px", marginBottom: "4px" }}>
-                          {"Prénom"}
-                        </div>
-                        <div
-                          style={{
-                            height: "40px",
-                            borderRadius: "12px",
-                            background: "#FFFFFF",
-                            border: "1.5px solid #E6DFDA",
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0 10px",
-                            fontWeight: "600",
-                          }}
-                        >
-                          {"Mariam"}
-                        </div>
-                      </div>
-                      <div style={{ flex: "1" }}>
-                        <div style={{ fontWeight: "700", fontSize: "11px", marginBottom: "4px" }}>
-                          {"Nom"}
-                        </div>
-                        <div
-                          style={{
-                            height: "40px",
-                            borderRadius: "12px",
-                            background: "#FFFFFF",
-                            border: "1.5px solid #E6DFDA",
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0 10px",
-                            fontWeight: "600",
-                          }}
-                        >
-                          {"Koné"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ fontWeight: "700", fontSize: "11px", margin: "10px 0 4px" }}>
-                      {"Téléphone"}
-                    </div>
-                    <div
-                      style={{
-                        height: "40px",
-                        borderRadius: "12px",
-                        background: "#FFFFFF",
-                        border: "1.5px solid #E6DFDA",
-                        display: "flex",
-                        alignItems: "center",
-                        padding: "0 10px",
-                        fontWeight: "600",
-                      }}
-                    >
-                      {"🇨🇮 +225 · 07 08 41 26 48"}
-                    </div>
-                    <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                      <div
-                        style={{
-                          flex: "1",
-                          border: "2px solid #16110F",
-                          borderRadius: "14px",
-                          padding: "10px",
-                          background: "#FFFFFF",
-                        }}
-                      >
-                        <b>{"🥂 Oui, avec joie"}</b>
-                      </div>
-                      <div
-                        style={{
-                          flex: "1",
-                          border: "2px solid #EEE8E3",
-                          borderRadius: "14px",
-                          padding: "10px",
-                          background: "#FFFFFF",
-                          opacity: ".7",
-                        }}
-                      >
-                        <b>{"Je ne pourrai pas"}</b>
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        borderRadius: "14px",
-                        padding: "10px 12px",
-                        marginTop: "10px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span>{"Nombre de personnes"}</span>
-                      <b style={{ fontSize: "18px" }}>{"− 2 +"}</b>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "14px",
-                        height: "44px",
-                        borderRadius: "999px",
-                        background: "#E82050",
-                        color: "#FFFFFF",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {"Envoyer ma réponse"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-reponse.jpg"
+                alt="Le formulaire de réponse : prénom, nom, présence et cérémonies"
+                bar="#F6F3EE"
+                ink="#16110F"
+              />
             </div>
             <div className="s3m">
               <div className="row" style={{ gap: "10px" }}>
@@ -830,7 +447,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Rappel automatique sur WhatsApp"}
+                  {"Relance des retardataires sur WhatsApp"}
                 </span>
               </div>
             </div>
@@ -901,7 +518,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Rappel automatique sur WhatsApp"}
+                  {"Relance des retardataires sur WhatsApp"}
                 </span>
               </div>
             </div>
@@ -917,136 +534,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#F6F3EF",
-                      padding: "56px 16px 0",
-                      fontSize: "12.5px",
-                    }}
-                  >
-                    <div style={{ fontSize: "18px", fontWeight: "800" }}>{"Votre réponse"}</div>
-                    <div style={{ color: "#8A807B", fontSize: "11.5px" }}>
-                      {"Aya & Konan · 14 février"}
-                    </div>
-                    <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
-                      <div style={{ flex: "1" }}>
-                        <div style={{ fontWeight: "700", fontSize: "11px", marginBottom: "4px" }}>
-                          {"Prénom"}
-                        </div>
-                        <div
-                          style={{
-                            height: "40px",
-                            borderRadius: "12px",
-                            background: "#FFFFFF",
-                            border: "1.5px solid #E6DFDA",
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0 10px",
-                            fontWeight: "600",
-                          }}
-                        >
-                          {"Mariam"}
-                        </div>
-                      </div>
-                      <div style={{ flex: "1" }}>
-                        <div style={{ fontWeight: "700", fontSize: "11px", marginBottom: "4px" }}>
-                          {"Nom"}
-                        </div>
-                        <div
-                          style={{
-                            height: "40px",
-                            borderRadius: "12px",
-                            background: "#FFFFFF",
-                            border: "1.5px solid #E6DFDA",
-                            display: "flex",
-                            alignItems: "center",
-                            padding: "0 10px",
-                            fontWeight: "600",
-                          }}
-                        >
-                          {"Koné"}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ fontWeight: "700", fontSize: "11px", margin: "10px 0 4px" }}>
-                      {"Téléphone"}
-                    </div>
-                    <div
-                      style={{
-                        height: "40px",
-                        borderRadius: "12px",
-                        background: "#FFFFFF",
-                        border: "1.5px solid #E6DFDA",
-                        display: "flex",
-                        alignItems: "center",
-                        padding: "0 10px",
-                        fontWeight: "600",
-                      }}
-                    >
-                      {"🇨🇮 +225 · 07 08 41 26 48"}
-                    </div>
-                    <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                      <div
-                        style={{
-                          flex: "1",
-                          border: "2px solid #16110F",
-                          borderRadius: "14px",
-                          padding: "10px",
-                          background: "#FFFFFF",
-                        }}
-                      >
-                        <b>{"🥂 Oui, avec joie"}</b>
-                      </div>
-                      <div
-                        style={{
-                          flex: "1",
-                          border: "2px solid #EEE8E3",
-                          borderRadius: "14px",
-                          padding: "10px",
-                          background: "#FFFFFF",
-                          opacity: ".7",
-                        }}
-                      >
-                        <b>{"Je ne pourrai pas"}</b>
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        borderRadius: "14px",
-                        padding: "10px 12px",
-                        marginTop: "10px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
-                      <span>{"Nombre de personnes"}</span>
-                      <b style={{ fontSize: "18px" }}>{"− 2 +"}</b>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "14px",
-                        height: "44px",
-                        borderRadius: "999px",
-                        background: "#E82050",
-                        color: "#FFFFFF",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {"Envoyer ma réponse"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-reponse.jpg"
+                alt="Le formulaire de réponse : prénom, nom, présence et cérémonies"
+                bar="#F6F3EE"
+                ink="#16110F"
+              />
             </div>
           </div>
           <div
@@ -1100,7 +595,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Plan de table glisser-déposer"}
+                  {"Plan de table : vous placez chaque invité"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">
@@ -1152,240 +647,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#F6F3EF",
-                      padding: "56px 16px 0",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div style={{ fontSize: "12px", color: "#8A807B", fontWeight: "700" }}>
-                      {"BIENVENUE"}
-                    </div>
-                    <div style={{ fontSize: "20px", fontWeight: "800", marginTop: "4px" }}>
-                      {"Adjoua, vous êtes à la"}
-                    </div>
-                    <div
-                      style={{
-                        margin: "16px auto 0",
-                        width: "150px",
-                        height: "150px",
-                        borderRadius: "999px",
-                        background: "#16110F",
-                        color: "#FFFFFF",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <div style={{ fontSize: "12px", color: "#A39A95", letterSpacing: ".2em" }}>
-                        {"TABLE"}
-                      </div>
-                      <div style={{ fontSize: "64px", fontWeight: "800", lineHeight: "1" }}>
-                        {"7"}
-                      </div>
-                    </div>
-                    <div style={{ marginTop: "16px", fontSize: "13px", color: "#6B625E" }}>
-                      {"À droite de l'estrade, près de la piste"}
-                    </div>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(4,1fr)",
-                        gap: "8px",
-                        margin: "18px 10px 0",
-                      }}
-                    >
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"1"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"2"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"3"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"4"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"5"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"6"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E82050",
-                          color: "#FFFFFF",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"7"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"8"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"9"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"10"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"11"}
-                      </div>
-                      <div
-                        style={{
-                          aspectRatio: "1",
-                          borderRadius: "999px",
-                          background: "#E6DFDA",
-                          color: "#8A807B",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        {"12"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-table.jpg"
+                alt="La page « Trouvez votre table » : l'invité voit son numéro de table et le plan de la salle"
+                bar="#F6F3EE"
+                ink="#16110F"
+              />
             </div>
           </div>
           <div
@@ -1409,86 +678,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#F6F3EF",
-                      padding: "56px 14px 0",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        background: "#16110F",
-                        color: "#FFFFFF",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Aya & Konan"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Merci pour vos mots, on les lit en boucle ! »"}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        color: "#16110F",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Tante Adjoua"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Que votre maison soit toujours pleine de rires. »"}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        color: "#16110F",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Serge"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Konan, tu as enfin trouvé plus têtu que toi ! »"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-livre-or.jpg"
+                alt="Le livre d'or : les mots des invités pour les mariés"
+                bar="#F6F3EE"
+                ink="#16110F"
+              />
             </div>
             <div className="s3m">
               <div className="row" style={{ gap: "10px" }}>
@@ -1510,7 +707,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               </h2>
               <p className="lead" style={{ margin: "16px 0 0" }}>
                 {
-                  "Vos invités vous écrivent depuis l'invitation, avec une photo. Vous épinglez, masquez, et téléchargez le tout en PDF."
+                  "Vos invités vous écrivent depuis l'invitation. Vous validez, masquez, et téléchargez le tout en PDF."
                 }
               </p>
               <div
@@ -1592,7 +789,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               </h2>
               <p className="lead" style={{ margin: "16px 0 0" }}>
                 {
-                  "Vos invités vous écrivent depuis l'invitation, avec une photo. Vous épinglez, masquez, et téléchargez le tout en PDF."
+                  "Vos invités vous écrivent depuis l'invitation. Vous validez, masquez, et téléchargez le tout en PDF."
                 }
               </p>
               <div
@@ -1666,86 +863,14 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "260px", height: "520px" }}>
-                <div className="in">
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "#F6F3EF",
-                      padding: "56px 14px 0",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        background: "#16110F",
-                        color: "#FFFFFF",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Aya & Konan"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Merci pour vos mots, on les lit en boucle ! »"}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        color: "#16110F",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Tante Adjoua"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Que votre maison soit toujours pleine de rires. »"}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: "#FFFFFF",
-                        color: "#16110F",
-                        borderRadius: "18px",
-                        padding: "14px",
-                      }}
-                    >
-                      <b style={{ fontSize: "12.5px" }}>{"Serge"}</b>
-                      <div
-                        className="inv"
-                        style={{
-                          fontStyle: "italic",
-                          fontSize: "17px",
-                          lineHeight: "1.3",
-                          marginTop: "6px",
-                        }}
-                      >
-                        {"« Konan, tu as enfin trouvé plus têtu que toi ! »"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/mar-livre-or.jpg"
+                alt="Le livre d'or : les mots des invités pour les mariés"
+                bar="#F6F3EE"
+                ink="#16110F"
+              />
             </div>
           </div>
         </div>

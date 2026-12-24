@@ -2,6 +2,7 @@
 // Les retouches à la main sont possibles, mais une nouvelle conversion les écrase.
 /* eslint-disable */
 import { jumpTo } from "@/components/site3/jump";
+import { SolutionPhone } from "@/components/site3/SolutionPhone";
 import { Link } from "@tanstack/react-router";
 import { whatsappSupportUrl } from "@/lib/support-contact";
 import type { SitePrices } from "@/components/site3/prices";
@@ -520,7 +521,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Inscription avec nom, fonction et téléphone"}
+                  {"Réponse avec nom, téléphone et accompagnants"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">
@@ -557,116 +558,13 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone s3evenements13" style={{ width: "270px", height: "560px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#0E1838" }}></div>
-                  <div
-                    className="ph ph-gala"
-                    style={{ position: "absolute", inset: "0 0 55% 0", opacity: ".7" }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "linear-gradient(180deg,rgba(14,24,56,.2),#0E1838 45%)",
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "22px",
-                      right: "22px",
-                      top: "190px",
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        letterSpacing: ".3em",
-                        color: "#D9B878",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {"ATLANTIS PARTNERS"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{ fontSize: "36px", lineHeight: "1.02", marginTop: "8px" }}
-                    >
-                      {"Séminaire annuel 2027"}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#C9CEE0", margin: "8px 0 14px" }}>
-                      {"Jeudi 21 janvier · Sofitel, Cocody"}
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        padding: "9px 0",
-                        borderTop: "1px solid rgba(255,255,255,.12)",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <b style={{ width: "38px", color: "#D9B878" }}>{"9 h"}</b>
-                      <span>{"Accueil des participants"}</span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        padding: "9px 0",
-                        borderTop: "1px solid rgba(255,255,255,.12)",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <b style={{ width: "38px", color: "#D9B878" }}>{"10 h"}</b>
-                      <span>{"Bilan 2026 et cap 2027"}</span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        padding: "9px 0",
-                        borderTop: "1px solid rgba(255,255,255,.12)",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <b style={{ width: "38px", color: "#D9B878" }}>{"14 h"}</b>
-                      <span>{"Ateliers"}</span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        padding: "9px 0",
-                        borderTop: "1px solid rgba(255,255,255,.12)",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <b style={{ width: "38px", color: "#D9B878" }}>{"18 h"}</b>
-                      <span>{"Cocktail"}</span>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "14px",
-                        height: "44px",
-                        borderRadius: "999px",
-                        background: "#D9B878",
-                        color: "#0E1838",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {"Je m'inscris"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                src="/images/theme-thumbs/summit-bleu.jpg"
+                alt="Thème Summit Bleu pour un événement d'entreprise"
+                bar="#F3F4EE"
+                ink="#16110F"
+              />
             </div>
           </div>
           <div
@@ -690,73 +588,13 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "270px", height: "560px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#8E1426" }}></div>
-                  <div
-                    className="ph ph-anniv"
-                    style={{
-                      position: "absolute",
-                      left: "40px",
-                      right: "40px",
-                      top: "70px",
-                      height: "280px",
-                      borderRadius: "160px 160px 20px 20px",
-                      border: "3px solid #F3D9A6",
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      bottom: "40px",
-                      textAlign: "center",
-                      color: "#FFF3E2",
-                    }}
-                  >
-                    <div className="scr" style={{ fontSize: "40px", lineHeight: "1" }}>
-                      {"Joyeux"}
-                    </div>
-                    <div style={{ fontSize: "15px", fontWeight: "800", letterSpacing: ".3em" }}>
-                      {"ANNIVERSAIRE"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{ fontSize: "52px", lineHeight: "1", marginTop: "8px" }}
-                    >
-                      {"Kady"}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        letterSpacing: ".24em",
-                        marginTop: "6px",
-                        color: "#F3D9A6",
-                      }}
-                    >
-                      {"35 ANS · 19 DÉC. · MARCORY"}
-                    </div>
-                    <div
-                      style={{
-                        margin: "16px 26px 0",
-                        height: "44px",
-                        borderRadius: "999px",
-                        background: "#FFF3E2",
-                        color: "#8E1426",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {"Je serai là"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                src="/images/theme-thumbs/anniv-fete-carmin.jpg"
+                alt="Thème anniversaire carmin"
+                bar="#7C0B1D"
+                ink="#FFFFFF"
+              />
             </div>
             <div className="s3m">
               <span data-jump="anniversaire" className="eb">
@@ -918,73 +756,14 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "240px", height: "500px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#8E1426" }}></div>
-                  <div
-                    className="ph ph-anniv"
-                    style={{
-                      position: "absolute",
-                      left: "40px",
-                      right: "40px",
-                      top: "70px",
-                      height: "280px",
-                      borderRadius: "160px 160px 20px 20px",
-                      border: "3px solid #F3D9A6",
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      bottom: "40px",
-                      textAlign: "center",
-                      color: "#FFF3E2",
-                    }}
-                  >
-                    <div className="scr" style={{ fontSize: "40px", lineHeight: "1" }}>
-                      {"Joyeux"}
-                    </div>
-                    <div style={{ fontSize: "15px", fontWeight: "800", letterSpacing: ".3em" }}>
-                      {"ANNIVERSAIRE"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{ fontSize: "52px", lineHeight: "1", marginTop: "8px" }}
-                    >
-                      {"Kady"}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        letterSpacing: ".24em",
-                        marginTop: "6px",
-                        color: "#F3D9A6",
-                      }}
-                    >
-                      {"35 ANS · 19 DÉC. · MARCORY"}
-                    </div>
-                    <div
-                      style={{
-                        margin: "16px 26px 0",
-                        height: "44px",
-                        borderRadius: "999px",
-                        background: "#FFF3E2",
-                        color: "#8E1426",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {"Je serai là"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/theme-thumbs/anniv-fete-carmin.jpg"
+                alt="Thème anniversaire carmin"
+                bar="#7C0B1D"
+                ink="#FFFFFF"
+              />
             </div>
           </div>
           <div
@@ -1082,84 +861,13 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone s3evenements18" style={{ width: "270px", height: "560px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#EEF3F8" }}></div>
-                  <div
-                    className="ph ph-bapteme"
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      top: "70px",
-                      width: "210px",
-                      height: "210px",
-                      marginLeft: "-105px",
-                      borderRadius: "999px",
-                      border: "6px solid #FFFFFF",
-                      boxShadow: "0 0 0 1px #C9D6E3",
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      top: "300px",
-                      textAlign: "center",
-                      color: "#2A3B52",
-                      padding: "0 20px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        letterSpacing: ".3em",
-                        fontWeight: "700",
-                        color: "#7C95B3",
-                      }}
-                    >
-                      {"LE BAPTÊME DE"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{ fontSize: "50px", lineHeight: "1", marginTop: "6px" }}
-                    >
-                      {"Noah"}
-                    </div>
-                    <div style={{ fontSize: "12px", marginTop: "8px" }}>
-                      {"Dimanche 7 février · 10 h"}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#7C95B3" }}>
-                      {"Paroisse Saint-Jacques, Plateaux"}
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "10px",
-                        justifyContent: "center",
-                        marginTop: "16px",
-                        fontSize: "11px",
-                      }}
-                    >
-                      <span
-                        style={{ background: "#FFFFFF", borderRadius: "12px", padding: "8px 10px" }}
-                      >
-                        {"Parrain"}
-                        <br />
-                        <b>{"Serge"}</b>
-                      </span>
-                      <span
-                        style={{ background: "#FFFFFF", borderRadius: "12px", padding: "8px 10px" }}
-                      >
-                        {"Marraine"}
-                        <br />
-                        <b>{"Inès"}</b>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                src="/images/theme-thumbs/bapteme-ivoire-dore.jpg"
+                alt="Thème baptême Ivoire doré"
+                bar="#F9F3E7"
+                ink="#16110F"
+              />
             </div>
           </div>
           <div
@@ -1183,75 +891,13 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "270px", height: "560px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#141110" }}></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      top: "80px",
-                      width: "170px",
-                      height: "224px",
-                      marginLeft: "-85px",
-                      borderRadius: "50%",
-                      border: "1px solid #C9A86A",
-                      padding: "8px",
-                    }}
-                  >
-                    <div
-                      className="ph ph-portrait"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        borderRadius: "50%",
-                        filter: "grayscale(.3)",
-                      }}
-                    ></div>
-                  </div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      top: "330px",
-                      textAlign: "center",
-                      color: "#F3EAD9",
-                      padding: "0 20px",
-                    }}
-                  >
-                    <div style={{ fontSize: "10px", letterSpacing: ".36em", color: "#C9A86A" }}>
-                      {"EN MÉMOIRE DE"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{
-                        fontSize: "34px",
-                        lineHeight: "1.05",
-                        marginTop: "10px",
-                        fontWeight: "300",
-                      }}
-                    >
-                      {"Joseph Kouadio N'Guessan"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{
-                        fontSize: "17px",
-                        color: "#C9A86A",
-                        marginTop: "8px",
-                        letterSpacing: ".12em",
-                      }}
-                    >
-                      {"1948 — 2026"}
-                    </div>
-                    <div style={{ fontSize: "11.5px", marginTop: "12px", color: "#CFC7C2" }}>
-                      {"Levée du corps · Samedi 16 janvier · 8 h"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                src="/images/theme-thumbs/hommage-lys-bougie.jpg"
+                alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
+                bar="#0A0907"
+                ink="#FFFFFF"
+              />
             </div>
             <div className="s3m">
               <span data-jump="hommage" className="eb">
@@ -1413,75 +1059,14 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 overflow: "hidden",
               }}
             >
-              <div className="phone" style={{ width: "240px", height: "500px" }}>
-                <div className="in">
-                  <div style={{ position: "absolute", inset: "0", background: "#141110" }}></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      top: "80px",
-                      width: "170px",
-                      height: "224px",
-                      marginLeft: "-85px",
-                      borderRadius: "50%",
-                      border: "1px solid #C9A86A",
-                      padding: "8px",
-                    }}
-                  >
-                    <div
-                      className="ph ph-portrait"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        borderRadius: "50%",
-                        filter: "grayscale(.3)",
-                      }}
-                    ></div>
-                  </div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      top: "330px",
-                      textAlign: "center",
-                      color: "#F3EAD9",
-                      padding: "0 20px",
-                    }}
-                  >
-                    <div style={{ fontSize: "10px", letterSpacing: ".36em", color: "#C9A86A" }}>
-                      {"EN MÉMOIRE DE"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{
-                        fontSize: "34px",
-                        lineHeight: "1.05",
-                        marginTop: "10px",
-                        fontWeight: "300",
-                      }}
-                    >
-                      {"Joseph Kouadio N'Guessan"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{
-                        fontSize: "17px",
-                        color: "#C9A86A",
-                        marginTop: "8px",
-                        letterSpacing: ".12em",
-                      }}
-                    >
-                      {"1948 — 2026"}
-                    </div>
-                    <div style={{ fontSize: "11.5px", marginTop: "12px", color: "#CFC7C2" }}>
-                      {"Levée du corps · Samedi 16 janvier · 8 h"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <SolutionPhone
+                full
+                small
+                src="/images/theme-thumbs/hommage-lys-bougie.jpg"
+                alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
+                bar="#0A0907"
+                ink="#FFFFFF"
+              />
             </div>
           </div>
         </div>

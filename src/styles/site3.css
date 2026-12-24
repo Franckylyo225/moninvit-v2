@@ -348,7 +348,9 @@
 /* Téléphone entier (page « Comment ça marche ») */
 .site3 .s3sp.s3sp-full{width:270px;height:560px;border-radius:46px}
 .site3 .s3sp-full .s3sp-screen{border-radius:39px}
-@media (max-width:760px){.site3 .s3sp.s3sp-full{width:240px;height:500px;border-radius:41px;padding:6px}.site3 .s3sp-full .s3sp-screen{border-radius:35px}}
+.site3 .s3sp.s3sp-full.s3sp-sm{width:250px;height:520px;border-radius:44px}
+.site3 .s3sp-sm .s3sp-screen{border-radius:37px}
+@media (max-width:760px){.site3 .s3sp.s3sp-full,.site3 .s3sp.s3sp-full.s3sp-sm{width:240px;height:500px;border-radius:41px;padding:6px}.site3 .s3sp-full .s3sp-screen{border-radius:35px}}
 
 /* Accueil, « Le problème » : groupe WhatsApp dans le téléphone graphite coupé */
 .site3 .s3wa{position:relative;height:560px;overflow:hidden;border-radius:32px;display:flex;justify-content:center;padding-top:44px;
@@ -401,3 +403,22 @@
 .site3 .s3hs-wa-in{align-self:flex-start;background:#FFFFFF;border-top-left-radius:2px}
 .site3 .s3hs-wa-link{color:#027EB5;text-decoration:underline;white-space:nowrap}
 .site3 .s3hs-wa-time{display:inline-flex;align-items:center;gap:3px;float:right;margin:5px 0 -2px 8px;font-size:9.5px;color:#8A807B}
+
+/* Page Mariages, « Les thèmes » : vrais thèmes dans le téléphone graphite, à largeur fluide */
+.site3 .s3wt{gap:22px}
+.site3 .s3wt-card{display:flex;flex-direction:column;align-items:center;gap:14px;color:inherit;text-decoration:none}
+.site3 .s3wt-phone{position:relative;display:block;width:100%;max-width:236px;aspect-ratio:236/490;padding:7px;border-radius:42px;
+  background:linear-gradient(150deg,#4A4643 0%,#1F1C1B 42%,#2E2A28 70%,#45413E 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 0 0 2.5px rgba(0,0,0,.35),0 2px 4px rgba(22,17,15,.14),0 26px 50px -24px rgba(22,17,15,.5);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.site3 .s3wt-screen{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:35px;background:#16110F;box-shadow:0 0 0 1.5px #0E0B0A}
+.site3 .s3wt-screen img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.site3 .s3wt-screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 30%)}
+.site3 .s3wt-island{position:absolute;z-index:2;top:9px;left:50%;width:30%;height:20px;transform:translateX(-50%);border-radius:12px;background:#0E0B0A}
+.site3 .s3wt-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.site3 .s3wt-meta b{font-size:16px}
+.site3 .s3wt-tier{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:999px;background:#FFFFFF;border:1px solid #E6DFD8;color:#4A423E;font-size:12px;font-weight:700}
+.site3 .s3wt-premium{background:rgba(198,161,91,.14);border-color:rgba(198,161,91,.55);color:#8A6A2E}
+@media (hover:hover){.site3 .s3wt-card:hover .s3wt-phone{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.site3 .s3wt-phone{transition:none}}
+@media (max-width:760px){.site3 .s3wt{gap:26px 14px}.site3 .s3wt-phone{padding:5px;border-radius:28px}.site3 .s3wt-screen{border-radius:23px}.site3 .s3wt-island{top:6px;height:13px}.site3 .s3wt-meta{flex-direction:column;gap:6px}.site3 .s3wt-meta b{font-size:14px;text-align:center}}

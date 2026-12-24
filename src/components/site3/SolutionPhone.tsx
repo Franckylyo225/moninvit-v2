@@ -9,6 +9,7 @@ export function SolutionPhone({
   bar = "#F6F3EE",
   ink = "#16110F",
   full = false,
+  small = false,
   anchor = "top",
 }: {
   src: string;
@@ -18,11 +19,13 @@ export function SolutionPhone({
   ink?: string;
   /** Téléphone entier, à la taille des téléphones de la page. */
   full?: boolean;
+  /** Avec `full` : un peu plus petit, pour les cadres de 560 px de haut. */
+  small?: boolean;
   /** Partie de l'écran gardée quand la capture est plus haute que l'écran. */
   anchor?: "top" | "bottom";
 }) {
   return (
-    <span className={full ? "s3sp s3sp-full" : "s3sp"}>
+    <span className={full ? (small ? "s3sp s3sp-full s3sp-sm" : "s3sp s3sp-full") : "s3sp"}>
       <span className="s3sp-btn s3sp-btn-a" />
       <span className="s3sp-btn s3sp-btn-b" />
       <span className="s3sp-btn s3sp-btn-c" />

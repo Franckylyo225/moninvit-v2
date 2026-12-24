@@ -963,7 +963,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
                 {"Ils vous écrivent"}
               </h3>
               <p style={{ color: "#A39A95", margin: "8px 0 0" }}>
-                {"Un mot dans le livre d'or, avec une photo, que vous garderez."}
+                {"Un mot dans le livre d'or, que vous garderez."}
               </p>
             </div>
           </div>

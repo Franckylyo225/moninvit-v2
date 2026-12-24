@@ -1260,7 +1260,7 @@ export function AccueilSections({ P }: { P: SitePrices }) {
                 {"Livre d'or"}
               </h3>
               <p className="s3accueil69" style={{ margin: "8px 0 0", color: "#6B625E" }}>
-                {"Vos invités vous laissent un mot, avec une photo. Vous le gardez pour toujours."}
+                {"Vos invités vous laissent un mot. Vous le gardez pour toujours."}
               </p>
             </div>
             <div className="card s3accueil70" style={{ padding: "26px" }}>
