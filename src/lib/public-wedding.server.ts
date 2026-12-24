@@ -101,6 +101,7 @@ const WEDDING_PUBLIC_COLUMNS = {
   contact_email: events.contactEmail,
   dress_code_enabled: events.dressCodeEnabled,
   dress_code_title: events.dressCodeTitle,
+  dress_code_display: events.dressCodeDisplay,
   dress_code_note: events.dressCodeNote,
   dress_code_colors: events.dressCodeColors,
   dress_code_images: json(events.dressCodeImages),

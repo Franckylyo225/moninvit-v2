@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Plus, RotateCcw } from "lucide-react";
 import { resolveTheme, THEMES } from "@/lib/wedding-theme";
 import { PALETTE_LIST, adjustForContrast, isHex } from "@/lib/wedding-palette";
+import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
+import { readableOn } from "@/lib/v2-style";
 import { BODY_FONTS, TITLE_FONTS, findBodyFont, findTitleFont } from "@/lib/fonts";
 import { PremiumPill } from "@/components/organisation/ui";
 import { HexEditor } from "../HexEditor";
@@ -65,7 +67,14 @@ export function ColorsTab({ api }: { api: EditorApi }) {
   const [open, setOpen] = useState<"accent" | Advanced | "body" | null>(null);
   useFontSamples();
 
-  const accentFor = (hex: string) => adjustForContrast(hex, resolved.bg);
+  // Thèmes V2 : fond et teintes dessinés par le thème. Seuls l'accent et les
+  // polices s'y appliquent (voir lib/v2-style.ts).
+  const v2 = isV2Theme(couple.theme) ? V2_THEME_DEFS[couple.theme] : null;
+  const pageBg = v2?.defaultBgHex ?? resolved.bg;
+  const pageText = v2?.defaultText ?? resolved.textPrimary;
+  const themeAccent = v2?.defaultAccent ?? theme.defaultAccent;
+  const accentNow = couple.accentColor || (v2 ? themeAccent : resolved.accent);
+  const accentFor = (hex: string) => adjustForContrast(hex, pageBg);
   const accentActive = (hex: string) =>
     !!couple.accentColor &&
     [hex.toLowerCase(), accentFor(hex).toLowerCase()].includes(couple.accentColor.toLowerCase());
@@ -81,6 +90,41 @@ export function ColorsTab({ api }: { api: EditorApi }) {
 
   return (
     <div className="space-y-6">
+      {/* Aperçu en direct */}
+      <div className="px-4">
+        <div
+          className="overflow-hidden rounded-[20px] border border-v3-border-soft px-5 py-4"
+          style={{ background: pageBg, color: pageText }}
+          aria-label="Aperçu des couleurs et des polices"
+        >
+          <p
+            className="text-[10.5px] font-bold uppercase tracking-[0.18em]"
+            style={{ color: accentNow, fontFamily: bodyFont?.family ?? theme.fontBody }}
+          >
+            Aperçu
+          </p>
+          <p
+            className="mt-1 truncate text-[26px] leading-tight"
+            style={{ fontFamily: titleFont?.family ?? theme.fontHeading }}
+          >
+            {[couple.partner1Name, couple.partner2Name].filter(Boolean).join(" & ") ||
+              "Votre titre"}
+          </p>
+          <p
+            className="mt-1 text-[13px] leading-snug opacity-80"
+            style={{ fontFamily: bodyFont?.family ?? theme.fontBody }}
+          >
+            Le texte de votre page s'affiche dans cette police.
+          </p>
+          <span
+            className="mt-3 inline-flex h-9 items-center rounded-pilule px-4 text-[13px] font-bold"
+            style={{ background: accentNow, color: readableOn(accentNow) }}
+          >
+            Je confirme ma présence
+          </span>
+        </div>
+      </div>
+
       {/* Accent — Standard */}
       <section>
         <GroupLabel
@@ -91,6 +135,15 @@ export function ColorsTab({ api }: { api: EditorApi }) {
           Accent
         </GroupLabel>
         <div className="flex flex-wrap gap-2.5 px-4">
+          <Swatch
+            color={themeAccent}
+            label="Couleur du thème"
+            active={!couple.accentColor}
+            onClick={() => {
+              setOpen(null);
+              persist({ accentColor: "" });
+            }}
+          />
           {ACCENTS.map((a) => (
             <Swatch
               key={a.hex}
@@ -135,106 +188,121 @@ export function ColorsTab({ api }: { api: EditorApi }) {
           </div>
         )}
         <Note className="mt-3">
-          Le texte posé sur l'accent est assombri automatiquement pour rester lisible.
+          {couple.accentColor
+            ? "Le premier rond rend la couleur d'origine du thème. Le texte posé sur l'accent passe en blanc ou en foncé pour rester lisible."
+            : "Vous utilisez la couleur du thème. Le texte posé sur l'accent passe en blanc ou en foncé pour rester lisible."}
         </Note>
       </section>
 
+      {v2 && (
+        <Note>
+          Le fond et les teintes de ce thème sont dessinés avec lui : vous changez ici l'accent et
+          les polices.
+        </Note>
+      )}
+
       {/* Palettes */}
-      <section>
-        <GroupLabel>Palettes · {PALETTE_LIST.length}</GroupLabel>
-        <Rail>
-          {PALETTE_LIST.map((p) => {
-            const active = couple.palette === p.slug;
-            return (
-              <button
-                key={p.slug}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setOpen(null);
-                  persist({ palette: p.slug, ...CLEAR_OVERRIDES });
-                }}
-                className={cn(
-                  "flex h-[72px] w-[132px] shrink-0 flex-col justify-between rounded-[18px] border-[1.5px] p-2.5 text-left transition active:scale-[0.97]",
-                  active ? "border-v3-ink" : "border-v3-border-soft",
-                )}
-                style={{ background: p.bg }}
-              >
-                <span className="flex -space-x-1.5">
-                  {[p.accent, p.deep, p.ornament].map((c) => (
-                    <span
-                      key={c}
-                      className="size-5 rounded-pilule border-2 border-white"
-                      style={{ background: c }}
-                    />
-                  ))}
-                </span>
-                <span className="truncate text-[12.5px] font-bold" style={{ color: p.deep }}>
-                  {p.name}
-                </span>
-              </button>
-            );
-          })}
-        </Rail>
-      </section>
+      {!v2 && (
+        <section>
+          <GroupLabel>Palettes · {PALETTE_LIST.length}</GroupLabel>
+          <Rail>
+            {PALETTE_LIST.map((p) => {
+              const active = couple.palette === p.slug;
+              return (
+                <button
+                  key={p.slug}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setOpen(null);
+                    persist({ palette: p.slug, ...CLEAR_OVERRIDES });
+                  }}
+                  className={cn(
+                    "flex h-[72px] w-[132px] shrink-0 flex-col justify-between rounded-[18px] border-[1.5px] p-2.5 text-left transition active:scale-[0.97]",
+                    active ? "border-v3-ink" : "border-v3-border-soft",
+                  )}
+                  style={{ background: p.bg }}
+                >
+                  <span className="flex -space-x-1.5">
+                    {[p.accent, p.deep, p.ornament].map((c) => (
+                      <span
+                        key={c}
+                        className="size-5 rounded-pilule border-2 border-white"
+                        style={{ background: c }}
+                      />
+                    ))}
+                  </span>
+                  <span className="truncate text-[12.5px] font-bold" style={{ color: p.deep }}>
+                    {p.name}
+                  </span>
+                </button>
+              );
+            })}
+          </Rail>
+        </section>
+      )}
 
       {/* Couleurs avancées — Premium */}
-      <section>
-        <GroupLabel aside={!isPremium ? <PremiumPill /> : undefined}>Couleurs avancées</GroupLabel>
-        <Card>
-          {ADVANCED.map((item) => {
-            const raw = couple[item.key];
-            const current =
-              item.key === "secondaryColor"
-                ? resolved.deep
-                : item.key === "ornamentColor"
-                  ? resolved.ornament
-                  : resolved.bg;
-            const custom = isHex(raw);
-            return (
-              <div key={item.key}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(open === item.key ? null : item.key)}
-                  aria-expanded={open === item.key}
-                  className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left"
-                >
-                  <span
-                    className="size-9 shrink-0 rounded-pilule border-[3px] border-white"
-                    style={{ background: current, boxShadow: "0 0 0 1px #E6DFDA" }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <b className="block text-[15px] leading-tight">{item.label}</b>
-                    <span className="block text-[13px] font-semibold text-v3-muted">
-                      {custom ? current.toUpperCase() : "Celle de la palette"}
-                    </span>
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    className={cn(
-                      "shrink-0 text-v3-muted-light transition-transform",
-                      open === item.key && "rotate-180",
-                    )}
-                  />
-                </button>
-                {open === item.key && (
-                  <div className="animate-panel-in px-4 pb-4">
-                    <HexEditor
-                      value={current}
-                      label={item.label}
-                      helper={item.helper}
-                      onChange={(v) => isHex(v) && persist({ [item.key]: v })}
-                      onClose={() => setOpen(null)}
-                      onRemove={custom ? () => persist({ [item.key]: "" }) : undefined}
-                      removeLabel="Couleur de la palette"
+      {!v2 && (
+        <section>
+          <GroupLabel aside={!isPremium ? <PremiumPill /> : undefined}>
+            Couleurs avancées
+          </GroupLabel>
+          <Card>
+            {ADVANCED.map((item) => {
+              const raw = couple[item.key];
+              const current =
+                item.key === "secondaryColor"
+                  ? resolved.deep
+                  : item.key === "ornamentColor"
+                    ? resolved.ornament
+                    : resolved.bg;
+              const custom = isHex(raw);
+              return (
+                <div key={item.key}>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === item.key ? null : item.key)}
+                    aria-expanded={open === item.key}
+                    className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left"
+                  >
+                    <span
+                      className="size-9 shrink-0 rounded-pilule border-[3px] border-white"
+                      style={{ background: current, boxShadow: "0 0 0 1px #E6DFDA" }}
                     />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </Card>
-      </section>
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[15px] leading-tight">{item.label}</b>
+                      <span className="block text-[13px] font-semibold text-v3-muted">
+                        {custom ? current.toUpperCase() : "Celle de la palette"}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      className={cn(
+                        "shrink-0 text-v3-muted-light transition-transform",
+                        open === item.key && "rotate-180",
+                      )}
+                    />
+                  </button>
+                  {open === item.key && (
+                    <div className="animate-panel-in px-4 pb-4">
+                      <HexEditor
+                        value={current}
+                        label={item.label}
+                        helper={item.helper}
+                        onChange={(v) => isHex(v) && persist({ [item.key]: v })}
+                        onClose={() => setOpen(null)}
+                        onRemove={custom ? () => persist({ [item.key]: "" }) : undefined}
+                        removeLabel="Couleur de la palette"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+        </section>
+      )}
 
       {/* Typographie */}
       <section>

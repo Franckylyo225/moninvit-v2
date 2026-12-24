@@ -3,7 +3,17 @@ import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
 import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Camera, ImageIcon, Loader2, Trash2, Plus } from "lucide-react";
+import {
+  Camera,
+  ImageIcon,
+  Loader2,
+  Trash2,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+} from "lucide-react";
+import { normalizeGalleryDisplay, type GalleryDisplay } from "@/lib/gallery-display";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 
 const SIGNED_URL_EXPIRY = 60 * 60 * 24 * 365 * 10;
@@ -33,10 +43,10 @@ interface PhotoGridSheetProps {
   onImagesChange: (next: string[]) => void;
   maxImages?: number;
   extraControls?: React.ReactNode;
-  /** Optional display-mode toggle (used by the gallery to pick grid vs marquee). */
+  /** Choix de l'affichage, pour la galerie : fondu, mosaïque ou défilement portrait. */
   displayField?: {
-    value: "grid" | "marquee";
-    onChange: (v: "grid" | "marquee") => void;
+    value: string | undefined;
+    onChange: (v: GalleryDisplay) => void;
   };
 }
 
@@ -60,7 +70,10 @@ export function PhotoGridSheet({
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Photo touchée : ses actions (déplacer, mettre en premier, retirer) s'affichent.
+  const [selected, setSelected] = useState<number | null>(null);
 
   // Local drafts so typing feels instant; parent persists debounced.
   const [titleDraft, setTitleDraft] = useState(titleField?.value ?? "");
@@ -72,6 +85,7 @@ export function PhotoGridSheet({
     if (open) {
       setTitleDraft(titleField?.value ?? "");
       setBodyDraft(bodyField?.value ?? "");
+      setSelected(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -93,6 +107,7 @@ export function PhotoGridSheet({
       const toUpload = Array.from(files).slice(0, remaining);
       const uploaded: string[] = [];
       const skipped: string[] = [];
+      setProgress({ done: 0, total: toUpload.length });
       for (const file of toUpload) {
         // Reject HEIC/HEIF up-front — browsers can't decode them, and the
         // compressor would silently fail on low-end Android (Tecno, Itel).
@@ -128,6 +143,7 @@ export function PhotoGridSheet({
           .createSignedUrl(path, SIGNED_URL_EXPIRY);
         if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
         uploaded.push(signed.signedUrl);
+        setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
       }
       if (uploaded.length > 0) onImagesChange([...images, ...uploaded]);
       if (skipped.length > 0) {
@@ -140,6 +156,7 @@ export function PhotoGridSheet({
       setError(friendlyUploadError(err));
     } finally {
       setUploading(false);
+      setProgress(null);
       if (galleryInputRef.current) galleryInputRef.current.value = "";
       if (cameraInputRef.current) cameraInputRef.current.value = "";
     }
@@ -159,7 +176,20 @@ export function PhotoGridSheet({
 
   const removeImage = (i: number) => {
     onImagesChange(images.filter((_, idx) => idx !== i));
+    setSelected(null);
   };
+
+  /** Déplace une photo ; la sélection la suit. */
+  const moveImage = (from: number, to: number) => {
+    if (to < 0 || to >= images.length || from === to) return;
+    const next = [...images];
+    const [img] = next.splice(from, 1);
+    next.splice(to, 0, img);
+    onImagesChange(next);
+    setSelected(to);
+  };
+
+  const display = displayField ? normalizeGalleryDisplay(displayField.value) : null;
 
   const canAdd = images.length < maxImages;
 
@@ -237,27 +267,25 @@ export function PhotoGridSheet({
             </div>
           )}
 
-          {displayField && (
+          {displayField && display && (
             <div>
               <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-                Type d'affichage
+                Affichage sur votre page
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                <DisplayOption
-                  active={displayField.value === "grid"}
-                  onClick={() => displayField.onChange("grid")}
-                  title="Grille"
-                  subtitle="Affichage classique"
-                  preview={<GridPreview />}
-                />
-                <DisplayOption
-                  active={displayField.value === "marquee"}
-                  onClick={() => displayField.onChange("marquee")}
-                  title="Défilement"
-                  subtitle="2 lignes animées"
-                  preview={<MarqueePreview />}
-                />
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Affichage">
+                {DISPLAY_OPTIONS.map((o) => (
+                  <DisplayOption
+                    key={o.value}
+                    active={display === o.value}
+                    onClick={() => displayField.onChange(o.value)}
+                    title={o.title}
+                    preview={<o.Preview images={images} />}
+                  />
+                ))}
               </div>
+              <p className="mt-2 text-[12px] leading-snug text-v3-muted">
+                {DISPLAY_OPTIONS.find((o) => o.value === display)?.hint}
+              </p>
             </div>
           )}
 
@@ -272,20 +300,24 @@ export function PhotoGridSheet({
 
             <div className="grid grid-cols-3 gap-2">
               {images.map((src, i) => (
-                <div
-                  key={i}
-                  className="relative aspect-square overflow-hidden rounded-[16px] ring-1 ring-v3-border-soft"
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setSelected(selected === i ? null : i)}
+                  aria-pressed={selected === i}
+                  aria-label={`Photo ${i + 1}${selected === i ? ", sélectionnée" : ""}`}
+                  className={
+                    "relative aspect-square overflow-hidden rounded-[16px] transition " +
+                    (selected === i
+                      ? "ring-[3px] ring-v3-ink ring-offset-2"
+                      : "ring-1 ring-v3-border-soft")
+                  }
                 >
-                  <img src={src} alt="" className="size-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(i)}
-                    aria-label="Retirer"
-                    className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/70 text-white transition hover:bg-black"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
+                  <img src={src} alt="" className="size-full object-cover" draggable={false} />
+                  <span className="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-black/65 px-1.5 text-[11px] font-bold text-white">
+                    {i + 1}
+                  </span>
+                </button>
               ))}
 
               {canAdd && (
@@ -293,16 +325,65 @@ export function PhotoGridSheet({
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
                   disabled={uploading}
+                  aria-label="Ajouter des photos"
                   className="grid aspect-square place-items-center rounded-[16px] border-2 border-dashed border-v3-border-soft text-v3-muted transition hover:border-v3-ink/40 hover:text-v3-ink disabled:opacity-50"
                 >
                   {uploading ? (
-                    <Loader2 className="size-5 animate-spin" />
+                    <span className="grid place-items-center gap-1 text-[11px] font-semibold">
+                      <Loader2 className="size-5 animate-spin" />
+                      {progress && progress.total > 1 ? `${progress.done}/${progress.total}` : null}
+                    </span>
                   ) : (
                     <Plus className="size-6" />
                   )}
                 </button>
               )}
             </div>
+
+            {selected !== null && images[selected] ? (
+              <div className="mt-2 flex items-center gap-1 rounded-[16px] border border-v3-border-soft bg-white p-1.5">
+                <button
+                  type="button"
+                  onClick={() => moveImage(selected, selected - 1)}
+                  disabled={selected === 0}
+                  aria-label="Déplacer avant"
+                  className="grid size-11 place-items-center rounded-full transition hover:bg-v3-border-soft/50 disabled:opacity-30"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveImage(selected, selected + 1)}
+                  disabled={selected === images.length - 1}
+                  aria-label="Déplacer après"
+                  className="grid size-11 place-items-center rounded-full transition hover:bg-v3-border-soft/50 disabled:opacity-30"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveImage(selected, 0)}
+                  disabled={selected === 0}
+                  className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition hover:bg-v3-border-soft/50 disabled:opacity-30"
+                >
+                  <Star className="size-4" />
+                  En premier
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeImage(selected)}
+                  className="ml-auto flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  <Trash2 className="size-4" />
+                  Retirer
+                </button>
+              </div>
+            ) : images.length > 1 ? (
+              <p className="mt-2 text-[12px] text-v3-muted">
+                Touchez une photo pour la déplacer ou la retirer. La première est la plus mise en
+                valeur.
+              </p>
+            ) : null}
           </div>
 
           <input
@@ -362,67 +443,133 @@ export function PhotoGridSheet({
   );
 }
 
+const DISPLAY_OPTIONS: {
+  value: GalleryDisplay;
+  title: string;
+  hint: string;
+  Preview: (p: { images: string[] }) => React.ReactElement;
+}[] = [
+  {
+    value: "fade",
+    title: "Grande photo",
+    hint: "Une grande photo à la fois, remplacée par la suivante en fondu. Idéal de 3 à 10 photos.",
+    Preview: FadePreview,
+  },
+  {
+    value: "grid",
+    title: "Mosaïque",
+    hint: "Par groupes de trois : une grande photo et deux petites. Idéal avec 3, 6 ou 9 photos.",
+    Preview: BentoPreview,
+  },
+  {
+    value: "portrait",
+    title: "Défilement",
+    hint: "Une rangée de photos en hauteur qui défile, que vos invités font aussi glisser du doigt.",
+    Preview: PortraitPreview,
+  },
+];
+
 function DisplayOption({
   active,
   onClick,
   title,
-  subtitle,
   preview,
 }: {
   active: boolean;
   onClick: () => void;
   title: string;
-  subtitle: string;
   preview: React.ReactNode;
 }) {
   return (
     <button
       type="button"
+      role="radio"
       onClick={onClick}
-      aria-pressed={active}
+      aria-checked={active}
       className={
         "flex flex-col overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] " +
         (active ? "border-v3-ink shadow-sm" : "border-v3-border-soft hover:border-v3-ink/40")
       }
     >
-      <div className="grid h-16 w-full place-items-center bg-v3-border-soft/40 px-2">{preview}</div>
-      <div className="border-t border-v3-border-soft bg-white px-3 py-2">
-        <p className="text-[12px] font-medium">{title}</p>
-        <p className="text-[10px] opacity-60">{subtitle}</p>
+      <div className="relative h-[88px] w-full overflow-hidden bg-[#F3EEE9]">{preview}</div>
+      <div className="border-t border-v3-border-soft bg-white px-2.5 py-2">
+        <p className="text-[12px] font-semibold leading-tight">{title}</p>
       </div>
     </button>
   );
 }
 
-function GridPreview() {
+/** Tuile d'aperçu : la photo de l'organisateur si elle existe, sinon un aplat. */
+function Tile({
+  src,
+  className,
+  style,
+}: {
+  src?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <div className="grid w-full max-w-[80px] grid-cols-3 gap-1">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <span key={i} className="aspect-square rounded-[3px] bg-v3-ink/60" />
-      ))}
+    <span
+      className={"block rounded-[5px] bg-v3-ink/25 bg-cover bg-center " + (className ?? "")}
+      style={{ ...(src ? { backgroundImage: `url(${src})` } : {}), ...style }}
+    />
+  );
+}
+
+const PREVIEW_CSS = `
+@keyframes mi-pv-fade{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes mi-pv-slide{0%,20%{transform:translateX(0)}45%,70%{transform:translateX(-26px)}95%,100%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.mi-pv-anim{animation:none !important}}
+`;
+
+function FadePreview({ images }: { images: string[] }) {
+  return (
+    <div className="absolute inset-0 grid place-items-center">
+      <style>{PREVIEW_CSS}</style>
+      <div className="relative h-[70px] w-[56px]">
+        <Tile
+          src={images[1]}
+          className="absolute inset-0"
+          style={{ opacity: images[1] ? 1 : 0.55 }}
+        />
+        <Tile
+          src={images[0]}
+          className="mi-pv-anim absolute inset-0"
+          style={{ animation: "mi-pv-fade 4s ease-in-out infinite" }}
+        />
+      </div>
+      <div className="absolute bottom-1.5 flex gap-1">
+        <span className="h-1 w-3 rounded-full bg-v3-ink/70" />
+        <span className="size-1 rounded-full bg-v3-ink/30" />
+        <span className="size-1 rounded-full bg-v3-ink/30" />
+      </div>
     </div>
   );
 }
 
-function MarqueePreview() {
+function BentoPreview({ images }: { images: string[] }) {
   return (
-    <div className="flex w-full max-w-[90px] flex-col gap-1 overflow-hidden">
-      <div className="flex gap-1">
-        {[0, 1, 2, 3].map((i) => (
-          <span
-            key={"a" + i}
-            className="h-4 w-6 rounded-[4px] bg-v3-ink/60"
-            style={{ opacity: 1 - i * 0.15 }}
-          />
-        ))}
+    <div className="absolute inset-0 grid place-items-center">
+      <div className="grid h-[66px] w-[72px] grid-cols-[1.25fr_1fr] grid-rows-2 gap-1">
+        <Tile src={images[0]} className="row-span-2" />
+        <Tile src={images[1]} />
+        <Tile src={images[2]} />
       </div>
-      <div className="flex justify-end gap-1">
+    </div>
+  );
+}
+
+function PortraitPreview({ images }: { images: string[] }) {
+  return (
+    <div className="absolute inset-0 flex items-center overflow-hidden pl-3">
+      <style>{PREVIEW_CSS}</style>
+      <div
+        className="mi-pv-anim flex gap-1"
+        style={{ animation: "mi-pv-slide 5s ease-in-out infinite" }}
+      >
         {[0, 1, 2, 3].map((i) => (
-          <span
-            key={"b" + i}
-            className="h-4 w-6 rounded-[4px] bg-v3-ink/60"
-            style={{ opacity: 0.4 + i * 0.15 }}
-          />
+          <Tile key={i} src={images[i]} className="h-[60px] w-[40px] flex-none" />
         ))}
       </div>
     </div>

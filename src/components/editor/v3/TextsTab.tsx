@@ -153,18 +153,20 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
           }
           onClick={() => openSheet("registry")}
         />
-        <RowButton
-          icon={<BookOpen size={18} strokeWidth={1.9} />}
-          title={familyCopy(api.family).themeBlockTitle}
-          value={
-            !couple.themeBlockEnabled
-              ? "Masqué"
-              : couple.themeBlockTitle || couple.themeBlockBody
-                ? couple.themeBlockReference || couple.themeBlockTitle || "Personnalisé"
-                : "À compléter"
-          }
-          onClick={() => openSheet("themeblock")}
-        />
+        {api.family === "mariage" && (
+          <RowButton
+            icon={<BookOpen size={18} strokeWidth={1.9} />}
+            title={familyCopy(api.family).themeBlockTitle}
+            value={
+              !couple.themeBlockEnabled
+                ? "Masqué"
+                : couple.themeBlockTitle || couple.themeBlockBody
+                  ? couple.themeBlockReference || couple.themeBlockTitle || "Personnalisé"
+                  : "À compléter"
+            }
+            onClick={() => openSheet("themeblock")}
+          />
+        )}
       </Card>
     </div>
   );

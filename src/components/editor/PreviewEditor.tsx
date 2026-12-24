@@ -30,6 +30,15 @@ import { cn } from "@/lib/utils";
 import { Toggle } from "./v3/ui";
 import { Segmented } from "@/components/app/v3-form";
 import { familyCopy } from "@/lib/family-copy";
+import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
+import { readableOn } from "@/lib/v2-style";
+import { DisplayChooser, DISPLAY_PREVIEW_CSS } from "./DisplayChooser";
+import {
+  DressBoardPreview,
+  DressPalettePreview,
+  ThemeBandPreview,
+  ThemeCardPreview,
+} from "./block-previews";
 
 type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
 type Sheet = null | SheetKey;
@@ -126,6 +135,10 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const resolvedTheme = useResolvedTheme(couple);
 
   const family = editorCtx?.event.family ?? "mariage";
+  const v2Theme = isV2Theme(couple.theme);
+  const pageAccent =
+    couple.accentColor ||
+    (isV2Theme(couple.theme) ? V2_THEME_DEFS[couple.theme].defaultAccent : "#E82050");
   const isPremium = editorCtx?.event.tier === "premium";
   const [prices, setPrices] = useState<{ standard: number | null; premium: number | null }>({
     standard: null,
@@ -817,7 +830,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         open={sheet === "dress"}
         onOpenChange={(o) => !o && setSheet(null)}
         title="Dress code"
-        intro="Donnez le ton vestimentaire : indications, couleurs et petites photos d'inspiration."
+        intro="Donnez le ton à vos invités : quelques mots, les couleurs à porter et des photos d'inspiration."
         eventId={eventId}
         folder="dress-code"
         enabled={dressCodeEnabled}
@@ -831,7 +844,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         bodyField={{
           label: "Indications",
           value: dressCodeNote,
-          placeholder: "Ex : Élégance Riviera — accents dorés et terracotta bienvenus.",
+          placeholder: "Ex : Tenue de soirée. Pagne bienvenu, accents dorés et terracotta.",
           onChange: (v) => {
             setDressCodeNote(v);
             persist({ dressCodeNote: v });
@@ -841,13 +854,51 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         onImagesChange={(next) => persist({ dressCodeImages: next })}
         maxImages={6}
         extraControls={
-          <ColorPicker
-            colors={dressColors}
-            onChange={(next) => persist({ dressCodeColors: next })}
-            max={12}
-            label="Palette du dress code"
-            helper="Sélectionnez jusqu'à 12 teintes — laissez vide pour masquer la palette."
-          />
+          <>
+            {v2Theme && (
+              <>
+                <style>{DISPLAY_PREVIEW_CSS}</style>
+                <DisplayChooser
+                  options={[
+                    {
+                      value: "palette",
+                      title: "Palette",
+                      short: "Le texte et les couleurs",
+                      hint: "Vos indications et les couleurs à porter, en pastilles. Vos photos restent dans l'éditeur.",
+                      preview: <DressPalettePreview colors={dressColors} />,
+                    },
+                    {
+                      value: "moodboard",
+                      title: "Inspirations",
+                      short: "Avec vos photos",
+                      hint: "Sous les couleurs, vos photos en planche d'inspiration. Vos invités touchent une photo pour la voir en grand.",
+                      preview: (
+                        <DressBoardPreview
+                          colors={dressColors}
+                          images={(couple.dressCodeImages as string[] | undefined) ?? []}
+                        />
+                      ),
+                    },
+                  ]}
+                  value={couple.dressCodeDisplay === "moodboard" ? "moodboard" : "palette"}
+                  onChange={(v) => persist({ dressCodeDisplay: v })}
+                  extraHint={
+                    couple.dressCodeDisplay === "moodboard" &&
+                    !((couple.dressCodeImages as string[] | undefined) ?? []).length
+                      ? "Ajoutez au moins une photo ci-dessous."
+                      : undefined
+                  }
+                />
+              </>
+            )}
+            <ColorPicker
+              colors={dressColors}
+              onChange={(next) => persist({ dressCodeColors: next })}
+              max={6}
+              label="Couleurs à porter"
+              helper="Jusqu'à 6 teintes. Laissez vide pour ne pas afficher de couleurs."
+            />
+          </>
         }
       />
 
@@ -869,40 +920,73 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         eventId={eventId}
         couple={couple}
         persist={persist}
+        family={family}
       />
 
       <ThemeBlockSheet
         open={sheet === "themeblock"}
         onOpenChange={(o) => !o && setSheet(null)}
         title={familyCopy(family).themeBlockTitle}
-        intro="Un bloc pour un verset biblique ou une phrase forte."
+        intro={
+          v2Theme
+            ? "Le thème qui guide votre mariage : son nom, un verset ou une phrase forte, et sa référence."
+            : "Un bloc pour un verset biblique ou une phrase forte."
+        }
         enabled={couple.themeBlockEnabled ?? false}
         onEnabledChange={(v) => persist({ themeBlockEnabled: v })}
         titleField={{
-          label: "Titre du bloc",
+          label: v2Theme ? "Le thème" : "Titre du bloc",
           value: couple.themeBlockTitle ?? "",
-          placeholder: familyCopy(family).themeBlockTitle,
+          placeholder: v2Theme ? "Une invitation à la grâce" : familyCopy(family).themeBlockTitle,
           onChange: (v) => persist({ themeBlockTitle: v }),
         }}
         bodyField={{
-          label: "Texte",
+          label: v2Theme ? "Verset ou phrase" : "Texte",
           value: couple.themeBlockBody ?? "",
           placeholder: "« L'amour est patient, l'amour est bon… »",
           onChange: (v) => persist({ themeBlockBody: v }),
         }}
         referenceField={{
-          label: "Référence",
+          label: v2Theme ? "Référence (facultatif)" : "Référence",
           value: couple.themeBlockReference ?? "",
           placeholder: "1 Corinthiens 13:4",
           onChange: (v) => persist({ themeBlockReference: v }),
         }}
         extraControls={
-          <StoryStyleControls
-            style={couple.themeBlockStyle ?? {}}
-            onChange={(patch) =>
-              persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), ...patch } })
-            }
-          />
+          v2Theme ? (
+            <>
+              <style>{DISPLAY_PREVIEW_CSS}</style>
+              <DisplayChooser
+                options={[
+                  {
+                    value: "card",
+                    title: "Citation",
+                    short: "Sur une carte, sobre",
+                    hint: "Le thème et son texte sur une carte, aux couleurs de votre page.",
+                    preview: <ThemeCardPreview accent={pageAccent} />,
+                  },
+                  {
+                    value: "band",
+                    title: "Bandeau",
+                    short: "En grand, sur toute la largeur",
+                    hint: "Un bandeau à la couleur d'accent, d'un bord à l'autre, avec le thème en grandes lettres.",
+                    preview: <ThemeBandPreview accent={pageAccent} on={readableOn(pageAccent)} />,
+                  },
+                ]}
+                value={couple.themeBlockStyle?.display === "band" ? "band" : "card"}
+                onChange={(v) =>
+                  persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), display: v } })
+                }
+              />
+            </>
+          ) : (
+            <StoryStyleControls
+              style={couple.themeBlockStyle ?? {}}
+              onChange={(patch) =>
+                persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), ...patch } })
+              }
+            />
+          )
         }
       />
 
@@ -910,7 +994,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         open={sheet === "gallery"}
         onOpenChange={(o) => !o && setSheet(null)}
         title="Galerie photos"
-        intro="Vos photos sur votre page, en grille ou en défilement. Touchez une photo pour la voir en grand."
+        intro="Vos photos sur votre page : une grande photo en fondu, une mosaïque ou un défilement. Vos invités touchent une photo pour la voir en grand."
         eventId={eventId}
         folder="gallery"
         enabled={couple.galleryEnabled ?? false}

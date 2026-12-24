@@ -254,6 +254,8 @@ export interface Couple {
   contactEmail?: string;
   dressCodeEnabled?: boolean;
   dressCodeTitle?: string;
+  /** Thèmes V2 : « palette » (couleurs) ou « moodboard » (avec les photos). */
+  dressCodeDisplay?: "palette" | "moodboard";
   dressCodeNote?: string;
   dressCodeColors?: string[];
   dressCodeImages?: string[];
@@ -310,11 +312,14 @@ export interface Couple {
     font?: "serif" | "sans" | "script" | "mono" | "display";
     size?: "sm" | "md" | "lg";
     align?: "left" | "center";
+    /** Thèmes V2 (mariage) : « card » (citation) ou « band » (bandeau). */
+    display?: "card" | "band";
   };
   galleryEnabled?: boolean;
   galleryTitle?: string;
   galleryImages?: string[];
-  galleryDisplay?: "grid" | "marquee";
+  /** Voir `normalizeGalleryDisplay` : « marquee » est l'ancien défilement. */
+  galleryDisplay?: "fade" | "grid" | "portrait" | "marquee";
   shareTitle?: string;
   shareDescription?: string;
   shareImageUrl?: string;
@@ -654,6 +659,10 @@ function rowToCouple(w: WeddingRow): Couple {
     contactEmail: w.contact_email ?? undefined,
     dressCodeEnabled: (w as { dress_code_enabled?: boolean | null }).dress_code_enabled ?? false,
     dressCodeTitle: (w as { dress_code_title?: string | null }).dress_code_title ?? undefined,
+    dressCodeDisplay:
+      (w as { dress_code_display?: string | null }).dress_code_display === "moodboard"
+        ? "moodboard"
+        : "palette",
     dressCodeNote: w.dress_code_note ?? undefined,
     dressCodeColors: w.dress_code_colors ?? [],
     dressCodeImages:
@@ -791,6 +800,7 @@ function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
   if (p.contactEmail !== undefined) r.contact_email = p.contactEmail;
   if (p.dressCodeEnabled !== undefined) r.dress_code_enabled = p.dressCodeEnabled;
   if (p.dressCodeTitle !== undefined) r.dress_code_title = p.dressCodeTitle || null;
+  if (p.dressCodeDisplay !== undefined) r.dress_code_display = p.dressCodeDisplay ?? "palette";
   if (p.dressCodeNote !== undefined) r.dress_code_note = p.dressCodeNote;
   if (p.dressCodeColors !== undefined) r.dress_code_colors = p.dressCodeColors ?? [];
   if (p.dressCodeImages !== undefined) r.dress_code_images = p.dressCodeImages ?? [];

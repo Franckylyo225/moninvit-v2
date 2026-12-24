@@ -477,6 +477,7 @@ export const events = pgTable("events", {
 	dressCodeEnabled: boolean("dress_code_enabled").default(false),
 	dressCodeTitle: text("dress_code_title"),
 	dressCodeImages: jsonb("dress_code_images").default([]),
+	dressCodeDisplay: text("dress_code_display").default('palette').notNull(),
 	particleEffectSlug: text("particle_effect_slug"),
 	particleIntensity: text("particle_intensity").default('normal'),
 	particleSpeed: real("particle_speed").default(1),
@@ -553,7 +554,8 @@ export const events = pgTable("events", {
 	check("events_particle_size_check", sql`particle_size = ANY (ARRAY['small'::text, 'normal'::text, 'large'::text])`),
 	check("events_rsvp_quota_behavior_check", sql`rsvp_quota_behavior = ANY (ARRAY['message'::text, 'hide'::text])`),
 	check("events_secondary_color_check", sql`(secondary_color IS NULL) OR (secondary_color ~ '^#[0-9A-Fa-f]{6}$'::text)`),
-	check("events_story_layout_check", sql`story_layout = ANY (ARRAY['left'::text, 'center'::text, 'cards'::text])`),
+	check("events_dress_code_display_check", sql`dress_code_display = ANY (ARRAY['palette'::text, 'moodboard'::text])`),
+	check("events_story_layout_check", sql`story_layout = ANY (ARRAY['left'::text, 'center'::text, 'cards'::text, 'tabs'::text, 'stories'::text])`),
 	check("events_story_photo_shape_check", sql`story_photo_shape = ANY (ARRAY['rounded'::text, 'circle'::text, 'square'::text])`),
 	check("events_whatsapp_invite_template_length", sql`(char_length(whatsapp_invite_template) >= 1) AND (char_length(whatsapp_invite_template) <= 1000)`),
 ]);

@@ -160,7 +160,11 @@ function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremiu
 
 export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
   const { couple, persist, openSheet, reveal, goTo, isPremium, prices } = api;
-  const trialCount = PREMIUM_SECTIONS.filter((s) => isOn(couple, s)).length;
+  // Le bloc « Thème du mariage » n'existe que pour les mariages.
+  const sections = PREMIUM_SECTIONS.filter(
+    (s) => s.flag !== "themeBlockEnabled" || api.family === "mariage",
+  );
+  const trialCount = sections.filter((s) => isOn(couple, s)).length;
   const premiumPrice = formatPrice(prices.premium);
 
   const toggle = (s: PremiumSection, next: boolean) => {
@@ -204,7 +208,7 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
             {isPremium ? "Sections Premium" : "Sections Premium · Essayez-les librement"}
           </GroupLabel>
           <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
-            {PREMIUM_SECTIONS.map((s) => {
+            {sections.map((s) => {
               const on = isOn(couple, s);
               return (
                 <div key={s.flag} className="flex min-h-[68px] items-center gap-3 py-2.5 pr-3 pl-4">

@@ -64,6 +64,20 @@
       "when": 1798223716561,
       "tag": "0008_blog_guide",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798310116561,
+      "tag": "0009_story_modes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798310216561,
+      "tag": "0010_dress_code_display",
+      "breakpoints": true
     }
   ]
 }

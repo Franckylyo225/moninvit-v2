@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 
-export type StoryLayout = "left" | "center" | "cards";
+// « tabs » et « stories » : affichages des thèmes V2 (voir lib/story-mode.ts).
+// Sur un thème classique, ils retombent sur la frise de gauche.
+export type StoryLayout = "left" | "center" | "cards" | "tabs" | "stories";
 export type StoryPhotoShape = "rounded" | "circle" | "square";
 
 export interface StoryStep {

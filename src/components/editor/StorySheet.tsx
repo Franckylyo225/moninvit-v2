@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,9 +10,11 @@ import {
   saveOwnStoryStep,
 } from "@/lib/dashboard.functions";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Loader2, Plus, Trash2, ImageIcon, ChevronUp, ChevronDown } from "lucide-react";
+import { Loader2, Plus, Trash2, ImageIcon, ChevronDown, ArrowUp, ArrowDown } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 import { isV2Theme } from "@/lib/themes-v2";
+import { normalizeStoryMode, type StoryMode } from "@/lib/story-mode";
+import { DisplayChooser, DISPLAY_PREVIEW_CSS } from "./DisplayChooser";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import {
   STORY_LAYOUTS,
@@ -36,9 +39,18 @@ interface StorySheetProps {
   eventId: string | null;
   couple: Couple;
   persist: (patch: Partial<Couple>) => void;
+  /** Type d'événement, pour proposer des étapes adaptées. */
+  family?: string;
 }
 
-export function StorySheet({ open, onOpenChange, eventId, couple, persist }: StorySheetProps) {
+export function StorySheet({
+  open,
+  onOpenChange,
+  eventId,
+  couple,
+  persist,
+  family = "mariage",
+}: StorySheetProps) {
   const { updateCouple } = useWedding();
   const enabled = couple.storyEnabled ?? true;
   const steps = couple.storySteps ?? [];
@@ -47,10 +59,14 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
   // Les thèmes V2 mettent l'histoire en page à leur façon : la disposition et
   // la forme des photos n'ont d'effet que sur les thèmes classiques.
   const styleOptions = !isV2Theme(couple.theme);
+  const mode: StoryMode = normalizeStoryMode(couple.storyLayout);
 
   const [titleDraft, setTitleDraft] = useState(couple.storyTitle ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const targetStep = useRef<string | null>(null);
   // Always mirror the freshest steps so rapid keystrokes never write stale arrays.
@@ -68,16 +84,18 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
     void updateCouple({ storySteps: next });
   };
 
-  const addStep = async () => {
+  const addStep = async (title = "") => {
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une étape.");
       return;
     }
+    if (adding) return;
     setError(null);
+    setAdding(true);
     let nouvelId: string;
     try {
       const res = await createOwnStoryStepFn({
-        data: { eventId, sortOrder: steps.length },
+        data: { eventId, sortOrder: stepsRef.current.length },
       });
       if (!res.step) {
         setError("Impossible d'ajouter l'étape.");
@@ -87,11 +105,16 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
     } catch {
       setError("Impossible d'ajouter l'étape.");
       return;
+    } finally {
+      setAdding(false);
     }
     setSteps([
       ...stepsRef.current,
       { id: nouvelId, year: "", title: "", text: "", photoUrl: null },
     ]);
+    if (title) updateStep(nouvelId, { title });
+    setOpenId(nouvelId);
+    setConfirmId(null);
   };
 
   const updateStep = (id: string, patch: Partial<StoryStep>) => {
@@ -117,8 +140,15 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
   };
 
   const deleteStep = async (id: string) => {
-    setSteps(stepsRef.current.filter((s) => s.id !== id));
-    await deleteOwnStoryStepFn({ data: { stepId: id } });
+    const before = stepsRef.current;
+    setSteps(before.filter((s) => s.id !== id));
+    setConfirmId(null);
+    try {
+      await deleteOwnStoryStepFn({ data: { stepId: id } });
+    } catch {
+      setSteps(before);
+      setError("Suppression impossible. Vérifiez votre connexion.");
+    }
   };
 
   const moveStep = async (index: number, dir: -1 | 1) => {
@@ -179,17 +209,24 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
     }
   };
 
+  const suggestions = (STEP_SUGGESTIONS[family] ?? STEP_SUGGESTIONS.autre).filter(
+    (t) => !steps.some((s) => (s.title ?? "").trim().toLowerCase() === t.toLowerCase()),
+  );
+  const missingPhotos = steps.filter((s) => !s.photoUrl).length;
+
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title="Notre histoire">
-      <div className="space-y-5">
-        <p className="text-[12px] opacity-70">
-          Racontez votre histoire étape par étape : une année, un titre, quelques mots et une photo.
+      <style>{DISPLAY_PREVIEW_CSS}</style>
+      <div className="space-y-6">
+        <p className="text-[13px] leading-snug text-v3-muted">
+          Racontez votre histoire en quelques étapes : une date, un titre, quelques mots et une
+          photo.
         </p>
 
-        <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
+        <label className="flex items-center justify-between gap-3 rounded-[18px] border border-v3-border-soft bg-white px-4 py-3">
           <div>
-            <p className="text-sm font-medium">Afficher ce bloc</p>
-            <p className="text-[11px] opacity-60">Visible par vos invités sur votre page.</p>
+            <p className="text-sm font-semibold">Afficher ce bloc</p>
+            <p className="text-[12px] text-v3-muted">Visible par vos invités sur votre page.</p>
           </div>
           <button
             type="button"
@@ -216,31 +253,51 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
 
         <div
           className={
-            "space-y-5 transition-opacity " + (!enabled ? "pointer-events-none opacity-40" : "")
+            "space-y-6 transition-opacity " + (!enabled ? "pointer-events-none opacity-40" : "")
           }
         >
-          <div className="space-y-1.5">
-            <label className="text-[12px] font-medium opacity-70">Titre du bloc</label>
+          <div>
+            <label
+              htmlFor="story-title"
+              className="mb-2 block text-[13px] font-bold text-[#4A423E]"
+            >
+              Titre du bloc
+            </label>
             <input
+              id="story-title"
               value={titleDraft}
-              placeholder="Notre Histoire"
+              placeholder="Au fil des années"
               onChange={(e) => {
                 setTitleDraft(e.target.value);
                 persist({ storyTitle: e.target.value });
               }}
-              className="w-full rounded-[16px] border border-v3-border-soft bg-white px-3 py-2.5 text-base"
+              className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
             />
           </div>
 
+          {!styleOptions && (
+            <DisplayChooser
+              options={MODE_OPTIONS.map((o) => ({ ...o, preview: <o.Preview steps={steps} /> }))}
+              value={mode}
+              onChange={(v) => persist({ storyLayout: v })}
+              extraHint={
+                mode === "stories" && steps.length > 0 && missingPhotos > 0
+                  ? `${missingPhotos === 1 ? "Une étape n'a" : `${missingPhotos} étapes n'ont`} pas encore de photo : ${missingPhotos === 1 ? "elle s'affichera" : "elles s'afficheront"} sur un fond de couleur.`
+                  : undefined
+              }
+            />
+          )}
+
           {styleOptions && (
-            <div className="space-y-2">
-              <p className="text-[12px] font-medium opacity-70">Disposition</p>
+            <div>
+              <p className="mb-2 block text-[13px] font-bold text-[#4A423E]">Disposition</p>
               <div className="grid grid-cols-3 gap-2">
                 {STORY_LAYOUTS.map((l) => (
                   <button
                     key={l.id}
                     type="button"
                     onClick={() => persist({ storyLayout: l.id })}
+                    aria-pressed={layout === l.id}
                     className={
                       "rounded-xl border p-2 text-left transition " +
                       (layout === l.id
@@ -257,14 +314,15 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
           )}
 
           {styleOptions && (
-            <div className="space-y-2">
-              <p className="text-[12px] font-medium opacity-70">Forme des photos</p>
+            <div>
+              <p className="mb-2 block text-[13px] font-bold text-[#4A423E]">Forme des photos</p>
               <div className="grid grid-cols-3 gap-2">
                 {STORY_PHOTO_SHAPES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => persist({ storyPhotoShape: s.id })}
+                    aria-pressed={shape === s.id}
                     className={
                       "flex flex-col items-center gap-1.5 rounded-xl border p-2.5 transition " +
                       (shape === s.id
@@ -289,114 +347,270 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
             </div>
           )}
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[12px] font-medium opacity-70">Étapes ({steps.length})</p>
-              <button
-                type="button"
-                onClick={addStep}
-                className="inline-flex h-11 items-center gap-1.5 rounded-pilule bg-framboise-500 px-4 text-[13.5px] font-bold text-white transition active:scale-[0.97]"
-              >
-                <Plus className="size-3.5" /> Ajouter
-              </button>
-            </div>
+          <div>
+            <p className="mb-2 text-[13px] font-bold text-[#4A423E]">
+              Étapes{steps.length > 0 ? ` (${steps.length})` : ""}
+            </p>
 
-            {steps.length === 0 && (
-              <p className="rounded-[16px] border border-dashed border-v3-border-soft p-4 text-center text-[12px] opacity-60">
-                Aucune étape pour l'instant.
-              </p>
+            {steps.length === 0 ? (
+              <div className="rounded-[18px] border border-dashed border-v3-border-soft bg-white px-4 py-5 text-center">
+                <p className="text-[14px] font-semibold">Par où commencer ?</p>
+                <p className="mt-1 text-[12.5px] leading-snug text-v3-muted">
+                  Touchez une idée pour créer l'étape, ou ajoutez la vôtre.
+                </p>
+              </div>
+            ) : (
+              <ol className="space-y-2.5">
+                {steps.map((step, i) => {
+                  const isOpen = openId === step.id;
+                  const label =
+                    [step.year, step.title].filter((x) => x && x.trim()).join(" · ") ||
+                    "Étape sans titre";
+                  const len = (step.text ?? "").length;
+                  return (
+                    <li
+                      key={step.id}
+                      className={
+                        "overflow-hidden rounded-[18px] border bg-white transition " +
+                        (isOpen ? "border-v3-ink/40 shadow-sm" : "border-v3-border-soft")
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenId(isOpen ? null : step.id);
+                          setConfirmId(null);
+                        }}
+                        aria-expanded={isOpen}
+                        className="flex min-h-[60px] w-full items-center gap-3 px-3 py-2 text-left"
+                      >
+                        <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] bg-[#F3EEE9] text-v3-muted">
+                          {step.photoUrl ? (
+                            <img src={step.photoUrl} alt="" className="size-full object-cover" />
+                          ) : (
+                            <span className="text-[13px] font-bold">{i + 1}</span>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px] font-semibold">{label}</span>
+                          <span className="block truncate text-[12px] text-v3-muted">
+                            {step.text?.trim() ? step.text : "Pas encore de texte"}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={
+                            "size-4 shrink-0 text-v3-muted transition-transform " +
+                            (isOpen ? "rotate-180" : "")
+                          }
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="space-y-3 border-t border-v3-border-soft px-3 pt-3 pb-3">
+                          <button
+                            type="button"
+                            onClick={() => pickPhoto(step.id)}
+                            className={
+                              "relative flex w-full items-center justify-center overflow-hidden rounded-[14px] border border-dashed border-v3-border-soft bg-[#F8F5F2] " +
+                              (mode === "stories" && !styleOptions ? "h-[180px]" : "h-[132px]")
+                            }
+                          >
+                            {busyId === step.id ? (
+                              <Loader2 className="size-5 animate-spin" />
+                            ) : step.photoUrl ? (
+                              <>
+                                <img
+                                  src={step.photoUrl}
+                                  alt=""
+                                  className="absolute inset-0 size-full object-cover"
+                                />
+                                <span className="absolute right-2 bottom-2 rounded-pilule bg-black/65 px-3 py-1.5 text-[12px] font-semibold text-white">
+                                  Changer la photo
+                                </span>
+                              </>
+                            ) : (
+                              <span className="flex flex-col items-center gap-1.5 text-v3-muted">
+                                <ImageIcon className="size-5" />
+                                <span className="text-[13px] font-semibold text-v3-ink">
+                                  Ajouter une photo
+                                </span>
+                                <span className="text-[11.5px]">
+                                  {mode === "stories" && !styleOptions
+                                    ? "Une photo en hauteur rend le mieux"
+                                    : "Facultatif"}
+                                </span>
+                              </span>
+                            )}
+                          </button>
+                          {step.photoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => updateStep(step.id, { photoUrl: null })}
+                              className="-mt-1 h-9 text-[12.5px] font-semibold text-v3-muted underline underline-offset-2"
+                            >
+                              Retirer la photo
+                            </button>
+                          )}
+
+                          <div className="flex gap-2">
+                            <div className="w-[104px] shrink-0">
+                              <label
+                                htmlFor={`st-y-${step.id}`}
+                                className="mb-1 block text-[12px] font-semibold text-[#4A423E]"
+                              >
+                                Date
+                              </label>
+                              <input
+                                id={`st-y-${step.id}`}
+                                defaultValue={step.year ?? ""}
+                                placeholder="2018"
+                                maxLength={30}
+                                onChange={(e) => updateStep(step.id, { year: e.target.value })}
+                                className="h-12 w-full rounded-[14px] border-[1.5px] border-v3-border-soft bg-white px-3 text-[16px] outline-none focus:border-v3-ink"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <label
+                                htmlFor={`st-t-${step.id}`}
+                                className="mb-1 block text-[12px] font-semibold text-[#4A423E]"
+                              >
+                                Titre
+                              </label>
+                              <input
+                                id={`st-t-${step.id}`}
+                                defaultValue={step.title ?? ""}
+                                placeholder="Notre rencontre"
+                                maxLength={80}
+                                onChange={(e) => updateStep(step.id, { title: e.target.value })}
+                                className="h-12 w-full rounded-[14px] border-[1.5px] border-v3-border-soft bg-white px-3 text-[16px] outline-none focus:border-v3-ink"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="mb-1 flex items-baseline justify-between">
+                              <label
+                                htmlFor={`st-x-${step.id}`}
+                                className="text-[12px] font-semibold text-[#4A423E]"
+                              >
+                                Quelques mots
+                              </label>
+                              <span
+                                className={
+                                  "text-[11.5px] tabular-nums " +
+                                  (len > TEXT_ADVISED
+                                    ? "font-semibold text-[#B4532A]"
+                                    : "text-v3-muted")
+                                }
+                              >
+                                {len} / {TEXT_ADVISED}
+                              </span>
+                            </div>
+                            <textarea
+                              id={`st-x-${step.id}`}
+                              defaultValue={step.text ?? ""}
+                              placeholder="Ce jour-là…"
+                              rows={3}
+                              onChange={(e) => updateStep(step.id, { text: e.target.value })}
+                              className="w-full resize-none rounded-[14px] border-[1.5px] border-v3-border-soft bg-white px-3 py-2.5 text-[16px] leading-snug outline-none focus:border-v3-ink"
+                            />
+                            {len > TEXT_ADVISED && (
+                              <p className="mt-1 text-[11.5px] leading-snug text-[#B4532A]">
+                                Texte long : sur la page, la fin risque d'être coupée.
+                              </p>
+                            )}
+                          </div>
+
+                          {confirmId === step.id ? (
+                            <div className="flex items-center gap-2 rounded-[14px] bg-[#FBEDE8] p-2 pl-3">
+                              <p className="flex-1 text-[13px] font-semibold text-[#8A2E14]">
+                                Supprimer cette étape ?
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmId(null)}
+                                className="h-11 rounded-pilule px-3 text-[13px] font-semibold"
+                              >
+                                Annuler
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteStep(step.id)}
+                                className="h-11 rounded-pilule bg-[#B42318] px-4 text-[13px] font-bold text-white"
+                              >
+                                Supprimer
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label="Monter cette étape"
+                                onClick={() => void moveStep(i, -1)}
+                                disabled={i === 0}
+                                className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-30"
+                              >
+                                <ArrowUp className="size-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Descendre cette étape"
+                                onClick={() => void moveStep(i, 1)}
+                                disabled={i === steps.length - 1}
+                                className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-30"
+                              >
+                                <ArrowDown className="size-4" />
+                              </button>
+                              <span className="flex-1" />
+                              <button
+                                type="button"
+                                onClick={() => setConfirmId(step.id)}
+                                className="inline-flex h-11 items-center gap-1.5 rounded-pilule px-3 text-[13px] font-semibold text-[#B42318]"
+                              >
+                                <Trash2 className="size-4" /> Supprimer
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
             )}
 
-            {steps.map((step, i) => (
-              <div
-                key={step.id}
-                className="space-y-2 rounded-[16px] border border-v3-border-soft bg-v3-border-soft/30 p-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium opacity-60">Étape {i + 1}</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label="Monter"
-                      onClick={() => moveStep(i, -1)}
-                      disabled={i === 0}
-                      className="rounded-md p-1 disabled:opacity-30"
-                    >
-                      <ChevronUp className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Descendre"
-                      onClick={() => moveStep(i, 1)}
-                      disabled={i === steps.length - 1}
-                      className="rounded-md p-1 disabled:opacity-30"
-                    >
-                      <ChevronDown className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Supprimer"
-                      onClick={() => deleteStep(step.id)}
-                      className="rounded-md p-1 text-red-500"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
+            {suggestions.length > 0 && steps.length < 4 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {suggestions.map((t) => (
                   <button
+                    key={t}
                     type="button"
-                    onClick={() => pickPhoto(step.id)}
-                    className="relative flex size-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-v3-border-soft bg-white"
+                    disabled={adding}
+                    onClick={() => void addStep(t)}
+                    className="inline-flex h-11 items-center gap-1 rounded-pilule border border-v3-border-soft bg-white px-3.5 text-[13px] font-semibold transition active:scale-[0.97] disabled:opacity-50"
                   >
-                    {busyId === step.id ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : step.photoUrl ? (
-                      <img src={step.photoUrl} alt="" className="size-full object-cover" />
-                    ) : (
-                      <ImageIcon className="size-5 opacity-50" />
-                    )}
+                    <Plus className="size-3.5" /> {t}
                   </button>
-
-                  <div className="flex-1 space-y-2">
-                    <input
-                      defaultValue={step.year ?? ""}
-                      placeholder="Année (ex : 2018)"
-                      onChange={(e) => updateStep(step.id, { year: e.target.value })}
-                      className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
-                    />
-                    <input
-                      defaultValue={step.title ?? ""}
-                      placeholder="Titre *"
-                      onChange={(e) => updateStep(step.id, { title: e.target.value })}
-                      className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
-                    />
-                  </div>
-                </div>
-
-                <textarea
-                  defaultValue={step.text ?? ""}
-                  placeholder="Description (optionnel)"
-                  rows={2}
-                  onChange={(e) => updateStep(step.id, { text: e.target.value })}
-                  className="w-full rounded-lg border border-v3-border-soft bg-white px-2.5 py-2 text-base"
-                />
-
-                {step.photoUrl && (
-                  <button
-                    type="button"
-                    onClick={() => updateStep(step.id, { photoUrl: null })}
-                    className="text-[11px] text-red-500"
-                  >
-                    Retirer la photo
-                  </button>
-                )}
+                ))}
               </div>
-            ))}
+            )}
+
+            <button
+              type="button"
+              onClick={() => void addStep()}
+              disabled={adding}
+              className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-pilule border-[1.5px] border-dashed border-v3-ink/30 text-[14px] font-bold transition active:scale-[0.98] disabled:opacity-50"
+            >
+              {adding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              Ajouter une étape
+            </button>
           </div>
 
-          {error && <p className="text-[12px] text-red-500">{error}</p>}
+          {error && (
+            <p role="alert" className="text-[12.5px] font-semibold text-[#B42318]">
+              {error}
+            </p>
+          )}
         </div>
 
         <input
@@ -411,6 +625,115 @@ export function StorySheet({ open, onOpenChange, eventId, couple, persist }: Sto
         />
       </div>
     </BottomSheet>
+  );
+}
+
+/** Longueur conseillée d'un texte d'étape : au-delà, les stories le coupent. */
+const TEXT_ADVISED = 280;
+
+const STEP_SUGGESTIONS: Record<string, string[]> = {
+  mariage: ["Notre rencontre", "Le premier rendez-vous", "La demande", "Le grand jour"],
+  anniversaire: ["Les débuts", "Les belles années", "Aujourd'hui"],
+  bapteme: ["L'attente", "La naissance", "Les premiers mois"],
+  entreprise: ["La création", "Les premiers clients", "Une étape clé", "Aujourd'hui"],
+  inauguration: ["Le projet", "Le chantier", "L'ouverture"],
+  hommage: ["L'enfance", "La famille", "Le parcours", "Ce qu'il nous laisse"],
+  autre: ["Le début", "Une étape clé", "Aujourd'hui"],
+};
+
+type PreviewStep = Pick<StoryStep, "photoUrl" | "year" | "title">;
+
+const MODE_OPTIONS: {
+  value: StoryMode;
+  title: string;
+  short: string;
+  hint: string;
+  Preview: (p: { steps: PreviewStep[] }) => React.ReactElement;
+}[] = [
+  {
+    value: "tabs",
+    title: "Années",
+    short: "Un onglet par étape",
+    hint: "Vos invités touchent une année pour lire l'étape, avec sa photo au-dessus du texte.",
+    Preview: TabsPreview,
+  },
+  {
+    value: "stories",
+    title: "Stories",
+    short: "En plein cadre, qui défilent",
+    hint: "Chaque étape s'affiche en grand sur sa photo et laisse place à la suivante, comme des stories. Vos invités touchent pour avancer ou revenir.",
+    Preview: StoriesPreview,
+  },
+];
+
+function TabsPreview({ steps }: { steps: PreviewStep[] }) {
+  const labels = steps.length
+    ? steps.slice(0, 3).map((s, i) => s.year || `${i + 1}`)
+    : ["2016", "2019", "2024"];
+  const photo = steps.find((s) => s.photoUrl)?.photoUrl;
+  return (
+    <div className="absolute inset-0 flex flex-col items-center px-3 pt-3">
+      <div className="flex gap-1">
+        {labels.map((l, i) => (
+          <span
+            key={i}
+            className={
+              "max-w-[46px] truncate rounded-full border px-1.5 py-[2px] text-[8.5px] font-bold " +
+              (i === 0 ? "border-v3-ink bg-v3-ink text-white" : "border-v3-ink/30 text-v3-ink/70")
+            }
+          >
+            {l}
+          </span>
+        ))}
+      </div>
+      <div className="mt-2 w-full max-w-[120px] overflow-hidden rounded-[7px] border border-v3-ink/10 bg-white">
+        <span
+          className="block h-[40px] bg-v3-ink/20 bg-cover bg-center"
+          style={photo ? { backgroundImage: `url(${photo})` } : undefined}
+        />
+        <span className="block space-y-1 p-1.5">
+          <span className="block h-1.5 w-3/5 rounded-full bg-v3-ink/45" />
+          <span className="block h-1 w-full rounded-full bg-v3-ink/15" />
+          <span className="block h-1 w-4/5 rounded-full bg-v3-ink/15" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function StoriesPreview({ steps }: { steps: PreviewStep[] }) {
+  const photo = steps.find((s) => s.photoUrl)?.photoUrl;
+  const year = steps[0]?.year || "2016";
+  return (
+    <div className="absolute inset-0 grid place-items-center">
+      <div className="relative h-[96px] w-[76px] overflow-hidden rounded-[9px] bg-[#3B2F2A] shadow-[0_8px_18px_-10px_rgba(0,0,0,.6)]">
+        <span
+          className="mi-st-anim absolute inset-0 bg-cover bg-center"
+          style={{
+            ...(photo
+              ? { backgroundImage: `url(${photo})` }
+              : { background: "linear-gradient(160deg,#C9897A,#5B3A33)" }),
+            animation: "mi-st-kb 6s ease-out infinite alternate",
+          }}
+        />
+        <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/75 to-transparent" />
+        <span className="absolute top-1.5 right-1.5 left-1.5 flex gap-[3px]">
+          <span className="h-[2px] flex-1 rounded-full bg-white" />
+          <span className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-white/40">
+            <span
+              className="mi-st-anim absolute inset-y-0 left-0 bg-white"
+              style={{ animation: "mi-st-fill 3s linear infinite" }}
+            />
+          </span>
+          <span className="h-[2px] flex-1 rounded-full bg-white/40" />
+        </span>
+        <span className="absolute bottom-2 left-2 right-2 text-left text-white">
+          <span className="block truncate font-serif text-[15px] leading-none">{year}</span>
+          <span className="mt-1 block h-1 w-4/5 rounded-full bg-white/80" />
+          <span className="mt-[3px] block h-1 w-3/5 rounded-full bg-white/50" />
+        </span>
+      </div>
+    </div>
   );
 }
 

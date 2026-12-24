@@ -1145,7 +1145,7 @@ export function GallerySection({
         <h2 className="font-serif text-2xl italic">{title}</h2>
       </div>
 
-      {couple.galleryDisplay === "marquee" ? (
+      {couple.galleryDisplay === "marquee" || couple.galleryDisplay === "portrait" ? (
         <MarqueeLayout images={images} onOpen={open} />
       ) : layout === "masonry" ? (
         <MasonryLayout images={images} onOpen={open} />

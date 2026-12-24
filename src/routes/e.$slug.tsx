@@ -265,6 +265,10 @@ function PublicInvitationPage() {
     contactEmail: (w as { contact_email?: string | null }).contact_email ?? undefined,
     dressCodeEnabled: (w as { dress_code_enabled?: boolean | null }).dress_code_enabled ?? false,
     dressCodeTitle: (w as { dress_code_title?: string | null }).dress_code_title ?? undefined,
+    dressCodeDisplay:
+      (w as { dress_code_display?: string | null }).dress_code_display === "moodboard"
+        ? "moodboard"
+        : "palette",
     dressCodeNote: (w as { dress_code_note?: string | null }).dress_code_note ?? undefined,
     dressCodeColors:
       ((w as { dress_code_colors?: string[] | null }).dress_code_colors as string[] | null) ?? [],
