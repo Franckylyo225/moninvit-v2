@@ -32,10 +32,14 @@ export function setRuntimeCredentials(input: RuntimeCredentials) {
 }
 
 export function getSupabaseUrl(): string | undefined {
+  const ok = (v?: string | null) => {
+    const c = clean(v)
+    return c && /^https?:\/\//i.test(c) ? c : undefined
+  }
   return (
-    clean(process.env['SUPABASE_URL']) ||
-    clean(runtime.supabaseUrl) ||
-    clean(import.meta.env.VITE_SUPABASE_URL as string | undefined)
+    ok(process.env['SUPABASE_URL']) ||
+    ok(runtime.supabaseUrl) ||
+    ok(import.meta.env.VITE_SUPABASE_URL as string | undefined)
   )
 }
 

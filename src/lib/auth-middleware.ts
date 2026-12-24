@@ -3,14 +3,10 @@ import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { verifyClaimsCached } from "@/lib/claims-cache";
+import { supabasePublicEnv } from "@/lib/supabase-env";
 
-// Variante projet du middleware d'auth : identique au middleware généré, mais
-// avec un repli sur les variables VITE_* (inlinées au build) lorsque les
-// variables serveur ne sont pas injectées dans l'environnement de production.
-const SUPABASE_URL =
-  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? "";
-const SUPABASE_PUBLISHABLE_KEY =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? "";
+// Variante projet du middleware d'auth : identique au middleware généré ;
+// l'adresse et la clé viennent de supabasePublicEnv (repli sur VITE_*).
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -24,7 +20,10 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     if (init?.headers) {
       new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     }
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get("Authorization") === `Bearer ${supabaseKey}`) {
+    if (
+      isNewSupabaseApiKey(supabaseKey) &&
+      headers.get("Authorization") === `Bearer ${supabaseKey}`
+    ) {
       headers.delete("Authorization");
     }
     headers.set("apikey", supabaseKey);
@@ -33,8 +32,9 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 export const requireAuth = createMiddleware({ type: "function" }).server(async ({ next }) => {
-  const url = process.env.SUPABASE_URL || SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
+  const env = supabasePublicEnv();
+  const url = env?.url;
+  const key = env?.key;
 
   if (!url || !key) {
     throw new Error("Configuration backend indisponible.");
