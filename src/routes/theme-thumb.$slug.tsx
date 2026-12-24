@@ -175,6 +175,13 @@ function ThemeThumbRoute() {
               date: "2027-02-14",
               timeStart: "19:00",
               venue: isEnt ? "Salle des congrès" : "Espace Les Rôniers",
+              program: isEnt
+                ? []
+                : [
+                    { id: "p1", time: "19:30", title: "Cocktail et photos", location: "Jardin" },
+                    { id: "p2", time: "20:30", title: "Dîner", location: "Grande salle" },
+                    { id: "p3", time: "22:00", title: "Première danse", location: "" },
+                  ],
               color: "",
               status: "publiée",
               publicSlug: "",
@@ -196,7 +203,9 @@ function ThemeThumbRoute() {
         ceremonies={ceremonies}
         rsvpSlot={null}
         guestbookSlot={
-          isV2 && !isEnt ? <V2GuestbookForm eventId="" owners="Aya & Konan" theme={slug} preview /> : null
+          isV2 && !isEnt ? (
+            <V2GuestbookForm eventId="" owners="Aya & Konan" theme={slug} preview />
+          ) : null
         }
       />
     </ThemeRoot>

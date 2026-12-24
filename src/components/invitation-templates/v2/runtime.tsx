@@ -174,6 +174,25 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     }
   }
 
+  // Même programme, regroupé par cérémonie : un onglet par étape du jour.
+  const programmeGroupes: ProgGroup[] = cers.map((c) => {
+    const d = days.size > 1 && c.date ? parseDay(c.date) : null;
+    return {
+      label: c.label || c.name || "Étape",
+      jour: d
+        ? d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+        : "",
+      items: [
+        { heure: hhmm(c.timeStart), titre: c.label || c.name, lieu: c.venue || "" },
+        ...(c.program ?? []).map((p) => ({
+          heure: hhmm(p.time),
+          titre: p.title,
+          lieu: p.location || p.description || "",
+        })),
+      ],
+    };
+  });
+
   const venueCer = cers.find((c) => c.venue) ?? first;
   const infos = [
     couple.practicalParking,
@@ -210,6 +229,7 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     },
     histoire,
     programme,
+    programmeGroupes,
     lieu: { nom: venueCer?.venue || couple.city || "", adresse: couple.city || "", infos },
     acces: infos,
     dress: {
@@ -724,6 +744,56 @@ function V2Gallery({ images, display }: { images: string[]; display: GalleryDisp
   );
 }
 
+type ProgItem = { heure: string; titre: string; lieu: string };
+type ProgGroup = { label: string; jour: string; items: ProgItem[] };
+
+/**
+ * Programme : un onglet par cérémonie (dot, mairie, église, réception…), et
+ * sous l'onglet actif les étapes de cette cérémonie. Avec une seule
+ * cérémonie, pas d'onglets. Les classes k-chips, k-card et k-tl sont celles
+ * du kit présent dans tous les thèmes V2.
+ */
+function V2ProgramTabs({ groups }: { groups: ProgGroup[] }) {
+  const [cur, setCur] = React.useState(0);
+  const list = groups.filter((g) => g.items.some((x) => x.titre || x.heure));
+  const i = Math.min(cur, list.length - 1);
+  const g = list[i];
+  if (!g) return null;
+  return (
+    <>
+      {list.length > 1 ? (
+        <div className="k-chips" role="tablist" aria-label="Étapes du programme">
+          {list.map((x, j) => (
+            <button
+              key={j}
+              type="button"
+              role="tab"
+              aria-selected={j === i}
+              className="k-chip"
+              onClick={() => setCur(j)}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <ol className="k-card k-tl" role={list.length > 1 ? "tabpanel" : undefined}>
+        {g.jour ? <li className="k-day">{g.jour}</li> : null}
+        {g.items.map((e, j) => (
+          <li className="k-ev" key={j}>
+            <time>{e.heure}</time>
+            <span className="k-dot" aria-hidden="true"></span>
+            <div>
+              <b>{e.titre}</b>
+              <span>{e.lieu}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 type StoryItem = { annee: string; titre: string; texte: string; photo: string };
 
 /** Libellé d'onglet : l'année, sinon le titre, sinon « Étape n ». */
@@ -1068,6 +1138,7 @@ export function buildApp(
       rsvp: rsvpSlot,
       guestbook: guestbookSlot,
       gallery: <V2Gallery images={gallery} display={galleryDisplay} />,
+      prog: <V2ProgramTabs groups={d.programmeGroupes} />,
       story:
         storyMode === "stories" ? (
           <V2StoryStories steps={d.histoire} />

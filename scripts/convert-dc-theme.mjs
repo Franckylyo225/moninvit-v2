@@ -199,6 +199,8 @@ function node(n, sv, depth) {
   }
   // Livre d'or : le vrai composant à la place du faux formulaire.
   if (/\bk-book\b/.test(c)) return `<div className="k-card k-pad k-book">{v.slots.guestbook}</div>`;
+  // Programme : un onglet par cérémonie (V2ProgramTabs) au lieu d'une longue liste.
+  if (/\bk-tl\b/.test(c)) return `{v.slots.prog}`;
 
   let attrs = [];
   const a = n.attribs ?? {};
