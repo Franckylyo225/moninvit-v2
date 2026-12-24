@@ -27,7 +27,7 @@ function generateReference(prefix: string): string {
 
 export const initializePaystackPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: InitInput) => data)
+  .validator((data: InitInput) => data)
   .handler(async ({ data, context }) => {
     // Ancien tarif unique (V1). Il encaissait sans poser d'offre sur
     // l'événement : les paiements passent désormais par `startOfferCheckout`.
@@ -174,7 +174,7 @@ interface StatusInput {
 
 export const getPaymentStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: StatusInput) => data)
+  .validator((data: StatusInput) => data)
   .handler(async ({ data, context }) => {
     // Borné au porteur du paiement : une référence devinée ne renseigne pas
     // sur le paiement d'un autre.
@@ -279,7 +279,7 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
 /** Marque le moment où le couple a atteint le paywall (relances email). */
 export const markPaywallReached = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { eventId: string }) => input)
+  .validator((input: { eventId: string }) => input)
   .handler(async ({ data, context }) => {
     // Une seule instruction : la condition « pas publié, pas déjà noté » est
     // dans la clause, donc deux appels simultanés n'écrivent qu'une fois.

@@ -12,7 +12,7 @@ const submitSchema = z.object({
 });
 
 export const submitGuestbookMessage = createServerFn({ method: "POST" })
-  .inputValidator((input) => submitSchema.parse(input))
+  .validator((input) => submitSchema.parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.guestbook, data.eventId);
@@ -35,7 +35,7 @@ export const submitGuestbookMessage = createServerFn({ method: "POST" })
 const listPublicSchema = z.object({ eventId: z.string().uuid() });
 
 export const listPublicGuestbook = createServerFn({ method: "GET" })
-  .inputValidator((input) => listPublicSchema.parse(input))
+  .validator((input) => listPublicSchema.parse(input))
   .handler(async ({ data }) => {
     // Lecture publique, sur Neon : messages approuvés d'un mariage publié dont
     // le livre d'or est activé.
@@ -45,7 +45,7 @@ export const listPublicGuestbook = createServerFn({ method: "GET" })
   });
 
 export const likeGuestbookEntry = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.like);
@@ -69,7 +69,7 @@ export interface OwnerGuestbookMessage {
 
 export const listOwnGuestbook = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => ownerListSchema.parse(input))
+  .validator((input) => ownerListSchema.parse(input))
   .handler(async ({ data, context }) => {
     // Le livre d'or fait partie de Premium : le droit est vérifié ici, pas
     // seulement dans l'interface.
@@ -88,7 +88,7 @@ const favoriteSchema = z.object({ id: z.string().uuid(), isFavorite: z.boolean()
 
 export const setGuestbookFavorite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => favoriteSchema.parse(input))
+  .validator((input) => favoriteSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { setOwnGuestbookFavorite } = await import("@/lib/dashboard-write.server");
     // L'appartenance est vérifiée dans la requête : un identifiant de message
@@ -108,7 +108,7 @@ const approvedSchema = z.object({ id: z.string().uuid(), isApproved: z.boolean()
  */
 export const setGuestbookApproved = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => approvedSchema.parse(input))
+  .validator((input) => approvedSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { setOwnGuestbookApproved } = await import("@/lib/dashboard-write.server");
     return setOwnGuestbookApproved(context.userId, data.id, data.isApproved);
@@ -118,7 +118,7 @@ const deleteSchema = z.object({ id: z.string().uuid() });
 
 export const deleteGuestbookMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => deleteSchema.parse(input))
+  .validator((input) => deleteSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { deleteOwnGuestbookMessage } = await import("@/lib/dashboard-write.server");
     return deleteOwnGuestbookMessage(context.userId, data.id);

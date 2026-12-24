@@ -75,7 +75,7 @@ export interface OrganisationData {
 
 export const getOrganisationData = createServerFn({ method: "GET" })
   .middleware([requireAuth])
-  .inputValidator((input) => eventIdSchema.parse(input))
+  .validator((input) => eventIdSchema.parse(input))
   .handler(async ({ data, context }): Promise<OrganisationData> => {
     const { db, schema } = await import("@/db/index.server");
     const { and, eq, desc } = await import("drizzle-orm");
@@ -171,7 +171,7 @@ async function mergeSettings(userId: string, eventId: string, patch: Record<stri
 
 export const saveBudget = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) => eventIdSchema.extend({ budget: budgetSchema }).parse(input))
+  .validator((input) => eventIdSchema.extend({ budget: budgetSchema }).parse(input))
   .handler(async ({ data, context }) => {
     await mergeSettings(context.userId, data.eventId, { budget: data.budget });
     return { ok: true };
@@ -179,7 +179,7 @@ export const saveBudget = createServerFn({ method: "POST" })
 
 export const savePlanning = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) => eventIdSchema.extend({ planning: planningSchema }).parse(input))
+  .validator((input) => eventIdSchema.extend({ planning: planningSchema }).parse(input))
   .handler(async ({ data, context }) => {
     await mergeSettings(context.userId, data.eventId, { planning: data.planning });
     return { ok: true };

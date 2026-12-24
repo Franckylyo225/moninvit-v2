@@ -95,7 +95,7 @@ export const listMyTickets = createServerFn({ method: "GET" })
 
 export const getTicket = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { ticketId: string }) => data)
+  .validator((data: { ticketId: string }) => data)
   .handler(async ({ data, context }) => {
     const { readTicket } = await import("@/lib/support.server");
     // L'appartenance est vérifiée : l'ancienne version lisait n'importe quel
@@ -111,7 +111,7 @@ export const getTicket = createServerFn({ method: "GET" })
 
 export const createTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: { subject: string; category?: string; message: string; priority?: string }) => {
       const subject = (data.subject || "").trim();
       const message = (data.message || "").trim();
@@ -153,7 +153,7 @@ export const createTicket = createServerFn({ method: "POST" })
 
 export const replyToTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { ticketId: string; body: string }) => {
+  .validator((data: { ticketId: string; body: string }) => {
     const body = (data.body || "").trim();
     if (body.length < 1 || body.length > 5000) throw new Error("Message invalide.");
     return { ticketId: data.ticketId, body };
@@ -215,7 +215,7 @@ export const replyToTicket = createServerFn({ method: "POST" })
 
 export const adminListTickets = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { status?: string } | undefined) => data ?? {})
+  .validator((data: { status?: string } | undefined) => data ?? {})
   .handler(async ({ data }) => {
     const { readAllTickets } = await import("@/lib/support.server");
     return { tickets: await readAllTickets(data.status) };
@@ -223,7 +223,7 @@ export const adminListTickets = createServerFn({ method: "GET" })
 
 export const adminGetTicket = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { ticketId: string }) => data)
+  .validator((data: { ticketId: string }) => data)
   .handler(async ({ data, context }) => {
     const { readTicket } = await import("@/lib/support.server");
     const res = await readTicket(context.userId, data.ticketId, true);
@@ -237,7 +237,7 @@ export const adminGetTicket = createServerFn({ method: "GET" })
 
 export const adminUpdateTicketStatus = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { ticketId: string; status: string }) => {
+  .validator((data: { ticketId: string; status: string }) => {
     if (!["open", "pending", "resolved", "closed"].includes(data.status))
       throw new Error("Statut invalide.");
     return data;

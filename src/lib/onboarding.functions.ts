@@ -27,7 +27,7 @@ export interface WizardData {
 
 export const getWizardData = createServerFn({ method: "GET" })
   .middleware([requireAuth])
-  .inputValidator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<WizardData> => {
     const { db } = await import("@/db/index.server");
     const schema = await import("../../drizzle/schema");

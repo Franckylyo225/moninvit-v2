@@ -34,7 +34,7 @@ export const getOwnWeddings = createServerFn({ method: "GET" })
  */
 export const ensureFirstWedding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ defaults: z.record(z.string(), z.any()) }).parse(input))
+  .validator((input) => z.object({ defaults: z.record(z.string(), z.any()) }).parse(input))
   .handler(async ({ data, context }) => {
     const { ensureOwnWedding } = await import("@/lib/dashboard.server");
     return ensureOwnWedding(context.userId, data.defaults);
@@ -42,7 +42,7 @@ export const ensureFirstWedding = createServerFn({ method: "POST" })
 
 export const getOwnWedding = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => weddingIdSchema.parse(input))
+  .validator((input) => weddingIdSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { readOwnWedding } = await import("@/lib/dashboard.server");
     return { detail: await readOwnWedding(context.userId, data.eventId) };
@@ -50,7 +50,7 @@ export const getOwnWedding = createServerFn({ method: "GET" })
 
 export const getOwnRsvps = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => weddingIdSchema.parse(input))
+  .validator((input) => weddingIdSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { readOwnRsvps } = await import("@/lib/dashboard.server");
     return { rsvps: await readOwnRsvps(context.userId, data.eventId) };
@@ -58,7 +58,7 @@ export const getOwnRsvps = createServerFn({ method: "GET" })
 
 export const getOwnWeddingCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => weddingIdSchema.parse(input))
+  .validator((input) => weddingIdSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { readOwnWeddingCounts } = await import("@/lib/dashboard.server");
     return readOwnWeddingCounts(context.userId, data.eventId);
@@ -68,7 +68,7 @@ const notificationsSchema = z.object({ limit: z.number().int().min(1).max(100).d
 
 export const getOwnNotifications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => notificationsSchema.parse(input ?? {}))
+  .validator((input) => notificationsSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const { readOwnNotifications } = await import("@/lib/dashboard.server");
     return { items: await readOwnNotifications(context.userId, data.limit) };
@@ -107,7 +107,7 @@ const patchSchema = z.record(z.string(), z.any());
 
 export const saveOwnWedding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ eventId: z.string().uuid(), patch: patchSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -117,7 +117,7 @@ export const saveOwnWedding = createServerFn({ method: "POST" })
 
 export const createOwnWeddingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ defaults: patchSchema }).parse(input))
+  .validator((input) => z.object({ defaults: patchSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const { createOwnWedding } = await import("@/lib/dashboard-write.server");
     return createOwnWedding(context.userId, data.defaults);
@@ -125,7 +125,7 @@ export const createOwnWeddingFn = createServerFn({ method: "POST" })
 
 export const deleteOwnWeddingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { deleteOwnWedding } = await import("@/lib/dashboard-write.server");
     return deleteOwnWedding(context.userId, data.eventId);
@@ -133,7 +133,7 @@ export const deleteOwnWeddingFn = createServerFn({ method: "POST" })
 
 export const duplicateOwnWeddingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ eventId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { duplicateOwnWedding } = await import("@/lib/dashboard-write.server");
     return duplicateOwnWedding(context.userId, data.eventId);
@@ -141,7 +141,7 @@ export const duplicateOwnWeddingFn = createServerFn({ method: "POST" })
 
 export const setActiveWeddingFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ eventId: z.string().uuid().nullable() }).parse(input))
+  .validator((input) => z.object({ eventId: z.string().uuid().nullable() }).parse(input))
   .handler(async ({ data, context }) => {
     const { setActiveWedding } = await import("@/lib/dashboard-write.server");
     return setActiveWedding(context.userId, data.eventId);
@@ -149,7 +149,7 @@ export const setActiveWeddingFn = createServerFn({ method: "POST" })
 
 export const createOwnCeremonyFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ eventId: z.string().uuid(), row: patchSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -159,7 +159,7 @@ export const createOwnCeremonyFn = createServerFn({ method: "POST" })
 
 export const saveOwnCeremony = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ ceremonyId: z.string().uuid(), patch: patchSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -169,7 +169,7 @@ export const saveOwnCeremony = createServerFn({ method: "POST" })
 
 export const deleteOwnCeremonyFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ ceremonyId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ ceremonyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { deleteOwnCeremony } = await import("@/lib/dashboard-write.server");
     return deleteOwnCeremony(context.userId, data.ceremonyId);
@@ -177,7 +177,7 @@ export const deleteOwnCeremonyFn = createServerFn({ method: "POST" })
 
 export const createOwnGuestsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ eventId: z.string().uuid(), rows: z.array(patchSchema).max(500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -187,7 +187,7 @@ export const createOwnGuestsFn = createServerFn({ method: "POST" })
 
 export const saveOwnGuest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ guestId: z.string().uuid(), patch: patchSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -197,7 +197,7 @@ export const saveOwnGuest = createServerFn({ method: "POST" })
 
 export const deleteOwnGuestFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ guestId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ guestId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { deleteOwnGuest } = await import("@/lib/dashboard-write.server");
     return deleteOwnGuest(context.userId, data.guestId);
@@ -205,7 +205,7 @@ export const deleteOwnGuestFn = createServerFn({ method: "POST" })
 
 export const createOwnStoryStepFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ eventId: z.string().uuid(), sortOrder: z.number().int().min(0) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -215,7 +215,7 @@ export const createOwnStoryStepFn = createServerFn({ method: "POST" })
 
 export const saveOwnStoryStep = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ stepId: z.string().uuid(), patch: patchSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -225,7 +225,7 @@ export const saveOwnStoryStep = createServerFn({ method: "POST" })
 
 export const deleteOwnStoryStepFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ stepId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ stepId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { deleteOwnStoryStep } = await import("@/lib/dashboard-write.server");
     return deleteOwnStoryStep(context.userId, data.stepId);
@@ -233,7 +233,7 @@ export const deleteOwnStoryStepFn = createServerFn({ method: "POST" })
 
 export const reorderOwnStoryStepsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ stepIds: z.array(z.string().uuid()).max(100) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -243,7 +243,7 @@ export const reorderOwnStoryStepsFn = createServerFn({ method: "POST" })
 
 export const deleteOwnRsvpsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         eventId: z.string().uuid(),
@@ -258,7 +258,7 @@ export const deleteOwnRsvpsFn = createServerFn({ method: "POST" })
 
 export const markOwnNotificationsReadFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         ids: z.array(z.string().uuid()).max(500).optional(),
@@ -273,7 +273,7 @@ export const markOwnNotificationsReadFn = createServerFn({ method: "POST" })
 
 export const saveOwnProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ patch: patchSchema }).parse(input))
+  .validator((input) => z.object({ patch: patchSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const { updateOwnProfile } = await import("@/lib/dashboard-write.server");
     return updateOwnProfile(context.userId, data.patch);

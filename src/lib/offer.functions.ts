@@ -9,7 +9,7 @@ import type { EventFamily } from "@/server/types";
  * plutôt que d'en afficher un faux.
  */
 export const getOfferPrices = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ family: z.string().min(1).max(40) }).parse(input))
+  .validator((input) => z.object({ family: z.string().min(1).max(40) }).parse(input))
   .handler(async ({ data }) => {
     const { quotePriceV2 } = await import("@/server/quote-price-v2.server");
     const family = data.family as EventFamily;

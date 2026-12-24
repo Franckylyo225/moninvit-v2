@@ -4,7 +4,7 @@ import { z } from "zod";
 const inputSchema = z.object({ slug: z.string().min(1).max(120) });
 
 export const getPublicWedding = createServerFn({ method: "GET" })
-  .inputValidator((input) => inputSchema.parse(input))
+  .validator((input) => inputSchema.parse(input))
   .handler(async ({ data }) => {
     // Import dynamique : le module serveur tire le pilote `postgres` et la
     // chaîne de connexion, qui n'ont rien à faire dans le bundle client.
@@ -27,7 +27,7 @@ const inviteTokenSchema = z.object({
  * soit pas formée dans le navigateur.
  */
 export const getGuestByInviteToken = createServerFn({ method: "GET" })
-  .inputValidator((input) => inviteTokenSchema.parse(input))
+  .validator((input) => inviteTokenSchema.parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.inviteToken);
@@ -48,7 +48,7 @@ const slugCheckSchema = z.object({
 });
 
 export const checkSlugAvailability = createServerFn({ method: "GET" })
-  .inputValidator((input) => slugCheckSchema.parse(input))
+  .validator((input) => slugCheckSchema.parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.slugCheck);
@@ -95,7 +95,7 @@ const signupSchema = z.object({
  * s'ajoute `full` quand le quota de l'événement est atteint.
  */
 export const submitPublicRsvp = createServerFn({ method: "POST" })
-  .inputValidator((input) => signupSchema.parse(input))
+  .validator((input) => signupSchema.parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.rsvp, data.slug);
@@ -118,7 +118,7 @@ const tokenResponseSchema = z.object({
  * depuis le navigateur.
  */
 export const respondToRsvpByToken = createServerFn({ method: "POST" })
-  .inputValidator((input) => tokenResponseSchema.parse(input))
+  .validator((input) => tokenResponseSchema.parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.rsvp, data.slug);

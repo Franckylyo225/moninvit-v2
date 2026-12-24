@@ -21,7 +21,7 @@ export const getPublishedPosts = createServerFn({ method: "GET" }).handler(async
 });
 
 export const getPublishedPost = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
+  .validator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     const { readPublishedPost } = await import("@/lib/admin-content.server");
     return { post: await readPublishedPost(data.slug) };
@@ -40,7 +40,7 @@ export const getGuidePosts = createServerFn({ method: "GET" }).handler(async () 
  * sans erreur pour le lecteur.
  */
 export const recordArticleView = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
+  .validator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     try {
@@ -61,7 +61,7 @@ export const recordArticleView = createServerFn({ method: "POST" })
  * n'est pas en ligne n'a pas de sens, et c'était possible avant.
  */
 export const recordPageView = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         eventId: z.string().uuid(),

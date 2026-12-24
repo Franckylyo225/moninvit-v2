@@ -8,7 +8,7 @@ const periodSchema = z.object({ days: z.number().int().min(1).max(370) });
 
 export const getAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) => periodSchema.parse(input))
+  .validator((input) => periodSchema.parse(input))
   .handler(async ({ data }) => {
     const { readOverview } = await import("@/lib/admin-overview.server");
     return readOverview(data.days);
@@ -16,7 +16,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
 
 export const getAdminEmailStats = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) => periodSchema.parse(input))
+  .validator((input) => periodSchema.parse(input))
   .handler(async ({ data }) => {
     const { readEmailStats } = await import("@/lib/admin-emails.server");
     return readEmailStats(data.days);
@@ -33,7 +33,7 @@ const price = z.number().int().min(500).max(2_000_000);
 
 export const saveGridPrices = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) => z.object({ id: z.string().min(1).max(8), standard: price, premium: price }).parse(input))
+  .validator((input) => z.object({ id: z.string().min(1).max(8), standard: price, premium: price }).parse(input))
   .handler(async ({ data, context }) => {
     const { updateGridPrices } = await import("@/lib/admin-pricing.server");
     return updateGridPrices(context.userId, data.id, data.standard, data.premium);
@@ -41,7 +41,7 @@ export const saveGridPrices = createServerFn({ method: "POST" })
 
 export const saveFamilySetting = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         family: z.enum(["mariage", "entreprise", "anniversaire", "bapteme", "inauguration", "hommage", "autres"]),
@@ -66,7 +66,7 @@ export const getAdminThemes = createServerFn({ method: "GET" })
 
 export const saveTheme = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         id: z.string().min(1).max(80),
@@ -91,7 +91,7 @@ export const getAdminSettings = createServerFn({ method: "GET" })
 
 export const grantAdminAccess = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) => z.object({ email: z.string().trim().email().max(254) }).parse(input))
+  .validator((input) => z.object({ email: z.string().trim().email().max(254) }).parse(input))
   .handler(async ({ data }) => {
     const { grantAdminByEmail } = await import("@/lib/admin-settings.server");
     return grantAdminByEmail(data.email);
@@ -99,7 +99,7 @@ export const grantAdminAccess = createServerFn({ method: "POST" })
 
 export const revokeAdminAccess = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) => z.object({ userId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ userId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { revokeAdmin } = await import("@/lib/admin-settings.server");
     return revokeAdmin(context.userId, data.userId);
@@ -114,7 +114,7 @@ export const getMyAdminProfile = createServerFn({ method: "GET" })
 
 export const saveMyAdminProfile = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ firstName: z.string().max(80), lastName: z.string().max(80) }).parse(input),
   )
   .handler(async ({ data, context }) => {

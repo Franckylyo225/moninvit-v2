@@ -18,7 +18,7 @@ const slug = z
 /** L'offre d'un événement : prix, droits acquis, éléments Premium utilisés. */
 export const getEventOffer = createServerFn({ method: "GET" })
   .middleware([requireAuth])
-  .inputValidator((input) => z.object({ eventId: uuid }).parse(input))
+  .validator((input) => z.object({ eventId: uuid }).parse(input))
   .handler(async ({ data, context }) => {
     const { getEventOffer } = await import("@/lib/offers.server");
     return getEventOffer(context.userId, data.eventId);
@@ -30,7 +30,7 @@ export const getEventOffer = createServerFn({ method: "GET" })
  */
 export const startOfferCheckout = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         eventId: uuid,
@@ -64,7 +64,7 @@ export const startOfferCheckout = createServerFn({ method: "POST" })
 /** Publie un événement dont l'offre est déjà acquise. */
 export const publishEventNow = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) => z.object({ eventId: uuid, slug }).parse(input))
+  .validator((input) => z.object({ eventId: uuid, slug }).parse(input))
   .handler(async ({ data, context }) => {
     const { publishEventNow } = await import("@/lib/offers.server");
     return publishEventNow(context.userId, data.eventId, data.slug);
@@ -73,7 +73,7 @@ export const publishEventNow = createServerFn({ method: "POST" })
 /** Acquiert une offre avec un code qui en couvre tout le prix. */
 export const redeemOfferCode = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         eventId: uuid,
@@ -92,7 +92,7 @@ export const redeemOfferCode = createServerFn({ method: "POST" })
 /** Vérifie un code sans le consommer, pour afficher la remise. */
 export const previewOfferCode = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ eventId: uuid, code: z.string().trim().min(1).max(40) }).parse(input),
   )
   .handler(async ({ data, context }) => {

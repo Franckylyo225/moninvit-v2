@@ -12,7 +12,7 @@ const schema = z.object({
  * Called right after a successful sign-up. Best-effort: never throws to the client.
  */
 export const notifyAdminNewUser = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => schema.parse(data))
+  .validator((data: unknown) => schema.parse(data))
   .handler(async ({ data }) => {
     // Appelable sans session (l'inscription par e-mail n'en ouvre pas avant la
     // confirmation) : on n'envoie donc que pour un compte réellement créé il y

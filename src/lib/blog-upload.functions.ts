@@ -12,7 +12,7 @@ const MAX_BYTES = 3 * 1024 * 1024;
  */
 export const uploadBlogImageFn = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input: unknown) => {
+  .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error("Envoi invalide.");
     const file = input.get("file");
     if (!(file instanceof File)) throw new Error("Aucune image reçue.");

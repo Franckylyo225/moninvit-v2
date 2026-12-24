@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 export const checkEmailAvailability = createServerFn({ method: "GET" })
-  .inputValidator((data) => z.object({ email: z.string().email() }).parse(data))
+  .validator((data) => z.object({ email: z.string().email() }).parse(data))
   .handler(async ({ data }) => {
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.emailCheck);

@@ -8,7 +8,7 @@ interface ValidateInput {
 
 export const validatePromoCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: ValidateInput) => data)
+  .validator((data: ValidateInput) => data)
   .handler(async ({ data }) => {
     const raw = normalizePromoCode(data.code);
     if (!raw) throw new Error("Veuillez saisir un code promo.");
@@ -39,7 +39,7 @@ const LEGACY_PROMO_PUBLISH_ENABLED = false;
  */
 export const publishWithPromo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: PublishInput) => data)
+  .validator((data: PublishInput) => data)
   .handler(async ({ data, context }) => {
     // Publication sans offre (V1). Un code s'applique désormais à une offre,
     // depuis la page Offre : voir `redeemOfferCode`.

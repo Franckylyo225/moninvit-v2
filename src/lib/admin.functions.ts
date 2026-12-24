@@ -28,7 +28,7 @@ export interface StatsRangeInput {
 
 export const getPlatformStats = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: StatsRangeInput | undefined) => data ?? {})
+  .validator((data: StatsRangeInput | undefined) => data ?? {})
   .handler(async ({ data: range }) => {
     const { readPlatformStats } = await import("@/lib/admin-stats.server");
     return readPlatformStats(range, BASE_PRICE_XOF);
@@ -138,7 +138,7 @@ interface RoleInput {
 
 export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: RoleInput) => data)
+  .validator((data: RoleInput) => data)
   .handler(async ({ data }) => {
     const { setUserRoleAdmin } = await import("@/lib/admin-content.server");
     return setUserRoleAdmin(data.userId, data.role, data.grant);
@@ -154,14 +154,14 @@ export const listPromoCodes = createServerFn({ method: "GET" })
 
 export const upsertPromoCode = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: PromoUpsert) => data)
+  .validator((data: PromoUpsert) => data)
   .handler(async ({ data, context }) => {
     const { upsertPromoCodeAdmin } = await import("@/lib/admin-content.server");
     return upsertPromoCodeAdmin(context.userId, data);
   });
 export const deletePromoCode = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { id: string }) => data)
+  .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const { deletePromoCodeAdmin } = await import("@/lib/admin-content.server");
     return deletePromoCodeAdmin(data.id);
@@ -186,14 +186,14 @@ export const listSiteBanners = createServerFn({ method: "GET" })
   });
 export const upsertSiteBanner = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: BannerUpsert) => data)
+  .validator((data: BannerUpsert) => data)
   .handler(async ({ data }) => {
     const { upsertSiteBannerAdmin } = await import("@/lib/admin-content.server");
     return upsertSiteBannerAdmin(data);
   });
 export const deleteSiteBanner = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { id: string }) => data)
+  .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const { deleteSiteBannerAdmin } = await import("@/lib/admin-content.server");
     return deleteSiteBannerAdmin(data.id);
@@ -210,21 +210,21 @@ export const listBlogPosts = createServerFn({ method: "GET" })
   });
 export const upsertBlogPost = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: BlogUpsert) => data)
+  .validator((data: BlogUpsert) => data)
   .handler(async ({ data }) => {
     const { upsertBlogPostAdmin } = await import("@/lib/admin-content.server");
     return upsertBlogPostAdmin(data);
   });
 export const setBlogPostPublished = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { id: string; is_published: boolean }) => data)
+  .validator((data: { id: string; is_published: boolean }) => data)
   .handler(async ({ data }) => {
     const { setBlogPostPublishedAdmin } = await import("@/lib/admin-content.server");
     return setBlogPostPublishedAdmin(data.id, data.is_published);
   });
 export const deleteBlogPost = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { id: string }) => data)
+  .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     const { deleteBlogPostAdmin } = await import("@/lib/admin-content.server");
     return deleteBlogPostAdmin(data.id);
@@ -233,7 +233,7 @@ export const deleteBlogPost = createServerFn({ method: "POST" })
 
 export const sendPasswordResetEmail = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { email: string }) => data)
+  .validator((data: { email: string }) => data)
   .handler(async ({ data, context }) => {
     const email = (data.email || "").trim().toLowerCase();
     if (!email.includes("@")) throw new Error("Adresse email invalide");
@@ -246,7 +246,7 @@ export const sendPasswordResetEmail = createServerFn({ method: "POST" })
 /** Retire la double authentification d'un membre de l'équipe (téléphone perdu). */
 export const adminResetUserMfa = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string }) => ({
+  .validator((data: { userId: string }) => ({
     ...data,
     userId: z.string().uuid().parse(data.userId).toLowerCase(),
   }))
@@ -266,7 +266,7 @@ export const adminResetUserMfa = createServerFn({ method: "POST" })
 
 export const adminSetUserDisabled = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string; disabled: boolean }) => ({
+  .validator((data: { userId: string; disabled: boolean }) => ({
     ...data,
     userId: z.string().uuid().parse(data.userId).toLowerCase(),
   }))
@@ -285,7 +285,7 @@ export const adminSetUserDisabled = createServerFn({ method: "POST" })
 
 export const adminDeleteUser = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { userId: string }) => ({
+  .validator((data: { userId: string }) => ({
     ...data,
     userId: z.string().uuid().parse(data.userId).toLowerCase(),
   }))
@@ -351,7 +351,7 @@ function validateCampaign(input: CampaignInput) {
 /** Taille du segment, exclusions, et reste à envoyer pour cette campagne. */
 export const getCampaignAudience = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: { segment: string; key: string }) => data)
+  .validator((data: { segment: string; key: string }) => data)
   .handler(async ({ data, context }) => {
     const { resolveAudience, alreadySent, SEGMENT_LABELS } =
       await import("@/lib/email-campaign.server");
@@ -383,7 +383,7 @@ export const getCampaignAudience = createServerFn({ method: "GET" })
  */
 export const previewCampaign = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: CampaignInput & { firstName?: string }) => data)
+  .validator((data: CampaignInput & { firstName?: string }) => data)
   .handler(async ({ data, context }) => {
     const content = validateCampaign(data);
     const { renderCampaign, campaignText } = await import("@/lib/email-campaign.server");
@@ -398,7 +398,7 @@ export const previewCampaign = createServerFn({ method: "POST" })
 /** Un seul email, à une seule adresse, pour relecture avant l'envoi réel. */
 export const sendCampaignTest = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: CampaignInput & { email?: string }) => data)
+  .validator((data: CampaignInput & { email?: string }) => data)
   .handler(async ({ data, context }) => {
     const content = validateCampaign(data);
 
@@ -438,7 +438,7 @@ export const sendCampaignTest = createServerFn({ method: "POST" })
  */
 export const sendCampaignBatch = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((data: CampaignInput & { segment: string; limit?: number }) => data)
+  .validator((data: CampaignInput & { segment: string; limit?: number }) => data)
   .handler(async ({ data, context }) => {
     const content = validateCampaign(data);
     const { resolveAudience, alreadySent, sendCampaignTo, SEGMENT_LABELS, MAX_BATCH } =
@@ -507,7 +507,7 @@ export const listEmailAutomations = createServerFn({ method: "GET" })
   });
 export const updateEmailAutomation = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator(
+  .validator(
     (input: {
       id: string;
       delay_value?: number;
@@ -526,7 +526,7 @@ export const updateEmailAutomation = createServerFn({ method: "POST" })
   });
 export const sendAutomationTest = createServerFn({ method: "POST" })
   .middleware([requireAdminMiddleware])
-  .inputValidator((input: { id: string; email?: string }) => input)
+  .validator((input: { id: string; email?: string }) => input)
   .handler(async ({ data, context }) => {
     const { readAutomationById } = await import("@/lib/admin-content.server");
     const automation = await readAutomationById(data.id);
