@@ -1,6 +1,7 @@
 // Généré par scripts/convert-site-page.mjs depuis les maquettes du site vitrine V3.
 // Les retouches à la main sont possibles, mais une nouvelle conversion les écrase.
 /* eslint-disable */
+import { HeroThemePhone } from "@/components/site3/HeroThemePhone";
 import { Link } from "@tanstack/react-router";
 import { whatsappSupportUrl } from "@/lib/support-contact";
 import type { SitePrices } from "@/components/site3/prices";
@@ -71,109 +72,11 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               </div>
             </div>
             <div style={{ position: "absolute", right: "70px", top: "40px" }}>
-              <div className="phone" style={{ width: "270px", height: "560px" }}>
-                <div className="in">
-                  <div
-                    className="ph ph-mariage"
-                    style={{ position: "absolute", inset: "0 0 40% 0" }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: "0",
-                      background: "linear-gradient(180deg,rgba(0,0,0,0) 30%,#FBF7F2 60%)",
-                    }}
-                  ></div>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "0",
-                      right: "0",
-                      bottom: "34px",
-                      textAlign: "center",
-                      padding: "0 20px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        letterSpacing: ".3em",
-                        color: "#9A7B4F",
-                        fontWeight: "700",
-                      }}
-                    >
-                      {"NOUS NOUS MARIONS"}
-                    </div>
-                    <div
-                      className="inv"
-                      style={{
-                        fontSize: "42px",
-                        lineHeight: "1",
-                        marginTop: "10px",
-                        fontWeight: "500",
-                      }}
-                    >
-                      {"Aya & Konan"}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        letterSpacing: ".2em",
-                        marginTop: "10px",
-                        color: "#6B5A48",
-                      }}
-                    >
-                      {"SAMEDI 14 FÉVRIER 2027 · ABIDJAN"}
-                    </div>
-                    <div
-                      className="row"
-                      style={{ justifyContent: "center", gap: "12px", marginTop: "16px" }}
-                    >
-                      <div style={{ textAlign: "center" }}>
-                        <div className="inv" style={{ fontSize: "26px", fontWeight: "600" }}>
-                          {"53"}
-                        </div>
-                        <div style={{ fontSize: "9px", letterSpacing: ".2em", color: "#9A7B4F" }}>
-                          {"JOURS"}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: "center" }}>
-                        <div className="inv" style={{ fontSize: "26px", fontWeight: "600" }}>
-                          {"09"}
-                        </div>
-                        <div style={{ fontSize: "9px", letterSpacing: ".2em", color: "#9A7B4F" }}>
-                          {"H"}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: "center" }}>
-                        <div className="inv" style={{ fontSize: "26px", fontWeight: "600" }}>
-                          {"41"}
-                        </div>
-                        <div style={{ fontSize: "9px", letterSpacing: ".2em", color: "#9A7B4F" }}>
-                          {"MIN"}
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "18px",
-                        height: "46px",
-                        borderRadius: "999px",
-                        background: "#16110F",
-                        color: "#FFFFFF",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: "700",
-                        fontSize: "13px",
-                      }}
-                    >
-                      {"Je confirme ma présence"}
-                    </div>
-                  </div>
-                </div>
-                <div className="notch"></div>
-              </div>
+              <HeroThemePhone
+                theme="hibiscus"
+                themeName="Hibiscus"
+                poster="/images/hero-hibiscus.jpg"
+              />
             </div>
           </div>
           <div
@@ -2127,46 +2030,6 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <Link to="/bienvenue" className="btn b-acc full" style={{ width: "100%" }}>
                 {"Choisir Premium"}
               </Link>
-            </div>
-          </div>
-          <div
-            className="card row stack"
-            style={{ maxWidth: "960px", margin: "20px auto 0", padding: "22px 26px", gap: "16px" }}
-          >
-            <span
-              style={{
-                width: "48px",
-                height: "48px",
-                borderRadius: "16px",
-                background: "#FCE6EC",
-                color: "#E82050",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flex: "none",
-              }}
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2C7 7 9.5 7 12 7zm0 0c1.5-3 5-3.5 5-1.2C17 7 14.5 7 12 7z" />
-              </svg>
-            </span>
-            <div style={{ flex: "1" }}>
-              <b>{"Un proche veut vous offrir l'invitation ?"}</b>
-              <div className="mut" style={{ fontSize: "14.5px" }}>
-                {
-                  "Envoyez-lui le lien de paiement sur WhatsApp. Il règle avec Wave, Orange Money ou sa carte, et votre page est publiée."
-                }
-              </div>
             </div>
           </div>
         </div>

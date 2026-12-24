@@ -345,6 +345,10 @@
 @media (hover:hover){.site3 .card:hover .s3sp{transform:translateY(-10px)}}
 @media (max-width:760px){.site3 .s3sp-crop{height:250px}.site3 .s3sp{width:210px;height:436px;border-radius:40px;padding:6px}.site3 .s3sp-screen{border-radius:34px}}
 @media (prefers-reduced-motion:reduce){.site3 .s3sp{transition:none}}
+/* Téléphone entier (page « Comment ça marche ») */
+.site3 .s3sp.s3sp-full{width:270px;height:560px;border-radius:46px}
+.site3 .s3sp-full .s3sp-screen{border-radius:39px}
+@media (max-width:760px){.site3 .s3sp.s3sp-full{width:240px;height:500px;border-radius:41px;padding:6px}.site3 .s3sp-full .s3sp-screen{border-radius:35px}}
 
 /* Accueil, « Le problème » : groupe WhatsApp dans le téléphone graphite coupé */
 .site3 .s3wa{position:relative;height:560px;overflow:hidden;border-radius:32px;display:flex;justify-content:center;padding-top:44px;
@@ -379,3 +383,21 @@
 @media (max-width:760px){.site3 .s3wa{height:440px;padding-top:30px;border-radius:26px;margin-top:30px}
   .site3 .s3wa-phone{width:260px;height:560px;border-radius:44px;padding:7px}.site3 .s3wa-screen{border-radius:37px}
   .site3 .s3wa-msg{font-size:12.5px}.site3 .s3wa-chat{height:262px}}
+
+/* Accueil, « Comment ça marche » : extraits de vrais écrans en haut des cartes */
+.site3 .s3hs{position:relative;height:220px;margin:-10px -10px 24px;padding-top:22px;border-radius:22px;background:#EFE8E1;overflow:hidden;display:flex;justify-content:center}
+.site3 .s3hs-screen{position:relative;width:74%;max-width:252px;height:100%;overflow:hidden;border-radius:22px 22px 0 0;background:#F6F3EE;box-shadow:0 0 0 1px rgba(22,17,15,.08),0 18px 36px -18px rgba(22,17,15,.35);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.site3 .s3hs-screen img{display:block;width:100%;height:auto}
+@media (hover:hover){.site3 .card:hover .s3hs-screen{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.site3 .s3hs-screen{transition:none}}
+.site3 .s3hs-wa{display:flex;flex-direction:column;background:#EFE7DD;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.site3 .s3hs-wa-head{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 10px;background:#F7F5F2;border-bottom:1px solid #E6DFD8}
+.site3 .s3hs-wa-av{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:999px;background:#A81E4A;color:#FFFFFF;font-size:10.5px;font-weight:700}
+.site3 .s3hs-wa-name{display:flex;flex-direction:column;line-height:1.2;font-size:12.5px;color:#16110F}
+.site3 .s3hs-wa-name span{font-size:10.5px;color:#6B625E}
+.site3 .s3hs-wa-chat{display:flex;flex-direction:column;gap:7px;padding:11px 9px}
+.site3 .s3hs-wa-out,.site3 .s3hs-wa-in{max-width:90%;padding:6px 8px 5px;border-radius:9px;font-size:11.5px;line-height:1.38;color:#16110F;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.site3 .s3hs-wa-out{align-self:flex-end;background:#D9FDD3;border-top-right-radius:2px}
+.site3 .s3hs-wa-in{align-self:flex-start;background:#FFFFFF;border-top-left-radius:2px}
+.site3 .s3hs-wa-link{color:#027EB5;text-decoration:underline;white-space:nowrap}
+.site3 .s3hs-wa-time{display:inline-flex;align-items:center;gap:3px;float:right;margin:5px 0 -2px 8px;font-size:9.5px;color:#8A807B}

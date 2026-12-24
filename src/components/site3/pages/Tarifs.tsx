@@ -725,17 +725,17 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <circle cx="9" cy="8" r="3.5" />
-                  <path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5" />
-                  <circle cx="17" cy="9" r="2.6" />
-                  <path d="M16.5 14.6c2.6.2 4.4 2 4.9 4.9" />
+                  <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+                  <path d="M9 8h6M9 12h6" />
                 </svg>
               </span>
               <h3 className="h3" style={{ marginTop: "16px" }}>
-                {"Un proche peut payer"}
+                {"Aucun abonnement"}
               </h3>
               <p style={{ color: "#A39A95", margin: "8px 0 0" }}>
-                {"Envoyez-lui le lien de paiement sur WhatsApp. Il règle, vous publiez."}
+                {
+                  "Un seul paiement pour votre événement. Rien à résilier, aucun prélèvement ensuite."
+                }
               </p>
             </div>
             <div style={{ background: "#221C19", borderRadius: "24px", padding: "26px" }}>

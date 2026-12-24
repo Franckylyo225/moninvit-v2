@@ -1,17 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
- * Téléphone du hero : le vrai thème Wax Soleils, avec son cercle de soleil
+ * Téléphone du hero : un vrai thème (Wax Soleils par défaut), avec son cercle de soleil
  * qui tourne, et la photo du visuel du hero. L'image d'attente
  * (public/images/hero-wax-soleils.jpg) est une capture de cette même page. La capture s'affiche tout de suite ; la page vivante (iframe de
  * /theme-thumb) se charge une fois l'accueil prêt et prend le relais en fondu.
  */
-const THEME = "wax-soleils";
 const DESIGN_WIDTH = 390;
-/** La photo du grand visuel derrière le téléphone (.ph-mariage). */
-const PHOTO = "/media/evt-mariage.jpg";
 
-export function HeroThemePhone() {
+type Props = {
+  /** Slug du thème rendu par /theme-thumb. */
+  theme?: string;
+  /** Nom lisible du thème, pour le titre de l'iframe. */
+  themeName?: string;
+  /** Capture de la même page, affichée tout de suite. */
+  poster?: string;
+  /** La photo du grand visuel derrière le téléphone (.ph-mariage). */
+  photo?: string;
+};
+
+export function HeroThemePhone({
+  theme = "wax-soleils",
+  themeName = "Wax Soleils",
+  poster = "/images/hero-wax-soleils.jpg",
+  photo = "/media/evt-mariage.jpg",
+}: Props = {}) {
   const screenRef = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState({ w: 256, h: 546 });
   const [mount, setMount] = useState(false);
@@ -56,17 +69,11 @@ export function HeroThemePhone() {
       <span className="s3hp-btn s3hp-btn-b" />
       <span className="s3hp-btn s3hp-btn-c" />
       <span ref={screenRef} className="s3hp-screen">
-        <img
-          src="/images/hero-wax-soleils.jpg"
-          alt=""
-          width={585}
-          height={1266}
-          fetchPriority="high"
-        />
+        <img src={poster} alt="" width={585} height={1266} fetchPriority="high" />
         {mount && (
           <iframe
-            title="Exemple d'invitation, thème Wax Soleils"
-            src={`/theme-thumb/${THEME}?photo=${encodeURIComponent(PHOTO)}`}
+            title={`Exemple d'invitation, thème ${themeName}`}
+            src={`/theme-thumb/${theme}?photo=${encodeURIComponent(photo)}`}
             tabIndex={-1}
             scrolling="no"
             loading="eager"

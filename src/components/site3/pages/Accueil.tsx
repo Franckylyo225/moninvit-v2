@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { HeroTypes } from "@/components/site3/HeroTypes";
 import { HeroMarquee } from "@/components/site3/HeroMarquee";
 import { ModelsMarquee } from "@/components/site3/ModelsMarquee";
+import { HowShot, HowWhatsApp } from "@/components/site3/HowShot";
 import { HeroThemePhone } from "@/components/site3/HeroThemePhone";
 import { SolutionPhone } from "@/components/site3/SolutionPhone";
 import { WhatsAppPhone } from "@/components/site3/WhatsAppPhone";
@@ -821,6 +822,11 @@ export function AccueilSections({ P }: { P: SitePrices }) {
           </div>
           <div className="g c3" style={{ marginTop: "50px" }}>
             <div className="card" style={{ padding: "30px" }}>
+              <HowShot
+                src="/images/how-choisir.jpg"
+                alt="Écran « Que célébrez-vous ? » : le choix du type d'événement"
+                from={0}
+              />
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <span
                   style={{
@@ -853,7 +859,7 @@ export function AccueilSections({ P }: { P: SitePrices }) {
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  {"2 min"}
+                  {"1 min"}
                 </span>
               </div>
               <h3 className="h3" style={{ marginTop: "22px" }}>
@@ -866,6 +872,11 @@ export function AccueilSections({ P }: { P: SitePrices }) {
               </p>
             </div>
             <div className="card" style={{ padding: "30px" }}>
+              <HowShot
+                src="/images/how-personnaliser.jpg"
+                alt="L'éditeur : l'aperçu de la page et le réglage des couleurs"
+                from={262}
+              />
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <span
                   style={{
@@ -898,7 +909,7 @@ export function AccueilSections({ P }: { P: SitePrices }) {
                     <circle cx="12" cy="12" r="9" />
                     <path d="M12 7v5l3 2" />
                   </svg>
-                  {"10 min"}
+                  {"8 min"}
                 </span>
               </div>
               <h3 className="h3" style={{ marginTop: "22px" }}>
@@ -909,6 +920,7 @@ export function AccueilSections({ P }: { P: SitePrices }) {
               </p>
             </div>
             <div className="card" style={{ padding: "30px" }}>
+              <HowWhatsApp />
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <span
                   style={{
@@ -1842,14 +1854,6 @@ export function AccueilSections({ P }: { P: SitePrices }) {
                 <p>
                   {
                     "Ils ouvrent le lien, donnent leur prénom, leur nom et leur numéro, indiquent s'ils viennent et combien ils seront. Vous le voyez aussitôt."
-                  }
-                </p>
-              </details>
-              <details>
-                <summary>{"Un proche peut-il payer pour moi ?"}</summary>
-                <p>
-                  {
-                    "Oui. Envoyez-lui le lien de paiement sur WhatsApp : il règle avec Wave, Orange Money ou sa carte, et votre page est publiée."
                   }
                 </p>
               </details>

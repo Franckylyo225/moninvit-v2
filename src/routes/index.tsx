@@ -20,10 +20,6 @@ const HOME_FAQS: { q: string; a: string }[] = [
     a: "Ils ouvrent le lien, donnent leur prénom, leur nom et leur numéro, indiquent s'ils viennent et combien ils seront. Vous le voyez aussitôt.",
   },
   {
-    q: "Un proche peut-il payer pour moi ?",
-    a: "Oui. Envoyez-lui le lien de paiement sur WhatsApp : il règle avec Wave, Orange Money ou sa carte, et votre page est publiée.",
-  },
-  {
     q: "Puis-je passer en Premium après la publication ?",
     a: "Oui, à tout moment. Vous payez seulement la différence et votre lien ne change pas.",
   },

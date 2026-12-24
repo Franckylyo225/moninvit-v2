@@ -1,21 +1,28 @@
 /**
- * Section « La solution » : un vrai écran dans le téléphone graphite, coupé
- * par le bas de la carte (on n'en voit que le haut).
+ * Un vrai écran dans le téléphone graphite. Section « La solution » : coupé
+ * par le bas de la carte (on n'en voit que le haut). Avec `full`, le téléphone
+ * entier (page « Comment ça marche »).
  */
 export function SolutionPhone({
   src,
   alt,
   bar = "#F6F3EE",
   ink = "#16110F",
+  full = false,
+  anchor = "top",
 }: {
   src: string;
   alt: string;
   /** Couleur de la barre d'état : celle du haut de l'écran. */
   bar?: string;
   ink?: string;
+  /** Téléphone entier, à la taille des téléphones de la page. */
+  full?: boolean;
+  /** Partie de l'écran gardée quand la capture est plus haute que l'écran. */
+  anchor?: "top" | "bottom";
 }) {
   return (
-    <span className="s3sp">
+    <span className={full ? "s3sp s3sp-full" : "s3sp"}>
       <span className="s3sp-btn s3sp-btn-a" />
       <span className="s3sp-btn s3sp-btn-b" />
       <span className="s3sp-btn s3sp-btn-c" />
@@ -52,7 +59,15 @@ export function SolutionPhone({
             </svg>
           </span>
         </span>
-        <img src={src} alt={alt} loading="lazy" decoding="async" width={585} height={1266} />
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          width={585}
+          height={1266}
+          style={anchor === "bottom" ? { objectPosition: "bottom" } : undefined}
+        />
         <span className="s3sp-island" />
       </span>
     </span>
