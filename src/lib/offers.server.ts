@@ -19,6 +19,7 @@
 // quelle offre il veut, jamais combien elle coûte.
 // ------------------------------------------------------------------
 
+import { eventName, pageFamily } from "@/lib/event-family";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db/index.server";
 import type { EventFamily } from "@/server/types";
@@ -187,7 +188,7 @@ export async function getEventOffer(userId: string, eventId: string) {
     onlineUntil: ev.onlineUntil,
     slug: ev.slug,
     suggestedSlug: ev.slug || suggestSlug(ev.partner1Name, ev.partner2Name),
-    names: [ev.partner1Name, ev.partner2Name].filter(Boolean).join(" & "),
+    names: eventName(pageFamily(ev), ev.partner1Name, ev.partner2Name),
     eventDate: ev.eventDate,
     prices,
     catalogue,

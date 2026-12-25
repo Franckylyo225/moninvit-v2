@@ -51,7 +51,7 @@ function GatedBudgetPage() {
 function BudgetPage() {
   const { id } = Route.useParams();
   const { event } = useEditorEvent();
-  const org = useOrganisation(id, event.family);
+  const org = useOrganisation(id, event.kind);
   const [sheet, setSheetState] = useState<Sheet | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [nonce, setNonce] = useState(0);

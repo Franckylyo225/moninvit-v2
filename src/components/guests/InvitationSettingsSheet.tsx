@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -10,12 +11,12 @@ import {
   v3Secondary,
   v3Textarea,
 } from "@/components/app/v3-form";
-import { updateInvitationSettings, type EditorEvent } from "@/lib/event.functions";
+import type { OpenEvent } from "@/lib/event-editor-context";
+import { updateInvitationSettings } from "@/lib/event.functions";
 import {
   INVITE_VARIABLES,
   defaultInviteTemplate,
   effectiveInviteTemplate,
-  eventNames,
   renderInviteMessage,
 } from "@/lib/invite-message";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils";
 interface Props {
   open: boolean;
   onClose: () => void;
-  event: EditorEvent;
+  event: OpenEvent;
   /** Places déjà confirmées (invités + accompagnants). */
   confirmedSeats: number;
   /** Prénom utilisé dans l'aperçu du message. */
@@ -37,7 +38,7 @@ export function InvitationSettingsSheet(props: Props) {
 }
 
 function Inner({ onClose, event, confirmedSeats, sampleGuestName, onSaved }: Props) {
-  const family = event.family;
+  const family = event.kind;
   const [enabled, setEnabled] = useState(event.rsvpEnabled);
   const [limited, setLimited] = useState(event.rsvpQuota != null && event.rsvpQuota > 0);
   const [quota, setQuota] = useState(event.rsvpQuota ? String(event.rsvpQuota) : "");
@@ -100,7 +101,7 @@ function Inner({ onClose, event, confirmedSeats, sampleGuestName, onSaved }: Pro
   const preview = renderInviteMessage({
     template: template.trim() || defaultInviteTemplate(family),
     guestName: sampleGuestName || "Awa Koné",
-    names: eventNames(event.partner1Name, event.partner2Name),
+    names: eventName(event.kind, event.partner1Name, event.partner2Name),
     eventDate: event.eventDate,
     slug: event.slug,
     inviteToken: "a1b2c3",

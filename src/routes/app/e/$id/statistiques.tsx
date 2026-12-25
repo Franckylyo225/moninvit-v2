@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,9 +44,7 @@ function StatistiquesPage() {
 
   const isPremium = event.tier === "premium";
   const title =
-    event.partner1Name && event.partner2Name
-      ? `${event.partner1Name} & ${event.partner2Name}`
-      : event.partner1Name || "Événement";
+    eventName(event.kind, event.partner1Name, event.partner2Name) || "Événement";
 
   const daysUntil = event.eventDate
     ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))

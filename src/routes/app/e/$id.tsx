@@ -1,6 +1,8 @@
+import { familyCopy } from "@/lib/family-copy";
+import { eventName, pageFamily } from "@/lib/event-family";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Home, Users, Share2, FileText, X, BookOpen, CreditCard, Bell, HelpCircle, LogOut, ChevronDown, User, LayoutGrid, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getEditorEvent } from "@/lib/event.functions";
@@ -102,10 +104,9 @@ function AppEventLayout() {
     });
   }, [navigate]);
 
-  const { event, ceremonies, themes, standardView } = data;
-  const title = event.partner1Name && event.partner2Name
-    ? `${event.partner1Name} & ${event.partner2Name}`
-    : event.partner1Name || "Mon événement";
+  const { ceremonies, themes, standardView } = data;
+  const event = useMemo(() => ({ ...data.event, kind: pageFamily(data.event) }), [data.event]);
+  const title = eventName(event.kind, event.partner1Name, event.partner2Name) || "Mon événement";
 
   const initials = [event.partner1Name, event.partner2Name]
     .filter(Boolean)
@@ -117,7 +118,7 @@ function AppEventLayout() {
     ? new Date(event.eventDate).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
     : "";
 
-  const familyLabel = labelForFamily(event.family);
+  const familyLabel = labelForFamily(event.kind);
 
   // En-tête et menu du bas ne s'affichent que sur Accueil et Organisation.
   // Ailleurs (Ma page, invités, budget, plan de table...), la page est plein
@@ -147,7 +148,7 @@ function AppEventLayout() {
     { to: "/app/e/$id/organisation" as const, label: "Organisation", Icon: LayoutGrid },
     { to: "/app/e/$id/invites" as const, label: "Invités", Icon: Users },
     { to: "/app/e/$id/plan-de-table" as const, label: "Plan de table", Icon: SeatingIcon, premium: true },
-    { to: "/app/e/$id/livre-or" as const, label: "Livre d'or", Icon: BookOpen, premium: true },
+    { to: "/app/e/$id/livre-or" as const, label: familyCopy(event.kind).guestbookTitle, Icon: BookOpen, premium: true },
     { to: "/app/e/$id/partage" as const, label: "Partager", Icon: Share2 },
   ];
 

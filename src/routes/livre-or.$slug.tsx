@@ -1,3 +1,5 @@
+import { familyCopy } from "@/lib/family-copy";
+import { eventName, pageFamily } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { BookOpen, PenLine } from "lucide-react";
@@ -27,7 +29,8 @@ const FAMILIES: GuestFamily[] = ["mariage", "entreprise", "anniversaire", "bapte
 
 function familyOf(ev: PublicEvent): GuestFamily {
   if (isV2Theme(ev.theme)) return familyOfTheme(ev.theme);
-  return FAMILIES.includes(ev.family as GuestFamily) ? (ev.family as GuestFamily) : "mariage";
+  const family = pageFamily(ev);
+  return FAMILIES.includes(family as GuestFamily) ? (family as GuestFamily) : "entreprise";
 }
 
 function LivreOrPublic() {
@@ -40,8 +43,8 @@ function LivreOrPublic() {
   const family = familyOf(ev);
   const p1 = ev.partner1Name || "";
   const p2 = ev.partner2Name || "";
-  const owners = family === "entreprise" ? p2 || p1 : p1 && p2 ? `${p1} & ${p2}` : p1 || p2 || "";
-  const hosts = owners || hostsWord(family);
+  const owners = eventName(family, p1, p2);
+  const hosts = family === "hommage" ? hostsWord(family) : owners || hostsWord(family);
   const open = ev.hasGuestbook && ev.tier === "premium";
   const isPublic = ev.guestbookPublic !== false;
   const day = ev.eventDate ? new Date(`${ev.eventDate.slice(0, 10)}T12:00:00`) : null;
@@ -76,10 +79,14 @@ function LivreOrPublic() {
 
       <div className="mt-9">
         <p className="text-[12px] font-bold tracking-[0.12em] text-framboise-500 uppercase">
-          Livre d'or
+          {familyCopy(family).guestbookTitle}
         </p>
         <h1 className="mt-2 text-[30px] leading-[1.08] font-extrabold tracking-tight">
-          {open ? `Un mot pour ${hosts}` : "Le livre d'or est fermé"}
+          {open
+            ? `Un mot pour ${hosts}`
+            : family === "hommage"
+              ? "Le registre est fermé"
+              : "Le livre d'or est fermé"}
         </h1>
         <p className="mt-2.5 text-[15.5px] leading-[1.45] text-v3-muted">
           {open

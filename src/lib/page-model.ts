@@ -22,6 +22,7 @@
  *   avec cette offre (voir `stripPremium`, le même calcul que le serveur).
  */
 import { stripPremium, type OfferTier } from "./offers";
+import { pageFamily } from "./event-family";
 import { hideDisabledContent } from "./page-visibility";
 import {
   ceremonyPlace,
@@ -171,6 +172,8 @@ export function buildPageModel(
   const contact = pageContact(offered);
 
   c.eventDate = mainDate(c, programme);
+  // Les mots de la page suivent le type d'événement (voir `event-family`).
+  c.eventType = pageFamily({ ...c, family: c.eventType });
 
   // Un seul contact, lu par tous les thèmes.
   c.contactName = contact.name || undefined;

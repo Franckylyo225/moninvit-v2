@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -21,7 +22,7 @@ export function BotaniqueDoreTemplate({ couple, ceremonies, rsvpSlot }: Template
           <Corner className="absolute bottom-3 right-3 rotate-180" />
 
           <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-[#c9a84c]">
-            {couple.caption || "Faire — part"}
+            {captionFor(couple, "Faire — part")}
           </p>
           <p className="mt-8 font-serif text-lg italic opacity-70">
             Nous avons l'honneur de vous convier au mariage de
@@ -54,7 +55,7 @@ export function BotaniqueDoreTemplate({ couple, ceremonies, rsvpSlot }: Template
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}

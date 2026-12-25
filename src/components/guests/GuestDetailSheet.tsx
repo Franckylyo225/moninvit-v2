@@ -1,11 +1,13 @@
+import { eventName } from "@/lib/event-family";
 import { useState } from "react";
 import { Check, Copy, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { v3Primary, v3Secondary } from "@/components/app/v3-form";
-import type { Guest, RsvpRow, EditorCeremony, EditorEvent } from "@/lib/event.functions";
+import type { Guest, RsvpRow, EditorCeremony } from "@/lib/event.functions";
+import type { OpenEvent } from "@/lib/event-editor-context";
 import { buildGuestInviteUrl, createWhatsAppInviteUrl } from "@/lib/whatsapp-invite";
-import { effectiveInviteTemplate, eventNames, renderInviteMessage } from "@/lib/invite-message";
+import { effectiveInviteTemplate, renderInviteMessage } from "@/lib/invite-message";
 import { guestGroupLabel } from "@/components/guests/GuestSheet";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +15,7 @@ interface Props {
   guest: Guest;
   rsvps: RsvpRow[];
   ceremonies: EditorCeremony[];
-  event: EditorEvent;
+  event: OpenEvent;
   avatarColor: string;
   onClose: () => void;
   onEdit: () => void;
@@ -81,9 +83,9 @@ export function GuestDetailSheet({
   const live = event.isPublished && !!event.slug;
   const link = live ? buildGuestInviteUrl(event.slug!, guest.inviteToken) : "";
   const message = renderInviteMessage({
-    template: effectiveInviteTemplate(event.whatsappInviteTemplate, event.family),
+    template: effectiveInviteTemplate(event.whatsappInviteTemplate, event.kind),
     guestName: guest.name,
-    names: eventNames(event.partner1Name, event.partner2Name),
+    names: eventName(event.kind, event.partner1Name, event.partner2Name),
     eventDate: event.eventDate,
     slug: live ? event.slug : null,
     inviteToken: guest.inviteToken,

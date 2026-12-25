@@ -150,6 +150,14 @@ export const PREMIUM_FLAGS = [
   { key: "musicEnabled", label: "Musique" },
 ] as const;
 
+/** Les mêmes sections, nommées comme sur une page d'hommage. */
+const HOMMAGE_LABELS: Record<string, string> = {
+  storyEnabled: "Son parcours",
+  hasGuestbook: "Registre de condoléances",
+  registryEnabled: "Soutien à la famille",
+  dressCodeEnabled: "Tenue souhaitée",
+};
+
 /** Réglages Premium qui ne sont pas des interrupteurs : on les vide. */
 export const PREMIUM_VALUES = [
   { key: "particleEffectSlug", label: "Effet de particules" },
@@ -256,12 +264,14 @@ export function premiumItemsInUse(
   extra: { storySteps?: number } = {},
 ): string[] {
   const out = new Set<string>();
+  const family = lire(row, "family") ?? lire(row, "eventType");
   const theme = lire(row, "theme");
   if (typeof theme === "string" && isPremiumTheme(theme)) out.add("Thème Premium");
   for (const f of PREMIUM_FLAGS) {
     const v = lire(row, f.key);
     const on = v === true || (f.key === "storyEnabled" && v == null);
-    if (on && premiumSectionHasContent(f.key, row, extra)) out.add(f.label);
+    if (on && premiumSectionHasContent(f.key, row, extra))
+      out.add((family === "hommage" && HOMMAGE_LABELS[f.key]) || f.label);
   }
   for (const f of PREMIUM_VALUES) {
     const v = lire(row, f.key);

@@ -137,7 +137,10 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const { status, persistCouple: persist, flush, lastFailure } = useAutosaveContext();
   const resolvedTheme = useResolvedTheme(couple);
 
-  const family = editorCtx?.event.family ?? "mariage";
+  /** Le type dont la page prend les mots ; les prix suivent `priceFamily`. */
+  const family = editorCtx?.event.kind ?? "mariage";
+  const priceFamily = editorCtx?.event.family ?? "mariage";
+  const words = familyCopy(family);
   const v2Theme = isV2Theme(couple.theme);
   const pageAccent =
     couple.accentColor ||
@@ -149,7 +152,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   });
   useEffect(() => {
     let alive = true;
-    getOfferPrices({ data: { family } })
+    getOfferPrices({ data: { family: priceFamily } })
       .then((p) => {
         if (!alive || !p) return;
         setPrices({ standard: p.standard ?? null, premium: p.premium ?? null });
@@ -158,7 +161,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
     return () => {
       alive = false;
     };
-  }, [family]);
+  }, [priceFamily]);
 
   const reveal = useCallback((key: string) => revealInPreview(key), []);
 
@@ -323,6 +326,16 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       .filter((s) => s.name.length > 0);
     persist({ registryStores: cleaned });
   };
+  // Hommage : une seule personne à joindre, à la place des boutiques.
+  const setSupportContact = (contact: { name: string; phone: string }) => {
+    const next = [{ name: contact.name, url: `tel:${contact.phone.trim()}` }];
+    setRegistryStores(next);
+    persist({
+      registryStores: contact.name.trim()
+        ? [{ name: contact.name.trim(), url: contact.phone.trim() ? next[0].url : "" }]
+        : [],
+    });
+  };
   const practicalEnabled = couple.practicalInfoEnabled ?? false;
   const dressCodeEnabled = couple.dressCodeEnabled ?? false;
   const countdownEnabled = couple.countdownEnabled ?? true;
@@ -395,7 +408,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <BottomSheet
         open={sheet === "names"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title={familyCopy(family).namesTitle}
+        title={words.namesTitle}
       >
         {couple.isLocked ? (
           <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
@@ -405,12 +418,12 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         ) : (
           <div className="space-y-4">
             <Field
-              label={familyCopy(family).first}
+              label={words.first}
               value={couple.partner1Name}
               onChange={(v) => persist({ partner1Name: v })}
             />
             <Field
-              label={familyCopy(family).second}
+              label={words.second}
               value={couple.partner2Name}
               onChange={(v) => persist({ partner2Name: v })}
             />
@@ -422,13 +435,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <BottomSheet
         open={sheet === "message"}
         onOpenChange={closeSheet}
-        title={family === "hommage" ? "Annonce et hommage" : familyCopy(family).messageTitle}
+        title={family === "hommage" ? "Annonce et hommage" : words.messageTitle}
       >
         <div className="space-y-4">
           <TextArea
             label={family === "hommage" ? "Avis de décès" : "Votre texte"}
             value={couple.introMessage ?? ""}
-            placeholder={familyCopy(family).messagePlaceholder}
+            placeholder={words.messagePlaceholder}
             onChange={(v) => persist({ introMessage: v })}
           />
           {family === "hommage" && v2Theme && (
@@ -603,7 +616,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                 value={practicalAccommodation}
                 rows={2}
                 maxLength={280}
-                placeholder="Ex : hôtel partenaire à 5 min, tarif préférentiel avec le code MARIAGE2027."
+                placeholder={words.accommodationPlaceholder}
                 onChange={(e) => {
                   setPracticalAccommodation(e.target.value);
                   persist({ practicalAccommodation: e.target.value });
@@ -702,14 +715,16 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <BottomSheet
         open={sheet === "registry"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title={familyCopy(family).registryTitle}
+        title={words.registryTitle}
       >
         <div className="space-y-5">
           <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
             <div>
               <p className="text-sm font-medium">Afficher cette section</p>
               <p className="text-[11px] opacity-60">
-                Indiquez le ou les magasins où vos invités peuvent consulter votre liste.
+                {family === "hommage"
+                  ? "Un message de la famille et une personne à joindre."
+                  : "Indiquez le ou les magasins où vos invités peuvent consulter votre liste."}
               </p>
             </div>
             <button
@@ -758,7 +773,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                 value={registryNote}
                 rows={2}
                 maxLength={280}
-                placeholder="Ex : votre présence est notre plus beau cadeau. Pour ceux qui souhaitent, notre liste est disponible chez :"
+                placeholder={words.registryNotePlaceholder}
                 onChange={(e) => {
                   setRegistryNote(e.target.value);
                   persist({ registryNote: e.target.value });
@@ -767,64 +782,70 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               />
             </div>
 
-            <div className="space-y-2">
-              <p className="text-[13px] font-bold text-[#4A423E]">Magasins</p>
-              {registryStores.length === 0 ? (
-                <p className="text-[11px] opacity-60">Ajoutez un premier magasin ci-dessous.</p>
-              ) : (
-                registryStores.map((s, i) => (
-                  <div
-                    key={i}
-                    className="space-y-2 rounded-[16px] border border-dashed border-v3-border-soft p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold text-[#4A423E]">Magasin {i + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeStore(i)}
-                        className="rounded-full p-1 text-xs opacity-60 transition hover:bg-v3-border-soft hover:opacity-100"
-                        aria-label="Supprimer ce magasin"
-                      >
-                        <X className="size-3.5" />
-                      </button>
+            {family === "hommage" ? (
+              <SupportContact stores={registryStores} onChange={setSupportContact} />
+            ) : (
+              <div className="space-y-2">
+                <p className="text-[13px] font-bold text-[#4A423E]">Magasins</p>
+                {registryStores.length === 0 ? (
+                  <p className="text-[11px] opacity-60">Ajoutez un premier magasin ci-dessous.</p>
+                ) : (
+                  registryStores.map((s, i) => (
+                    <div
+                      key={i}
+                      className="space-y-2 rounded-[16px] border border-dashed border-v3-border-soft p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-[#4A423E]">
+                          Magasin {i + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeStore(i)}
+                          className="rounded-full p-1 text-xs opacity-60 transition hover:bg-v3-border-soft hover:opacity-100"
+                          aria-label="Supprimer ce magasin"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={s.name ?? ""}
+                        placeholder="Nom (ex : Galeries Lafayette)"
+                        maxLength={80}
+                        onChange={(e) => updateStore(i, { name: e.target.value })}
+                        className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
+                      />
+                      <input
+                        type="url"
+                        value={s.url ?? ""}
+                        placeholder="Lien (facultatif) — https://…"
+                        maxLength={300}
+                        onChange={(e) => updateStore(i, { url: e.target.value })}
+                        className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none font-semibold focus:border-v3-ink"
+                      />
                     </div>
-                    <input
-                      type="text"
-                      value={s.name ?? ""}
-                      placeholder="Nom (ex : Galeries Lafayette)"
-                      maxLength={80}
-                      onChange={(e) => updateStore(i, { name: e.target.value })}
-                      className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
-                    />
-                    <input
-                      type="url"
-                      value={s.url ?? ""}
-                      placeholder="Lien (facultatif) — https://…"
-                      maxLength={300}
-                      onChange={(e) => updateStore(i, { url: e.target.value })}
-                      className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none font-semibold focus:border-v3-ink"
-                    />
-                  </div>
-                ))
-              )}
-
-              <button
-                type="button"
-                onClick={addStore}
-                disabled={registryStores.length >= 6}
-                className={cn(
-                  "w-full rounded-xl border border-dashed border-v3-border-soft bg-white px-4 py-3 text-sm transition",
-                  registryStores.length >= 6
-                    ? "cursor-not-allowed opacity-50"
-                    : "hover:border-v3-ink/40 hover:bg-v3-border-soft",
+                  ))
                 )}
-              >
-                + Ajouter un magasin
-              </button>
-              <p className="text-[11px] opacity-60">
-                Jusqu'à 6 magasins. Les entrées sans nom ne sont pas affichées.
-              </p>
-            </div>
+
+                <button
+                  type="button"
+                  onClick={addStore}
+                  disabled={registryStores.length >= 6}
+                  className={cn(
+                    "w-full rounded-xl border border-dashed border-v3-border-soft bg-white px-4 py-3 text-sm transition",
+                    registryStores.length >= 6
+                      ? "cursor-not-allowed opacity-50"
+                      : "hover:border-v3-ink/40 hover:bg-v3-border-soft",
+                  )}
+                >
+                  + Ajouter un magasin
+                </button>
+                <p className="text-[11px] opacity-60">
+                  Jusqu'à 6 magasins. Les entrées sans nom ne sont pas affichées.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </BottomSheet>
@@ -832,7 +853,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <PhotoGridSheet
         open={sheet === "dress"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title="Dress code"
+        title={words.dressTitle}
         intro="Donnez le ton à vos invités : quelques mots, les couleurs à porter et des photos d'inspiration."
         eventId={eventId}
         folder="dress-code"
@@ -841,13 +862,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         titleField={{
           label: "Titre du bloc",
           value: couple.dressCodeTitle ?? "",
-          placeholder: "Dress code",
+          placeholder: words.dressTitle,
           onChange: (v) => persist({ dressCodeTitle: v }),
         }}
         bodyField={{
           label: "Indications",
           value: dressCodeNote,
-          placeholder: "Ex : Tenue de soirée. Pagne bienvenu, accents dorés et terracotta.",
+          placeholder: words.dressPlaceholder,
           onChange: (v) => {
             setDressCodeNote(v);
             persist({ dressCodeNote: v });
@@ -927,7 +948,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       <ThemeBlockSheet
         open={sheet === "themeblock"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title={familyCopy(family).themeBlockTitle}
+        title={words.themeBlockTitle}
         intro={
           "Le thème qui guide votre mariage : son nom, un verset ou une phrase forte, et sa référence."
         }
@@ -1133,5 +1154,31 @@ function TextArea({
         className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] leading-relaxed outline-none focus:border-v3-ink"
       />
     </label>
+  );
+}
+
+/** Hommage : la personne à joindre pour soutenir la famille. */
+function SupportContact({
+  stores,
+  onChange,
+}: {
+  stores: Array<{ name: string; url?: string }>;
+  onChange: (contact: { name: string; phone: string }) => void;
+}) {
+  const name = stores[0]?.name ?? "";
+  const url = stores[0]?.url ?? "";
+  const phone = /^tel:/i.test(url) ? url.slice(4) : "";
+  return (
+    <div className="space-y-3">
+      <Field
+        label="Personne à joindre (facultatif)"
+        value={name}
+        onChange={(v) => onChange({ name: v, phone })}
+      />
+      <Field label="Son téléphone" value={phone} onChange={(v) => onChange({ name, phone: v })} />
+      <p className="text-[12.5px] leading-snug font-semibold text-v3-muted">
+        Vos proches verront un bouton pour l'appeler.
+      </p>
+    </div>
   );
 }

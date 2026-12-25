@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -36,7 +37,7 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
         {/* Grid header */}
         <header className="grid grid-cols-4 gap-2 border-y-2 border-black py-3 text-[10px] uppercase tracking-[0.25em]">
           <span className="col-span-2 font-semibold">
-            {couple.caption || "Wedding"}
+            {captionFor(couple, "Mariage")}
           </span>
           <span className="text-right tabular-nums">
             <span style={{ color: "var(--wedding-accent)" }}>{formatFrenchDate(couple.eventDate)}</span>
@@ -81,7 +82,7 @@ export function MonochromeTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
               Countdown
             </div>
             <div className="mt-4">
-              <Countdown
+              <Countdown eventType={couple.eventType}
                 targetDate={couple.eventDate}
                 style={couple.countdownStyle}
                 units={couple.countdownUnits}

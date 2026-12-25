@@ -1,3 +1,4 @@
+import { deName } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -227,7 +228,7 @@ function AlphabeticalPreview({
     <div>
       <div className="header">
         <p className="kicker">
-          {data.family === "mariage" ? `Mariage d'${data.title}` : data.title} · {eventDate}
+          {data.family === "mariage" ? `Mariage ${deName(data.title)}` : data.title} · {eventDate}
         </p>
         <h1>Trouvez votre table</h1>
       </div>

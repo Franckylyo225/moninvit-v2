@@ -62,7 +62,7 @@ function GatedPlanningPage() {
 function PlanningPage() {
   const { id } = Route.useParams();
   const { event, ceremonies } = useEditorEvent();
-  const org = useOrganisation(id, event.family);
+  const org = useOrganisation(id, event.kind);
   const [filter, setFilter] = useState<Filter>("toutes");
   const [sheet, setSheet] = useState<{ taskId?: string } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -79,7 +79,7 @@ function PlanningPage() {
   // faire maintenant », pas « en retard ».
   const auto = milestones({
     eventDate: event.eventDate,
-    family: event.family,
+    family: event.kind,
     tier: event.tier,
     isPublished: event.isPublished,
     ceremonyCount: ceremonies.length,
@@ -108,7 +108,7 @@ function PlanningPage() {
   const daysLeft = event.eventDate ? daysBetween(today, event.eventDate) : null;
   const lateCount = planning.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
 
-  const hasPartner = event.family === "mariage" && !!event.partner2Name;
+  const hasPartner = event.kind === "mariage" && !!event.partner2Name;
   const people = {
     moi: { initials: initialsOf(event.partner1Name) || "M", bg: "#E82050" },
     partenaire: { initials: initialsOf(event.partner2Name) || "P", bg: "#3E66B0" },
@@ -218,7 +218,7 @@ function PlanningPage() {
               <button
                 type="button"
                 onClick={() =>
-                  org.setPlanning({ tasks: suggestedTasks(event.family, event.eventDate) })
+                  org.setPlanning({ tasks: suggestedTasks(event.kind, event.eventDate) })
                 }
                 className="mt-3 flex h-11 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[14.5px] font-bold"
               >

@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,9 +103,7 @@ function ModeAccueil() {
     }
   };
 
-  const p1 = event.partner1Name || "";
-  const p2 = event.partner2Name || "";
-  const title = p1 && p2 ? `${p1} & ${p2}` : p1 || "Événement";
+  const title = eventName(event.kind, event.partner1Name, event.partner2Name) || "Événement";
 
   return (
     <div className="px-5 pt-2 pb-10">

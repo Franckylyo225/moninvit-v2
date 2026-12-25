@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { useEffect, useState } from "react";
 import { ChevronDown, Plus, RotateCcw } from "lucide-react";
 import { resolveTheme, THEMES } from "@/lib/wedding-theme";
@@ -107,8 +108,7 @@ export function ColorsTab({ api }: { api: EditorApi }) {
             className="mt-1 truncate text-[26px] leading-tight"
             style={{ fontFamily: titleFont?.family ?? theme.fontHeading }}
           >
-            {[couple.partner1Name, couple.partner2Name].filter(Boolean).join(" & ") ||
-              "Votre titre"}
+            {eventName(api.family, couple.partner1Name, couple.partner2Name) || "Votre titre"}
           </p>
           <p
             className="mt-1 text-[13px] leading-snug opacity-80"

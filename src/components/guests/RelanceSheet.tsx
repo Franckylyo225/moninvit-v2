@@ -1,17 +1,19 @@
+import { eventName } from "@/lib/event-family";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { EditorEvent, Guest } from "@/lib/event.functions";
+import type { Guest } from "@/lib/event.functions";
+import type { OpenEvent } from "@/lib/event-editor-context";
 import { buildGuestInviteUrl, createWhatsAppInviteUrl } from "@/lib/whatsapp-invite";
-import { effectiveInviteTemplate, eventNames, renderInviteMessage } from "@/lib/invite-message";
+import { effectiveInviteTemplate, renderInviteMessage } from "@/lib/invite-message";
 import { WhatsAppIcon } from "@/components/guests/GuestDetailSheet";
 import { cn } from "@/lib/utils";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  event: EditorEvent;
+  event: OpenEvent;
   /** Invités qui n'ont pas encore répondu. */
   pending: Guest[];
   onEditMessage: () => void;
@@ -24,8 +26,8 @@ interface Props {
 export function RelanceSheet({ open, onClose, event, pending, onEditMessage }: Props) {
   const [done, setDone] = useState<Set<string>>(new Set());
   const live = event.isPublished && !!event.slug;
-  const template = effectiveInviteTemplate(event.whatsappInviteTemplate, event.family);
-  const names = eventNames(event.partner1Name, event.partner2Name);
+  const template = effectiveInviteTemplate(event.whatsappInviteTemplate, event.kind);
+  const names = eventName(event.kind, event.partner1Name, event.partner2Name);
 
   const mark = (id: string) => setDone((s) => new Set(s).add(id));
 

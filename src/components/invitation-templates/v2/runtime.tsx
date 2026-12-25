@@ -10,6 +10,7 @@
  * - buildData(), qui traduit l'événement dans la forme des maquettes ;
  * - createV2Template(), qui assemble le tout en gabarit d'invitation.
  */
+import { familyCopy } from "@/lib/family-copy";
 import { normalizeGalleryDisplay } from "@/lib/gallery-display";
 import { normalizeStoryMode } from "@/lib/story-mode";
 import { swapThemeFonts, v2Fonts, v2OverrideCss } from "@/lib/v2-style";
@@ -692,7 +693,9 @@ export function buildApp(
     registryTitle: couple.registryTitle?.trim() || null,
     units: { d: unit("days"), h: unit("hours"), m: unit("minutes"), s: unit("seconds") },
     music,
-    dressTitle: couple.dressCodeTitle?.trim() || null,
+    dressTitle:
+      couple.dressCodeTitle?.trim() ||
+      (couple.eventType === "hommage" ? familyCopy("hommage").dressTitle : null),
     show: {
       mot: has(d.mot.texte),
       prog: d.programme.length > 0,

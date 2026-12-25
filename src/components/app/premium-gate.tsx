@@ -155,7 +155,7 @@ function PremiumPresentation({ feature, back }: { feature: PremiumFeature; back:
           Premium
         </span>
         <h1 className="mt-3 text-[28px] leading-[1.1] font-bold tracking-tight">
-          {event.family === "mariage"
+          {event.kind === "mariage"
             ? "Tout ce qu'il faut pour un mariage inoubliable"
             : "Tout ce qu'il faut pour réussir votre événement"}
         </h1>

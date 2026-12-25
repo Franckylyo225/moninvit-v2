@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -39,7 +40,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
           className="mt-6 text-center text-[10px] uppercase tracking-[0.4em]"
           style={{ color: accent }}
         >
-          {couple.caption || "Nous vous invitons à célébrer"}
+          {captionFor(couple, "Nous vous invitons à célébrer")}
         </p>
 
         <h1
@@ -99,7 +100,7 @@ export function RoseEleganceTemplate({ couple, ceremonies, rsvpSlot }: TemplateP
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

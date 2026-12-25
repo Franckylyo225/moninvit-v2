@@ -295,6 +295,8 @@ export async function readOwnBilling(userId: string) {
         id: events.id,
         partner1_name: events.partner1Name,
         partner2_name: events.partner2Name,
+        family: events.family,
+        theme: events.theme,
         published_at: events.publishedAt,
         slug: events.slug,
         is_published: events.isPublished,

@@ -277,7 +277,7 @@ function OffrePage() {
         <h2 className="mt-2 text-center text-[24px] leading-[1.15] font-bold tracking-tight">
           Tout débloquer pour
           <br />
-          votre grand jour
+          votre événement
         </h2>
 
         <ul className="mt-3 rounded-[24px] border border-v3-border bg-white px-4 py-1 [&>*+*]:border-t [&>*+*]:border-[#F1ECE8]">

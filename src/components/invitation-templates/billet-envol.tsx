@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import type { ReactNode } from "react";
 import { Globe, Plane } from "lucide-react";
 import { formatFrenchDate, formatShortDate } from "@/lib/wedding-store";
@@ -48,7 +49,7 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
           style={{ color: accent }}
         >
           <Plane size={11} strokeWidth={1.75} />
-          {couple.caption || "Billet de mariage"}
+          {captionFor(couple, "Billet de mariage")}
           <Plane size={11} strokeWidth={1.75} className="-scale-x-100" />
         </p>
 
@@ -109,6 +110,7 @@ export function BilletEnvolTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
           <TicketCard className="mt-8" card={card} ink={ink} bg={bg} label="Embarquement imminent">
             <div className="px-6 pb-7 pt-2">
               <Countdown
+                eventType={couple.eventType}
                 targetDate={couple.eventDate}
                 style={couple.countdownStyle}
                 units={couple.countdownUnits}

@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
@@ -73,6 +74,7 @@ export function StorySheet({
     structChain.current = run.catch(() => undefined);
     return track(run);
   };
+  const words = familyCopy(family);
   const enabled = couple.storyEnabled ?? true;
   const steps = couple.storySteps ?? [];
   const layout = couple.storyLayout ?? "left";
@@ -277,18 +279,22 @@ export function StorySheet({
     }
   };
 
-  const suggestions = (STEP_SUGGESTIONS[family] ?? STEP_SUGGESTIONS.autre).filter(
+  const suggestions = (STEP_SUGGESTIONS[family] ?? STEP_SUGGESTIONS.autres).filter(
     (t) => !steps.some((s) => (s.title ?? "").trim().toLowerCase() === t.toLowerCase()),
   );
   const missingPhotos = steps.filter((s) => !s.photoUrl).length;
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="Notre histoire">
+    <BottomSheet open={open} onOpenChange={onOpenChange} title={words.storyTitle}>
       <style>{DISPLAY_PREVIEW_CSS}</style>
       <div className="space-y-6">
         <p className="text-[13px] leading-snug text-v3-muted">
-          Racontez votre histoire en quelques étapes : une date, un titre, quelques mots et une
-          photo.
+          {family === "mariage" || family === "entreprise"
+            ? "Racontez votre histoire"
+            : family === "hommage"
+              ? "Retracez son parcours"
+              : "Racontez"}{" "}
+          en quelques étapes : une date, un titre, quelques mots et une photo.
         </p>
 
         <label className="flex items-center justify-between gap-3 rounded-[18px] border border-v3-border-soft bg-white px-4 py-3">
@@ -690,7 +696,7 @@ export function StorySheet({
   );
 }
 
-/** Longueur conseillée d'un texte d'étape : au-delà, les stories le coupent. */
+/** Longueur conseillée d'un texte d'étape : au-delà, le plein écran le coupe. */
 const TEXT_ADVISED = 280;
 
 const STEP_SUGGESTIONS: Record<string, string[]> = {
@@ -700,7 +706,7 @@ const STEP_SUGGESTIONS: Record<string, string[]> = {
   entreprise: ["La création", "Les premiers clients", "Une étape clé", "Aujourd'hui"],
   inauguration: ["Le projet", "Le chantier", "L'ouverture"],
   hommage: ["L'enfance", "La famille", "Le parcours", "Ce qu'il nous laisse"],
-  autre: ["Le début", "Une étape clé", "Aujourd'hui"],
+  autres: ["Le début", "Une étape clé", "Aujourd'hui"],
 };
 
 type PreviewStep = Pick<StoryStep, "photoUrl" | "year" | "title">;
@@ -721,9 +727,9 @@ const MODE_OPTIONS: {
   },
   {
     value: "stories",
-    title: "Stories",
+    title: "Plein écran",
     short: "En plein cadre, qui défilent",
-    hint: "Chaque étape s'affiche en grand sur sa photo et laisse place à la suivante, comme des stories. Vos invités touchent pour avancer ou revenir.",
+    hint: "Chaque étape s'affiche en grand sur sa photo et laisse place à la suivante, l'une après l'autre. Vos invités touchent pour avancer ou revenir.",
     Preview: StoriesPreview,
   },
 ];

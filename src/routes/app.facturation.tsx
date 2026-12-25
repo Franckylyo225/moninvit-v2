@@ -1,3 +1,4 @@
+import { eventName, pageFamily } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Download, Loader2, Receipt } from "lucide-react";
@@ -69,9 +70,15 @@ function FacturationPage() {
       setRows(
         billing.events.map((w) => {
           const id = w.id as string;
-          const p1 = (w.partner1_name as string) || "…";
-          const p2 = (w.partner2_name as string) || "…";
-          const label = `${p1} & ${p2}`;
+          const p1 = w.partner1_name as string;
+          const p2 = w.partner2_name as string;
+          const kind = pageFamily({
+            family: w.family as string,
+            theme: w.theme as string,
+            partner1Name: p1,
+            partner2Name: p2,
+          });
+          const label = eventName(kind, p1, p2) || "Mon événement";
           const own = payments.filter((p) => p.event_id === id);
           const paid = own.reduce((s, p) => s + Number(p.amount_fcfa ?? 0), 0);
           const tier = (w.tier as string | null) ?? null;

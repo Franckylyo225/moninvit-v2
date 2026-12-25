@@ -12,6 +12,7 @@ import {
 import type { EditorTheme } from "@/lib/event.functions";
 import { ThemeThumbnail } from "../ThemeThumbnail";
 import { GoldDot } from "@/components/organisation/ui";
+import { themeFamiliesFor } from "@/lib/event-family";
 import { cn } from "@/lib/utils";
 import { Chip, GroupLabel, Rail } from "./ui";
 import type { EditorApi } from "./types";
@@ -61,7 +62,8 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
   // La base fait foi ; à défaut, la fiche du thème.
   const fits = (id: ThemeId) => {
     const fams = familiesOf.get(id);
-    if (fams && fams.length && eventFamily) return fams.includes(eventFamily);
+    if (fams && fams.length && eventFamily)
+      return themeFamiliesFor(eventFamily).some((f) => fams.includes(f));
     return themeFitsFamily(id, eventFamily);
   };
 

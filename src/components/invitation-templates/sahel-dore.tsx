@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { useId } from "react";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -41,6 +42,7 @@ export function SahelDoreTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
+              eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
@@ -118,7 +120,7 @@ function SahelHero({ couple, accent }: { couple: TemplateProps["couple"]; accent
     .join("");
   const year = couple.eventDate ? new Date(couple.eventDate + "T00:00:00").getFullYear() : null;
   const eventLabel = eventTypeMeta[couple.eventType ?? "mariage"].label.toLowerCase();
-  const welcome = (couple.caption || "Welcome to our").toUpperCase();
+  const welcome = captionFor(couple, "Bienvenue à notre").toUpperCase();
 
   return (
     <figure

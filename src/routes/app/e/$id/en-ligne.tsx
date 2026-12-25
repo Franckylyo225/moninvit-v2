@@ -1,3 +1,4 @@
+import { eventName, shareMessage, shareTitle } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
@@ -27,7 +28,7 @@ function PagePubliee() {
 
   const p1 = event.partner1Name || "";
   const p2 = event.partner2Name || "";
-  const names = p1 && p2 ? `${p1} & ${p2}` : p1 || p2 || "Notre événement";
+  const names = eventName(event.kind, p1, p2) || "Notre événement";
   const slug = event.slug ?? "";
   const shortUrl = `moninvit.com/e/${slug}`;
   const fullUrl = `https://www.${shortUrl}`;
@@ -52,7 +53,7 @@ function PagePubliee() {
         ? `Paiement de ${montant.toLocaleString("fr-FR")} F${tierName ? ` · ${tierName}` : ""}`
         : "";
 
-  const message = `${names} vous invite${p1 && p2 ? "nt" : ""}. Découvrez l'invitation et répondez ici : ${fullUrl}`;
+  const message = shareMessage(event.kind, p1, p2, fullUrl);
   const whatsappLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
   const copy = async () => {
@@ -123,7 +124,7 @@ function PagePubliee() {
             </div>
           )}
           <div className="px-3 py-2.5" style={{ background: "#F1F8EE" }}>
-            <b className="block text-[13.5px]">{names} — Vous êtes convié·e</b>
+            <b className="block text-[13.5px]">{shareTitle(event.kind, p1, p2)}</b>
             <span className="text-[12px]" style={{ color: "#5A6B57" }}>
               {[dateLong, event.city].filter(Boolean).join(", ")}
             </span>

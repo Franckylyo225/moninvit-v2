@@ -142,7 +142,7 @@ export const OPENING_MODELS: Array<OpeningModelMeta & { id: LegacyOpeningModel }
   },
   {
     id: "save_the_date",
-    label: "Save the date",
+    label: "Réservez la date",
     description: "Grandes capitales serif et « the » calligraphié.",
     defaultEffect: "tap",
     defaultColor: "#7C7F63",
@@ -195,7 +195,7 @@ export interface OpeningModelProps {
   fontHeading: string;
   fontBody: string;
   showDate: boolean;
-  /** « Hello Awa » quand l'invité arrive via son lien personnel. */
+  /** « Bonjour Awa » quand l'invité arrive via son lien personnel. */
   greeting?: string | null;
   effectLabel: string;
   effect?: OpeningEffect;

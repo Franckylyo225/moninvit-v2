@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check, Clock, MapPin, Search } from "lucide-react";
@@ -139,7 +140,7 @@ function FindMyTable() {
   const isMariage = ev.family === "mariage";
   const p1 = ev.partner1Name || "";
   const p2 = ev.partner2Name || "";
-  const title = p1 && p2 ? `${p1} & ${p2}` : p1 || "Événement";
+  const title = eventName(ev.family, p1, p2) || "Événement";
 
   const arrive = async (input: { guestId: string }, key: string) => {
     setBusyId(key);

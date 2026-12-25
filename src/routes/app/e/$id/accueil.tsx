@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -70,11 +71,9 @@ function DashboardPage() {
   // L'en-tête vient du gabarit (déjà chargé) : seuls les chiffres attendent.
   const { data, isPending: loading } = useQuery(dashboardQuery(id));
 
-  const isMariage = event.family === "mariage";
+  const isMariage = event.kind === "mariage";
   const title =
-    event.partner1Name && event.partner2Name
-      ? `${event.partner1Name} & ${event.partner2Name}`
-      : event.partner1Name || "Mon événement";
+    eventName(event.kind, event.partner1Name, event.partner2Name) || "Mon événement";
 
   const eventDate = event.eventDate
     ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
@@ -104,7 +103,7 @@ function DashboardPage() {
   const facts: PrepFacts | null = data
     ? {
         eventDate: event.eventDate ?? null,
-        family: event.family,
+        family: event.kind,
         tier: (event.tier ?? null) as PrepFacts["tier"],
         isPublished: !!event.isPublished,
         ceremonyCount: ceremonies.length,

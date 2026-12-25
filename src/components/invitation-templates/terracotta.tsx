@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -35,7 +36,7 @@ export function TerracottaTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
               className="mb-3 font-mono text-[10px] uppercase tracking-[0.3em]"
               style={{ color: accent }}
             >
-              {couple.caption || "Ils se disent oui"}
+              {captionFor(couple, "Ils se disent oui")}
             </p>
             <h1 className="text-balance font-serif text-[2.5rem] italic leading-none">
               <span className="block">{couple.partner1Name}</span>
@@ -52,7 +53,7 @@ export function TerracottaTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}

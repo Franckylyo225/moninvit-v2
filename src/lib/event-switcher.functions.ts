@@ -1,3 +1,4 @@
+import { pageFamily } from "@/lib/event-family";
 import { createServerFn } from "@tanstack/react-start";
 import { requireAuth } from "@/lib/auth-middleware";
 
@@ -27,6 +28,7 @@ export const listMyEvents = createServerFn({ method: "GET" })
       .select({
         id: schema.events.id,
         family: schema.events.family,
+        theme: schema.events.theme,
         partner1Name: schema.events.partner1Name,
         partner2Name: schema.events.partner2Name,
         eventDate: schema.events.eventDate,
@@ -42,9 +44,18 @@ export const listMyEvents = createServerFn({ method: "GET" })
     const counts = await db
       .select({ eventId: schema.rsvps.eventId, n: sql<number>`count(*)` })
       .from(schema.rsvps)
-      .where(inArray(schema.rsvps.eventId, rows.map((r) => r.id)))
+      .where(
+        inArray(
+          schema.rsvps.eventId,
+          rows.map((r) => r.id),
+        ),
+      )
       .groupBy(schema.rsvps.eventId);
     const byEvent = new Map(counts.map((c) => [c.eventId, Number(c.n)]));
 
-    return rows.map((r) => ({ ...r, family: String(r.family), responseCount: byEvent.get(r.id) ?? 0 }));
+    return rows.map(({ theme, ...r }) => ({
+      ...r,
+      family: pageFamily({ ...r, theme }),
+      responseCount: byEvent.get(r.id) ?? 0,
+    }));
   });

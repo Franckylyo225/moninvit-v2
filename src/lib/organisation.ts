@@ -45,8 +45,31 @@ export const BUDGET_COLORS = [
   "#B5552E",
 ];
 
+const BUDGET_PRO = [
+  "Lieu",
+  "Traiteur",
+  "Technique et son",
+  "Décoration",
+  "Communication",
+  "Photo et vidéo",
+];
+
+/** Postes de départ des événements qui ne sont pas une fête de famille. */
+const BUDGET_LABELS: Record<string, string[]> = {
+  hommage: [
+    "Cérémonie",
+    "Lieu de réception",
+    "Repas",
+    "Fleurs",
+    "Impression et photos",
+    "Transport",
+  ],
+  entreprise: BUDGET_PRO,
+  inauguration: BUDGET_PRO,
+};
+
 export function defaultBudget(family: string): BudgetData {
-  const labels = [
+  const labels = BUDGET_LABELS[family] ?? [
     "Lieu et réception",
     "Traiteur",
     "Tenues et beauté",
@@ -145,9 +168,33 @@ export function todayIso(): string {
   return local.toISOString().slice(0, 10);
 }
 
+const SUGGESTED_PRO: Array<[string, string, number]> = [
+  ["Fixer le budget global", "Budget", 90],
+  ["Réserver le lieu", "Lieu", 90],
+  ["Confirmer les intervenants", "Programme", 60],
+  ["Choisir le traiteur", "Traiteur", 45],
+  ["Réserver la technique et le son", "Technique", 30],
+  ["Préparer les supports et la signalétique", "Communication", 21],
+  ["Confirmer l'horaire de chaque prestataire", "Prestataires", 7],
+];
+
+/** Listes propres à certains événements : [tâche, catégorie, jours avant]. */
+const SUGGESTED: Record<string, Array<[string, string, number]>> = {
+  hommage: [
+    ["Confirmer le lieu et l'horaire de la cérémonie", "Cérémonie", 10],
+    ["Prévenir la famille et les proches", "Proches", 10],
+    ["Choisir la photo et les textes", "Hommage", 7],
+    ["Commander les fleurs", "Fleurs", 5],
+    ["Organiser le repas", "Repas", 5],
+    ["Prévoir le transport des proches", "Transport", 3],
+  ],
+  entreprise: SUGGESTED_PRO,
+  inauguration: SUGGESTED_PRO,
+};
+
 /** Liste conseillée, en jours avant le jour J. */
 export function suggestedTasks(family: string, eventDate: string | null): PlanningTask[] {
-  const rows: Array<[string, string, number]> = [
+  const rows: Array<[string, string, number]> = SUGGESTED[family] ?? [
     ["Fixer le budget global", "Budget", 180],
     ["Réserver le lieu de réception", "Lieu", 180],
     ["Choisir le traiteur", "Traiteur", 120],

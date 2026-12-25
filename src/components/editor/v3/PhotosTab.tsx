@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import { BookHeart, Crop, ImageIcon, Plus, RefreshCw, Shirt, Sparkles } from "lucide-react";
 import { PremiumPill } from "@/components/organisation/ui";
 import { resolveOpening } from "@/components/public/opening/config";
@@ -121,7 +122,7 @@ export function PhotosTab({ api }: { api: EditorApi }) {
         <Card>
           <RowButton
             icon={<BookHeart size={18} strokeWidth={1.9} />}
-            title="Photos de Notre histoire"
+            title={`Photos : ${familyCopy(api.family).storyTitle}`}
             value={
               steps.length === 0
                 ? "Racontez votre rencontre en quelques étapes"

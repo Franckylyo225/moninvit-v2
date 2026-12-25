@@ -16,13 +16,6 @@ import type { EditorApi } from "./types";
 import { familyCopy } from "@/lib/family-copy";
 import { themeCapabilities } from "@/lib/theme-capabilities";
 
-const CAPTION_SUGGESTIONS = [
-  "Nous nous marions",
-  "Ils se disent oui",
-  "Save the date",
-  "Together forever",
-];
-
 const UNIT_SHORT = {
   days: "Jours",
   hours: "Heures",
@@ -38,6 +31,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
   const inputRef = useRef<HTMLInputElement>(null);
   const caption = couple.caption ?? "";
   const caps = themeCapabilities(couple.theme);
+  const words = familyCopy(api.family);
 
   // Toucher la petite phrase dans l'aperçu place directement le curseur ici.
   useEffect(() => {
@@ -78,7 +72,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
       {caps.caption && (
         <section className="mx-4 rounded-[20px] border border-v3-border bg-white p-4">
           <label htmlFor="editor-caption" className="block text-[13px] font-bold text-[#4A423E]">
-            Petit texte au-dessus des prénoms
+            Petit texte au-dessus des noms
           </label>
           <div className="relative mt-2">
             <input
@@ -87,7 +81,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
               type="text"
               value={caption}
               maxLength={40}
-              placeholder="Ils se disent oui"
+              placeholder={words.captions[0]}
               enterKeyHint="done"
               onFocus={() => reveal("top")}
               onChange={(e) => persist({ caption: e.target.value })}
@@ -99,7 +93,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            {CAPTION_SUGGESTIONS.map((s) => (
+            {words.captions.map((s) => (
               <Chip
                 key={s}
                 active={caption === s}
@@ -116,24 +110,23 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
       <Card>
         <RowButton
           icon={<Users size={18} strokeWidth={1.9} />}
-          title={familyCopy(api.family).namesTitle}
+          title={words.namesTitle}
           value={
             couple.isLocked ? (
               <span className="inline-flex items-center gap-1">
                 <Lock size={12} /> Fixés à la publication
               </span>
             ) : (
-              [couple.partner1Name, couple.partner2Name].filter(Boolean).join(" & ") ||
-              "À compléter"
+              [couple.partner1Name, couple.partner2Name]
+                .filter(Boolean)
+                .join(api.family === "mariage" ? " & " : " · ") || "À compléter"
             )
           }
           onClick={() => openSheet("names")}
         />
         <RowButton
           icon={<MessageSquareText size={18} strokeWidth={1.9} />}
-          title={
-            api.family === "hommage" ? "Annonce et hommage" : familyCopy(api.family).messageTitle
-          }
+          title={api.family === "hommage" ? "Annonce et hommage" : words.messageTitle}
           value={couple.introMessage?.trim() || couple.storyBody?.trim() || "À compléter"}
           onClick={() => openSheet("message")}
         />
@@ -172,13 +165,17 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
         {caps.registry && (
           <RowButton
             icon={<Gift size={18} strokeWidth={1.9} />}
-            title={familyCopy(api.family).registryTitle}
+            title={words.registryTitle}
             value={
               !couple.registryEnabled
                 ? "Masquée"
-                : stores === 0
-                  ? "À compléter"
-                  : `${stores} boutique${stores > 1 ? "s" : ""}`
+                : api.family === "hommage"
+                  ? couple.registryNote?.trim() || stores > 0
+                    ? "Visible"
+                    : "À compléter"
+                  : stores === 0
+                    ? "À compléter"
+                    : `${stores} boutique${stores > 1 ? "s" : ""}`
             }
             onClick={() => openSheet("registry")}
           />
@@ -186,7 +183,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
         {api.family === "mariage" && caps.themeBlock && (
           <RowButton
             icon={<BookOpen size={18} strokeWidth={1.9} />}
-            title={familyCopy(api.family).themeBlockTitle}
+            title={words.themeBlockTitle}
             value={
               !couple.themeBlockEnabled
                 ? "Masqué"

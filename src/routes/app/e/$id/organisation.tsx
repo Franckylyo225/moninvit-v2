@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
@@ -67,7 +68,7 @@ function formatTime(t: string | null): string {
 function OrganisationPage() {
   const { id } = Route.useParams();
   const { event, ceremonies } = useEditorEvent();
-  const org = useOrganisation(id, event.family);
+  const org = useOrganisation(id, event.kind);
   const { data: offer } = useQuery(offerQuery(id));
 
   if (org.status === "loading") return <LoadingState />;
@@ -85,7 +86,7 @@ function OrganisationPage() {
   // Mêmes étapes et même avancement que le tableau de bord (lib/preparation).
   const steps = milestones({
     eventDate: event.eventDate,
-    family: event.family,
+    family: event.kind,
     tier: event.tier,
     isPublished: event.isPublished,
     ceremonyCount: ceremonies.length,
@@ -271,7 +272,7 @@ function OrganisationPage() {
               to="/app/e/$id/livre-or"
               premium
               icon={<BookOpen size={20} strokeWidth={1.8} />}
-              title="Livre d'or"
+              title={familyCopy(event.kind).guestbookTitle}
               value={String(stats?.guestbookCount ?? 0)}
               caption={(stats?.guestbookCount ?? 0) > 1 ? "messages reçus" : "message reçu"}
             >

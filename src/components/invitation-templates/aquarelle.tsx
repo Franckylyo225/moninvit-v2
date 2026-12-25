@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -86,7 +87,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
           className="text-center text-[11px] uppercase tracking-[0.45em]"
           style={{ color: accent, fontFamily: 'var(--wedding-font-body, "Inter", sans-serif)' }}
         >
-          {couple.caption || "peint à la main"}
+          {captionFor(couple, "peint à la main")}
         </p>
 
         <h1 className="mt-4 text-center leading-[0.9]">
@@ -145,7 +146,7 @@ export function AquarelleTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

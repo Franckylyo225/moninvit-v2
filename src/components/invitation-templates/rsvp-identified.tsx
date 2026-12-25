@@ -119,7 +119,7 @@ export function IdentifiedRsvp({
     <RsvpHonorCard
       design={design}
       eyebrow={design.eyebrow}
-      title={status === "idle" ? `Hello ${firstName}` : `Merci ${firstName} !`}
+      title={status === "idle" ? `Bonjour ${firstName}` : `Merci ${firstName} !`}
       description={
         status === "confirmé"
           ? "Votre présence est confirmée. Nous avons hâte de vous voir !"

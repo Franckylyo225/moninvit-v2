@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -119,7 +120,9 @@ function LivreOrPage() {
     <div className="px-5 pt-2 pb-12">
       <div className="flex h-16 items-center gap-3">
         <BackLink id={id} to="organisation" />
-        <h1 className="flex-1 text-[26px] font-bold tracking-tight">Livre d'or</h1>
+        <h1 className="flex-1 text-[26px] font-bold tracking-tight">
+          {familyCopy(event.kind).guestbookTitle}
+        </h1>
         {!isPremium && <PremiumPill />}
       </div>
 

@@ -1,3 +1,4 @@
+import { eventName, shareMessage, shareTitle } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,17 +24,14 @@ function PartagePage() {
   const { data: sharing, isPending: loading } = useQuery(sharingQuery(id));
   const [copied, setCopied] = useState(false);
 
-  const isMariage = event.family === "mariage";
-  const title =
-    event.partner1Name && event.partner2Name
-      ? `${event.partner1Name} & ${event.partner2Name}`
-      : event.partner1Name || "Événement";
+  const title = eventName(event.kind, event.partner1Name, event.partner2Name) || "Événement";
 
   const live = !!sharing?.isPublished && !!sharing?.slug;
   const slug = sharing?.slug || "votre-evenement";
   const publicUrl = `moninvit.com/e/${slug}`;
   const fullUrl = `https://${publicUrl}`;
-  const shareText = `${title} vous invite. Répondez ici : ${fullUrl}`;
+  const names = [event.kind, event.partner1Name, event.partner2Name] as const;
+  const shareText = shareMessage(...names, fullUrl);
 
   const handleCopy = async () => {
     try {
@@ -52,7 +50,7 @@ function PartagePage() {
   const shareMore = async () => {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title, text: `${title} vous invite.`, url: fullUrl });
+        await navigator.share({ title, text: shareText });
       } catch {
         /* partage annulé */
       }
@@ -218,7 +216,7 @@ function PartagePage() {
             </div>
           )}
           <div className="px-3 py-2.5" style={{ background: "#F1F8EE" }}>
-            <b className="block text-[13.5px]">{isMariage ? `${title} se marient` : title}</b>
+            <b className="block text-[13.5px]">{shareTitle(...names)}</b>
             <span className="text-[12px]" style={{ color: "#5A6B57" }}>
               {event.eventDate
                 ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
@@ -227,14 +225,13 @@ function PartagePage() {
                     month: "long",
                   })
                 : ""}
-              {" · Confirmez votre présence"}
             </span>
             <span className="mt-0.5 block text-[11.5px]" style={{ color: "#7A8A77" }}>
               moninvit.com
             </span>
           </div>
           <div className="px-3 py-2 text-[13.5px]">
-            Notre invitation est en ligne, on compte sur vous
+            <span className="break-words">{shareText}</span>
             <span className="mt-0.5 block text-right text-[10.5px]" style={{ color: "#7A8A77" }}>
               19:42 ✓✓
             </span>

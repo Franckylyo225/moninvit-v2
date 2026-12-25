@@ -251,6 +251,7 @@ export function OrnateTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps) 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
             <Countdown
+              eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

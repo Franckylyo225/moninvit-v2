@@ -2,6 +2,7 @@
  * Livre d'or côté invité (maquettes V3.33 et V3.34) : écrire un mot, lire les
  * mots publics. Pas de photo (choix produit).
  */
+import { familyCopy } from "@/lib/family-copy";
 import * as React from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Heart, Pencil } from "lucide-react";
@@ -43,8 +44,7 @@ const PREVIEW: PublicMessage[] = [
     id: "p1",
     author_name: "Awa",
     author_relation: "Amis",
-    message:
-      "Tout notre amour pour cette belle journée. Que votre vie à deux soit pleine de rires.",
+    message: "Tout notre amour pour cette belle journée. Que la suite soit pleine de rires.",
     likes: 12,
     created_at: new Date(Date.now() - 86400000).toISOString(),
   },
@@ -57,6 +57,16 @@ const PREVIEW: PublicMessage[] = [
     created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
   },
 ];
+
+const PREVIEW_HOMMAGE = ["Son souvenir reste vivant en nous.", "Toutes nos pensées à la famille."];
+
+/** Des messages d'exemple pour l'aperçu de l'éditeur, selon le type d'événement. */
+const previewFor = (family: GuestFamily): PublicMessage[] =>
+  family === "hommage" ? PREVIEW.map((m, i) => ({ ...m, message: PREVIEW_HOMMAGE[i] })) : PREVIEW;
+
+/** Les condoléances s'adressent à la famille, pas à la personne honorée. */
+const toWhom = (family: GuestFamily, owners: string) =>
+  family === "hommage" ? hostsWord(family) : owners;
 
 function ago(d: string | Date) {
   const t = new Date(d).getTime();
@@ -193,10 +203,10 @@ export function GuestbookWriteScreen({
         className="mt-2 text-[12px] font-extrabold uppercase tracking-[0.12em]"
         style={{ color: FRAMBOISE }}
       >
-        Livre d'or
+        {familyCopy(family).guestbookTitle}
       </p>
       <h2 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight">
-        Un mot pour {owners}
+        Un mot pour {toWhom(family, owners)}
       </h2>
       <p className="mt-1.5 text-[15px] text-v3-muted">
         Ils le garderont longtemps après le jour J.
@@ -267,7 +277,7 @@ export function GuestbookWriteScreen({
       >
         {(
           [
-            [false, "Visible par tous les invités", "Sur la page, dans le livre d'or"],
+            [false, "Visible par tous les invités", "Sur la page, avec les autres messages"],
             [true, `Seulement pour ${hosts}`, "Message privé"],
           ] as const
         ).map(([val, title, sub], i) => {
@@ -327,7 +337,9 @@ export function GuestbookReadScreen({
 }) {
   const list = useServerFn(listPublicGuestbook);
   const like = useServerFn(likeGuestbookEntry);
-  const [messages, setMessages] = React.useState<PublicMessage[] | null>(preview ? PREVIEW : null);
+  const [messages, setMessages] = React.useState<PublicMessage[] | null>(
+    preview ? previewFor(family) : null,
+  );
   const [error, setError] = React.useState(false);
   const [filter, setFilter] = React.useState<string>("Tous");
   const [liked, setLiked] = React.useState<string[]>(() =>
@@ -369,7 +381,7 @@ export function GuestbookReadScreen({
 
   return (
     <V3Screen
-      label="Livre d'or"
+      label={familyCopy(family).guestbookTitle}
       onClose={onClose}
       right={
         messages ? (
@@ -388,10 +400,10 @@ export function GuestbookReadScreen({
         className="mt-2 text-[12px] font-extrabold uppercase tracking-[0.12em]"
         style={{ color: FRAMBOISE }}
       >
-        Livre d'or
+        {familyCopy(family).guestbookTitle}
       </p>
       <h2 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight">
-        Vos mots pour {owners}
+        Vos mots pour {toWhom(family, owners)}
       </h2>
 
       <div className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1">

@@ -41,6 +41,36 @@ const EVENT_TYPE_META: Record<
     themeTitle: "Thème de l'événement",
     identityTitle: "Les prénoms à l'honneur",
   },
+  bapteme: {
+    label: "Baptême",
+    programTitle: "Programme du baptême",
+    themeTitle: "Thème du baptême",
+    identityTitle: "Qui est à l'honneur",
+  },
+  entreprise: {
+    label: "Événement",
+    programTitle: "Programme",
+    themeTitle: "Thème de l'événement",
+    identityTitle: "Noms affichés",
+  },
+  inauguration: {
+    label: "Inauguration",
+    programTitle: "Programme de l'inauguration",
+    themeTitle: "Thème de l'événement",
+    identityTitle: "Noms affichés",
+  },
+  hommage: {
+    label: "Hommage",
+    programTitle: "Déroulé de la cérémonie",
+    themeTitle: "Pensée",
+    identityTitle: "Personne honorée",
+  },
+  autres: {
+    label: "Événement",
+    programTitle: "Programme de l'événement",
+    themeTitle: "Thème de l'événement",
+    identityTitle: "Noms affichés",
+  },
 };
 
 export const eventTypeMeta = new Proxy(EVENT_TYPE_META, {
@@ -78,6 +108,11 @@ const EVENT_TYPE_PLACEHOLDER_NAMES: Record<EventType, { partner1Name: string; pa
   coutumier: { partner1Name: "Aïcha", partner2Name: "Loïc" },
   anniversaire: { partner1Name: "Aïcha", partner2Name: "" },
   autre: { partner1Name: "Aya", partner2Name: "" },
+  bapteme: { partner1Name: "Yanis", partner2Name: "" },
+  entreprise: { partner1Name: "Atlantis Partners", partner2Name: "La Nuit des Partenaires" },
+  inauguration: { partner1Name: "Atlantis Partners", partner2Name: "" },
+  hommage: { partner1Name: "Kouassi Yao", partner2Name: "1948 – 2026" },
+  autres: { partner1Name: "Soirée Ivoire", partner2Name: "" },
 };
 
 /* ------------------------------------------------------------------ */

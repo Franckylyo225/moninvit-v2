@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { pageContact } from "@/lib/page-model";
 import {
@@ -317,14 +318,18 @@ export function Countdown({
   tone = defaultTone,
   style,
   accent,
+  eventType,
 }: {
   targetDate: string;
   units?: CountdownUnit[];
   tone?: Partial<CountdownTone>;
   style?: CountdownStyle;
   accent?: string;
+  /** Type d'événement : il fixe les mots du jour même. */
+  eventType?: string;
 }) {
   void accent;
+  const words = familyCopy(eventType ?? "mariage");
   const preset = colorPresetTone(style?.color);
   const t = preset ? { ...defaultTone, ...preset } : { ...defaultTone, ...tone };
 
@@ -366,11 +371,10 @@ export function Countdown({
           className="mt-4 animate-fade-in text-3xl"
           style={{ fontFamily: "var(--wedding-font-heading)" }}
         >
-          C'est le grand jour !
+          {words.todayTitle}
         </p>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed opacity-70">
-          Bienvenue à notre célébration ! Nous sommes profondément touchés de partager ces instants
-          précieux à vos côtés.
+          {words.todayText}
         </p>
       </section>
     );
@@ -838,11 +842,12 @@ export function RegistrySection({
   );
   const note = couple.registryNote?.trim();
   if (stores.length === 0 && !note) return null;
-  const title = couple.registryTitle?.trim() || "Liste de mariage";
+  const words = familyCopy(couple.eventType ?? "mariage");
+  const title = couple.registryTitle?.trim() || words.registryTitle;
 
   return (
     <section className="mt-14" data-editable="registry">
-      <SectionTitle eyebrow="Vos cadeaux" title={title} accent={accent} />
+      <SectionTitle eyebrow={words.registryEyebrow} title={title} accent={accent} />
       <div className={`mt-6 ${style.card} bg-white/5 p-5`}>
         <div className="flex items-start gap-3">
           <span
@@ -931,7 +936,7 @@ export function TemplateBottomSections({
 
 export function OurStorySection({ couple, accent }: { couple: Couple; accent?: string }) {
   if (couple.storyEnabled === false) return null;
-  const title = couple.storyTitle?.trim() || "Notre Histoire";
+  const title = couple.storyTitle?.trim() || familyCopy(couple.eventType ?? "mariage").storyTitle;
   const steps = (couple.storySteps ?? []).filter(
     (s) => (s.title ?? "").trim() || (s.text ?? "").trim() || s.photoUrl,
   );

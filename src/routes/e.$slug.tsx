@@ -37,7 +37,8 @@ import { buildPageModel } from "@/lib/page-model";
 import { readCustomFields, readProgram, readStores, readTexts } from "@/lib/wedding-store";
 import { isPaletteId, type PaletteId } from "@/lib/wedding-palette";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
-import { normalizeEventType } from "@/lib/ceremony-meta";
+import { eventTypeMeta, normalizeEventType } from "@/lib/ceremony-meta";
+import { eventName, hostName, pageFamily, shareDescription, shareTitle } from "@/lib/event-family";
 import type {
   ParticleColorMode,
   ParticleIntensity,
@@ -57,28 +58,31 @@ export const Route = createFileRoute("/e/$slug")({
     const w = (loaderData as { wedding?: Record<string, unknown> | null } | undefined)?.wedding;
     const bride = (w?.partner1_name as string | undefined) ?? "";
     const groom = (w?.partner2_name as string | undefined) ?? "";
-    const names = bride && groom ? `${bride} & ${groom}` : "";
-    const shareTitle =
-      (w?.share_title as string | undefined) ||
-      (names ? `${names} — Vous êtes convié·e` : `Invitation — ${params.slug}`);
+    const family = pageFamily({
+      family: w?.event_type as string | undefined,
+      theme: w?.theme as string | undefined,
+      partner1Name: bride,
+      partner2Name: groom,
+    });
+    const title = (w?.share_title as string | undefined) || shareTitle(family, bride, groom);
     const shareDesc =
       (w?.share_description as string | undefined) ||
       (w?.intro_message as string | undefined) ||
-      "Vous êtes convié·e à célébrer un mariage. Découvrez les étapes et confirmez votre présence.";
+      shareDescription(family);
     const shareImage =
       (w?.share_image_url as string | undefined) ||
       (w?.hero_image_url as string | undefined) ||
       undefined;
     const url = `/e/${params.slug}`;
     const meta: Array<Record<string, string>> = [
-      { title: shareTitle },
+      { title },
       { name: "description", content: shareDesc },
-      { property: "og:title", content: shareTitle },
+      { property: "og:title", content: title },
       { property: "og:description", content: shareDesc },
       { property: "og:type", content: "article" },
       { property: "og:url", content: url },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: shareTitle },
+      { name: "twitter:title", content: title },
       { name: "twitter:description", content: shareDesc },
     ];
     if (shareImage) {
@@ -370,7 +374,7 @@ function PublicInvitationPage() {
   const quotaBehavior = w.rsvp_quota_behavior === "hide" ? "hide" : "message";
 
   const resolved = resolveTheme(couple);
-  const eventFamily = (data.wedding as { event_type?: string | null } | null)?.event_type ?? null;
+  const eventFamily = pageFamily({ ...couple, family: couple.eventType });
   const opening = resolveOpening(couple, eventFamily);
   // Override couple.accent with resolved accent so templates that read couple.accent
   // reflect the user's chosen colour.
@@ -378,9 +382,7 @@ function PublicInvitationPage() {
   const Template = componentForTheme(coupleTheme.theme);
 
   // Parcours V3 (thèmes V2) : qui reçoit, quel événement, jusqu'à quand.
-  const ownersLabel = [coupleTheme.partner1Name, coupleTheme.partner2Name]
-    .filter(Boolean)
-    .join(" & ");
+  const ownersLabel = hostName(eventFamily, coupleTheme.partner1Name, coupleTheme.partner2Name);
   const guestbookPublic = (w as { guestbook_public?: boolean | null }).guestbook_public !== false;
   const frDay = (
     iso?: string,
@@ -394,15 +396,8 @@ function PublicInvitationPage() {
     const d = iso ? new Date(`${iso.slice(0, 10)}T12:00:00`) : null;
     return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR", opts) : "";
   };
-  const TYPE_LABEL: Record<string, string> = {
-    mariage: "Mariage",
-    entreprise: "Événement",
-    anniversaire: "Anniversaire",
-    bapteme: "Baptême",
-    hommage: "Hommage",
-  };
   const eventLine = [
-    TYPE_LABEL[familyOfTheme(coupleTheme.theme)],
+    eventTypeMeta[eventFamily].label,
     frDay(coupleTheme.eventDate),
     coupleTheme.city,
   ]
@@ -410,10 +405,7 @@ function PublicInvitationPage() {
     .join(" · ");
   // Le nom de l'événement, comme le thème l'affiche : pour une entreprise, le
   // second champ porte le nom de l'événement et le premier l'organisateur.
-  const eventTitle =
-    familyOfTheme(coupleTheme.theme) === "entreprise"
-      ? coupleTheme.partner2Name || coupleTheme.partner1Name || ""
-      : ownersLabel;
+  const eventTitle = eventName(eventFamily, coupleTheme.partner1Name, coupleTheme.partner2Name);
   // La première photo de galerie ne sert de repli que si la galerie est visible.
   const eventPhoto =
     coupleTheme.heroImageUrl ||
@@ -487,7 +479,7 @@ function PublicInvitationPage() {
       hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type) ? (
         <OpeningPage
           opening={opening}
-          greeting={guestPrefill?.name ? `Hello ${guestPrefill.name.split(" ")[0]}` : null}
+          greeting={guestPrefill?.name ? `Bonjour ${guestPrefill.name.split(" ")[0]}` : null}
           partner1Name={coupleTheme.partner1Name}
           partner2Name={coupleTheme.partner2Name}
           eventDate={coupleTheme.eventDate}

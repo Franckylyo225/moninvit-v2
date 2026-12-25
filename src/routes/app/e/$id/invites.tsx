@@ -298,7 +298,7 @@ function InvitesPage() {
                 : "Réponses ouvertes · sans limite"
               : "Réponses en ligne désactivées"}
             {" · "}
-            {isCustomTemplate(event.whatsappInviteTemplate, event.family)
+            {isCustomTemplate(event.whatsappInviteTemplate, event.kind)
               ? "message personnalisé"
               : "message proposé"}
           </span>
@@ -510,7 +510,7 @@ function InvitesPage() {
           guest={editingGuest}
           eventId={event.id}
           ceremonies={ceremonies}
-          family={event.family}
+          family={event.kind}
           onClose={() => {
             setSheet(null);
             setEditingGuest(null);

@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -29,7 +30,7 @@ export function ArtDecoTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
             <circle cx="50" cy="50" r="4" fill="currentColor" />
           </svg>
           <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.5em] text-[#c9a84c]">
-            {couple.caption || "The wedding of"}
+            {captionFor(couple, "Le mariage de")}
           </p>
           <h1 className="mt-6 font-serif text-5xl italic leading-none">
             <span className="block">{couple.partner1Name}</span>
@@ -64,7 +65,7 @@ export function ArtDecoTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps)
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}

@@ -97,7 +97,18 @@ export type BackgroundBaseSlug = "ivoire" | "creme" | "blanc" | "gris";
 // Either one of the 4 preset slugs, or a free hex color like "#RRGGBB".
 export type BackgroundBase = BackgroundBaseSlug | string;
 
-export type EventType = "mariage" | "dot" | "traditionnel" | "coutumier" | "anniversaire" | "autre";
+export type EventType =
+  | "mariage"
+  | "dot"
+  | "traditionnel"
+  | "coutumier"
+  | "anniversaire"
+  | "bapteme"
+  | "entreprise"
+  | "inauguration"
+  | "hommage"
+  | "autres"
+  | "autre";
 
 export type RSVPStatus = "confirmé" | "en_attente" | "décliné" | "sans_reponse";
 

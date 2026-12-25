@@ -1,3 +1,4 @@
+import { eventName, hostName } from "@/lib/event-family";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -131,10 +132,7 @@ function PageEditor() {
   const mode: "preview" | "edit" = edit ? "edit" : "preview";
   const coupleTheme = { ...model.couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
-  const title =
-    couple.partner1Name && couple.partner2Name
-      ? `${couple.partner1Name} & ${couple.partner2Name}`
-      : couple.partner1Name || "Ma page";
+  const title = eventName(event.kind, couple.partner1Name, couple.partner2Name) || "Ma page";
 
   // Toute sortie de l'éditeur (Terminer, menu, retour du navigateur) attend
   // que les changements soient partis. Si l'envoi échoue, on demande.
@@ -222,7 +220,7 @@ function PageEditor() {
     ask(hit.target);
   };
 
-  const owners = [coupleTheme.partner1Name, coupleTheme.partner2Name].filter(Boolean).join(" & ");
+  const owners = hostName(event.kind, coupleTheme.partner1Name, coupleTheme.partner2Name);
   // Le livre d'or et le formulaire de réponse de l'aperçu n'envoient rien :
   // l'organisateur les essaie sans créer de message ni de réponse.
   const guestbookSlot = coupleTheme.hasGuestbook ? (

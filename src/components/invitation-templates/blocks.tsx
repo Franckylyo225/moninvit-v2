@@ -639,10 +639,17 @@ export function registryStores(
   return (stores ?? [])
     .map((s) => ({ name: (s?.name ?? "").trim(), url: (s?.url ?? "").trim() }))
     .filter((s) => s.name)
-    .map((s) => ({
-      name: s.name,
-      url: s.url ? (/^https?:\/\//i.test(s.url) ? s.url : `https://${s.url}`) : "",
-    }));
+    .map((s) => {
+      // Hommage : une personne à joindre à la place d'une boutique.
+      if (/^tel:/i.test(s.url)) {
+        const phone = s.url.slice(4).replace(/[^\d+]/g, "");
+        return { name: phone ? `Appeler ${s.name}` : s.name, url: phone ? `tel:${phone}` : "" };
+      }
+      return {
+        name: s.name,
+        url: s.url ? (/^https?:\/\//i.test(s.url) ? s.url : `https://${s.url}`) : "",
+      };
+    });
 }
 
 /** Cadeaux : le mot de l'organisateur, puis une ligne par boutique. */
@@ -655,7 +662,13 @@ export function V2Registry({ note, stores }: { note: string; stores: RegistrySto
           {stores.map((s, i) => (
             <li key={i}>
               {s.url ? (
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="k-btn2">
+                <a
+                  href={s.url}
+                  className="k-btn2"
+                  {...(s.url.startsWith("tel:")
+                    ? {}
+                    : { target: "_blank", rel: "noopener noreferrer" })}
+                >
                   {s.name}
                 </a>
               ) : (

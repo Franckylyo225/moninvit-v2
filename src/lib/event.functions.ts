@@ -1,3 +1,4 @@
+import { eventName, pageFamily } from "@/lib/event-family";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -1201,6 +1202,7 @@ export const findGuestTable = createServerFn({ method: "GET" })
         eventDate: schema.events.eventDate,
         city: schema.events.city,
         family: schema.events.family,
+        theme: schema.events.theme,
         isPublished: schema.events.isPublished,
         tier: schema.events.tier,
         settings: schema.events.settings,
@@ -1220,7 +1222,7 @@ export const findGuestTable = createServerFn({ method: "GET" })
       partner2Name: event.partner2Name,
       eventDate: event.eventDate,
       city: event.city,
-      family: event.family,
+      family: pageFamily(event),
     };
 
     const settings = (event.settings ?? {}) as Record<string, unknown>;
@@ -1565,6 +1567,7 @@ export const getSeatingPrintData = createServerFn({ method: "GET" })
           eventDate: schema.events.eventDate,
           city: schema.events.city,
           family: schema.events.family,
+          theme: schema.events.theme,
           slug: schema.events.slug,
           tier: schema.events.tier,
         })
@@ -1624,13 +1627,14 @@ export const getSeatingPrintData = createServerFn({ method: "GET" })
 
     const p1 = event.partner1Name || "";
     const p2 = event.partner2Name || "";
-    const title = p1 && p2 ? `${p1} & ${p2}` : p1 || "Événement";
+    const family = pageFamily(event);
+    const title = eventName(family, p1, p2) || "Événement";
 
     return {
       title,
       eventDate: event.eventDate,
       city: event.city,
-      family: event.family,
+      family,
       slug: event.slug,
       alphabetical,
       tables: tablesList,
@@ -2008,7 +2012,8 @@ export const getSharingData = createServerFn({ method: "GET" })
 
     const p1 = event.partner1Name || "";
     const p2 = event.partner2Name || "";
-    const title = p1 && p2 ? `${p1} & ${p2}` : p1 || "Événement";
+    const family = pageFamily(event);
+    const title = eventName(family, p1, p2) || "Événement";
 
     const dateStr = event.eventDate
       ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
@@ -2024,7 +2029,7 @@ export const getSharingData = createServerFn({ method: "GET" })
       title,
       eventDate: dateStr,
       city: event.city,
-      family: event.family,
+      family,
       tier: event.tier,
       isPublished: event.isPublished,
     };

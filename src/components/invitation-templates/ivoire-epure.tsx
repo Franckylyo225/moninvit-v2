@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -34,7 +35,7 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
     >
       <article className="mx-auto max-w-2xl px-5 pb-24 pt-16 sm:px-10 animate-fade-in">
         <p className="text-[10px] uppercase tracking-[0.5em] opacity-50">
-          {couple.caption || "Save the date"}
+          {captionFor(couple, "Réservez la date")}
         </p>
 
         {couple.heroImageUrl ? (
@@ -83,7 +84,7 @@ export function IvoireEpureTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-14">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

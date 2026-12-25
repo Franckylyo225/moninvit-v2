@@ -29,6 +29,7 @@
 //    serveur.
 // ------------------------------------------------------------------
 
+import { eventName, pageFamily } from "@/lib/event-family";
 import { and, asc, desc, eq, sql, type AnyColumn } from "drizzle-orm";
 import { db, schema } from "@/db/index.server";
 
@@ -561,7 +562,7 @@ async function sendMilestoneMails(mails: MilestoneMail[]): Promise<void> {
         select coalesce(u.email, p.email) as email,
                coalesce(p.email_notifications, true) as ok,
                e.guestbook_notify_email as gb_ok,
-               e.partner1_name as p1, e.partner2_name as p2, e.slug
+               e.partner1_name as p1, e.partner2_name as p2, e.slug, e.family, e.theme
           from events e
           join auth.users u on u.id = e.owner_id
           left join profiles p on p.id = e.owner_id
@@ -572,10 +573,16 @@ async function sendMilestoneMails(mails: MilestoneMail[]): Promise<void> {
         p1: string | null;
         p2: string | null;
         slug: string | null;
+        family: string | null;
+        theme: string | null;
       }[];
       if (!owner?.email || !owner.ok) continue;
       if (m.kind === "guestbook" && owner.gb_ok === false) continue;
-      const coupleLabel = [owner.p1, owner.p2].filter((n) => n && n.trim()).join(" & ");
+      const coupleLabel = eventName(
+        pageFamily({ ...owner, partner1Name: owner.p1, partner2Name: owner.p2 }),
+        owner.p1,
+        owner.p2,
+      );
       await sendTemplateEmail(
         m.kind === "rsvp" ? "rsvp-milestone" : "guestbook-milestone",
         owner.email,

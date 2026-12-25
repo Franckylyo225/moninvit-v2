@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -68,7 +69,7 @@ export function BleuNuitTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
           className="mt-10 text-center text-[10px] uppercase tracking-[0.5em]"
           style={{ color: accent }}
         >
-          {couple.caption || "An evening to remember"}
+          {captionFor(couple, "Une soirée inoubliable")}
         </p>
 
         <h1
@@ -113,6 +114,7 @@ export function BleuNuitTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
             <Countdown
+              eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

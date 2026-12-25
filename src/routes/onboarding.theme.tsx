@@ -30,6 +30,7 @@ import {
 } from "@/components/onboarding/wizard-ui";
 import { ThemePreviewOverlay, usePreviewCouple } from "@/components/onboarding/theme-preview";
 import { ThemeCard } from "@/components/onboarding/theme-card";
+import { themeFamiliesFor } from "@/lib/event-family";
 import { cn } from "@/lib/utils";
 
 const STEP = "/onboarding/theme";
@@ -53,7 +54,7 @@ function StepTheme() {
     const byId = new Map(db.map((t) => [t.id, t]));
     const fits = (id: ThemeId) => {
       const fams = byId.get(id)?.families;
-      if (fams && fams.length) return fams.includes(family);
+      if (fams && fams.length) return themeFamiliesFor(family).some((f) => fams.includes(f));
       return themeFitsFamily(id, family);
     };
     const list = THEME_ORDER.filter(

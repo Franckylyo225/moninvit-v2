@@ -147,7 +147,7 @@ interface InvitationSplashProps extends SplashCustomization {
   onOpenStart?: () => void;
   /** Effet d'ouverture choisi (toucher par défaut, comme historiquement). */
   effect?: "tap" | "swipe_up" | "swipe_down";
-  /** « Hello {prénom} » quand l'invité arrive via son lien personnel. */
+  /** « Bonjour {prénom} » quand l'invité arrive via son lien personnel. */
   greeting?: string | null;
   /** Rend statique et contenu dans une miniature de la galerie. */
   compact?: boolean;

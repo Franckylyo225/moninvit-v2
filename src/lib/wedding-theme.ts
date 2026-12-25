@@ -1,6 +1,7 @@
 import type { Couple, ThemeId, TemplateId } from "./wedding-store";
 import { findBodyFont, findTitleFont } from "./fonts";
 import { PALETTES, inkFor, mutedInkFor, isHex, isPaletteId } from "./wedding-palette";
+import { themeFamiliesFor } from "./event-family";
 import { V2_THEME_DEFS, V2_THEME_IDS } from "./themes-v2";
 
 export type BackgroundSlug = "ivoire" | "creme" | "blanc" | "gris";
@@ -523,7 +524,7 @@ export function catalogFamilyOf(id: ThemeId): ThemeFamilyId | null {
 export function themeFitsFamily(id: ThemeId, family: string | null | undefined): boolean {
   const fams = THEMES[id]?.eventFamilies;
   if (!fams || !family) return true;
-  return fams.includes(family);
+  return themeFamiliesFor(family).some((f) => fams.includes(f));
 }
 
 // ---- Mapping theme → template component (Phase 2) ----

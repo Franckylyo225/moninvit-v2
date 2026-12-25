@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -81,7 +82,7 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
           className="text-center text-[11px] uppercase tracking-[0.45em]"
           style={{ color: accent }}
         >
-          {couple.caption || "Let's celebrate"}
+          {captionFor(couple, "Célébrons ensemble")}
         </p>
 
         <h1
@@ -144,7 +145,7 @@ export function ConfettiTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

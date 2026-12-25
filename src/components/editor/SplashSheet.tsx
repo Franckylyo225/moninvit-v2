@@ -1,3 +1,4 @@
+import { familyCopy } from "@/lib/family-copy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import imageCompression from "browser-image-compression";
@@ -32,13 +33,6 @@ import type { ResolvedTheme } from "@/lib/wedding-theme";
 import { OpeningModelThumbnail, previewPhotoFor } from "./OpeningModelThumbnail";
 
 const SIGNED_URL_EXPIRY = 60 * 60 * 24 * 365 * 10;
-
-const KICKER_SUGGESTIONS = [
-  "Vous êtes invité(e)",
-  "Save the date",
-  "Nous nous marions",
-  "Avec joie, nous vous convions",
-];
 
 interface Props {
   open: boolean;
@@ -547,7 +541,7 @@ export function SplashSheet({
                   className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {KICKER_SUGGESTIONS.map((s) => (
+                  {familyCopy(family).openingKickers.map((s) => (
                     <button
                       key={s}
                       type="button"

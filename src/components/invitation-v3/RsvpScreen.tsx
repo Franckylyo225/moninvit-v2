@@ -113,7 +113,7 @@ interface Props {
   sent: boolean;
   onSent: (a: RsvpAnswer) => void;
   onClose: () => void;
-  /** Livre d'or ouvert : bouton « Écrire dans le livre d'or » après l'envoi. */
+  /** Livre d'or ouvert : bouton « {family === "hommage" ? "Laisser un mot à la famille" : "Écrire dans le livre d'or"} » après l'envoi. */
   onOpenGuestbook?: () => void;
 }
 
@@ -176,6 +176,8 @@ function RsvpForm({
     }
   }
 
+  // Entreprise et hommage : des mots sobres.
+  const sober = family === "entreprise" || family === "hommage";
   return (
     <V3Screen
       label="Votre réponse"
@@ -264,12 +266,16 @@ function RsvpForm({
 
       <div className="my-7 h-px bg-v3-border" />
       <p className="mb-3 text-[12px] font-extrabold uppercase tracking-[0.12em] text-v3-muted">
-        {family === "entreprise" ? "Serez-vous présent·e ?" : "Serez-vous des nôtres ?"}
+        {sober ? "Serez-vous présent·e ?" : "Serez-vous des nôtres ?"}
       </p>
       <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Votre présence">
         {(
           [
-            [true, family === "entreprise" ? "Je serai présent·e" : "Oui, avec joie", Wine],
+            [
+              true,
+              sober ? "Je serai présent·e" : "Oui, avec joie",
+              family === "hommage" ? Check : Wine,
+            ],
             [false, "Je ne pourrai pas", Mail],
           ] as const
         ).map(([val, label, Icon]) => {
@@ -296,7 +302,9 @@ function RsvpForm({
         <>
           {ceremonies.length > 1 ? (
             <div className="mt-6">
-              <FieldLabel>À quelles cérémonies ?</FieldLabel>
+              <FieldLabel>
+                {family === "mariage" ? "À quelles cérémonies ?" : "À quelles étapes ?"}
+              </FieldLabel>
               <div className="rounded-feuille border border-v3-border bg-white px-4">
                 {ceremonies.map((c, i) => {
                   const on = a.ceremonyIds.includes(c.id);
@@ -418,7 +426,15 @@ function RsvpForm({
   );
 }
 
-function RsvpSent({ eventId, ceremonies, owners, answer: a, onClose, onOpenGuestbook }: Props) {
+function RsvpSent({
+  eventId,
+  family,
+  ceremonies,
+  owners,
+  answer: a,
+  onClose,
+  onOpenGuestbook,
+}: Props) {
   const chosen = ceremonies.filter((c) => a.ceremonyIds.includes(c.id));
   const shown = a.attending ? (chosen.length ? chosen : ceremonies) : [];
   const first = [...shown].sort((x, y) =>
@@ -436,7 +452,12 @@ function RsvpSent({ eventId, ceremonies, owners, answer: a, onClose, onOpenGuest
       ? ([["Accompagnant", a.companionNames.trim()]] as [string, string][])
       : []),
     ...(a.attending && ceremonies.length > 1
-      ? ([["Cérémonies", shown.map((c) => c.name || c.label).join(", ")]] as [string, string][])
+      ? ([
+          [
+            family === "mariage" ? "Cérémonies" : "Étapes",
+            shown.map((c) => c.name || c.label).join(", "),
+          ],
+        ] as [string, string][])
       : []),
     ...(a.attending && first ? ([["Rendez-vous", dayLabel(first)]] as [string, string][]) : []),
   ];
@@ -474,7 +495,8 @@ function RsvpSent({ eventId, ceremonies, owners, answer: a, onClose, onOpenGuest
       <div className="mt-5 flex flex-col gap-3">
         {onOpenGuestbook ? (
           <PrimaryButton onClick={onOpenGuestbook}>
-            <Heart size={18} aria-hidden="true" /> Écrire dans le livre d'or
+            <Heart size={18} aria-hidden="true" />{" "}
+            {family === "hommage" ? "Laisser un mot à la famille" : "Écrire dans le livre d'or"}
           </PrimaryButton>
         ) : null}
         {agenda ? (

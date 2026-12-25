@@ -7,7 +7,7 @@ interface Props {
   color?: string;
 }
 
-/** Slot commun : « Hello {prénom} » (si lien personnel) + texte de l'effet. */
+/** Slot commun : « Bonjour {prénom} » (si lien personnel) + texte de l'effet. */
 export function OpeningHint({ greeting, effectLabel, effect = "tap", color }: Props) {
   return (
     <div className="opening-hint" style={color ? { color } : undefined}>

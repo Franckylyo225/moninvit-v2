@@ -23,6 +23,7 @@
 // « unauthorized », comme avant.
 // ------------------------------------------------------------------
 
+import { eventName, pageFamily } from "@/lib/event-family";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db/index.server";
 import type { Json } from "@/lib/dashboard.server";
@@ -242,7 +243,7 @@ async function sendPurchaseConfirmation(reference: string): Promise<void> {
       select p.amount_fcfa, p.payment_method, p.payment_type, p.kind, p.tier,
              p.metadata, coalesce(p.confirmed_at, p.updated_at) as paid_at, p.event_id,
              coalesce(u.email, pr.email) as email,
-             e.family, e.partner1_name as p1, e.partner2_name as p2
+             e.family, e.theme, e.partner1_name as p1, e.partner2_name as p2
         from payments p
         join auth.users u on u.id = p.user_id
         left join profiles pr on pr.id = p.user_id
@@ -258,6 +259,7 @@ async function sendPurchaseConfirmation(reference: string): Promise<void> {
       event_id: string | null;
       email: string | null;
       family: string | null;
+      theme: string | null;
       p1: string | null;
       p2: string | null;
     }[];
@@ -277,12 +279,11 @@ async function sendPurchaseConfirmation(reference: string): Promise<void> {
 
     const p1 = row.p1?.trim() ?? "";
     const p2 = row.p2?.trim() ?? "";
-    const eventLabel =
-      row.family === "mariage" || !row.family
-        ? [p1, p2].filter(Boolean).join(" & ")
-        : row.family === "entreprise"
-          ? p2 || p1
-          : [p1, p2].filter(Boolean).join(" · ");
+    const eventLabel = eventName(
+      pageFamily({ family: row.family, theme: row.theme, partner1Name: p1, partner2Name: p2 }),
+      p1,
+      p2,
+    );
 
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     await sendTemplateEmail("purchase-confirmation", row.email, {

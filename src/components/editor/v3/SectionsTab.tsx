@@ -6,7 +6,7 @@ import { GoldDot } from "@/components/organisation/ui";
 import { cn } from "@/lib/utils";
 import { GroupLabel, Toggle } from "./ui";
 import type { EditorApi, SheetKey } from "./types";
-import { familyCopy } from "@/lib/family-copy";
+import { familyCopy, type FamilyCopy } from "@/lib/family-copy";
 import { premiumSectionHasContent } from "@/lib/offers";
 import { themeCapabilities, type ThemeCapabilities } from "@/lib/theme-capabilities";
 
@@ -20,8 +20,9 @@ type FlagKey =
 
 interface PremiumSection {
   flag: FlagKey;
-  title: string;
-  description: string;
+  /** Le nom et la description dépendent du type d'événement (voir `family-copy`). */
+  title: (w: FamilyCopy) => string;
+  description: (w: FamilyCopy) => string;
   /** Section de l'aperçu (`data-editable`) vers laquelle défiler. */
   anchor?: string;
   edit: SheetKey | "livre-or";
@@ -34,16 +35,16 @@ interface PremiumSection {
 const PREMIUM_SECTIONS: PremiumSection[] = [
   {
     flag: "storyEnabled",
-    title: "Notre histoire",
-    description: "La rencontre, la demande",
+    title: (w) => w.storyTitle,
+    description: (w) => w.storyDescription,
     anchor: "story",
     edit: "story",
     fallback: true,
   },
   {
     flag: "hasGuestbook",
-    title: "Livre d'or",
-    description: "Les mots de vos invités, pour vous seuls",
+    title: (w) => w.guestbookTitle,
+    description: (w) => w.guestbookDescription,
     anchor: "guestbook",
     edit: "livre-or",
     needs: "guestbook",
@@ -51,24 +52,24 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
   },
   {
     flag: "galleryEnabled",
-    title: "Galerie",
-    description: "Vos photos en grand, en mosaïque ou en défilement",
+    title: () => "Galerie",
+    description: (w) => w.galleryDescription,
     anchor: "gallery",
     edit: "gallery",
     fallback: false,
   },
   {
     flag: "dressCodeEnabled",
-    title: "Dress code",
-    description: "Couleurs et tenue souhaitées",
+    title: (w) => w.dressTitle,
+    description: () => "Couleurs et tenue souhaitées",
     anchor: "dress",
     edit: "dress",
     fallback: false,
   },
   {
     flag: "registryEnabled",
-    title: "Liste de mariage",
-    description: "Boutiques et liens de vos cadeaux",
+    title: (w) => w.registryTitle,
+    description: (w) => w.registryDescription,
     anchor: "registry",
     edit: "registry",
     needs: "registry",
@@ -76,8 +77,8 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
   },
   {
     flag: "themeBlockEnabled",
-    title: "Thème du mariage",
-    description: "Un verset ou une phrase forte",
+    title: (w) => w.themeBlockTitle,
+    description: () => "Un verset ou une phrase forte",
     anchor: "themeblock",
     edit: "themeblock",
     needs: "themeBlock",
@@ -183,6 +184,7 @@ function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremiu
 export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
   const { couple, persist, openSheet, reveal, goTo, isPremium, prices } = api;
   const caps = themeCapabilities(couple.theme);
+  const words = familyCopy(api.family);
   // Le bloc « Thème du mariage » n'existe que pour les mariages.
   const sections = PREMIUM_SECTIONS.filter(
     (s) =>
@@ -211,7 +213,10 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
           <Check size={16} strokeWidth={2.6} className="text-[#1F8A55]" />
           <b className="text-[15px]">4 sections de base</b>
         </div>
-        <BaseRow title="Accueil et prénoms" onClick={() => openSheet("names")} />
+        <BaseRow
+          title={api.family === "mariage" ? "Accueil et prénoms" : "Accueil et noms"}
+          onClick={() => openSheet("names")}
+        />
         <BaseRow title="Programme" onClick={() => goTo("programme")} />
         <BaseRow
           title="Infos pratiques"
@@ -238,6 +243,7 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
           </GroupLabel>
           <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
             {sections.map((s) => {
+              const title = s.title(words);
               const on = isOn(couple, s);
               const empty = on && !isFilled(couple, s);
               return (
@@ -248,11 +254,7 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
                     className="min-w-0 flex-1 text-left"
                   >
                     <b className="flex items-center gap-1.5 text-[15px] leading-tight">
-                      {s.flag === "registryEnabled"
-                        ? familyCopy(api.family).registryTitle
-                        : s.flag === "themeBlockEnabled"
-                          ? familyCopy(api.family).themeBlockTitle
-                          : s.title}
+                      {title}
                       {!isPremium && <GoldDot size={16} />}
                     </b>
                     <span
@@ -267,24 +269,20 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
                           ? isPremium
                             ? "Visible sur votre page"
                             : "En essai · visible dans l'aperçu"
-                          : s.description}
+                          : s.description(words)}
                     </span>
                   </button>
                   {on && (
                     <button
                       type="button"
                       onClick={() => edit(s)}
-                      aria-label={`Modifier ${s.title}`}
+                      aria-label={`Modifier ${title}`}
                       className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-ink transition active:scale-95"
                     >
                       <Pencil size={16} strokeWidth={2} />
                     </button>
                   )}
-                  <Toggle
-                    checked={on}
-                    onChange={(v) => toggle(s, v)}
-                    label={`Afficher ${s.title}`}
-                  />
+                  <Toggle checked={on} onChange={(v) => toggle(s, v)} label={`Afficher ${title}`} />
                 </div>
               );
             })}

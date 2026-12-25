@@ -51,12 +51,6 @@ export const INVITE_VARIABLES = [
   { key: "lien_rsvp", label: "Lien personnel" },
 ] as const;
 
-export function eventNames(p1: string | null | undefined, p2: string | null | undefined) {
-  const a = p1?.trim() ?? "";
-  const b = p2?.trim() ?? "";
-  return a && b ? `${a} & ${b}` : a || b;
-}
-
 export function renderInviteMessage(opts: {
   template: string;
   guestName: string;

@@ -45,7 +45,7 @@ function ProgrammePage() {
   const [editing, setEditing] = useState<Step | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const word = stepWord(event.family);
+  const word = stepWord(event.kind);
   const steps = useMemo(() => (ceremonies as Step[]).slice().sort(chronological), [ceremonies]);
 
   const afterWrite = async () => {
@@ -94,9 +94,9 @@ function ProgrammePage() {
             </span>
             <p className="mt-3 text-[15px] font-bold">Construisez votre programme</p>
             <p className="mt-1 text-[13.5px] leading-snug text-v3-muted">
-              {event.family === "mariage"
+              {event.kind === "mariage"
                 ? "Dot, civil, religieux, réception : chaque cérémonie a sa date, son heure et son lieu."
-                : event.family === "entreprise"
+                : event.kind === "entreprise"
                   ? "Accueil, conférences, déjeuner : chaque session a son heure et son lieu."
                   : "Chaque étape a sa date, son heure et son lieu."}
             </p>
@@ -121,7 +121,7 @@ function ProgrammePage() {
           setEditing(null);
         }}
         eventId={event.id}
-        family={event.family}
+        family={event.kind}
         defaultDate={steps[steps.length - 1]?.date ?? event.eventDate ?? ""}
         nextSortOrder={steps.length}
         isPublished={event.isPublished}

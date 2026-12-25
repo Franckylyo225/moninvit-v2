@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -46,7 +47,7 @@ export function TropicalTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
           <div className="absolute inset-0 bg-gradient-to-t from-[#0d3b2e] via-[#0d3b2e]/40 to-transparent" />
           <div className="absolute bottom-8 left-0 right-0 px-6 text-center">
             <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.3em] text-[#e88b62]">
-              {couple.caption || "Un mariage sous les tropiques"}
+              {captionFor(couple, "Un mariage sous les tropiques")}
             </p>
             <h1 className="font-serif text-5xl italic leading-none">
               <span className="block">{couple.partner1Name}</span>
@@ -66,7 +67,7 @@ export function TropicalTemplate({ couple, ceremonies, rsvpSlot }: TemplateProps
             <p className="mb-2 text-center font-mono text-[10px] uppercase tracking-[0.3em] opacity-70">
               Plus que
             </p>
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}

@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -36,7 +37,7 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
           className="text-center text-[10px] uppercase tracking-[0.5em]"
           style={{ color: accent }}
         >
-          {couple.caption || "Nous nous marions"}
+          {captionFor(couple, "Nous nous marions")}
         </p>
 
         <div className="mt-8 flex items-center justify-center gap-3">
@@ -78,7 +79,7 @@ export function VertSaugeTemplate({ couple, ceremonies, rsvpSlot }: TemplateProp
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

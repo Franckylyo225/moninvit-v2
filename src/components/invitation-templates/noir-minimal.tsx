@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -22,7 +23,7 @@ export function NoirMinimalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
         ) : null}
 
         <p className="font-mono text-[10px] uppercase tracking-[0.5em] text-[#f5f3ee]/50">
-          {couple.caption || "Save — the — date"}
+          {captionFor(couple, "Réservez — la — date")}
         </p>
         <div className="mt-12 border-y border-[#f5f3ee]/15 py-16">
           <h1 className="text-center text-6xl font-medium leading-[0.9] tracking-tight sm:text-8xl">
@@ -41,7 +42,7 @@ export function NoirMinimalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
             style={couple.countdownStyle}
               units={couple.countdownUnits}

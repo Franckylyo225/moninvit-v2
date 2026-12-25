@@ -1,3 +1,4 @@
+import { eventName } from "@/lib/event-family";
 import { useEffect, useState } from "react";
 import { Drawer } from "vaul";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -36,8 +37,12 @@ export function familyLabel(family: string): string {
   return FAMILY_LABEL[family] ?? "Événement";
 }
 
-export function eventTitle(e: { partner1Name: string; partner2Name: string }): string {
-  return e.partner1Name && e.partner2Name ? `${e.partner1Name} & ${e.partner2Name}` : e.partner1Name || "Mon événement";
+export function eventTitle(e: {
+  family: string;
+  partner1Name: string;
+  partner2Name: string;
+}): string {
+  return eventName(e.family, e.partner1Name, e.partner2Name) || "Mon événement";
 }
 
 function longDate(iso: string): string {

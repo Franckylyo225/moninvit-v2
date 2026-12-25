@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -58,7 +59,7 @@ function PostalStamp({
         opacity="0.7"
         style={{ fontFamily: 'var(--wedding-font-body, "Special Elite", monospace)' }}
       >
-        SAVE THE DATE
+        À VOS AGENDAS
       </text>
     </svg>
   );
@@ -110,7 +111,7 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
             className="mt-5 text-center text-[11px] uppercase tracking-[0.4em]"
             style={{ color: accent }}
           >
-            {couple.caption || "carte postale"}
+            {captionFor(couple, "carte postale")}
           </p>
 
           <h1
@@ -176,7 +177,7 @@ export function PapierKraftTemplate({ couple, ceremonies, rsvpSlot }: TemplatePr
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-10">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}

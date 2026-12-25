@@ -1,3 +1,4 @@
+import { captionFor } from "@/lib/family-copy";
 import { formatFrenchDate } from "@/lib/wedding-store";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import type { TemplateProps } from "./types";
@@ -41,7 +42,7 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
             className="text-[10px] uppercase tracking-[0.5em]"
             style={{ color: "#d4a24d" }}
           >
-            {couple.caption || "Cérémonie royale"}
+            {captionFor(couple, "Cérémonie royale")}
           </p>
 
           <h1
@@ -109,7 +110,7 @@ export function KenteRoyalTemplate({ couple, ceremonies, rsvpSlot }: TemplatePro
 
         {(couple.countdownEnabled ?? true) && (
           <div className="mt-8">
-            <Countdown
+            <Countdown eventType={couple.eventType}
               targetDate={couple.eventDate}
               style={couple.countdownStyle}
               units={couple.countdownUnits}
