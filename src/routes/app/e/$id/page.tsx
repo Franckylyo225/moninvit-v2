@@ -83,8 +83,9 @@ function PageEditor() {
   const { edit, sheet } = Route.useSearch();
   const navigate = useNavigate();
   const { reload } = useEditorEvent();
-  const { couple, ceremonies, eventId, refreshActiveWedding } = useWedding();
-  const { status, flush, retry, hasUnsaved, discard } = useAutosaveContext();
+  const { couple, ceremonies, eventId } = useWedding();
+  const { status, flush, retry, hasUnsaved, discard, resume, lastFailure, acknowledgeFailure } =
+    useAutosaveContext();
   const resolved = useResolvedTheme(couple);
   const [visitorView, setVisitorView] = useState(false);
   const [request, setRequest] = useState<EditorRequest | null>(null);
@@ -133,10 +134,18 @@ function PageEditor() {
   // Sortie de l'éditeur réussie : le gabarit et les écrans en cache lisent
   // l'événement, on les rafraîchit.
   const wasEditing = useRef(mode === "edit");
+  // Sortie par « Quitter sans enregistrer », ou hors connexion : pas de
+  // rechargement, qui échouerait et remplacerait l'aperçu par une erreur.
+  const skipReload = useRef(false);
   useEffect(() => {
-    if (wasEditing.current && mode === "preview") reload();
+    if (wasEditing.current && mode === "preview") {
+      if (!skipReload.current && navigator.onLine !== false) reload();
+      skipReload.current = false;
+    }
+    // De retour dans l'éditeur après un abandon : l'enregistrement reprend.
+    if (mode === "edit") resume();
     wasEditing.current = mode === "edit";
-  }, [mode, reload]);
+  }, [mode, reload, resume]);
 
   const ask = useCallback(
     (target: string) => setRequest((r) => ({ target, n: (r?.n ?? 0) + 1 })),
@@ -300,14 +309,18 @@ function PageEditor() {
 
       {blocker.status === "blocked" && (
         <UnsavedDialog
+          kind={lastFailure() === "operation" ? "operation" : "patches"}
           retrying={retrying}
           onRetry={() => void retryThenLeave()}
-          onStay={() => blocker.reset?.()}
+          onStay={() => {
+            // L'échec d'une action a été vu : la prochaine sortie ne le redemande pas.
+            if (lastFailure() === "operation") acknowledgeFailure();
+            blocker.reset?.();
+          }}
           onLeave={() => {
+            // L'aperçu revient à la version enregistrée, sans attendre le réseau.
             discard();
-            // L'aperçu montrait les changements abandonnés : on recharge la
-            // version enregistrée.
-            refreshActiveWedding();
+            skipReload.current = true;
             blocker.proceed?.();
           }}
         />
@@ -374,11 +387,14 @@ function PageEditor() {
  * réglage est encore ouvert.
  */
 function UnsavedDialog({
+  kind,
   retrying,
   onRetry,
   onStay,
   onLeave,
 }: {
+  /** « operation » : une photo ou un changement d'ordre n'a pas abouti, à refaire à la main. */
+  kind: "patches" | "operation";
   retrying: boolean;
   onRetry: () => void;
   onStay: () => void;
@@ -388,29 +404,37 @@ function UnsavedDialog({
     <AlertDialog open onOpenChange={(o) => !o && !retrying && onStay()}>
       <AlertDialogContent className="z-[90] w-[calc(100%-32px)] max-w-[400px] rounded-[24px] p-5">
         <AlertDialogTitle className="text-[17px] leading-tight">
-          Modifications non enregistrées
+          {kind === "operation" ? "Une action n'a pas abouti" : "Modifications non enregistrées"}
         </AlertDialogTitle>
         <AlertDialogDescription className="text-[14px] leading-relaxed text-v3-muted">
-          Vos dernières modifications n'ont pas pu être enregistrées. Vérifiez votre connexion, puis
-          réessayez. Si vous quittez maintenant, elles seront perdues.
+          {kind === "operation"
+            ? "L'envoi d'une photo ou un changement d'ordre n'a pas pu être enregistré. Restez dans l'éditeur pour le refaire, ou quittez sans."
+            : "Vos dernières modifications n'ont pas pu être enregistrées. Vérifiez votre connexion, puis réessayez. Si vous quittez maintenant, elles seront perdues."}
         </AlertDialogDescription>
         <div>
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={retrying}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white transition active:scale-[0.98] disabled:opacity-70"
-          >
-            {retrying && <Loader2 size={15} className="animate-spin" />}
-            Réessayer
-          </button>
+          {kind === "patches" && (
+            <button
+              type="button"
+              onClick={onRetry}
+              disabled={retrying}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white transition active:scale-[0.98] disabled:opacity-70"
+            >
+              {retrying && <Loader2 size={15} className="animate-spin" />}
+              Réessayer
+            </button>
+          )}
           {/* Le bouton « Annuler » de la fenêtre : il reçoit le focus à l'ouverture. */}
           <AlertDialogPrimitive.Cancel asChild>
             <button
               type="button"
               onClick={onStay}
               disabled={retrying}
-              className="mt-2 flex h-11 w-full items-center justify-center rounded-pilule border border-v3-border text-[14px] font-bold disabled:opacity-60"
+              className={cn(
+                "flex h-11 w-full items-center justify-center rounded-pilule text-[14px] font-bold disabled:opacity-60",
+                kind === "operation"
+                  ? "bg-framboise-500 text-white"
+                  : "mt-2 border border-v3-border",
+              )}
             >
               Rester dans l'éditeur
             </button>
@@ -421,7 +445,7 @@ function UnsavedDialog({
             disabled={retrying}
             className="mt-1 flex h-11 w-full items-center justify-center text-[13.5px] font-semibold text-v3-muted underline underline-offset-4 disabled:opacity-60"
           >
-            Quitter sans enregistrer
+            {kind === "operation" ? "Quitter sans la refaire" : "Quitter sans enregistrer"}
           </button>
         </div>
       </AlertDialogContent>

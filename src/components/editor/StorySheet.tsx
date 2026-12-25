@@ -52,13 +52,22 @@ export function StorySheet({
   family = "mariage",
 }: StorySheetProps) {
   const { updateCouple } = useWedding();
-  const { persistStoryStep, dropStoryStep, restoreStoryStep, track } = useAutosaveContext();
+  const { persistStoryStep, dropStoryStep, restoreStoryStep, track, isFrozen, beginOp } =
+    useAutosaveContext();
   // Ajouts, suppressions et déplacements partent un par un, dans l'ordre, et
   // la sortie de l'éditeur les attend.
   const structChain = useRef<Promise<unknown>>(Promise.resolve());
   // Une opération à la fois : les boutons d'ordre et de suppression attendent
   // la réponse, pour qu'un retour en arrière ne défasse pas l'opération suivante.
   const [structBusy, setStructBusy] = useState(0);
+  // Chaque choix ou retrait de photo d'une étape la fait changer de version :
+  // un envoi plus ancien qui finit après ne l'écrase pas.
+  const photoRev = useRef<Map<string, number>>(new Map());
+  const bumpPhoto = (stepId: string) => {
+    const n = (photoRev.current.get(stepId) ?? 0) + 1;
+    photoRev.current.set(stepId, n);
+    return n;
+  };
   const serial = <T,>(fn: () => Promise<T>): Promise<T> => {
     setStructBusy((n) => n + 1);
     const run = structChain.current.then(fn, fn).finally(() => setStructBusy((n) => n - 1));
@@ -98,6 +107,7 @@ export function StorySheet({
   };
 
   const addStep = async (title = "") => {
+    const alive = beginOp();
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une étape.");
       return;
@@ -116,11 +126,14 @@ export function StorySheet({
       });
       nouvelId = res.step!.id;
     } catch {
+      if (!alive()) return;
       setError("Impossible d'ajouter l'étape.");
       return;
     } finally {
       setAdding(false);
     }
+    // Abandonné entre-temps (quitter sans enregistrer) : l'aperçu n'est plus touché.
+    if (!alive()) return;
     setSteps([
       ...stepsRef.current,
       { id: nouvelId, year: "", title: "", text: "", photoUrl: null },
@@ -131,6 +144,8 @@ export function StorySheet({
   };
 
   const updateStep = (id: string, patch: Partial<StoryStep>) => {
+    // Abandonné (quitter sans enregistrer) : une photo qui finit de partir est ignorée.
+    if (isFrozen()) return;
     setSteps(stepsRef.current.map((s) => (s.id === id ? { ...s, ...patch } : s)));
     const row: Record<string, unknown> = {};
     if (patch.year !== undefined) row.year = patch.year || null;
@@ -143,11 +158,13 @@ export function StorySheet({
   };
 
   const deleteStep = async (id: string) => {
+    const alive = beginOp();
     const index = stepsRef.current.findIndex((s) => s.id === id);
     const removed = stepsRef.current[index];
     if (!removed) return;
     setSteps(stepsRef.current.filter((s) => s.id !== id));
     setConfirmId(null);
+    bumpPhoto(id);
     const pendingRow = dropStoryStep(id);
     try {
       await serial(async () => {
@@ -155,6 +172,7 @@ export function StorySheet({
         if (!r.ok) throw new Error("Étape non supprimée");
       });
     } catch {
+      if (!alive()) return;
       // L'étape revient à sa place, avec ses changements pas encore partis ;
       // les autres étapes gardent ce qui a été modifié entre-temps.
       const cur = stepsRef.current.filter((s) => s.id !== id);
@@ -166,6 +184,7 @@ export function StorySheet({
   };
 
   const moveStep = async (index: number, dir: -1 | 1) => {
+    const alive = beginOp();
     const beforeOrder = stepsRef.current.map((s) => s.id);
     const next = [...stepsRef.current];
     const target = index + dir;
@@ -182,6 +201,7 @@ export function StorySheet({
         if (!r.ok) throw new Error("Ordre non enregistré");
       });
     } catch {
+      if (!alive()) return;
       // Seul l'ordre revient en arrière : le contenu modifié entre-temps reste.
       const rank = (id: string) => {
         const i = beforeOrder.indexOf(id);
@@ -197,10 +217,17 @@ export function StorySheet({
     fileRef.current?.click();
   };
 
-  const handleFile = (file: File) => track(uploadStepPhoto(file));
-
-  const uploadStepPhoto = async (file: File) => {
+  // L'étape visée est lue tout de suite, au choix du fichier : un envoi
+  // précédent qui se termine ne peut plus l'effacer.
+  const handleFile = (file: File) => {
     const stepId = targetStep.current;
+    targetStep.current = null;
+    return track(uploadStepPhoto(file, stepId));
+  };
+
+  const uploadStepPhoto = async (file: File, stepId: string | null) => {
+    const alive = beginOp();
+    const rev = stepId ? bumpPhoto(stepId) : 0;
     if (!stepId || !eventId) return;
     setError(null);
     const authMsg = await ensureAuthOrMessage();
@@ -223,6 +250,7 @@ export function StorySheet({
         /* upload original */
       }
       const path = await photoPath(eventId, "story-steps");
+      if (!alive()) return;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -231,13 +259,13 @@ export function StorySheet({
         .from("wedding-photos")
         .createSignedUrl(path, SIGNED_URL_EXPIRY);
       if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
+      if (!alive() || photoRev.current.get(stepId) !== rev) return;
       updateStep(stepId, { photoUrl: signed.signedUrl });
     } catch (err) {
       setError(friendlyUploadError(err));
       throw err;
     } finally {
       setBusyId(null);
-      targetStep.current = null;
       if (fileRef.current) fileRef.current.value = "";
     }
   };
@@ -478,7 +506,10 @@ export function StorySheet({
                           {step.photoUrl && (
                             <button
                               type="button"
-                              onClick={() => updateStep(step.id, { photoUrl: null })}
+                              onClick={() => {
+                                bumpPhoto(step.id);
+                                updateStep(step.id, { photoUrl: null });
+                              }}
                               className="-mt-1 h-9 text-[12.5px] font-semibold text-v3-muted underline underline-offset-2"
                             >
                               Retirer la photo

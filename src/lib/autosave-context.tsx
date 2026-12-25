@@ -11,6 +11,7 @@ import {
 import { saveOwnStoryStep, saveOwnWedding } from "@/lib/dashboard.functions";
 import { SaveQueue, type SaveStatus } from "@/lib/save-queue";
 import { coupleToRow, useWedding, type Couple } from "@/lib/wedding-store";
+import type { StoryStep } from "@/components/public/StoryTimeline";
 
 /**
  * Enregistrement automatique de l'éditeur, partagé par l'éditeur (qui écrit)
@@ -40,11 +41,43 @@ interface AutosaveContextValue {
   track: <T>(p: Promise<T>) => Promise<T>;
   /** Renvoie ce qui a échoué. */
   retry: () => void;
-  /** Abandonne ce qui attend (sortie sans enregistrer). */
+  /** L'échec d'une opération a été montré à l'utilisateur. */
+  acknowledgeFailure: () => void;
+  /**
+   * Abandonne ce qui attend (sortie sans enregistrer) : l'aperçu revient tout
+   * de suite aux dernières valeurs enregistrées, sans attendre le réseau, et
+   * plus rien n'est enregistré jusqu'à `resume`.
+   */
   discard: () => void;
+  /** Retour dans l'éditeur après un abandon. */
+  resume: () => void;
+  /** Vrai après un abandon : les résultats qui arrivent encore sont ignorés. */
+  isFrozen: () => boolean;
+  /**
+   * À appeler au début d'une opération asynchrone (envoi de photo…) : la
+   * fonction rendue dit si son résultat doit encore être appliqué.
+   */
+  beginOp: () => () => boolean;
+  /** Pourquoi la dernière sortie a échoué : changements, opération ratée, ou délai. */
+  lastFailure: () => "patches" | "operation" | "timeout" | null;
 }
 
 const Ctx = createContext<AutosaveContextValue | null>(null);
+
+/** Colonnes de `story_steps` → noms des champs d'une étape dans l'éditeur. */
+function stepFieldsOf(columns: string[]): string[] {
+  return columns.map((c) => (c === "photo_url" ? "photoUrl" : c));
+}
+
+/** Colonnes de `story_steps` → champs d'une étape dans l'éditeur. */
+function rowToStep(row: Row): Partial<StoryStep> {
+  const out: Partial<StoryStep> = {};
+  if ("year" in row) out.year = row.year as string | null;
+  if ("title" in row) out.title = row.title as string | null;
+  if ("text" in row) out.text = row.text as string | null;
+  if ("photo_url" in row) out.photoUrl = row.photo_url as string | null;
+  return out;
+}
 
 async function saveStep(stepId: string, row: Row) {
   const res = await saveOwnStoryStep({ data: { stepId, patch: row } });
@@ -59,20 +92,30 @@ export function AutosaveProvider({
   eventId: string;
   children: ReactNode;
 }) {
-  const { previewCouple, saveCouple, eventId: activeId } = useWedding();
+  const { previewCouple, eventId: activeId, couple } = useWedding();
+  const coupleRef = useRef(couple);
+  coupleRef.current = couple;
+  const previewRef = useRef(previewCouple);
+  previewRef.current = previewCouple;
+  // Les dernières valeurs connues du serveur, champ par champ : de quoi
+  // revenir à la version enregistrée sans réseau si l'on quitte sans enregistrer.
+  const confirmed = useRef<Partial<Couple>>({});
+  const confirmedSteps = useRef<Map<string, Partial<StoryStep>>>(new Map());
   const [status, setStatus] = useState<SaveStatus>("idle");
-  const saveCoupleRef = useRef(saveCouple);
-  saveCoupleRef.current = saveCouple;
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
+  // Faux une fois l'éditeur fermé : un accusé de réception tardif ne touche
+  // plus l'aperçu (qui peut montrer un autre événement).
+  const mounted = useRef(false);
+  const previewAllowed = () => mounted.current && activeIdRef.current === eventId;
 
   const queueRef = useRef<SaveQueue<Partial<Couple>> | null>(null);
   if (!queueRef.current) {
     queueRef.current = new SaveQueue<Partial<Couple>>({
+      // Directement vers le serveur, pour cet événement : la file envoie déjà
+      // un lot à la fois, dans l'ordre, et décide seule du moment de l'envoi
+      // (rien ne part plus tard d'une autre file d'attente).
       savePage: async (patch) => {
-        // D'ordinaire, par le store (même file que ses autres écritures). Si
-        // le store est passé à un autre événement, directement vers le bon.
-        if (activeIdRef.current === eventId) return saveCoupleRef.current(patch);
         const row = coupleToRow(patch);
         if (Object.keys(row).length === 0) return;
         const res = await saveOwnWedding({ data: { eventId, patch: row } });
@@ -81,6 +124,38 @@ export function AutosaveProvider({
       saveStep,
       onStatus: setStatus,
       onError: (what, e) => console.error(`[autosave] ${what}`, e),
+      onPageSaved: (patch, { stale }) => {
+        confirmed.current = { ...confirmed.current, ...patch };
+        // Enregistré après un abandon : le serveur l'a, l'aperçu le montre
+        // aussi, sauf pour un champ modifié depuis. Seulement si l'éditeur de
+        // cet événement est encore ouvert.
+        const q = queueRef.current;
+        if (!q || !(stale || q.isFrozen()) || !previewAllowed()) return;
+        const newer = new Set(q.pendingPageKeys());
+        const apply = Object.fromEntries(
+          Object.entries(patch).filter(([k]) => !newer.has(k)),
+        ) as Partial<Couple>;
+        if (Object.keys(apply).length > 0) previewRef.current(apply);
+      },
+      onStepSaved: (stepId, row, { stale }) => {
+        const fields = rowToStep(row);
+        confirmedSteps.current.set(stepId, {
+          ...(confirmedSteps.current.get(stepId) ?? {}),
+          ...fields,
+        });
+        const q = queueRef.current;
+        if (!q || !(stale || q.isFrozen()) || !previewAllowed()) return;
+        const newer = new Set(stepFieldsOf(q.pendingStepKeys(stepId)));
+        const apply = Object.fromEntries(
+          Object.entries(fields).filter(([k]) => !newer.has(k)),
+        ) as Partial<StoryStep>;
+        const steps = coupleRef.current.storySteps;
+        if (steps && Object.keys(apply).length > 0) {
+          previewRef.current({
+            storySteps: steps.map((st) => (st.id === stepId ? { ...st, ...apply } : st)),
+          });
+        }
+      },
     });
   }
   const queue = queueRef.current;
@@ -89,13 +164,30 @@ export function AutosaveProvider({
   const hasUnsaved = useCallback(() => queue.hasUnsaved(), [queue]);
   const persistCouple = useCallback(
     (patch: Partial<Couple>) => {
+      // Abandonné : une photo qui finit de partir ne touche plus la page.
+      if (queue.isFrozen()) return;
+      // Première modification de ce champ : sa valeur actuelle est l'enregistrée.
+      const cur = coupleRef.current as unknown as Record<string, unknown>;
+      const base = confirmed.current as Record<string, unknown>;
+      for (const k of Object.keys(patch)) if (!(k in base)) base[k] = cur[k];
       previewCouple(patch);
       queue.setPage(patch);
     },
     [previewCouple, queue],
   );
   const persistStoryStep = useCallback(
-    (stepId: string, row: Row) => queue.setStep(stepId, row),
+    (stepId: string, row: Row) => {
+      if (queue.isFrozen()) return;
+      const fields = rowToStep(row);
+      const known = confirmedSteps.current.get(stepId) ?? {};
+      const step = (coupleRef.current.storySteps ?? []).find((x) => x.id === stepId);
+      const next = { ...known } as Record<string, unknown>;
+      for (const k of Object.keys(fields)) {
+        if (!(k in next)) next[k] = step ? (step as unknown as Record<string, unknown>)[k] : null;
+      }
+      confirmedSteps.current.set(stepId, next as Partial<StoryStep>);
+      queue.setStep(stepId, row);
+    },
     [queue],
   );
   const dropStoryStep = useCallback((stepId: string) => queue.dropStep(stepId), [queue]);
@@ -104,8 +196,37 @@ export function AutosaveProvider({
     [queue],
   );
   const track = useCallback(<T,>(p: Promise<T>) => queue.track(p), [queue]);
-  const retry = useCallback(() => void queue.flush(), [queue]);
-  const discard = useCallback(() => queue.discard(), [queue]);
+  const retry = useCallback(() => {
+    void queue.flush().then((ok) => {
+      // Une opération ratée (photo…) ne se refait pas d'ici : « Réessayer »
+      // renvoie les changements, puis efface l'alerte, déjà vue.
+      if (!ok && queue.lastFailure() === "operation") queue.acknowledgeFailure();
+    });
+  }, [queue]);
+  const acknowledgeFailure = useCallback(() => queue.acknowledgeFailure(), [queue]);
+  const discard = useCallback(() => {
+    // Seuls les champs pas encore enregistrés reviennent en arrière : le reste
+    // de l'aperçu est déjà la version du serveur.
+    const keys = queue.unsavedPageKeys();
+    const stepIds = new Set(queue.unsavedStepIds());
+    queue.discard();
+    const restore: Record<string, unknown> = {};
+    const base = confirmed.current as Record<string, unknown>;
+    for (const k of keys) if (k in base) restore[k] = base[k];
+    const steps = coupleRef.current.storySteps;
+    if (steps && stepIds.size > 0) {
+      restore.storySteps = steps.map((st) => {
+        const known = stepIds.has(st.id) ? confirmedSteps.current.get(st.id) : undefined;
+        return known ? { ...st, ...known } : st;
+      });
+    }
+    // Tout de suite, même hors connexion.
+    if (Object.keys(restore).length > 0) previewCouple(restore as Partial<Couple>);
+  }, [queue, previewCouple]);
+  const resume = useCallback(() => queue.thaw(), [queue]);
+  const isFrozen = useCallback(() => queue.isFrozen(), [queue]);
+  const beginOp = useCallback(() => queue.beginOp(), [queue]);
+  const lastFailure = useCallback(() => queue.lastFailure(), [queue]);
 
   // La connexion revient : on renvoie ce qui attend.
   useEffect(() => {
@@ -130,8 +251,12 @@ export function AutosaveProvider({
   // Monté, démonté, remonté : React rejoue les effets en mode strict, la file
   // doit repartir après un `dispose`.
   useEffect(() => {
+    mounted.current = true;
     queue.revive();
-    return () => queue.dispose();
+    return () => {
+      mounted.current = false;
+      queue.dispose();
+    };
   }, [queue]);
 
   const value = useMemo(
@@ -145,9 +270,18 @@ export function AutosaveProvider({
       restoreStoryStep,
       track,
       retry,
+      acknowledgeFailure,
       discard,
+      resume,
+      isFrozen,
+      beginOp,
+      lastFailure,
     }),
     [
+      lastFailure,
+      resume,
+      isFrozen,
+      beginOp,
       status,
       flush,
       hasUnsaved,
@@ -157,6 +291,7 @@ export function AutosaveProvider({
       restoreStoryStep,
       track,
       retry,
+      acknowledgeFailure,
       discard,
     ],
   );
@@ -176,7 +311,12 @@ const FALLBACK: AutosaveContextValue = {
   restoreStoryStep: () => {},
   track: (p) => p,
   retry: () => {},
+  acknowledgeFailure: () => {},
   discard: () => {},
+  resume: () => {},
+  isFrozen: () => false,
+  beginOp: () => () => true,
+  lastFailure: () => null,
 };
 
 export function useAutosaveContext(): AutosaveContextValue {

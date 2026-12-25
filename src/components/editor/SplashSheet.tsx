@@ -101,7 +101,9 @@ export function SplashSheet({
   // part de son état le plus récent, pas de celui du début de l'envoi.
   const coupleRef = useRef(couple);
   coupleRef.current = couple;
-  const { track } = useAutosaveContext();
+  const { track, beginOp } = useAutosaveContext();
+  // Choisir ou retirer la photo change sa version : un envoi plus ancien ne l'écrase pas.
+  const photoRev = useRef(0);
 
   const enabled = opening.enabled;
   const bgMode = opening.bgMode;
@@ -123,6 +125,8 @@ export function SplashSheet({
   const handleFile = (file: File) => track(uploadOpeningPhoto(file));
 
   const uploadOpeningPhoto = async (file: File) => {
+    const alive = beginOp();
+    const rev = ++photoRev.current;
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une image.");
       return;
@@ -143,7 +147,7 @@ export function SplashSheet({
       setError(
         "Ce format (HEIC) n'est pas lisible par votre navigateur. Choisissez « JPEG » dans les réglages de votre appareil photo.",
       );
-      return;
+      throw new Error("Format HEIC");
     }
     setUploading(true);
     try {
@@ -159,6 +163,7 @@ export function SplashSheet({
         console.warn("[splash] compression failed, uploading original", compErr);
       }
       const path = await photoPath(eventId, "splash");
+      if (!alive()) return;
       const { error: upErr } = await supabase.storage
         .from("wedding-photos")
         .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -167,6 +172,7 @@ export function SplashSheet({
         .from("wedding-photos")
         .createSignedUrl(path, SIGNED_URL_EXPIRY);
       if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
+      if (!alive() || photoRev.current !== rev) return;
       onPatch(openingPatch(coupleRef.current, { photoUrl: signed.signedUrl }));
     } catch (err) {
       console.error("[splash upload]", err);
@@ -410,7 +416,11 @@ export function SplashSheet({
                     <button
                       key={o.id}
                       type="button"
-                      onClick={() => patchOpening({ bgMode: o.id })}
+                      onClick={() => {
+                        // Quitter le fond « image » : une image en cours d'envoi ne le remet pas.
+                        if (o.id !== "image") photoRev.current += 1;
+                        patchOpening({ bgMode: o.id });
+                      }}
                       className={
                         "rounded-xl border px-3 py-2 text-[12px] transition " +
                         (bgMode === o.id
@@ -458,7 +468,10 @@ export function SplashSheet({
                     />
                     <button
                       type="button"
-                      onClick={() => patchOpening({ photoUrl: null })}
+                      onClick={() => {
+                        photoRev.current += 1;
+                        patchOpening({ photoUrl: null });
+                      }}
                       className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/90 shadow"
                       aria-label="Retirer l'image"
                     >

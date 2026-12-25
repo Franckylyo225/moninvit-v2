@@ -58,7 +58,9 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const { track } = useAutosaveContext();
+  const { track, beginOp } = useAutosaveContext();
+  // Un nouveau logo pour le même partenaire : l'envoi plus ancien ne l'écrase pas.
+  const logoRev = useRef<Map<string, number>>(new Map());
   const target = useRef<string | null>(null);
   const partnersRef = useRef<EventPartner[]>([]);
   const copy = COPY[kind];
@@ -68,6 +70,18 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
   const count =
     kind === "speakers" ? speakers.length : kind === "perks" ? perks.length : partners.length;
   partnersRef.current = partners;
+  // Toute écriture de la liste part de sa version la plus récente, mise à jour
+  // tout de suite : deux logos qui finissent en même temps ne s'effacent pas.
+  const setPartners = (update: (list: EventPartner[]) => EventPartner[]) => {
+    const next = update(partnersRef.current);
+    partnersRef.current = next;
+    persist({ partners: next });
+  };
+  const bumpLogo = (id: string) => {
+    const n = (logoRev.current.get(id) ?? 0) + 1;
+    logoRev.current.set(id, n);
+    return n;
+  };
   const max = kind === "speakers" ? MAX_SPEAKERS : kind === "perks" ? MAX_PERKS : MAX_PARTNERS;
 
   const add = () => {
@@ -75,7 +89,7 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
     if (kind === "speakers")
       persist({ speakers: [...speakers, { id: newId(), nom: "", role: "", quand: "" }] });
     if (kind === "perks") persist({ perks: [...perks, { id: newId(), v: "", t: "" }] });
-    if (kind === "partners") persist({ partners: [...partners, { id: newId(), nom: "" }] });
+    if (kind === "partners") setPartners((list) => [...list, { id: newId(), nom: "" }]);
   };
 
   const patchItem = <T extends { id: string }>(list: T[], id: string, p: Partial<T>) =>
@@ -84,8 +98,10 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
   const uploadLogo = (file: File) => track(sendLogo(file));
 
   const sendLogo = async (file: File) => {
+    const alive = beginOp();
     const id = target.current;
     if (!id) return;
+    const rev = bumpLogo(id);
     if (!eventId) {
       setError("Terminez d'abord votre profil pour envoyer un logo.");
       return;
@@ -118,6 +134,7 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
       }
       const ext = keepPng ? "png" : "jpg";
       const path = await photoPath(eventId, "partners", ext);
+      if (!alive()) return;
       const { error: upErr } = await supabase.storage.from("wedding-photos").upload(path, payload, {
         contentType: keepPng ? "image/png" : "image/jpeg",
         upsert: false,
@@ -127,7 +144,8 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
         .from("wedding-photos")
         .createSignedUrl(path, SIGNED_URL_EXPIRY);
       if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
-      persist({ partners: patchItem(partnersRef.current, id, { logoUrl: signed.signedUrl }) });
+      if (!alive() || logoRev.current.get(id) !== rev) return;
+      setPartners((list) => patchItem(list, id, { logoUrl: signed.signedUrl }));
     } catch (err) {
       console.error("[partner logo]", err);
       setError(friendlyUploadError(err));
@@ -238,7 +256,10 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
               <Row
                 key={p.id}
                 label={p.nom || "Nouveau partenaire"}
-                onDelete={() => persist({ partners: partners.filter((x) => x.id !== p.id) })}
+                onDelete={() => {
+                  bumpLogo(p.id);
+                  setPartners((list) => list.filter((x) => x.id !== p.id));
+                }}
               >
                 <input
                   className={FIELD}
@@ -247,7 +268,7 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
                   maxLength={60}
                   value={p.nom}
                   onChange={(e) =>
-                    persist({ partners: patchItem(partners, p.id, { nom: e.target.value }) })
+                    setPartners((list) => patchItem(list, p.id, { nom: e.target.value }))
                   }
                 />
                 <div className="flex items-center gap-3">
@@ -277,9 +298,11 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
                   {p.logoUrl && (
                     <button
                       type="button"
-                      onClick={() =>
-                        persist({ partners: patchItem(partners, p.id, { logoUrl: undefined }) })
-                      }
+                      onClick={() => {
+                        // Un logo en cours d'envoi ne revient pas après le retrait.
+                        bumpLogo(p.id);
+                        setPartners((list) => patchItem(list, p.id, { logoUrl: undefined }));
+                      }}
                       className="h-11 px-2 text-[13.5px] font-semibold text-v3-muted"
                     >
                       Retirer

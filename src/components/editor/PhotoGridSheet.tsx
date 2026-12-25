@@ -72,7 +72,7 @@ export function PhotoGridSheet({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   // La liste la plus récente : chaque photo envoyée s'ajoute à ce qui est
   // déjà là, même si l'utilisateur en retire une pendant l'envoi.
-  const { track } = useAutosaveContext();
+  const { track, beginOp } = useAutosaveContext();
   const imagesRef = useRef(images);
   imagesRef.current = images;
   const [uploading, setUploading] = useState(false);
@@ -100,6 +100,8 @@ export function PhotoGridSheet({
   const handleFiles = (files: FileList) => track(uploadFiles(files));
 
   const uploadFiles = async (files: FileList) => {
+    // Après « Quitter sans enregistrer », les photos qui finissent sont ignorées.
+    const alive = beginOp();
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter des photos.");
       return;
@@ -115,11 +117,15 @@ export function PhotoGridSheet({
     try {
       const remaining = Math.max(0, maxImages - images.length);
       const toUpload = Array.from(files).slice(0, remaining);
+      // Au-delà de la limite : ces photos ne partent pas, on le dit.
+      const overflow = files.length - toUpload.length;
       const skipped: string[] = [];
       let failed = 0;
       let lastErr: unknown = null;
       setProgress({ done: 0, total: toUpload.length });
       for (const file of toUpload) {
+        // Abandonné (quitter sans enregistrer) : on n'envoie plus rien.
+        if (!alive()) return;
         // Reject HEIC/HEIF up-front — browsers can't decode them, and the
         // compressor would silently fail on low-end Android (Tecno, Itel).
         const nameLower = file.name.toLowerCase();
@@ -147,6 +153,7 @@ export function PhotoGridSheet({
             console.warn("[photo] compression failed, uploading original", compErr);
           }
           const path = await photoPath(eventId, folder);
+          if (!alive()) return;
           const { error: upErr } = await supabase.storage
             .from("wedding-photos")
             .upload(path, payload, { contentType: "image/jpeg", upsert: false });
@@ -157,6 +164,7 @@ export function PhotoGridSheet({
           if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
           // Chaque photo est enregistrée dès qu'elle est envoyée : une erreur
           // sur la suivante ne fait pas perdre celles déjà parties.
+          if (!alive()) return;
           const next = [...imagesRef.current, signed.signedUrl];
           imagesRef.current = next;
           onImagesChange(next);
@@ -168,6 +176,11 @@ export function PhotoGridSheet({
         setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
       }
       const messages: string[] = [];
+      if (overflow > 0) {
+        messages.push(
+          `${overflow} photo${overflow > 1 ? "s" : ""} non ajoutée${overflow > 1 ? "s" : ""} : la galerie est limitée à ${maxImages} photos.`,
+        );
+      }
       if (failed > 0) {
         messages.push(
           failed === toUpload.length
@@ -183,7 +196,10 @@ export function PhotoGridSheet({
       if (messages.length > 0) setError(messages.join(" "));
       // Les photos envoyées sont gardées ; l'échec des autres est signalé à
       // l'enregistrement (la sortie de l'éditeur le dira).
+      // Photos non envoyées, ignorées (HEIC) ou au-delà de la limite : la
+      // sortie de l'éditeur le signale aussi, même si ce panneau est fermé.
       if (failed > 0) throw lastErr ?? new Error("Photo non envoyée");
+      if (skipped.length > 0 || overflow > 0) throw new Error("Photos non ajoutées");
     } catch (err) {
       console.error("[photo upload]", err);
       setError((cur) => cur ?? friendlyUploadError(err));

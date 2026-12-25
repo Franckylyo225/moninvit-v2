@@ -45,7 +45,7 @@ export function HeroPhotoSheet({
   const [error, setError] = useState<string | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const { track } = useAutosaveContext();
+  const { track, beginOp } = useAutosaveContext();
 
   // Track the current object URL so we can revoke it and free memory —
   // critical on low-RAM Android (Tecno / Itel) where large data URLs OOM.
@@ -160,9 +160,22 @@ export function HeroPhotoSheet({
     setCroppedArea(pixels);
   }, []);
 
+  // Une seule confirmation à la fois : un deuxième appui pendant la
+  // vérification de connexion ne lance pas un second envoi concurrent.
+  const confirming = useRef(false);
   const handleConfirm = async () => {
-    if (!imageSrc || !croppedArea || !eventId) return;
+    if (!imageSrc || !croppedArea || !eventId || confirming.current) return;
+    confirming.current = true;
+    try {
+      await confirmUpload(imageSrc, croppedArea, eventId);
+    } finally {
+      confirming.current = false;
+    }
+  };
+
+  const confirmUpload = async (imageSrc: string, croppedArea: Area, eventId: string) => {
     setError(null);
+    const alive = beginOp();
     let authMsg: string | null = null;
     try {
       // L'envoi est suivi dès la vérification de connexion (la sortie de
@@ -173,9 +186,11 @@ export function HeroPhotoSheet({
           authMsg = await ensureAuthOrMessage();
           if (authMsg) throw new Error(authMsg);
           setStep("uploading");
-          return uploadCropped(imageSrc, croppedArea, eventId);
+          return uploadCropped(imageSrc, croppedArea, eventId, alive);
         })(),
       );
+      // Abandonné pendant l'envoi : la photo n'est pas posée sur la page.
+      if (!alive()) return;
       await onUploaded(url);
       reset();
       onOpenChange(false);
@@ -186,7 +201,12 @@ export function HeroPhotoSheet({
     }
   };
 
-  const uploadCropped = async (imageSrc: string, croppedArea: Area, eventId: string) => {
+  const uploadCropped = async (
+    imageSrc: string,
+    croppedArea: Area,
+    eventId: string,
+    alive: () => boolean,
+  ) => {
     // 1. Render cropped canvas (JPEG — universally supported on Android/iOS)
     const blob = await renderCroppedBlob(imageSrc, croppedArea, rotation);
     // 2. Compress (best-effort — fall back to original if it fails)
@@ -203,6 +223,8 @@ export function HeroPhotoSheet({
     }
     // 3. Upload
     const path = await photoPath(eventId, "hero");
+    // Abandonné pendant la préparation : rien n'est envoyé.
+    if (!alive()) throw new Error("Envoi abandonné");
     const { error: upErr } = await supabase.storage
       .from("wedding-photos")
       .upload(path, toUpload, { contentType: "image/jpeg", upsert: false });

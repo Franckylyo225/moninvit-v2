@@ -131,7 +131,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const [collapsed, setCollapsed] = useState(true);
   const [focusCaption, setFocusCaption] = useState(0);
   const [themeUndo, setThemeUndo] = useState<ThemeSnapshot | null>(null);
-  const { status, persistCouple: persist, flush } = useAutosaveContext();
+  const { status, persistCouple: persist, flush, lastFailure } = useAutosaveContext();
   const resolvedTheme = useResolvedTheme(couple);
 
   const family = editorCtx?.event.family ?? "mariage";
@@ -1021,7 +1021,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         currentUrl={couple.heroImageUrl}
         onUploaded={async (url) => {
           persist({ heroImageUrl: url });
-          if (!(await flush())) {
+          // Seuls les changements de la page comptent ici : une autre action
+          // ratée reste signalée à la sortie de l'éditeur.
+          if (!(await flush()) && lastFailure() !== "operation") {
             throw new Error("La photo est envoyée mais pas encore enregistrée sur votre page.");
           }
         }}
