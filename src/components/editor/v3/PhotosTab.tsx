@@ -8,6 +8,7 @@ import type { EditorApi } from "./types";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 
 import { hasOpeningPage } from "@/lib/opening-pages";
+import { themeCapabilities } from "@/lib/theme-capabilities";
 
 export function PhotosTab({ api }: { api: EditorApi }) {
   const { couple, openSheet, persist, reveal, isPremium } = api;
@@ -53,9 +54,11 @@ export function PhotosTab({ api }: { api: EditorApi }) {
             <div>
               <b className="block text-[15px] leading-tight">Photo principale</b>
               <span className="mt-1 block text-[13px] leading-snug font-semibold text-v3-muted">
-                {couple.heroImageUrl
-                  ? "Nette · allégée pour la 4G"
-                  : "Une photo de vous deux, en tête de page."}
+                {!themeCapabilities(couple.theme).heroPhoto
+                  ? "Ce modèle n'a pas de photo en haut de page. Elle illustre le partage et la réponse."
+                  : couple.heroImageUrl
+                    ? "Nette · allégée pour la 4G"
+                    : "Une photo de vous deux, en tête de page."}
               </span>
             </div>
             <div className="mt-2 flex flex-wrap gap-2">

@@ -21,6 +21,7 @@ import { dirname } from "node:path";
 import { parseDocument } from "htmlparser2";
 import postcss from "postcss";
 import heroFixes from "./dc-hero-fixes.mjs";
+import { commonSections } from "./dc-sections.mjs";
 
 const [, , input, slug, outArg] = process.argv;
 if (!input || !slug) throw new Error("Usage : convert-dc-theme.mjs <maquette.dc.html> <slug> [sortie]");
@@ -306,6 +307,8 @@ logic = logic.replaceAll(
   "d.couple.a[0] + d.couple.b[0]",
   "(d.couple.a?.[0] ?? '') + (d.couple.b?.[0] ?? '')",
 );
+// Sections communes aux deux familles de thèmes, et repères de l'éditeur.
+jsx = commonSections(jsx);
 const blocks = ["infos", "contacts"].filter((b) => jsx.includes(`v.show.${b}`));
 
 const header = `// @ts-nocheck

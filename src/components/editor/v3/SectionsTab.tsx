@@ -8,6 +8,7 @@ import { GroupLabel, Toggle } from "./ui";
 import type { EditorApi, SheetKey } from "./types";
 import { familyCopy } from "@/lib/family-copy";
 import { premiumSectionHasContent } from "@/lib/offers";
+import { themeCapabilities, type ThemeCapabilities } from "@/lib/theme-capabilities";
 
 type FlagKey =
   | "storyEnabled"
@@ -24,6 +25,8 @@ interface PremiumSection {
   /** Section de l'aperçu (`data-editable`) vers laquelle défiler. */
   anchor?: string;
   edit: SheetKey | "livre-or";
+  /** Section que certains thèmes n'affichent pas. */
+  needs?: keyof ThemeCapabilities;
   /** Valeur quand le champ n'a jamais été réglé. */
   fallback: boolean;
 }
@@ -41,13 +44,15 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
     flag: "hasGuestbook",
     title: "Livre d'or",
     description: "Les mots de vos invités, pour vous seuls",
+    anchor: "guestbook",
     edit: "livre-or",
+    needs: "guestbook",
     fallback: false,
   },
   {
     flag: "galleryEnabled",
     title: "Galerie",
-    description: "Vos photos en mosaïque",
+    description: "Vos photos en grand, en mosaïque ou en défilement",
     anchor: "gallery",
     edit: "gallery",
     fallback: false,
@@ -66,6 +71,7 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
     description: "Boutiques et liens de vos cadeaux",
     anchor: "registry",
     edit: "registry",
+    needs: "registry",
     fallback: false,
   },
   {
@@ -74,6 +80,7 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
     description: "Un verset ou une phrase forte",
     anchor: "themeblock",
     edit: "themeblock",
+    needs: "themeBlock",
     fallback: false,
   },
 ];
@@ -114,6 +121,15 @@ const ENTREPRISE_SECTIONS = [
 function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
   const { couple, openSheet, isPremium, prices } = api;
   const premiumPrice = formatPrice(prices.premium);
+  // Un modèle d'une autre famille n'a pas de place pour ces sections.
+  if (!themeCapabilities(couple.theme).business) {
+    return (
+      <p className="mx-4 rounded-[20px] bg-v3-bg px-4 py-3.5 text-[13.5px] leading-snug font-semibold text-v3-muted">
+        Le modèle choisi n'affiche ni intervenants, ni avantages, ni partenaires. Choisissez un
+        modèle Entreprise dans l'onglet Thème pour les ajouter.
+      </p>
+    );
+  }
   return (
     <section>
       <GroupLabel>Sections de votre événement</GroupLabel>
@@ -166,9 +182,11 @@ function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremiu
 
 export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
   const { couple, persist, openSheet, reveal, goTo, isPremium, prices } = api;
+  const caps = themeCapabilities(couple.theme);
   // Le bloc « Thème du mariage » n'existe que pour les mariages.
   const sections = PREMIUM_SECTIONS.filter(
-    (s) => s.flag !== "themeBlockEnabled" || api.family === "mariage",
+    (s) =>
+      (s.flag !== "themeBlockEnabled" || api.family === "mariage") && (!s.needs || caps[s.needs]),
   );
   // Une section activée mais vide n'apparaît pas sur la page : elle ne compte pas.
   const trialCount = sections.filter((s) => isOn(couple, s) && isFilled(couple, s)).length;
@@ -203,7 +221,11 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
             openSheet("practical");
           }}
         />
-        <BaseRow title="Réponses des invités" status="Toujours visible" />
+        <BaseRow
+          title="Réponses des invités"
+          status={couple.rsvpEnabled ? undefined : "Désactivées"}
+          onClick={() => goTo("reponses")}
+        />
       </section>
 
       {api.family === "entreprise" && <EntrepriseSections api={api} onSeePremium={onSeePremium} />}

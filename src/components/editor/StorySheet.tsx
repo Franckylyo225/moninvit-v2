@@ -17,7 +17,6 @@ import { normalizeStoryMode, type StoryMode } from "@/lib/story-mode";
 import { DisplayChooser, DISPLAY_PREVIEW_CSS } from "./DisplayChooser";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import {
-  STORY_LAYOUTS,
   STORY_PHOTO_SHAPES,
   type StoryLayout,
   type StoryPhotoShape,
@@ -76,12 +75,16 @@ export function StorySheet({
   };
   const enabled = couple.storyEnabled ?? true;
   const steps = couple.storySteps ?? [];
-  const layout: StoryLayout = couple.storyLayout ?? "left";
+  const layout = couple.storyLayout ?? "left";
   const shape: StoryPhotoShape = couple.storyPhotoShape ?? "rounded";
-  // Les thèmes V2 mettent l'histoire en page à leur façon : la disposition et
-  // la forme des photos n'ont d'effet que sur les thèmes classiques.
-  const styleOptions = !isV2Theme(couple.theme);
-  const mode: StoryMode = normalizeStoryMode(couple.storyLayout);
+  // Les deux affichages valent pour tous les thèmes. Une page classique déjà
+  // réglée garde l'ancien, proposé en plus tant que l'éditeur est ouvert.
+  const isLegacy = !isV2Theme(couple.theme) && layout !== "tabs" && layout !== "stories";
+  const legacyLayout = useRef<StoryLayout | null>(null);
+  if (isLegacy && steps.length > 0) legacyLayout.current = layout as StoryLayout;
+  const oldLayout = isV2Theme(couple.theme) ? null : legacyLayout.current;
+  const mode: StoryMode | "ancien" =
+    isLegacy && steps.length > 0 ? "ancien" : normalizeStoryMode(layout);
 
   const [titleDraft, setTitleDraft] = useState(couple.storyTitle ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +137,10 @@ export function StorySheet({
     }
     // Abandonné entre-temps (quitter sans enregistrer) : l'aperçu n'est plus touché.
     if (!alive()) return;
+    // Première étape : la page prend l'affichage montré comme choisi.
+    if (stepsRef.current.length === 0 && layout !== "tabs" && layout !== "stories") {
+      persist({ storyLayout: "tabs" });
+    }
     setSteps([
       ...stepsRef.current,
       { id: nouvelId, year: "", title: "", text: "", photoUrl: null },
@@ -336,45 +343,35 @@ export function StorySheet({
             />
           </div>
 
-          {!styleOptions && (
-            <DisplayChooser
-              options={MODE_OPTIONS.map((o) => ({ ...o, preview: <o.Preview steps={steps} /> }))}
-              value={mode}
-              onChange={(v) => persist({ storyLayout: v })}
-              extraHint={
-                mode === "stories" && steps.length > 0 && missingPhotos > 0
-                  ? `${missingPhotos === 1 ? "Une étape n'a" : `${missingPhotos} étapes n'ont`} pas encore de photo : ${missingPhotos === 1 ? "elle s'affichera" : "elles s'afficheront"} sur un fond de couleur.`
-                  : undefined
-              }
-            />
-          )}
+          <DisplayChooser<StoryMode | "ancien">
+            options={[
+              ...MODE_OPTIONS.map((o) => ({ ...o, preview: <o.Preview steps={steps} /> })),
+              ...(oldLayout
+                ? [
+                    {
+                      value: "ancien" as const,
+                      title: "Actuel",
+                      short: "Votre page d'aujourd'hui",
+                      hint: "L'affichage que votre page utilise déjà. Il reste disponible tant que vous ne quittez pas l'éditeur.",
+                      preview: (
+                        <span className="grid size-full place-items-center">
+                          <LayoutIcon id={oldLayout} />
+                        </span>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+            value={mode}
+            onChange={(v) => persist({ storyLayout: v === "ancien" ? oldLayout! : v })}
+            extraHint={
+              mode === "stories" && steps.length > 0 && missingPhotos > 0
+                ? `${missingPhotos === 1 ? "Une étape n'a" : `${missingPhotos} étapes n'ont`} pas encore de photo : ${missingPhotos === 1 ? "elle s'affichera" : "elles s'afficheront"} sur un fond de couleur.`
+                : undefined
+            }
+          />
 
-          {styleOptions && (
-            <div>
-              <p className="mb-2 block text-[13px] font-bold text-[#4A423E]">Disposition</p>
-              <div className="grid grid-cols-3 gap-2">
-                {STORY_LAYOUTS.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => persist({ storyLayout: l.id })}
-                    aria-pressed={layout === l.id}
-                    className={
-                      "rounded-xl border p-2 text-left transition " +
-                      (layout === l.id
-                        ? "border-v3-ink bg-white ring-1 ring-v3-ink"
-                        : "border-v3-border-soft bg-white")
-                    }
-                  >
-                    <LayoutIcon id={l.id} />
-                    <p className="mt-1.5 text-[11px] font-medium leading-tight">{l.label}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {styleOptions && (
+          {mode === "ancien" && (
             <div>
               <p className="mb-2 block text-[13px] font-bold text-[#4A423E]">Forme des photos</p>
               <div className="grid grid-cols-3 gap-2">
@@ -473,7 +470,7 @@ export function StorySheet({
                             onClick={() => pickPhoto(step.id)}
                             className={
                               "relative flex w-full items-center justify-center overflow-hidden rounded-[14px] border border-dashed border-v3-border-soft bg-[#F8F5F2] " +
-                              (mode === "stories" && !styleOptions ? "h-[180px]" : "h-[132px]")
+                              (mode === "stories" ? "h-[180px]" : "h-[132px]")
                             }
                           >
                             {busyId === step.id ? (
@@ -496,7 +493,7 @@ export function StorySheet({
                                   Ajouter une photo
                                 </span>
                                 <span className="text-[11.5px]">
-                                  {mode === "stories" && !styleOptions
+                                  {mode === "stories"
                                     ? "Une photo en hauteur rend le mieux"
                                     : "Facultatif"}
                                 </span>

@@ -30,7 +30,6 @@ import type { EditorApi, EditorTab, SheetKey } from "./v3/types";
 import { Lock, X, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Toggle } from "./v3/ui";
-import { Segmented } from "@/components/app/v3-form";
 import { familyCopy } from "@/lib/family-copy";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
 import { readableOn } from "@/lib/v2-style";
@@ -48,6 +47,7 @@ type Sheet = null | SheetKey;
 const SHEETS: SheetKey[] = [
   "caption",
   "names",
+  "message",
   "date",
   "hero",
   "hero-crop",
@@ -70,6 +70,7 @@ const TABS: EditorTab[] = ["theme", "colors", "photos", "sections", "texts", "ef
 
 /** Feuilles qui modifient une section précise de la page. */
 const SHEET_ANCHOR: Partial<Record<SheetKey, string>> = {
+  message: "message",
   countdown: "countdown",
   practical: "practical",
   dress: "dress",
@@ -140,7 +141,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const v2Theme = isV2Theme(couple.theme);
   const pageAccent =
     couple.accentColor ||
-    (isV2Theme(couple.theme) ? V2_THEME_DEFS[couple.theme].defaultAccent : "#E82050");
+    (isV2Theme(couple.theme) ? V2_THEME_DEFS[couple.theme].defaultAccent : resolvedTheme.accent);
   const isPremium = editorCtx?.event.tier === "premium";
   const [prices, setPrices] = useState<{ standard: number | null; premium: number | null }>({
     standard: null,
@@ -168,8 +169,16 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   }, []);
 
   const goTo = useCallback(
-    (page: "programme" | "livre-or") => {
+    (page: "programme" | "livre-or" | "reponses") => {
       if (!eventId) return;
+      if (page === "reponses") {
+        void navigate({
+          to: "/app/e/$id/invites",
+          params: { id: eventId },
+          search: { reglages: true },
+        });
+        return;
+      }
       // La sortie de l'éditeur enregistre d'abord ce qui attend (voir la page).
       void navigate({
         to: `/app/e/$id/${page}` as "/app/e/$id/programme",
@@ -190,6 +199,14 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       }
       if (target === "program") {
         goTo("programme");
+        return;
+      }
+      if (target === "rsvp") {
+        goTo("reponses");
+        return;
+      }
+      if (target === "guestbook") {
+        goTo("livre-or");
         return;
       }
       if (target === "theme-sheet") {
@@ -313,16 +330,11 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
     couple.countdownUnits && couple.countdownUnits.length > 0
       ? couple.countdownUnits
       : ["days", "hours", "minutes", "seconds"];
-  const countdownStyle = couple.countdownStyle ?? {};
-  const styleColor = countdownStyle.color ?? "auto";
-  const styleSize = countdownStyle.size ?? "md";
-  const styleFont = countdownStyle.font ?? "serif";
-  const styleAnimation = countdownStyle.animation ?? "none";
-
-  const updateCountdownStyle = (patch: Partial<NonNullable<typeof couple.countdownStyle>>) => {
-    persist({ countdownStyle: { ...countdownStyle, ...patch } });
-  };
-
+  // Anciennes pages : couleur, taille ou animation réglées à la main. Elles
+  // restent affichées, et se retirent d'un geste ; le thème décide sinon.
+  const customCountdown = !v2Theme && hasValues(couple.countdownStyle);
+  const { display: _display, ...blockTextStyle } = couple.themeBlockStyle ?? {};
+  const customThemeBlock = !v2Theme && hasValues(blockTextStyle);
   // Detect if the wedding date is in the past (for auto-hide messaging)
   const weddingPast = (() => {
     const day = mainDate(couple, ceremonies);
@@ -406,6 +418,33 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         )}
       </BottomSheet>
 
+      {/* Mot d'accueil : l'avis de décès et l'hommage pour une page d'hommage. */}
+      <BottomSheet
+        open={sheet === "message"}
+        onOpenChange={closeSheet}
+        title={family === "hommage" ? "Annonce et hommage" : familyCopy(family).messageTitle}
+      >
+        <div className="space-y-4">
+          <TextArea
+            label={family === "hommage" ? "Avis de décès" : "Votre texte"}
+            value={couple.introMessage ?? ""}
+            placeholder={familyCopy(family).messagePlaceholder}
+            onChange={(v) => persist({ introMessage: v })}
+          />
+          {family === "hommage" && v2Theme && (
+            <TextArea
+              label="Hommage"
+              value={couple.storyBody ?? ""}
+              placeholder="Ex : quelques mots sur sa vie, ce qu'elle nous laisse."
+              onChange={(v) => persist({ storyBody: v })}
+            />
+          )}
+          <p className="text-[12.5px] leading-snug font-semibold text-v3-muted">
+            Laissé vide, ce texte n'apparaît pas sur votre page.
+          </p>
+        </div>
+      </BottomSheet>
+
       {/* Date, heure et lieu : la date principale et l'étape principale du programme. */}
       <MainDateSheet
         open={sheet === "date"}
@@ -479,60 +518,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-2.5 gap-y-3">
-                  <div>
-                    <p className="mb-1.5 text-[13px] font-bold">Couleur</p>
-                    <Segmented
-                      label="Couleur"
-                      value={styleColor}
-                      onChange={(v) => updateCountdownStyle({ color: v })}
-                      options={[
-                        { value: "auto", label: "Auto" },
-                        { value: "ivoire", label: "Ivoire" },
-                        { value: "noir", label: "Noir" },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-[13px] font-bold">Taille</p>
-                    <Segmented
-                      label="Taille"
-                      value={styleSize}
-                      onChange={(v) => updateCountdownStyle({ size: v })}
-                      options={[
-                        { value: "sm", label: "S" },
-                        { value: "md", label: "M" },
-                        { value: "lg", label: "L" },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-[13px] font-bold">Police</p>
-                    <Segmented
-                      label="Police"
-                      value={styleFont}
-                      onChange={(v) => updateCountdownStyle({ font: v })}
-                      options={[
-                        { value: "serif", label: "Serif", className: "font-serif italic" },
-                        { value: "sans", label: "Sans", className: "font-sans" },
-                        { value: "mono", label: "Mono", className: "font-mono" },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-[13px] font-bold">Animation</p>
-                    <Segmented
-                      label="Animation"
-                      value={styleAnimation}
-                      onChange={(v) => updateCountdownStyle({ animation: v })}
-                      options={[
-                        { value: "none", label: "Aucune" },
-                        { value: "pulse", label: "Pulse" },
-                        { value: "flip", label: "Flip" },
-                      ]}
-                    />
-                  </div>
-                </div>
+                {customCountdown && <ResetStyle onReset={() => persist({ countdownStyle: {} })} />}
               </>
             )}
           </div>
@@ -872,42 +858,40 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         maxImages={6}
         extraControls={
           <>
-            {v2Theme && (
-              <>
-                <style>{DISPLAY_PREVIEW_CSS}</style>
-                <DisplayChooser
-                  options={[
-                    {
-                      value: "palette",
-                      title: "Palette",
-                      short: "Le texte et les couleurs",
-                      hint: "Vos indications et les couleurs à porter, en pastilles. Vos photos restent dans l'éditeur.",
-                      preview: <DressPalettePreview colors={dressColors} />,
-                    },
-                    {
-                      value: "moodboard",
-                      title: "Inspirations",
-                      short: "Avec vos photos",
-                      hint: "Sous les couleurs, vos photos en planche d'inspiration. Vos invités touchent une photo pour la voir en grand.",
-                      preview: (
-                        <DressBoardPreview
-                          colors={dressColors}
-                          images={(couple.dressCodeImages as string[] | undefined) ?? []}
-                        />
-                      ),
-                    },
-                  ]}
-                  value={couple.dressCodeDisplay === "moodboard" ? "moodboard" : "palette"}
-                  onChange={(v) => persist({ dressCodeDisplay: v })}
-                  extraHint={
-                    couple.dressCodeDisplay === "moodboard" &&
-                    !((couple.dressCodeImages as string[] | undefined) ?? []).length
-                      ? "Ajoutez au moins une photo ci-dessous."
-                      : undefined
-                  }
-                />
-              </>
-            )}
+            <style>{DISPLAY_PREVIEW_CSS}</style>
+            <DisplayChooser
+              options={[
+                {
+                  value: "palette",
+                  title: "Palette",
+                  short: "Le texte et les couleurs",
+                  hint: v2Theme
+                    ? "Vos indications et les couleurs à porter, en pastilles. Vos photos restent dans l'éditeur."
+                    : "Vos indications et les couleurs à porter, en pastilles. Vos photos restent en petit.",
+                  preview: <DressPalettePreview colors={dressColors} />,
+                },
+                {
+                  value: "moodboard",
+                  title: "Inspirations",
+                  short: "Avec vos photos",
+                  hint: "Sous les couleurs, vos photos en planche d'inspiration. Vos invités touchent une photo pour la voir en grand.",
+                  preview: (
+                    <DressBoardPreview
+                      colors={dressColors}
+                      images={(couple.dressCodeImages as string[] | undefined) ?? []}
+                    />
+                  ),
+                },
+              ]}
+              value={couple.dressCodeDisplay === "moodboard" ? "moodboard" : "palette"}
+              onChange={(v) => persist({ dressCodeDisplay: v })}
+              extraHint={
+                couple.dressCodeDisplay === "moodboard" &&
+                !((couple.dressCodeImages as string[] | undefined) ?? []).length
+                  ? "Ajoutez au moins une photo ci-dessous."
+                  : undefined
+              }
+            />
             <ColorPicker
               colors={dressColors}
               onChange={(next) => persist({ dressCodeColors: next })}
@@ -945,65 +929,59 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         onOpenChange={(o) => !o && setSheet(null)}
         title={familyCopy(family).themeBlockTitle}
         intro={
-          v2Theme
-            ? "Le thème qui guide votre mariage : son nom, un verset ou une phrase forte, et sa référence."
-            : "Un bloc pour un verset biblique ou une phrase forte."
+          "Le thème qui guide votre mariage : son nom, un verset ou une phrase forte, et sa référence."
         }
         enabled={couple.themeBlockEnabled ?? false}
         onEnabledChange={(v) => persist({ themeBlockEnabled: v })}
         titleField={{
-          label: v2Theme ? "Le thème" : "Titre du bloc",
+          label: "Le thème",
           value: couple.themeBlockTitle ?? "",
-          placeholder: v2Theme ? "Une invitation à la grâce" : familyCopy(family).themeBlockTitle,
+          placeholder: "Une invitation à la grâce",
           onChange: (v) => persist({ themeBlockTitle: v }),
         }}
         bodyField={{
-          label: v2Theme ? "Verset ou phrase" : "Texte",
+          label: "Verset ou phrase",
           value: couple.themeBlockBody ?? "",
           placeholder: "« L'amour est patient, l'amour est bon… »",
           onChange: (v) => persist({ themeBlockBody: v }),
         }}
         referenceField={{
-          label: v2Theme ? "Référence (facultatif)" : "Référence",
+          label: "Référence (facultatif)",
           value: couple.themeBlockReference ?? "",
           placeholder: "1 Corinthiens 13:4",
           onChange: (v) => persist({ themeBlockReference: v }),
         }}
         extraControls={
-          v2Theme ? (
-            <>
-              <style>{DISPLAY_PREVIEW_CSS}</style>
-              <DisplayChooser
-                options={[
-                  {
-                    value: "card",
-                    title: "Citation",
-                    short: "Sur une carte, sobre",
-                    hint: "Le thème et son texte sur une carte, aux couleurs de votre page.",
-                    preview: <ThemeCardPreview accent={pageAccent} />,
-                  },
-                  {
-                    value: "band",
-                    title: "Bandeau",
-                    short: "En grand, sur toute la largeur",
-                    hint: "Un bandeau à la couleur d'accent, d'un bord à l'autre, avec le thème en grandes lettres.",
-                    preview: <ThemeBandPreview accent={pageAccent} on={readableOn(pageAccent)} />,
-                  },
-                ]}
-                value={couple.themeBlockStyle?.display === "band" ? "band" : "card"}
-                onChange={(v) =>
-                  persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), display: v } })
-                }
-              />
-            </>
-          ) : (
-            <StoryStyleControls
-              style={couple.themeBlockStyle ?? {}}
-              onChange={(patch) =>
-                persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), ...patch } })
+          <>
+            <style>{DISPLAY_PREVIEW_CSS}</style>
+            <DisplayChooser
+              options={[
+                {
+                  value: "card",
+                  title: "Citation",
+                  short: "Sur une carte, sobre",
+                  hint: "Le thème et son texte sur une carte, aux couleurs de votre page.",
+                  preview: <ThemeCardPreview accent={pageAccent} />,
+                },
+                {
+                  value: "band",
+                  title: "Bandeau",
+                  short: "En grand, sur toute la largeur",
+                  hint: "Un bandeau à la couleur d'accent, d'un bord à l'autre, avec le thème en grandes lettres.",
+                  preview: <ThemeBandPreview accent={pageAccent} on={readableOn(pageAccent)} />,
+                },
+              ]}
+              value={couple.themeBlockStyle?.display === "band" ? "band" : "card"}
+              onChange={(v) =>
+                persist({ themeBlockStyle: { ...(couple.themeBlockStyle ?? {}), display: v } })
               }
             />
-          )
+            {customThemeBlock && (
+              <ResetStyle
+                onReset={() => persist({ themeBlockStyle: _display ? { display: _display } : {} })}
+              />
+            )}
+          </>
         }
       />
 
@@ -1090,70 +1068,22 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   );
 }
 
-type StoryStyle = NonNullable<Couple["storyStyle"]>;
+const hasValues = (o: object | null | undefined) => Object.values(o ?? {}).some(Boolean);
 
-function StoryStyleControls({
-  style,
-  onChange,
-}: {
-  style: StoryStyle;
-  onChange: (patch: Partial<StoryStyle>) => void;
-}) {
-  const font = style.font ?? "serif";
-  const size = style.size ?? "md";
-  const align = style.align ?? "center";
-
+/** Un style réglé à la main avant l'unification : on peut revenir à celui du modèle. */
+function ResetStyle({ onReset }: { onReset: () => void }) {
   return (
-    <div className="space-y-3 rounded-[16px] border border-v3-border-soft p-3">
-      <p className="text-[13px] font-bold text-[#4A423E]">Style du texte</p>
-
-      <StyleRow label="Police">
-        {(
-          [
-            { v: "serif", label: "Serif", cls: "font-serif italic" },
-            { v: "display", label: "Display", cls: "font-serif tracking-tight" },
-            { v: "sans", label: "Sans", cls: "font-sans" },
-            { v: "mono", label: "Mono", cls: "font-mono uppercase tracking-widest text-[10px]" },
-            { v: "script", label: "Script", cls: "font-serif italic tracking-wide" },
-          ] as const
-        ).map((o) => (
-          <StylePill
-            key={o.v}
-            active={font === o.v}
-            onClick={() => onChange({ font: o.v })}
-            className={o.cls}
-          >
-            {o.label}
-          </StylePill>
-        ))}
-      </StyleRow>
-
-      <StyleRow label="Taille">
-        {(
-          [
-            { v: "sm", label: "S" },
-            { v: "md", label: "M" },
-            { v: "lg", label: "L" },
-          ] as const
-        ).map((o) => (
-          <StylePill key={o.v} active={size === o.v} onClick={() => onChange({ size: o.v })}>
-            {o.label}
-          </StylePill>
-        ))}
-      </StyleRow>
-
-      <StyleRow label="Alignement">
-        {(
-          [
-            { v: "center", label: "Centré" },
-            { v: "left", label: "Gauche" },
-          ] as const
-        ).map((o) => (
-          <StylePill key={o.v} active={align === o.v} onClick={() => onChange({ align: o.v })}>
-            {o.label}
-          </StylePill>
-        ))}
-      </StyleRow>
+    <div className="flex items-center justify-between gap-3 rounded-[16px] bg-v3-bg py-2 pr-2 pl-4">
+      <span className="text-[13px] leading-snug font-semibold text-v3-muted">
+        Ce bloc garde un style personnalisé.
+      </span>
+      <button
+        type="button"
+        onClick={onReset}
+        className="h-11 shrink-0 rounded-pilule border border-v3-border bg-white px-4 text-[13px] font-bold"
+      >
+        Style du modèle
+      </button>
     </div>
   );
 }
@@ -1180,39 +1110,28 @@ function Field({
   );
 }
 
-function StyleRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-[13px] font-bold text-[#4A423E]">{label}</span>
-      <div className="flex flex-wrap items-center justify-end gap-1.5">{children}</div>
-    </div>
-  );
-}
-
-function StylePill({
-  active,
-  onClick,
-  className,
-  children,
+function TextArea({
+  label,
+  value,
+  placeholder,
+  onChange,
 }: {
-  active: boolean;
-  onClick: () => void;
-  className?: string;
-  children: React.ReactNode;
+  label: string;
+  value: string;
+  placeholder?: string;
+  onChange: (v: string) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-full border px-3 py-1.5 text-xs transition",
-        active
-          ? "border-v3-ink bg-v3-ink text-white"
-          : "border-v3-border-soft bg-white hover:border-v3-ink/40",
-        className,
-      )}
-    >
-      {children}
-    </button>
+    <label className="block">
+      <span className="mb-2 block text-[13px] font-bold text-[#4A423E]">{label}</span>
+      <textarea
+        value={value}
+        rows={5}
+        maxLength={1200}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full resize-none rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] leading-relaxed outline-none focus:border-v3-ink"
+      />
+    </label>
   );
 }

@@ -21,6 +21,10 @@ const EMPTY_GUESTS: Guest[] = [];
 const EMPTY_RSVPS: RsvpRow[] = [];
 
 export const Route = createFileRoute("/app/e/$id/invites")({
+  // Depuis l'éditeur : toucher le formulaire de réponse ouvre ses réglages.
+  validateSearch: (search: Record<string, unknown>): { reglages?: true } => ({
+    reglages: search.reglages === true || search.reglages === "true" ? true : undefined,
+  }),
   head: () => ({ meta: [{ title: "Invités — MonInvit" }] }),
   loader: ({ context, params }) => {
     void context.queryClient.prefetchQuery(guestsQuery(params.id));
@@ -70,7 +74,10 @@ function InvitesPage() {
   const [showSearch, setShowSearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState<RsvpStatus | "all">("all");
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"add" | "import" | "settings" | "relance" | null>(null);
+  const { reglages } = Route.useSearch();
+  const [sheet, setSheet] = useState<"add" | "import" | "settings" | "relance" | null>(
+    reglages ? "settings" : null,
+  );
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [detailGuest, setDetailGuest] = useState<Guest | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

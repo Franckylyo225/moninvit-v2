@@ -1,10 +1,20 @@
 import { useEffect, useRef } from "react";
-import { BookOpen, Calendar, Gift, Info, Lock, Timer, Users } from "lucide-react";
+import {
+  BookOpen,
+  Calendar,
+  Gift,
+  Info,
+  Lock,
+  MessageSquareText,
+  Timer,
+  Users,
+} from "lucide-react";
 import { formatFrenchDate, useWedding } from "@/lib/wedding-store";
 import { mainDate, mainTimeAndVenue } from "@/lib/page-model";
 import { Card, Chip, RowButton } from "./ui";
 import type { EditorApi } from "./types";
 import { familyCopy } from "@/lib/family-copy";
+import { themeCapabilities } from "@/lib/theme-capabilities";
 
 const CAPTION_SUGGESTIONS = [
   "Nous nous marions",
@@ -27,6 +37,7 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
   const main = mainTimeAndVenue(couple, ceremonies);
   const inputRef = useRef<HTMLInputElement>(null);
   const caption = couple.caption ?? "";
+  const caps = themeCapabilities(couple.theme);
 
   // Toucher la petite phrase dans l'aperçu place directement le curseur ici.
   useEffect(() => {
@@ -64,41 +75,43 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
 
   return (
     <div className="space-y-5">
-      <section className="mx-4 rounded-[20px] border border-v3-border bg-white p-4">
-        <label htmlFor="editor-caption" className="block text-[13px] font-bold text-[#4A423E]">
-          Petit texte au-dessus des prénoms
-        </label>
-        <div className="relative mt-2">
-          <input
-            ref={inputRef}
-            id="editor-caption"
-            type="text"
-            value={caption}
-            maxLength={40}
-            placeholder="Ils se disent oui"
-            enterKeyHint="done"
-            onFocus={() => reveal("top")}
-            onChange={(e) => persist({ caption: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="h-[58px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white pr-14 pl-4 text-[17px] font-semibold text-v3-ink outline-none transition placeholder:text-v3-muted-light focus:border-v3-ink"
-          />
-          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[12px] font-semibold text-v3-muted-light tabular-nums">
-            {caption.length}/40
-          </span>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {CAPTION_SUGGESTIONS.map((s) => (
-            <Chip
-              key={s}
-              active={caption === s}
-              onClick={() => persist({ caption: s })}
-              className="h-10 px-3.5"
-            >
-              {s}
-            </Chip>
-          ))}
-        </div>
-      </section>
+      {caps.caption && (
+        <section className="mx-4 rounded-[20px] border border-v3-border bg-white p-4">
+          <label htmlFor="editor-caption" className="block text-[13px] font-bold text-[#4A423E]">
+            Petit texte au-dessus des prénoms
+          </label>
+          <div className="relative mt-2">
+            <input
+              ref={inputRef}
+              id="editor-caption"
+              type="text"
+              value={caption}
+              maxLength={40}
+              placeholder="Ils se disent oui"
+              enterKeyHint="done"
+              onFocus={() => reveal("top")}
+              onChange={(e) => persist({ caption: e.target.value })}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              className="h-[58px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white pr-14 pl-4 text-[17px] font-semibold text-v3-ink outline-none transition placeholder:text-v3-muted-light focus:border-v3-ink"
+            />
+            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[12px] font-semibold text-v3-muted-light tabular-nums">
+              {caption.length}/40
+            </span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CAPTION_SUGGESTIONS.map((s) => (
+              <Chip
+                key={s}
+                active={caption === s}
+                onClick={() => persist({ caption: s })}
+                className="h-10 px-3.5"
+              >
+                {s}
+              </Chip>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Card>
         <RowButton
@@ -117,6 +130,14 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
           onClick={() => openSheet("names")}
         />
         <RowButton
+          icon={<MessageSquareText size={18} strokeWidth={1.9} />}
+          title={
+            api.family === "hommage" ? "Annonce et hommage" : familyCopy(api.family).messageTitle
+          }
+          value={couple.introMessage?.trim() || couple.storyBody?.trim() || "À compléter"}
+          onClick={() => openSheet("message")}
+        />
+        <RowButton
           icon={<Calendar size={18} strokeWidth={1.9} />}
           title="Date, heure et lieu"
           value={[
@@ -128,12 +149,14 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
             .join(" · ")}
           onClick={() => openSheet("date")}
         />
-        <RowButton
-          icon={<Timer size={18} strokeWidth={1.9} />}
-          title="Compte à rebours"
-          value={countdownValue}
-          onClick={() => openSheet("countdown")}
-        />
+        {caps.countdown && (
+          <RowButton
+            icon={<Timer size={18} strokeWidth={1.9} />}
+            title="Compte à rebours"
+            value={countdownValue}
+            onClick={() => openSheet("countdown")}
+          />
+        )}
         <RowButton
           icon={<Info size={18} strokeWidth={1.9} />}
           title="Infos pratiques"
@@ -146,19 +169,21 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
           }
           onClick={() => openSheet("practical")}
         />
-        <RowButton
-          icon={<Gift size={18} strokeWidth={1.9} />}
-          title={familyCopy(api.family).registryTitle}
-          value={
-            !couple.registryEnabled
-              ? "Masquée"
-              : stores === 0
-                ? "À compléter"
-                : `${stores} boutique${stores > 1 ? "s" : ""}`
-          }
-          onClick={() => openSheet("registry")}
-        />
-        {api.family === "mariage" && (
+        {caps.registry && (
+          <RowButton
+            icon={<Gift size={18} strokeWidth={1.9} />}
+            title={familyCopy(api.family).registryTitle}
+            value={
+              !couple.registryEnabled
+                ? "Masquée"
+                : stores === 0
+                  ? "À compléter"
+                  : `${stores} boutique${stores > 1 ? "s" : ""}`
+            }
+            onClick={() => openSheet("registry")}
+          />
+        )}
+        {api.family === "mariage" && caps.themeBlock && (
           <RowButton
             icon={<BookOpen size={18} strokeWidth={1.9} />}
             title={familyCopy(api.family).themeBlockTitle}

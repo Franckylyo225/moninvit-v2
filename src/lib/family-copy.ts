@@ -11,6 +11,9 @@ export interface FamilyCopy {
   firstStep: string;
   registryTitle: string;
   themeBlockTitle: string;
+  /** Le texte d'accueil de la page, tel que les thèmes le nomment. */
+  messageTitle: string;
+  messagePlaceholder: string;
 }
 
 const COPY: Record<string, FamilyCopy> = {
@@ -22,6 +25,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "Cérémonie",
     registryTitle: "Liste de mariage",
     themeBlockTitle: "Thème du mariage",
+    messageTitle: "Le mot des mariés",
+    messagePlaceholder: "Ex : c'est avec joie que nous vous invitons à partager ce jour avec nous.",
   },
   anniversaire: {
     namesTitle: "Qui est à l'honneur",
@@ -31,6 +36,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "La fête",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de la fête",
+    messageTitle: "Votre mot d'accueil",
+    messagePlaceholder: "Ex : une année de plus, ça se fête avec vous. Venez comme vous êtes.",
   },
   bapteme: {
     namesTitle: "Qui est à l'honneur",
@@ -40,6 +47,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "Le baptême",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème du baptême",
+    messageTitle: "Le mot des parents",
+    messagePlaceholder: "Ex : nous avons la joie de vous inviter au baptême de notre enfant.",
   },
   entreprise: {
     namesTitle: "Noms affichés",
@@ -49,6 +58,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "L'événement",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
+    messageTitle: "Le mot d'accueil",
+    messagePlaceholder: "Ex : nous serons heureux de vous accueillir pour cette soirée.",
   },
   inauguration: {
     namesTitle: "Noms affichés",
@@ -58,6 +69,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "L'inauguration",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
+    messageTitle: "Le mot d'accueil",
+    messagePlaceholder: "Ex : nous serons heureux de vous ouvrir nos portes.",
   },
   hommage: {
     namesTitle: "Personne honorée",
@@ -67,6 +80,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "La cérémonie",
     registryTitle: "Soutien à la famille",
     themeBlockTitle: "Pensée",
+    messageTitle: "Avis de décès",
+    messagePlaceholder: "Ex : la famille a la douleur de vous faire part du décès de…",
   },
   autres: {
     namesTitle: "Noms affichés",
@@ -76,6 +91,8 @@ const COPY: Record<string, FamilyCopy> = {
     firstStep: "La soirée",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
+    messageTitle: "Votre mot d'accueil",
+    messagePlaceholder: "Ex : nous serons heureux de vous retrouver pour cette soirée.",
   },
 };
 

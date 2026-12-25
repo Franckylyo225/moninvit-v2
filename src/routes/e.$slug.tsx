@@ -12,7 +12,7 @@ import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
 import { AmbientMusicPlayer } from "@/components/music/AmbientMusicPlayer";
-import { GuestbookFab } from "@/components/invitation-templates/guestbook-fab";
+import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { isV2Theme } from "@/lib/themes-v2";
 import { familyOfTheme } from "@/components/invitation-v3/family";
@@ -423,17 +423,16 @@ function PublicInvitationPage() {
     ? `Avant le ${frDay(couple.rsvpDeadline, { day: "numeric", month: "short" })}`
     : undefined;
 
-  // Thèmes V2 : le livre d'or est une section de la page. Les autres thèmes
-  // gardent le bouton flottant.
-  const guestbookSlot =
-    coupleTheme.hasGuestbook && isV2Theme(coupleTheme.theme) ? (
-      <V2GuestbookForm
-        eventId={w.id}
-        owners={ownersLabel}
-        theme={coupleTheme.theme}
-        isPublic={guestbookPublic}
-      />
-    ) : null;
+  // Le livre d'or est une section de la page, sur tous les thèmes. Les thèmes
+  // classiques le lisent par le contexte (voir TemplateBottomSections).
+  const guestbookSlot = coupleTheme.hasGuestbook ? (
+    <V2GuestbookForm
+      eventId={w.id}
+      owners={ownersLabel}
+      theme={coupleTheme.theme}
+      isPublic={guestbookPublic}
+    />
+  ) : null;
   const rsvpSlot = !rsvpEnabled ? null : quotaReached ? (
     quotaBehavior === "hide" ? null : isV2Theme(coupleTheme.theme) ? (
       <div className="mi-rsvp-v2 mi-rsvp-done">
@@ -531,20 +530,15 @@ function PublicInvitationPage() {
         ) : null}
 
         <RevealOnScroll>
-          <Template
-            couple={coupleTheme}
-            ceremonies={ceremonies}
-            rsvpSlot={rsvpSlot}
-            guestbookSlot={guestbookSlot}
-          />
+          <GuestbookSlotContext.Provider value={guestbookSlot}>
+            <Template
+              couple={coupleTheme}
+              ceremonies={ceremonies}
+              rsvpSlot={rsvpSlot}
+              guestbookSlot={guestbookSlot}
+            />
+          </GuestbookSlotContext.Provider>
         </RevealOnScroll>
-        {coupleTheme.hasGuestbook && !isV2Theme(coupleTheme.theme) ? (
-          <GuestbookFab
-            eventId={w.id}
-            partner1Name={coupleTheme.partner1Name}
-            partner2Name={coupleTheme.partner2Name}
-          />
-        ) : null}
         <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />
       </ThemeRoot>
     </>

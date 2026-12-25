@@ -11,9 +11,14 @@ import {
   X,
   AlertCircle,
 } from "lucide-react";
-import { formatFrenchDate, useWedding, type Couple } from "@/lib/wedding-store";
+import { useWedding, type Couple } from "@/lib/wedding-store";
 import { AutosaveProvider, useAutosaveContext } from "@/lib/autosave-context";
 import { componentForTheme } from "@/components/invitation-templates";
+import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
+import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
+import { findHeroPhoto, inferTarget, TITLE_SELECTOR } from "@/components/editor/preview-target";
+import { themeCapabilities } from "@/lib/theme-capabilities";
+import { isV2Theme } from "@/lib/themes-v2";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { PreviewEditor, type EditorRequest } from "@/components/editor/PreviewEditor";
 import { ThemeRoot, useResolvedTheme } from "@/components/theme/ThemeRoot";
@@ -33,7 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useEditorEvent } from "@/lib/event-editor-context";
-import { buildPageModel, type OfferView } from "@/lib/page-model";
+import { buildPageModel, pageLocation, type OfferView } from "@/lib/page-model";
 import { premiumItemsInUse } from "@/lib/offers";
 import { OfferPreviewBar } from "@/components/editor/OfferPreviewBar";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
@@ -204,7 +209,11 @@ function PageEditor() {
     e.stopPropagation();
     const root = previewRef.current;
     if (!root) return;
-    const hit = inferTarget(e.target as HTMLElement, root, couple);
+    const hit = inferTarget(e.target as HTMLElement, root, model.couple, {
+      venue: pageLocation(model.couple, model.ceremonies).venue,
+      captionEditable: themeCapabilities(model.couple.theme).caption,
+      point: { x: e.clientX, y: e.clientY },
+    });
     if (!hit) {
       ask("none");
       return;
@@ -213,22 +222,37 @@ function PageEditor() {
     ask(hit.target);
   };
 
+  const owners = [coupleTheme.partner1Name, coupleTheme.partner2Name].filter(Boolean).join(" & ");
+  // Le livre d'or et le formulaire de réponse de l'aperçu n'envoient rien :
+  // l'organisateur les essaie sans créer de message ni de réponse.
+  const guestbookSlot = coupleTheme.hasGuestbook ? (
+    <V2GuestbookForm eventId={id} owners={owners} theme={coupleTheme.theme} preview />
+  ) : null;
+  const rsvpForm = (
+    <TemplateRsvpForm
+      theme={coupleTheme.theme}
+      ceremonies={model.ceremonies}
+      owners={owners}
+      eventPhoto={coupleTheme.heroImageUrl || undefined}
+    />
+  );
+  // Réponses en ligne désactivées : les invités n'ont pas de formulaire.
+  const rsvpSlot = !couple.rsvpEnabled ? null : isV2Theme(coupleTheme.theme) ? (
+    rsvpForm
+  ) : (
+    <div data-editable="rsvp">{rsvpForm}</div>
+  );
+
   const invitation = (
     <>
-      <Template
-        couple={coupleTheme}
-        ceremonies={model.ceremonies}
-        rsvpSlot={
-          // Réponses en ligne désactivées : les invités n'ont pas de formulaire.
-          visitorView && !couple.rsvpEnabled ? null : (
-            <TemplateRsvpForm
-              theme={coupleTheme.theme}
-              eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
-              ceremonies={model.ceremonies}
-            />
-          )
-        }
-      />
+      <GuestbookSlotContext.Provider value={guestbookSlot}>
+        <Template
+          couple={coupleTheme}
+          ceremonies={model.ceremonies}
+          rsvpSlot={rsvpSlot}
+          guestbookSlot={guestbookSlot}
+        />
+      </GuestbookSlotContext.Provider>
       {coupleTheme.particleEffectSlug ? (
         <ParticleCanvas
           config={{
@@ -551,71 +575,6 @@ function SaveStatus({
  * Toucher pour modifier
  * ------------------------------------------------------------------------- */
 
-const norm = (v: string | null | undefined) => (v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-
-/**
- * Devine ce que l'utilisateur a touché dans l'aperçu. Les sections portent un
- * `data-editable` ; l'en-tête des modèles n'en a pas, on le reconnaît donc à
- * son contenu : la photo, la petite phrase, les prénoms, la date ou la ville.
- */
-function inferTarget(
-  target: HTMLElement,
-  root: HTMLElement,
-  couple: Couple,
-): { target: string; el: HTMLElement } | null {
-  const editable = target.closest<HTMLElement>("[data-editable]");
-  if (editable && root.contains(editable)) {
-    return { target: editable.dataset.editable ?? "", el: editable };
-  }
-
-  const hero = couple.heroImageUrl;
-  if (hero) {
-    const img = target.closest("img");
-    if (img && img.src === hero) return { target: "hero", el: img };
-    let el: HTMLElement | null = target;
-    for (let depth = 0; el && el !== root && depth < 6; depth++, el = el.parentElement) {
-      if (el.style.backgroundImage.includes(hero)) return { target: "hero", el };
-    }
-  }
-
-  const text = norm(target.textContent);
-  if (text && text.length <= 140) {
-    const caption = norm(couple.caption);
-    const p1 = norm(couple.partner1Name);
-    const p2 = norm(couple.partner2Name);
-    const city = norm(couple.city);
-    const date = norm(couple.eventDate ? formatFrenchDate(couple.eventDate) : "");
-    if (caption && text === caption) return { target: "caption", el: target };
-    if (
-      target.closest("h1") ||
-      (p1 && text.includes(p1)) ||
-      (p2 && text.includes(p2)) ||
-      text === "&"
-    ) {
-      return { target: "names", el: target.closest<HTMLElement>("h1") ?? target };
-    }
-    if ((city && text === city) || (date && text.includes(date)))
-      return { target: "date", el: target };
-  }
-
-  // Avant la première section : c'est l'en-tête. Une phrase courte au-dessus
-  // des prénoms est la petite phrase ; le reste ouvre la photo principale.
-  const firstSection = root.querySelector("[data-editable]");
-  const beforeSections =
-    !firstSection ||
-    !!(target.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING);
-  if (beforeSections) {
-    const h1 = root.querySelector("h1");
-    const aboveNames =
-      h1 && !!(target.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING);
-    if (aboveNames && text && text.length <= 40 && target.children.length === 0) {
-      return { target: "caption", el: target };
-    }
-    return { target: "hero", el: target };
-  }
-  return null;
-}
-
 function flash(el: HTMLElement) {
   el.classList.remove("editor-flash");
   void el.offsetWidth;
@@ -655,19 +614,14 @@ function PreviewHints({
     });
 
     let photo: HintPos["photo"] = null;
-    const hero = couple.heroImageUrl;
-    const img = hero
-      ? Array.from(root.querySelectorAll("img")).find(
-          (i) => i.src === hero && i.getBoundingClientRect().width > 80,
-        )
-      : null;
+    const img = findHeroPhoto(root, couple.heroImageUrl);
     if (img) {
       const r = rel(img.getBoundingClientRect());
       photo = { top: Math.max(12, r.top + 12), left: Math.max(12, r.left + 12) };
     }
 
     let names: HintPos["names"] = null;
-    const h1 = root.querySelector("h1");
+    const h1 = root.querySelector(TITLE_SELECTOR);
     if (h1) {
       const r = rel(h1.getBoundingClientRect());
       names = {

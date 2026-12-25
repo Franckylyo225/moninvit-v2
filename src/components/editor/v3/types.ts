@@ -6,6 +6,7 @@ export type EditorTab = "theme" | "colors" | "photos" | "sections" | "texts" | "
 export type SheetKey =
   | "caption"
   | "names"
+  | "message"
   | "date"
   | "hero"
   | "hero-crop"
@@ -32,8 +33,8 @@ export interface EditorApi {
   openSheet: (sheet: SheetKey) => void;
   /** Fait défiler l'aperçu jusqu'à une section (`data-editable`). */
   reveal: (key: string) => void;
-  /** Ouvre une autre page de l'espace (programme, livre d'or). */
-  goTo: (page: "programme" | "livre-or") => void;
+  /** Ouvre une autre page de l'espace (programme, livre d'or, réglages des réponses). */
+  goTo: (page: "programme" | "livre-or" | "reponses") => void;
   isPremium: boolean;
   /** Famille de l'événement : les sections proposées en dépendent. */
   family: string;

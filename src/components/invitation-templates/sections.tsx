@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { pageContact } from "@/lib/page-model";
 import {
   MapPin,
@@ -19,6 +19,18 @@ import { ceremonyMapsHref, ceremonyVenue, programItemMapsHref } from "@/lib/wedd
 import { THEMES, type ThemeFamilyId } from "@/lib/wedding-theme";
 import { eventTypeMeta } from "@/lib/ceremony-meta";
 import { StoryHeader, StoryTimeline } from "@/components/public/StoryTimeline";
+import { readableOn } from "@/lib/v2-style";
+import { isHex } from "@/lib/wedding-palette";
+import { V2_GUESTBOOK_CSS } from "./v2/guestbook-form";
+import {
+  BLOCKS_CSS,
+  CLASSIC_KIT_CSS,
+  V2DressBoard,
+  V2Gallery,
+  V2StoryStories,
+  V2StoryTabs,
+  V2ThemeBlock,
+} from "./blocks";
 import { ThemeIcon } from "./theme-icon";
 import dressCodeIcon from "@/assets/icons/dress-code.png.asset.json";
 import cityHallIcon from "@/assets/icons/city-hall.png.asset.json";
@@ -35,7 +47,10 @@ interface InfoCardStyle {
   badge: string;
 }
 
-const CLASSIQUE_CARD: InfoCardStyle = { card: "rounded-2xl border border-current/10", badge: "rounded-full" };
+const CLASSIQUE_CARD: InfoCardStyle = {
+  card: "rounded-2xl border border-current/10",
+  badge: "rounded-full",
+};
 
 const INFO_CARD_STYLE: Record<ThemeFamilyId, InfoCardStyle> = {
   // Catégories du catalogue 2026-12 : leurs thèmes ont leur propre rendu (v2),
@@ -68,6 +83,44 @@ const INFO_CARD_STYLE: Record<ThemeFamilyId, InfoCardStyle> = {
   // Aquarelle, Confetti, Papier Kraft, Mashrabiya Sable + 2 nouveaux — hand-painted/postal, dashed border.
   illustre: { card: "rounded-2xl border border-dashed border-current/30", badge: "rounded-full" },
 };
+
+/**
+ * Pose une section commune (voir blocks.tsx) dans un thème classique : la
+ * couleur d'accent du thème, et un texte lisible par-dessus.
+ */
+function ClassicBlock({ accent, children }: { accent?: string; children: React.ReactNode }) {
+  const vars = {
+    "--acc": accent ?? "var(--wedding-accent)",
+    "--on": isHex(accent) ? readableOn(accent as string) : "#fff",
+  } as React.CSSProperties;
+  return (
+    <div className="mi-v2 mi-cl" style={vars}>
+      {/* Une seule fois par page, quel que soit le nombre de sections. */}
+      <style href="mi-blocs-classiques" precedence="default">
+        {BLOCKS_CSS + V2_GUESTBOOK_CSS + CLASSIC_KIT_CSS}
+      </style>
+      {children}
+    </div>
+  );
+}
+
+/** Livre d'or de la page : posé par la page, affiché avec les dernières sections. */
+export const GuestbookSlotContext = createContext<React.ReactNode>(null);
+
+function GuestbookSection({ accent, cardStyle }: { accent?: string; cardStyle: InfoCardStyle }) {
+  const slot = useContext(GuestbookSlotContext);
+  if (!slot) return null;
+  return (
+    <section className="mt-14" data-editable="guestbook">
+      <SectionTitle eyebrow="Livre d'or" title="Un mot pour nous" accent={accent} />
+      <div className={`mt-6 ${cardStyle.card} bg-white/5 p-5`}>
+        <ClassicBlock accent={accent}>
+          <div className="k-book">{slot}</div>
+        </ClassicBlock>
+      </div>
+    </section>
+  );
+}
 
 function infoCardStyle(theme: ThemeId): InfoCardStyle {
   return INFO_CARD_STYLE[THEMES[theme]?.family] ?? INFO_CARD_STYLE.classique;
@@ -353,7 +406,11 @@ export function Countdown({
     : t.numberClass;
 
   return (
-    <section aria-label="Compte à rebours" data-editable="countdown" className={`grid ${gridColsClass} gap-2 sm:gap-3`}>
+    <section
+      aria-label="Compte à rebours"
+      data-editable="countdown"
+      className={`grid ${gridColsClass} gap-2 sm:gap-3`}
+    >
       {activeUnits.map((u, i) => {
         const v = valueMap[u];
         return (
@@ -423,7 +480,7 @@ export function LocationsSection({
   if (withVenue.length === 0) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="date">
       <SectionTitle eyebrow="Se rendre" title="Lieux & itinéraires" accent={accent} />
       <ul className="mt-6 space-y-3">
         {withVenue.map((c) => {
@@ -508,7 +565,7 @@ export function ContactSection({
   if (!contactName && !contactPhone && !contactEmail) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-14" data-editable="practical">
       <SectionTitle eyebrow="Besoin d'aide ?" title="Pour plus d'informations" accent={accent} />
       <div className={`mt-6 ${style.card} bg-white/5 p-5 text-center`}>
         {contactName ? (
@@ -552,6 +609,7 @@ export function DressCodeSection({
   note,
   colors,
   images,
+  display,
   accent,
   cardStyle,
 }: {
@@ -560,6 +618,8 @@ export function DressCodeSection({
   note?: string;
   colors?: string[];
   images?: string[];
+  /** « moodboard » : les photos en planche, comme sur les thèmes récents. */
+  display?: Couple["dressCodeDisplay"];
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
@@ -596,7 +656,11 @@ export function DressCodeSection({
             ))}
           </div>
         ) : null}
-        {photos.length > 0 ? (
+        {photos.length > 0 && display === "moodboard" ? (
+          <ClassicBlock accent={accent}>
+            <V2DressBoard images={photos} />
+          </ClassicBlock>
+        ) : photos.length > 0 ? (
           <div className="grid grid-cols-5 gap-1.5">
             {photos.map((src, i) => (
               <div
@@ -847,12 +911,14 @@ export function TemplateBottomSections({
         note={couple.dressCodeNote}
         colors={couple.dressCodeColors}
         images={couple.dressCodeImages}
+        display={couple.dressCodeDisplay}
         accent={accent}
         cardStyle={cardStyle}
       />
       <RegistrySection couple={couple} accent={accent} cardStyle={cardStyle} />
       <PracticalInfoSection couple={couple} accent={accent} cardStyle={cardStyle} />
       <ContactSection couple={couple} accent={accent} cardStyle={cardStyle} />
+      <GuestbookSection accent={accent} cardStyle={cardStyle} />
       <CustomInfoSection
         title={couple.customInfoTitle}
         body={couple.customInfoBody}
@@ -872,6 +938,12 @@ export function OurStorySection({ couple, accent }: { couple: Couple; accent?: s
 
   if (steps.length === 0) return null;
 
+  const blockSteps = steps.map((s) => ({
+    annee: (s.year ?? "").trim(),
+    titre: (s.title ?? "").trim(),
+    texte: (s.text ?? "").trim(),
+    photo: s.photoUrl ?? "",
+  }));
   const theme = {
     accent: accent ?? "#C6A15B",
     text: "inherit",
@@ -882,12 +954,22 @@ export function OurStorySection({ couple, accent }: { couple: Couple; accent?: s
     <section className="mt-14 opacity-95" data-editable="story">
       <StoryHeader title={title} theme={{ ...theme, text: "currentColor" }} />
       <div style={{ opacity: 0.95 }}>
-        <StoryTimeline
-          steps={steps}
-          theme={{ ...theme, text: "currentColor", textSoft: "currentColor" }}
-          layout={couple.storyLayout ?? "left"}
-          photoShape={couple.storyPhotoShape ?? "rounded"}
-        />
+        {couple.storyLayout === "tabs" || couple.storyLayout === "stories" ? (
+          <ClassicBlock accent={accent}>
+            {couple.storyLayout === "stories" ? (
+              <V2StoryStories steps={blockSteps} />
+            ) : (
+              <V2StoryTabs steps={blockSteps} />
+            )}
+          </ClassicBlock>
+        ) : (
+          <StoryTimeline
+            steps={steps}
+            theme={{ ...theme, text: "currentColor", textSoft: "currentColor" }}
+            layout={couple.storyLayout ?? "left"}
+            photoShape={couple.storyPhotoShape ?? "rounded"}
+          />
+        )}
       </div>
     </section>
   );
@@ -1000,6 +1082,22 @@ export function ThemeBlockSection({ couple, accent }: { couple: Couple; accent?:
 
   /** Titre de section : suit le vocabulaire du type d'événement (mariage, dot, …). */
   const label = eventTypeMeta[couple.eventType ?? "mariage"].themeTitle;
+
+  if (couple.themeBlockStyle?.display === "band") {
+    return (
+      <section className="mt-14" data-editable="themeblock">
+        <ClassicBlock accent={accent}>
+          <V2ThemeBlock
+            eyebrow={label}
+            titre={title ?? ""}
+            texte={body ?? ""}
+            reference={reference ?? ""}
+            display="band"
+          />
+        </ClassicBlock>
+      </section>
+    );
+  }
 
   // Un template sombre passe un accent clair (cf. noir-minimal), donc on part
   // de la prop et de `--wedding-accent` sinon. Panneau, cadre, filets et ombre
@@ -1150,7 +1248,11 @@ export function GallerySection({
         <h2 className="font-serif text-2xl italic">{title}</h2>
       </div>
 
-      {couple.galleryDisplay === "marquee" || couple.galleryDisplay === "portrait" ? (
+      {couple.galleryDisplay === "fade" || couple.galleryDisplay === "portrait" ? (
+        <ClassicBlock accent={accent}>
+          <V2Gallery images={images} display={couple.galleryDisplay} />
+        </ClassicBlock>
+      ) : couple.galleryDisplay === "marquee" ? (
         <MarqueeLayout images={images} onOpen={open} />
       ) : layout === "masonry" ? (
         <MasonryLayout images={images} onOpen={open} />
