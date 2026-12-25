@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { normalizeGalleryDisplay, type GalleryDisplay } from "@/lib/gallery-display";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
+import { useAutosaveContext } from "@/lib/autosave-context";
 
 const SIGNED_URL_EXPIRY = 60 * 60 * 24 * 365 * 10;
 
@@ -69,6 +70,11 @@ export function PhotoGridSheet({
 }: PhotoGridSheetProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  // La liste la plus récente : chaque photo envoyée s'ajoute à ce qui est
+  // déjà là, même si l'utilisateur en retire une pendant l'envoi.
+  const { track } = useAutosaveContext();
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +96,10 @@ export function PhotoGridSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const handleFiles = async (files: FileList) => {
+  // Suivi dès le premier instant : quitter l'éditeur attend la fin des envois.
+  const handleFiles = (files: FileList) => track(uploadFiles(files));
+
+  const uploadFiles = async (files: FileList) => {
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter des photos.");
       return;
@@ -99,14 +108,16 @@ export function PhotoGridSheet({
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
       setError(authMsg);
-      return;
+      // Échec signalé à l\'enregistrement : la sortie de l\'éditeur le dira.
+      throw new Error(authMsg);
     }
     setUploading(true);
     try {
       const remaining = Math.max(0, maxImages - images.length);
       const toUpload = Array.from(files).slice(0, remaining);
-      const uploaded: string[] = [];
       const skipped: string[] = [];
+      let failed = 0;
+      let lastErr: unknown = null;
       setProgress({ done: 0, total: toUpload.length });
       for (const file of toUpload) {
         // Reject HEIC/HEIF up-front — browsers can't decode them, and the
@@ -118,42 +129,65 @@ export function PhotoGridSheet({
           nameLower.endsWith(".heif");
         if (looksHeic) {
           skipped.push(file.name || "photo");
+          setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
           continue;
         }
-        // Compress best-effort; fall back to the original file (Android Chrome
-        // sometimes fails to encode WebP / very large HEIC-derived JPEGs).
-        let payload: Blob = file;
         try {
-          payload = await imageCompression(file, {
-            maxSizeMB: 1.2,
-            maxWidthOrHeight: 1800,
-            useWebWorker: true,
-            fileType: "image/jpeg",
-          });
-        } catch (compErr) {
-          console.warn("[photo] compression failed, uploading original", compErr);
+          // Compress best-effort; fall back to the original file (Android Chrome
+          // sometimes fails to encode WebP / very large HEIC-derived JPEGs).
+          let payload: Blob = file;
+          try {
+            payload = await imageCompression(file, {
+              maxSizeMB: 1.2,
+              maxWidthOrHeight: 1800,
+              useWebWorker: true,
+              fileType: "image/jpeg",
+            });
+          } catch (compErr) {
+            console.warn("[photo] compression failed, uploading original", compErr);
+          }
+          const path = await photoPath(eventId, folder);
+          const { error: upErr } = await supabase.storage
+            .from("wedding-photos")
+            .upload(path, payload, { contentType: "image/jpeg", upsert: false });
+          if (upErr) throw upErr;
+          const { data: signed, error: sErr } = await supabase.storage
+            .from("wedding-photos")
+            .createSignedUrl(path, SIGNED_URL_EXPIRY);
+          if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
+          // Chaque photo est enregistrée dès qu'elle est envoyée : une erreur
+          // sur la suivante ne fait pas perdre celles déjà parties.
+          const next = [...imagesRef.current, signed.signedUrl];
+          imagesRef.current = next;
+          onImagesChange(next);
+        } catch (err) {
+          console.error("[photo upload]", err);
+          failed += 1;
+          lastErr = err;
         }
-        const path = await photoPath(eventId, folder);
-        const { error: upErr } = await supabase.storage
-          .from("wedding-photos")
-          .upload(path, payload, { contentType: "image/jpeg", upsert: false });
-        if (upErr) throw upErr;
-        const { data: signed, error: sErr } = await supabase.storage
-          .from("wedding-photos")
-          .createSignedUrl(path, SIGNED_URL_EXPIRY);
-        if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
-        uploaded.push(signed.signedUrl);
         setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
       }
-      if (uploaded.length > 0) onImagesChange([...images, ...uploaded]);
+      const messages: string[] = [];
+      if (failed > 0) {
+        messages.push(
+          failed === toUpload.length
+            ? friendlyUploadError(lastErr)
+            : `${failed} photo${failed > 1 ? "s" : ""} sur ${toUpload.length} n'${failed > 1 ? "ont" : "a"} pas pu être envoyée${failed > 1 ? "s" : ""}. ${friendlyUploadError(lastErr)}`,
+        );
+      }
       if (skipped.length > 0) {
-        setError(
+        messages.push(
           `Format HEIC non lisible par votre navigateur (${skipped.length} photo${skipped.length > 1 ? "s" : ""} ignorée${skipped.length > 1 ? "s" : ""}). Dans les réglages de votre appareil photo, choisissez « JPEG » ou « Plus compatible ».`,
         );
       }
+      if (messages.length > 0) setError(messages.join(" "));
+      // Les photos envoyées sont gardées ; l'échec des autres est signalé à
+      // l'enregistrement (la sortie de l'éditeur le dira).
+      if (failed > 0) throw lastErr ?? new Error("Photo non envoyée");
     } catch (err) {
       console.error("[photo upload]", err);
-      setError(friendlyUploadError(err));
+      setError((cur) => cur ?? friendlyUploadError(err));
+      throw err;
     } finally {
       setUploading(false);
       setProgress(null);

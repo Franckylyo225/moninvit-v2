@@ -1,6 +1,16 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Eye, ImageIcon, Loader2, Pencil, Share2, X, AlertCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  ImageIcon,
+  Loader2,
+  Pencil,
+  Share2,
+  X,
+  AlertCircle,
+} from "lucide-react";
 import { formatFrenchDate, useWedding, type Couple } from "@/lib/wedding-store";
 import { AutosaveProvider, useAutosaveContext } from "@/lib/autosave-context";
 import { componentForTheme } from "@/components/invitation-templates";
@@ -15,6 +25,13 @@ import type {
   ParticleSlug,
 } from "@/lib/particles/types";
 import { cn } from "@/lib/utils";
+import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
@@ -39,7 +56,10 @@ function MaPage() {
   if (eventId !== id) {
     return (
       <SkeletonRegion>
-        <div className="flex h-16 items-center gap-3 px-5" style={{ marginTop: "env(safe-area-inset-top)" }}>
+        <div
+          className="flex h-16 items-center gap-3 px-5"
+          style={{ marginTop: "env(safe-area-inset-top)" }}
+        >
           <Bone className="size-11 shrink-0 rounded-pilule" />
           <Bone className="h-5 w-28" />
           <Bone className="ml-auto h-[26px] w-20 rounded-pilule" />
@@ -52,7 +72,7 @@ function MaPage() {
   }
 
   return (
-    <AutosaveProvider>
+    <AutosaveProvider key={id} eventId={id}>
       <PageEditor />
     </AutosaveProvider>
   );
@@ -63,8 +83,8 @@ function PageEditor() {
   const { edit, sheet } = Route.useSearch();
   const navigate = useNavigate();
   const { reload } = useEditorEvent();
-  const { couple, ceremonies, eventId } = useWedding();
-  const { status, flush, retry } = useAutosaveContext();
+  const { couple, ceremonies, eventId, refreshActiveWedding } = useWedding();
+  const { status, flush, retry, hasUnsaved, discard } = useAutosaveContext();
   const resolved = useResolvedTheme(couple);
   const [visitorView, setVisitorView] = useState(false);
   const [request, setRequest] = useState<EditorRequest | null>(null);
@@ -79,22 +99,44 @@ function PageEditor() {
       ? `${couple.partner1Name} & ${couple.partner2Name}`
       : couple.partner1Name || "Ma page";
 
-  const setEdit = async (on: boolean) => {
-    if (!on) {
-      // Rien ne doit rester en attente quand on quitte l'éditeur.
+  // Toute sortie de l'éditeur (Terminer, menu, retour du navigateur) attend
+  // que les changements soient partis. Si l'envoi échoue, on demande.
+  const blocker = useBlocker({
+    shouldBlockFn: async () => {
+      if (!hasUnsaved()) return false;
       setLeaving(true);
-      await flush();
+      const ok = await flush();
       setLeaving(false);
-    }
-    navigate({
+      return !ok;
+    },
+    // La fermeture de l'onglet est déjà surveillée par l'enregistrement.
+    enableBeforeUnload: false,
+    withResolver: true,
+  });
+  const [retrying, setRetrying] = useState(false);
+  const retryThenLeave = async () => {
+    setRetrying(true);
+    const ok = await flush();
+    setRetrying(false);
+    if (ok) blocker.proceed?.();
+  };
+
+  const setEdit = (on: boolean) => {
+    void navigate({
       to: "/app/e/$id/page",
       params: { id },
       search: on ? { edit: true } : {},
       replace: true,
     });
-    // Le gabarit et les écrans en cache lisent l'événement : on les rafraîchit.
-    if (!on) reload();
   };
+
+  // Sortie de l'éditeur réussie : le gabarit et les écrans en cache lisent
+  // l'événement, on les rafraîchit.
+  const wasEditing = useRef(mode === "edit");
+  useEffect(() => {
+    if (wasEditing.current && mode === "preview") reload();
+    wasEditing.current = mode === "edit";
+  }, [mode, reload]);
 
   const ask = useCallback(
     (target: string) => setRequest((r) => ({ target, n: (r?.n ?? 0) + 1 })),
@@ -183,7 +225,7 @@ function PageEditor() {
           <div className="flex h-16 items-center gap-3">
             <button
               type="button"
-              onClick={() => void setEdit(false)}
+              onClick={() => setEdit(false)}
               disabled={leaving}
               className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
               aria-label="Quitter l'éditeur"
@@ -196,7 +238,7 @@ function PageEditor() {
             </span>
             <button
               type="button"
-              onClick={() => void setEdit(false)}
+              onClick={() => setEdit(false)}
               disabled={leaving}
               className="flex h-11 shrink-0 items-center gap-1.5 rounded-pilule bg-v3-ink px-[18px] text-[14px] font-bold text-white transition active:scale-[0.97]"
             >
@@ -256,6 +298,21 @@ function PageEditor() {
         {mode === "edit" && <PreviewHints rootRef={previewRef} couple={couple} onAsk={ask} />}
       </div>
 
+      {blocker.status === "blocked" && (
+        <UnsavedDialog
+          retrying={retrying}
+          onRetry={() => void retryThenLeave()}
+          onStay={() => blocker.reset?.()}
+          onLeave={() => {
+            discard();
+            // L'aperçu montrait les changements abandonnés : on recharge la
+            // version enregistrée.
+            refreshActiveWedding();
+            blocker.proceed?.();
+          }}
+        />
+      )}
+
       {mode === "edit" ? (
         <PreviewEditor mode="edit" initialSheet={sheet} hideSaveIndicator request={request} />
       ) : (
@@ -311,6 +368,67 @@ function PageEditor() {
   );
 }
 
+/**
+ * Sortie demandée alors que des changements n'ont pas pu partir. Une vraie
+ * fenêtre modale (focus et clics gérés), utilisable même si un panneau de
+ * réglage est encore ouvert.
+ */
+function UnsavedDialog({
+  retrying,
+  onRetry,
+  onStay,
+  onLeave,
+}: {
+  retrying: boolean;
+  onRetry: () => void;
+  onStay: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <AlertDialog open onOpenChange={(o) => !o && !retrying && onStay()}>
+      <AlertDialogContent className="z-[90] w-[calc(100%-32px)] max-w-[400px] rounded-[24px] p-5">
+        <AlertDialogTitle className="text-[17px] leading-tight">
+          Modifications non enregistrées
+        </AlertDialogTitle>
+        <AlertDialogDescription className="text-[14px] leading-relaxed text-v3-muted">
+          Vos dernières modifications n'ont pas pu être enregistrées. Vérifiez votre connexion, puis
+          réessayez. Si vous quittez maintenant, elles seront perdues.
+        </AlertDialogDescription>
+        <div>
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retrying}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white transition active:scale-[0.98] disabled:opacity-70"
+          >
+            {retrying && <Loader2 size={15} className="animate-spin" />}
+            Réessayer
+          </button>
+          {/* Le bouton « Annuler » de la fenêtre : il reçoit le focus à l'ouverture. */}
+          <AlertDialogPrimitive.Cancel asChild>
+            <button
+              type="button"
+              onClick={onStay}
+              disabled={retrying}
+              className="mt-2 flex h-11 w-full items-center justify-center rounded-pilule border border-v3-border text-[14px] font-bold disabled:opacity-60"
+            >
+              Rester dans l'éditeur
+            </button>
+          </AlertDialogPrimitive.Cancel>
+          <button
+            type="button"
+            onClick={onLeave}
+            disabled={retrying}
+            className="mt-1 flex h-11 w-full items-center justify-center text-[13.5px] font-semibold text-v3-muted underline underline-offset-4 disabled:opacity-60"
+          >
+            Quitter sans enregistrer
+          </button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function SaveStatus({
   status,
   onRetry,
@@ -318,7 +436,7 @@ function SaveStatus({
   status: ReturnType<typeof useAutosaveContext>["status"];
   onRetry: () => void;
 }) {
-  if (status === "saving") {
+  if (status === "saving" || status === "pending") {
     return (
       <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-v3-muted">
         <Loader2 size={12} className="animate-spin" />

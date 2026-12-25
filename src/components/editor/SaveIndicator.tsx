@@ -1,8 +1,8 @@
 import { Check, Loader2, AlertCircle } from "lucide-react";
-import type { SaveStatus } from "@/hooks/use-autosave";
+import type { SaveStatus } from "@/lib/autosave-context";
 
 export function SaveIndicator({ status }: { status: SaveStatus }) {
-  if (status === "idle") return null;
+  if (status === "idle" || status === "pending") return null;
 
   const config = {
     saving: {

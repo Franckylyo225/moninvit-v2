@@ -6,6 +6,7 @@ import { photoPath } from "@/lib/photo-path";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { Couple } from "@/lib/wedding-store";
+import { useAutosaveContext } from "@/lib/autosave-context";
 import {
   MAX_PARTNERS,
   MAX_PERKS,
@@ -57,6 +58,7 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { track } = useAutosaveContext();
   const target = useRef<string | null>(null);
   const partnersRef = useRef<EventPartner[]>([]);
   const copy = COPY[kind];
@@ -79,7 +81,9 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
   const patchItem = <T extends { id: string }>(list: T[], id: string, p: Partial<T>) =>
     list.map((x) => (x.id === id ? { ...x, ...p } : x));
 
-  const uploadLogo = async (file: File) => {
+  const uploadLogo = (file: File) => track(sendLogo(file));
+
+  const sendLogo = async (file: File) => {
     const id = target.current;
     if (!id) return;
     if (!eventId) {
@@ -94,7 +98,8 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
       setError(authMsg);
-      return;
+      // Échec signalé à l\'enregistrement : la sortie de l\'éditeur le dira.
+      throw new Error(authMsg);
     }
     setBusyId(id);
     try {
@@ -113,12 +118,10 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
       }
       const ext = keepPng ? "png" : "jpg";
       const path = await photoPath(eventId, "partners", ext);
-      const { error: upErr } = await supabase.storage
-        .from("wedding-photos")
-        .upload(path, payload, {
-          contentType: keepPng ? "image/png" : "image/jpeg",
-          upsert: false,
-        });
+      const { error: upErr } = await supabase.storage.from("wedding-photos").upload(path, payload, {
+        contentType: keepPng ? "image/png" : "image/jpeg",
+        upsert: false,
+      });
       if (upErr) throw upErr;
       const { data: signed, error: sErr } = await supabase.storage
         .from("wedding-photos")
@@ -128,6 +131,7 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
     } catch (err) {
       console.error("[partner logo]", err);
       setError(friendlyUploadError(err));
+      throw err;
     } finally {
       setBusyId(null);
       if (fileRef.current) fileRef.current.value = "";
@@ -249,7 +253,11 @@ export function EntrepriseSheet({ open, kind, onOpenChange, couple, persist, eve
                 <div className="flex items-center gap-3">
                   <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-v3-border-soft bg-white">
                     {p.logoUrl ? (
-                      <img src={p.logoUrl} alt="" className="max-h-full max-w-full object-contain" />
+                      <img
+                        src={p.logoUrl}
+                        alt=""
+                        className="max-h-full max-w-full object-contain"
+                      />
                     ) : (
                       <ImagePlus size={20} className="text-v3-muted" aria-hidden="true" />
                     )}

@@ -26,6 +26,7 @@ import {
   type OpeningChange,
 } from "@/components/public/opening/config";
 import { useWedding, type Couple } from "@/lib/wedding-store";
+import { useAutosaveContext } from "@/lib/autosave-context";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 import { OpeningModelThumbnail, previewPhotoFor } from "./OpeningModelThumbnail";
 
@@ -96,6 +97,11 @@ export function SplashSheet({
   const modelColor = opening.color || theme.accent;
   /** Every write goes through the shared patch builder (no stray side effects). */
   const patchOpening = (change: OpeningChange) => onPatch(openingPatch(couple, change));
+  // Après un envoi de photo, la page a pu changer (texte, couleur) : le patch
+  // part de son état le plus récent, pas de celui du début de l'envoi.
+  const coupleRef = useRef(couple);
+  coupleRef.current = couple;
+  const { track } = useAutosaveContext();
 
   const enabled = opening.enabled;
   const bgMode = opening.bgMode;
@@ -114,7 +120,9 @@ export function SplashSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const handleFile = async (file: File) => {
+  const handleFile = (file: File) => track(uploadOpeningPhoto(file));
+
+  const uploadOpeningPhoto = async (file: File) => {
     if (!eventId) {
       setError("Terminez d'abord votre profil pour ajouter une image.");
       return;
@@ -123,7 +131,8 @@ export function SplashSheet({
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
       setError(authMsg);
-      return;
+      // Échec signalé à l\'enregistrement : la sortie de l\'éditeur le dira.
+      throw new Error(authMsg);
     }
     const nameLower = file.name.toLowerCase();
     if (
@@ -158,10 +167,11 @@ export function SplashSheet({
         .from("wedding-photos")
         .createSignedUrl(path, SIGNED_URL_EXPIRY);
       if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
-      patchOpening({ photoUrl: signed.signedUrl });
+      onPatch(openingPatch(coupleRef.current, { photoUrl: signed.signedUrl }));
     } catch (err) {
       console.error("[splash upload]", err);
       setError(friendlyUploadError(err));
+      throw err;
     } finally {
       setUploading(false);
       if (galleryInputRef.current) galleryInputRef.current.value = "";

@@ -168,14 +168,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const goTo = useCallback(
     (page: "programme" | "livre-or") => {
       if (!eventId) return;
-      void flush().finally(() =>
-        navigate({
-          to: `/app/e/$id/${page}` as "/app/e/$id/programme",
-          params: { id: eventId },
-        }),
-      );
+      // La sortie de l'éditeur enregistre d'abord ce qui attend (voir la page).
+      void navigate({
+        to: `/app/e/$id/${page}` as "/app/e/$id/programme",
+        params: { id: eventId },
+      });
     },
-    [eventId, flush, navigate],
+    [eventId, navigate],
   );
 
   /** Ouvre ce que l'utilisateur a demandé : une feuille, un onglet ou une page. */
@@ -1022,7 +1021,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         currentUrl={couple.heroImageUrl}
         onUploaded={async (url) => {
           persist({ heroImageUrl: url });
-          await flush();
+          if (!(await flush())) {
+            throw new Error("La photo est envoyée mais pas encore enregistrée sur votre page.");
+          }
         }}
         onRemove={() => persist({ heroImageUrl: "" })}
       />

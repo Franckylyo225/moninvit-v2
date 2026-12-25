@@ -83,6 +83,8 @@ export interface WriteResult {
 }
 
 const resultat = (n: number): WriteResult => ({ ok: n > 0, affected: n });
+/** Rien à écrire (champs inconnus ou protégés) : ce n'est pas un échec. */
+const rienAEcrire = (): WriteResult => ({ ok: true, affected: 0 });
 
 /* ================================================================ mariages === */
 
@@ -133,10 +135,19 @@ export async function updateOwnWedding(
   patch: Record<string, Json>,
 ) {
   const values = sanitizePatch(events, patch, COLONNES_SERVEUR);
+  // Rien d'inscriptible : un succès seulement si l'événement est bien à lui.
+  const rienSiAVous = async () => {
+    const [own] = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .limit(1);
+    return own ? rienAEcrire() : resultat(0);
+  };
   // Seule exception : retirer sa page de la ligne. Les droits achetés restent
   // sur l'événement, la remise en ligne repasse par le serveur.
   if (patch.is_published === false) values.isPublished = false;
-  if (!Object.keys(values).length) return resultat(0);
+  if (!Object.keys(values).length) return rienSiAVous();
   // La famille fixe la grille de prix. Une fois une offre acquise, en changer
   // reviendrait à payer le prix d'une famille et publier dans une autre.
   if ("family" in values) {
@@ -146,7 +157,7 @@ export async function updateOwnWedding(
       .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
       .limit(1);
     if (row?.tier) delete values.family;
-    if (!Object.keys(values).length) return resultat(0);
+    if (!Object.keys(values).length) return rienSiAVous();
   }
   // Intervenants, avantages et partenaires : réservés aux événements
   // d'entreprise Premium. Le refus est ici, pas seulement dans l'interface.
@@ -445,9 +456,16 @@ export async function createOwnStoryStep(userId: string, eventId: string, sortOr
     .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
     .limit(1);
   if (!owned) return { step: null };
+  // Le rang suit le dernier existant : après une suppression, le nombre
+  // d'étapes ne donne plus un rang libre.
+  void sortOrder;
   const [created] = await db
     .insert(storySteps)
-    .values({ eventId, title: "", sortOrder } as never)
+    .values({
+      eventId,
+      title: "",
+      sortOrder: sql`(select coalesce(max(${storySteps.sortOrder}), -1) + 1 from ${storySteps} where ${storySteps.eventId} = ${eventId})`,
+    } as never)
     .returning({ id: storySteps.id });
   return { step: { id: created.id } };
 }
@@ -458,7 +476,14 @@ export async function updateOwnStoryStep(
   patch: Record<string, Json>,
 ) {
   const values = sanitizePatch(storySteps, patch, ["id", "event_id", "created_at"]);
-  if (!Object.keys(values).length) return resultat(0);
+  if (!Object.keys(values).length) {
+    const [own] = await db
+      .select({ id: storySteps.id })
+      .from(storySteps)
+      .where(and(eq(storySteps.id, stepId), inArray(storySteps.eventId, ownedWeddings(userId))))
+      .limit(1);
+    return own ? rienAEcrire() : resultat(0);
+  }
   const rows = await db
     .update(storySteps)
     .set(values as never)
@@ -484,7 +509,26 @@ export async function deleteOwnStoryStep(userId: string, stepId: string) {
  */
 export async function reorderOwnStorySteps(userId: string, stepIds: string[]) {
   if (!stepIds.length) return resultat(0);
+  if (new Set(stepIds).size !== stepIds.length) {
+    throw new Error("La frise a changé entre-temps. Rechargez la page.");
+  }
   return db.transaction(async (tx) => {
+    // La liste doit être exactement la frise d'un seul événement à lui : ni
+    // une partie, ni des étapes d'un autre.
+    const [first] = await tx
+      .select({ eventId: storySteps.eventId })
+      .from(storySteps)
+      .where(and(eq(storySteps.id, stepIds[0]), inArray(storySteps.eventId, ownedWeddings(userId))))
+      .limit(1);
+    if (!first) throw new Error("La frise a changé entre-temps. Rechargez la page.");
+    const all = await tx
+      .select({ id: storySteps.id })
+      .from(storySteps)
+      .where(eq(storySteps.eventId, first.eventId));
+    const wanted = new Set(stepIds);
+    if (all.length !== wanted.size || all.some((r) => !wanted.has(r.id))) {
+      throw new Error("La frise a changé entre-temps. Rechargez la page.");
+    }
     let n = 0;
     for (const [index, id] of stepIds.entries()) {
       const rows = await tx
@@ -494,6 +538,9 @@ export async function reorderOwnStorySteps(userId: string, stepIds: string[]) {
         .returning({ id: storySteps.id });
       n += rows.length;
     }
+    // Une étape absente ou d'un autre compte : tout est annulé, l'ordre reste
+    // celui d'avant plutôt qu'un ordre à moitié appliqué.
+    if (n !== stepIds.length) throw new Error("La frise a changé entre-temps. Rechargez la page.");
     return resultat(n);
   });
 }

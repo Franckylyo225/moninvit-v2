@@ -7,8 +7,8 @@ import {
   createOwnStoryStepFn,
   deleteOwnStoryStepFn,
   reorderOwnStoryStepsFn,
-  saveOwnStoryStep,
 } from "@/lib/dashboard.functions";
+import { useAutosaveContext } from "@/lib/autosave-context";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Loader2, Plus, Trash2, ImageIcon, ChevronDown, ArrowUp, ArrowDown } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
@@ -52,6 +52,19 @@ export function StorySheet({
   family = "mariage",
 }: StorySheetProps) {
   const { updateCouple } = useWedding();
+  const { persistStoryStep, dropStoryStep, restoreStoryStep, track } = useAutosaveContext();
+  // Ajouts, suppressions et déplacements partent un par un, dans l'ordre, et
+  // la sortie de l'éditeur les attend.
+  const structChain = useRef<Promise<unknown>>(Promise.resolve());
+  // Une opération à la fois : les boutons d'ordre et de suppression attendent
+  // la réponse, pour qu'un retour en arrière ne défasse pas l'opération suivante.
+  const [structBusy, setStructBusy] = useState(0);
+  const serial = <T,>(fn: () => Promise<T>): Promise<T> => {
+    setStructBusy((n) => n + 1);
+    const run = structChain.current.then(fn, fn).finally(() => setStructBusy((n) => n - 1));
+    structChain.current = run.catch(() => undefined);
+    return track(run);
+  };
   const enabled = couple.storyEnabled ?? true;
   const steps = couple.storySteps ?? [];
   const layout: StoryLayout = couple.storyLayout ?? "left";
@@ -94,14 +107,14 @@ export function StorySheet({
     setAdding(true);
     let nouvelId: string;
     try {
-      const res = await createOwnStoryStepFn({
-        data: { eventId, sortOrder: stepsRef.current.length },
+      const res = await serial(async () => {
+        const r = await createOwnStoryStepFn({
+          data: { eventId, sortOrder: stepsRef.current.length },
+        });
+        if (!r.step) throw new Error("Étape non créée");
+        return r;
       });
-      if (!res.step) {
-        setError("Impossible d'ajouter l'étape.");
-        return;
-      }
-      nouvelId = res.step.id;
+      nouvelId = res.step!.id;
     } catch {
       setError("Impossible d'ajouter l'étape.");
       return;
@@ -124,34 +137,36 @@ export function StorySheet({
     if (patch.title !== undefined) row.title = patch.title ?? "";
     if (patch.text !== undefined) row.text = patch.text || null;
     if (patch.photoUrl !== undefined) row.photo_url = patch.photoUrl || null;
-    if (Object.keys(row).length === 0) return;
-    void (async () => {
-      try {
-        const res = await saveOwnStoryStep({ data: { stepId: id, patch: row } });
-        if (!res.ok) {
-          setError("Enregistrement de l'étape impossible.");
-          return;
-        }
-        setError(null);
-      } catch {
-        setError("Enregistrement de l'étape impossible. Vérifiez votre connexion.");
-      }
-    })();
+    // Fusionné avec les frappes suivantes et envoyé avec le reste de la page :
+    // un échec s'affiche dans l'état d'enregistrement et retient la sortie.
+    persistStoryStep(id, row);
   };
 
   const deleteStep = async (id: string) => {
-    const before = stepsRef.current;
-    setSteps(before.filter((s) => s.id !== id));
+    const index = stepsRef.current.findIndex((s) => s.id === id);
+    const removed = stepsRef.current[index];
+    if (!removed) return;
+    setSteps(stepsRef.current.filter((s) => s.id !== id));
     setConfirmId(null);
+    const pendingRow = dropStoryStep(id);
     try {
-      await deleteOwnStoryStepFn({ data: { stepId: id } });
+      await serial(async () => {
+        const r = await deleteOwnStoryStepFn({ data: { stepId: id } });
+        if (!r.ok) throw new Error("Étape non supprimée");
+      });
     } catch {
-      setSteps(before);
+      // L'étape revient à sa place, avec ses changements pas encore partis ;
+      // les autres étapes gardent ce qui a été modifié entre-temps.
+      const cur = stepsRef.current.filter((s) => s.id !== id);
+      cur.splice(Math.min(index, cur.length), 0, removed);
+      setSteps(cur);
+      restoreStoryStep(id, pendingRow);
       setError("Suppression impossible. Vérifiez votre connexion.");
     }
   };
 
   const moveStep = async (index: number, dir: -1 | 1) => {
+    const beforeOrder = stepsRef.current.map((s) => s.id);
     const next = [...stepsRef.current];
     const target = index + dir;
     if (target < 0 || target >= next.length) return;
@@ -160,7 +175,21 @@ export function StorySheet({
     // Le nouvel ordre part d'un bloc : le serveur numérote les rangs dans une
     // transaction, là où une mise à jour par étape pouvait s'interrompre à
     // mi-parcours et laisser deux étapes au même rang.
-    await reorderOwnStoryStepsFn({ data: { stepIds: next.map((s) => s.id) } });
+    const ids = next.map((s) => s.id);
+    try {
+      await serial(async () => {
+        const r = await reorderOwnStoryStepsFn({ data: { stepIds: ids } });
+        if (!r.ok) throw new Error("Ordre non enregistré");
+      });
+    } catch {
+      // Seul l'ordre revient en arrière : le contenu modifié entre-temps reste.
+      const rank = (id: string) => {
+        const i = beforeOrder.indexOf(id);
+        return i === -1 ? beforeOrder.length : i;
+      };
+      setSteps([...stepsRef.current].sort((x, y) => rank(x.id) - rank(y.id)));
+      setError("Le nouvel ordre n'a pas pu être enregistré. Vérifiez votre connexion.");
+    }
   };
 
   const pickPhoto = (stepId: string) => {
@@ -168,14 +197,17 @@ export function StorySheet({
     fileRef.current?.click();
   };
 
-  const handleFile = async (file: File) => {
+  const handleFile = (file: File) => track(uploadStepPhoto(file));
+
+  const uploadStepPhoto = async (file: File) => {
     const stepId = targetStep.current;
     if (!stepId || !eventId) return;
     setError(null);
     const authMsg = await ensureAuthOrMessage();
     if (authMsg) {
       setError(authMsg);
-      return;
+      // Échec signalé à l\'enregistrement : la sortie de l\'éditeur le dira.
+      throw new Error(authMsg);
     }
     setBusyId(stepId);
     try {
@@ -202,6 +234,7 @@ export function StorySheet({
       updateStep(stepId, { photoUrl: signed.signedUrl });
     } catch (err) {
       setError(friendlyUploadError(err));
+      throw err;
     } finally {
       setBusyId(null);
       targetStep.current = null;
@@ -536,6 +569,7 @@ export function StorySheet({
                               <button
                                 type="button"
                                 onClick={() => void deleteStep(step.id)}
+                                disabled={structBusy > 0}
                                 className="h-11 rounded-pilule bg-[#B42318] px-4 text-[13px] font-bold text-white"
                               >
                                 Supprimer
@@ -547,7 +581,7 @@ export function StorySheet({
                                 type="button"
                                 aria-label="Monter cette étape"
                                 onClick={() => void moveStep(i, -1)}
-                                disabled={i === 0}
+                                disabled={i === 0 || structBusy > 0}
                                 className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-30"
                               >
                                 <ArrowUp className="size-4" />
@@ -556,7 +590,7 @@ export function StorySheet({
                                 type="button"
                                 aria-label="Descendre cette étape"
                                 onClick={() => void moveStep(i, 1)}
-                                disabled={i === steps.length - 1}
+                                disabled={i === steps.length - 1 || structBusy > 0}
                                 className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-30"
                               >
                                 <ArrowDown className="size-4" />
@@ -585,7 +619,7 @@ export function StorySheet({
                   <button
                     key={t}
                     type="button"
-                    disabled={adding}
+                    disabled={adding || structBusy > 0}
                     onClick={() => void addStep(t)}
                     className="inline-flex h-11 items-center gap-1 rounded-pilule border border-v3-border-soft bg-white px-3.5 text-[13px] font-semibold transition active:scale-[0.97] disabled:opacity-50"
                   >
@@ -598,7 +632,7 @@ export function StorySheet({
             <button
               type="button"
               onClick={() => void addStep()}
-              disabled={adding}
+              disabled={adding || structBusy > 0}
               className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-pilule border-[1.5px] border-dashed border-v3-ink/30 text-[14px] font-bold transition active:scale-[0.98] disabled:opacity-50"
             >
               {adding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}

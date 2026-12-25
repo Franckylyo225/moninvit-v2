@@ -8,6 +8,7 @@ import { Camera, Crop, ImageIcon, Loader2, RotateCw, Trash2 } from "lucide-react
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 import { v3Primary, v3Secondary } from "@/components/app/v3-form";
 import { cn } from "@/lib/utils";
+import { useAutosaveContext } from "@/lib/autosave-context";
 
 interface HeroPhotoSheetProps {
   open: boolean;
@@ -44,6 +45,7 @@ export function HeroPhotoSheet({
   const [error, setError] = useState<string | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const { track } = useAutosaveContext();
 
   // Track the current object URL so we can revoke it and free memory —
   // critical on low-RAM Android (Tecno / Itel) where large data URLs OOM.
@@ -161,48 +163,57 @@ export function HeroPhotoSheet({
   const handleConfirm = async () => {
     if (!imageSrc || !croppedArea || !eventId) return;
     setError(null);
-    const authMsg = await ensureAuthOrMessage();
-    if (authMsg) {
-      setError(authMsg);
-      return;
-    }
-    setStep("uploading");
+    let authMsg: string | null = null;
     try {
-      // 1. Render cropped canvas (JPEG — universally supported on Android/iOS)
-      const blob = await renderCroppedBlob(imageSrc, croppedArea, rotation);
-      // 2. Compress (best-effort — fall back to original if it fails)
-      let toUpload: Blob = blob;
-      try {
-        toUpload = await imageCompression(new File([blob], "hero.jpg", { type: "image/jpeg" }), {
-          maxSizeMB: 1.5,
-          maxWidthOrHeight: 2000,
-          useWebWorker: true,
-          fileType: "image/jpeg",
-        });
-      } catch (compErr) {
-        console.warn("[hero] compression failed, uploading original", compErr);
-      }
-      // 3. Upload
-      const path = await photoPath(eventId, "hero");
-      const { error: upErr } = await supabase.storage
-        .from("wedding-photos")
-        .upload(path, toUpload, { contentType: "image/jpeg", upsert: false });
-      if (upErr) throw upErr;
-
-      // 4. Signed URL (10 years)
-      const { data: signed, error: sErr } = await supabase.storage
-        .from("wedding-photos")
-        .createSignedUrl(path, SIGNED_URL_EXPIRY);
-      if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
-
-      await onUploaded(signed.signedUrl);
+      // L'envoi est suivi dès la vérification de connexion (la sortie de
+      // l'éditeur l'attend) ; l'enregistrement qui suit (`onUploaded`) attend
+      // la file, il reste donc en dehors.
+      const url = await track(
+        (async () => {
+          authMsg = await ensureAuthOrMessage();
+          if (authMsg) throw new Error(authMsg);
+          setStep("uploading");
+          return uploadCropped(imageSrc, croppedArea, eventId);
+        })(),
+      );
+      await onUploaded(url);
       reset();
       onOpenChange(false);
     } catch (err) {
       console.error("[hero upload]", err);
-      setError(friendlyUploadError(err));
+      setError(authMsg ?? friendlyUploadError(err));
       setStep("crop");
     }
+  };
+
+  const uploadCropped = async (imageSrc: string, croppedArea: Area, eventId: string) => {
+    // 1. Render cropped canvas (JPEG — universally supported on Android/iOS)
+    const blob = await renderCroppedBlob(imageSrc, croppedArea, rotation);
+    // 2. Compress (best-effort — fall back to original if it fails)
+    let toUpload: Blob = blob;
+    try {
+      toUpload = await imageCompression(new File([blob], "hero.jpg", { type: "image/jpeg" }), {
+        maxSizeMB: 1.5,
+        maxWidthOrHeight: 2000,
+        useWebWorker: true,
+        fileType: "image/jpeg",
+      });
+    } catch (compErr) {
+      console.warn("[hero] compression failed, uploading original", compErr);
+    }
+    // 3. Upload
+    const path = await photoPath(eventId, "hero");
+    const { error: upErr } = await supabase.storage
+      .from("wedding-photos")
+      .upload(path, toUpload, { contentType: "image/jpeg", upsert: false });
+    if (upErr) throw upErr;
+
+    // 4. Signed URL (10 years)
+    const { data: signed, error: sErr } = await supabase.storage
+      .from("wedding-photos")
+      .createSignedUrl(path, SIGNED_URL_EXPIRY);
+    if (sErr || !signed?.signedUrl) throw sErr ?? new Error("URL introuvable");
+    return signed.signedUrl;
   };
 
   const busy = loadingCurrent;

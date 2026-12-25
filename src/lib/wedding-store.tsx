@@ -753,7 +753,7 @@ function rowToCouple(w: WeddingRow): Couple {
   };
 }
 
-function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
+export function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
   const r: Record<string, unknown> = {};
   if (p.partner1Name !== undefined) r.partner1_name = p.partner1Name;
   if (p.partner2Name !== undefined) r.partner2_name = p.partner2Name;
@@ -1180,9 +1180,11 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       // La file garde l'ordre des enregistrements : deux frappes successives
       // ne doivent pas arriver à l'envers.
       const save = coupleSaveQueue.current.then(() =>
-        saveOwnWedding({ data: { eventId, patch: row as Record<string, unknown> } }).then(
-          () => undefined,
-        ),
+        saveOwnWedding({ data: { eventId, patch: row as Record<string, unknown> } }).then((res) => {
+          // Le serveur répond sans erreur quand aucune ligne n'a bougé
+          // (événement introuvable, session d'un autre compte) : c'est un échec.
+          if (!res?.ok) throw new Error("Modification non enregistrée");
+        }),
       );
       coupleSaveQueue.current = save.catch(() => undefined);
       await save;
