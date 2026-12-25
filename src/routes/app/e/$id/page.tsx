@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -33,6 +33,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useEditorEvent } from "@/lib/event-editor-context";
+import { buildPageModel, type OfferView } from "@/lib/page-model";
+import { premiumItemsInUse } from "@/lib/offers";
+import { OfferPreviewBar } from "@/components/editor/OfferPreviewBar";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
 export const Route = createFileRoute("/app/e/$id/page")({
@@ -82,18 +85,46 @@ function PageEditor() {
   const { id } = Route.useParams();
   const { edit, sheet } = Route.useSearch();
   const navigate = useNavigate();
-  const { reload } = useEditorEvent();
+  const { reload, event, themes, standardView } = useEditorEvent();
   const { couple, ceremonies, eventId } = useWedding();
   const { status, flush, retry, hasUnsaved, discard, resume, lastFailure, acknowledgeFailure } =
     useAutosaveContext();
-  const resolved = useResolvedTheme(couple);
   const [visitorView, setVisitorView] = useState(false);
+  // Aperçu plein écran : la page telle qu'elle sera publiée en Standard ou en
+  // Premium, avec le même calcul que le serveur (voir `page-model`).
+  const offer = useMemo<OfferView>(() => {
+    const premium = new Set(standardView.premiumThemes);
+    return {
+      tier: event.tier,
+      isPremiumTheme: (t) => premium.has(t),
+      fallbackTheme: standardView.fallbackTheme,
+    };
+  }, [event.tier, standardView]);
+  const premiumInUse = useMemo(
+    () =>
+      premiumItemsInUse({ ...couple, family: event.family }, offer.isPremiumTheme, {
+        storySteps: couple.storySteps?.length ?? 0,
+      }),
+    [couple, offer, event.family],
+  );
+  // La barre de comparaison ne sert que s'il y a une différence à montrer ; la
+  // vue Standard, elle, est toujours calculée comme le serveur la publiera.
+  const canCompare = event.tier !== "premium" && premiumInUse.length > 0;
+  const [offerView, setOfferView] = useState<"standard" | "premium">(
+    event.tier === "standard" ? "standard" : "premium",
+  );
+  const showStandard = visitorView && event.tier !== "premium" && offerView === "standard";
+  const model = useMemo(
+    () => buildPageModel(couple, ceremonies, showStandard ? { offer } : {}),
+    [couple, ceremonies, showStandard, offer],
+  );
+  const resolved = useResolvedTheme(model.couple);
   const [request, setRequest] = useState<EditorRequest | null>(null);
   const [leaving, setLeaving] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const mode: "preview" | "edit" = edit ? "edit" : "preview";
-  const coupleTheme = { ...couple, accent: resolved.accent };
+  const coupleTheme = { ...model.couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
   const title =
     couple.partner1Name && couple.partner2Name
@@ -147,6 +178,19 @@ function PageEditor() {
     wasEditing.current = mode === "edit";
   }, [mode, reload, resume]);
 
+  // Sortie directe vers une autre page (le programme, par exemple) : les écrans
+  // en cache y sont rafraîchis aussi.
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(
+    () => () => {
+      if (wasEditing.current && !skipReload.current && navigator.onLine !== false) {
+        reloadRef.current();
+      }
+    },
+    [],
+  );
+
   const ask = useCallback(
     (target: string) => setRequest((r) => ({ target, n: (r?.n ?? 0) + 1 })),
     [],
@@ -173,13 +217,16 @@ function PageEditor() {
     <>
       <Template
         couple={coupleTheme}
-        ceremonies={ceremonies}
+        ceremonies={model.ceremonies}
         rsvpSlot={
-          <TemplateRsvpForm
-            theme={coupleTheme.theme}
-            eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
-            ceremonies={ceremonies}
-          />
+          // Réponses en ligne désactivées : les invités n'ont pas de formulaire.
+          visitorView && !couple.rsvpEnabled ? null : (
+            <TemplateRsvpForm
+              theme={coupleTheme.theme}
+              eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
+              ceremonies={model.ceremonies}
+            />
+          )
         }
       />
       {coupleTheme.particleEffectSlug ? (
@@ -203,8 +250,20 @@ function PageEditor() {
 
   if (visitorView) {
     return (
-      <ThemeRoot couple={couple} className="fixed inset-0 z-[60] overflow-y-auto">
+      <ThemeRoot couple={model.couple} className="fixed inset-0 z-[60] overflow-y-auto">
         {invitation}
+        {canCompare && (
+          <OfferPreviewBar
+            view={offerView}
+            onChange={setOfferView}
+            hidden={premiumInUse}
+            themeSwap={
+              showStandard && model.couple.theme !== couple.theme
+                ? (themes.find((t) => t.id === model.couple.theme)?.name ?? null)
+                : null
+            }
+          />
+        )}
         <button
           type="button"
           onClick={() => setVisitorView(false)}
@@ -298,7 +357,7 @@ function PageEditor() {
           style={{ boxShadow: "0 0 0 1px #EEE8E3, 0 20px 40px rgba(22,17,15,.08)" }}
         >
           <ThemeRoot
-            couple={couple}
+            couple={model.couple}
             className={cn(mode === "edit" && "[&_[data-editable]]:preview-editable")}
           >
             {invitation}
@@ -408,7 +467,7 @@ function UnsavedDialog({
         </AlertDialogTitle>
         <AlertDialogDescription className="text-[14px] leading-relaxed text-v3-muted">
           {kind === "operation"
-            ? "L'envoi d'une photo ou un changement d'ordre n'a pas pu être enregistré. Restez dans l'éditeur pour le refaire, ou quittez sans."
+            ? "Une photo, la date, une étape du programme ou un changement d'ordre n'a pas pu être enregistré. Restez dans l'éditeur pour le refaire, ou quittez sans."
             : "Vos dernières modifications n'ont pas pu être enregistrées. Vérifiez votre connexion, puis réessayez. Si vous quittez maintenant, elles seront perdues."}
         </AlertDialogDescription>
         <div>

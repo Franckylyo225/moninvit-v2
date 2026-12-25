@@ -7,6 +7,8 @@ export interface EventEditorContext {
   event: EditorEvent;
   ceremonies: EditorCeremony[];
   themes: EditorTheme[];
+  /** Ce que devient la page en Standard : thèmes Premium, et thème de remplacement. */
+  standardView: { premiumThemes: string[]; fallbackTheme: string | null };
   reload: () => void;
 }
 

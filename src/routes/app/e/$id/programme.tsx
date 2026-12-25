@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { ChevronRight, Clock, Eye, ListOrdered, MapPin, Plus } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import type { EditorCeremony } from "@/lib/event.functions";
-import { useWedding } from "@/lib/wedding-store";
+import { compareCeremonies, readProgram, useWedding, type Ceremony } from "@/lib/wedding-store";
 import { BackLink } from "@/components/app/back-link";
 import { StepSheet, stepWord } from "@/components/app/StepSheet";
 
@@ -26,14 +26,16 @@ const TAG: Record<string, { bg: string; text: string }> = {
 
 type Step = EditorCeremony & { program?: unknown; status?: string };
 
-/** Ordre de la page publique : date, puis heure de début. */
+/** Ordre de la page publique : le même calcul (voir `compareCeremonies`). */
 function chronological(a: Step, b: Step) {
-  const da = a.date || "9999-12-31";
-  const db = b.date || "9999-12-31";
-  if (da !== db) return da < db ? -1 : 1;
-  const ta = a.timeStart || "99:99";
-  const tb = b.timeStart || "99:99";
-  return ta < tb ? -1 : ta > tb ? 1 : 0;
+  const read = (c: Step) =>
+    ({
+      ...c,
+      date: c.date ?? "",
+      timeStart: c.timeStart ?? "",
+      program: readProgram(c.program),
+    }) as unknown as Ceremony;
+  return compareCeremonies(read(a), read(b));
 }
 
 function ProgrammePage() {

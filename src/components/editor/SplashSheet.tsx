@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +26,7 @@ import {
   type OpeningChange,
 } from "@/components/public/opening/config";
 import { useWedding, type Couple } from "@/lib/wedding-store";
+import { buildPageModel } from "@/lib/page-model";
 import { useAutosaveContext } from "@/lib/autosave-context";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 import { OpeningModelThumbnail, previewPhotoFor } from "./OpeningModelThumbnail";
@@ -67,6 +68,8 @@ export function SplashSheet({
   family,
 }: Props) {
   const { ceremonies } = useWedding();
+  // Mêmes date et contenus que la page publique (voir `page-model`).
+  const shown = useMemo(() => buildPageModel(couple, ceremonies), [couple, ceremonies]);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -207,7 +210,7 @@ export function SplashSheet({
       >
         <OpeningModelThumbnail
           model={m.id}
-          couple={couple}
+          couple={shown.couple}
           theme={theme}
           family={family}
           ceremonies={ceremonies}
@@ -648,12 +651,12 @@ export function SplashSheet({
                   photoUrl: previewPhotoFor(previewModel ?? model, couple),
                 }}
                 family={family}
-                couple={couple}
+                couple={shown.couple}
                 ceremonies={ceremonies}
                 samplePhotos
                 partner1Name={couple.partner1Name}
                 partner2Name={couple.partner2Name}
-                eventDate={couple.eventDate}
+                eventDate={shown.couple.eventDate}
                 city={couple.city}
                 theme={theme}
                 onDone={() => setPreview(false)}

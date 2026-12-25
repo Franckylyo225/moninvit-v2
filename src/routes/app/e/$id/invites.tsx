@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { guestsQuery, useInvalidateEvent } from "@/lib/event-queries";
 import { Bone, GuestListSkeleton } from "@/components/app/skeletons";
 import { Search, Plus, Users, Settings2, ChevronRight } from "lucide-react";
+import { useWedding } from "@/lib/wedding-store";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { deleteGuest } from "@/lib/event.functions";
 import type { Guest, RsvpRow } from "@/lib/event.functions";
@@ -57,6 +58,7 @@ function avatarColor(name: string): string {
 
 function InvitesPage() {
   const { event, ceremonies, reload } = useEditorEvent();
+  const { eventId: storeEventId, refreshActiveWedding } = useWedding();
   const { id } = Route.useParams();
 
   const guestsData = useQuery(guestsQuery(id));
@@ -542,7 +544,11 @@ function InvitesPage() {
         event={event}
         confirmedSeats={stats.totalHeads}
         sampleGuestName={guests[0]?.name}
-        onSaved={() => reload()}
+        onSaved={() => {
+          reload();
+          // L'aperçu de la page lit l'événement en mémoire : il suit aussi.
+          if (storeEventId === event.id) refreshActiveWedding();
+        }}
       />
 
       <RelanceSheet

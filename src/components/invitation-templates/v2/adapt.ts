@@ -141,7 +141,11 @@ function reformat(value: string, key: string, from: When, to: When): string | nu
   const ordered = pref
     ? [...FORMATS.filter((f) => f[0] === pref), ...FORMATS.filter((f) => f[0] !== pref)]
     : FORMATS;
-  for (const [, fn] of ordered) if (fn(from) === value) return fn(to);
+  for (const [kind, fn] of ordered) {
+    if (fn(from) !== value) continue;
+    // Pas d'heure saisie : la place reste vide, plutôt qu'un midi inventé.
+    return kind === "t" && Number.isNaN(to.hh) ? "" : fn(to);
+  }
   return null;
 }
 
@@ -164,11 +168,13 @@ function walk(v: any, key: string, from: When | null, to: When | null): any {
 export function adaptSample(
   sample: Record<string, any> | undefined,
   realISO: string,
+  /** Faux : l'heure de `realISO` n'est qu'un repère, aucune n'est affichée. */
+  hasTime = true,
 ): Record<string, any> {
   if (!sample) return {};
   const from = whenOf(sample.dateISO);
   const to = whenOf(realISO);
-  return walk(sample, "", from, to);
+  return walk(sample, "", from, to && !hasTime ? { ...to, hh: NaN } : to);
 }
 
 /** Fusion sur deux niveaux : un objet de la maquette (hero, cer…) garde ses clés non fournies. */

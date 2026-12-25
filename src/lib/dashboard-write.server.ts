@@ -43,6 +43,95 @@ const {
   profiles,
 } = schema;
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** "AAAA-MM-JJ", ou null pour une date vide. */
+const day = (v: unknown): string | null =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+
+/**
+ * La date principale de la page a changé : les étapes prévues ce jour-là la
+ * suivent (une dot la veille garde sa date). Sans aucune date avant, la seule
+ * étape du programme, si elle n'a pas de date, prend la nouvelle. Même règle
+ * que `followMainDateInList` (aperçu de l'éditeur).
+ */
+async function followMainDate(tx: Tx, eventId: string, saved: string | null, after: string | null) {
+  // Sans date enregistrée, la page affiche celle de la première étape datée
+  // (voir `mainDate`) : c'est elle qui change.
+  let before = saved;
+  if (!before) {
+    const [first] = await tx
+      .select({ date: ceremonies.date })
+      .from(ceremonies)
+      .where(
+        and(
+          eq(ceremonies.eventId, eventId),
+          eq(ceremonies.status, "publiée"),
+          sql`${ceremonies.date} is not null`,
+        ),
+      )
+      .orderBy(ceremonies.date)
+      .limit(1);
+    before = day(first?.date);
+  }
+  if (before === after) return;
+  if (before) {
+    await tx
+      .update(ceremonies)
+      .set({ date: after } as never)
+      .where(and(eq(ceremonies.eventId, eventId), eq(ceremonies.date, before)));
+    return;
+  }
+  if (!after) return;
+  const rows = await tx
+    .select({ id: ceremonies.id, date: ceremonies.date })
+    .from(ceremonies)
+    .where(eq(ceremonies.eventId, eventId))
+    .limit(2);
+  if (rows.length === 1 && !rows[0].date) {
+    await tx
+      .update(ceremonies)
+      .set({ date: after } as never)
+      .where(and(eq(ceremonies.id, rows[0].id), eq(ceremonies.eventId, eventId)));
+  }
+}
+
+/** Les dates des étapes annoncées aux invités (jamais un brouillon). */
+async function publishedDates(tx: Tx, eventId: string) {
+  const rows = await tx
+    .select({ id: ceremonies.id, date: ceremonies.date })
+    .from(ceremonies)
+    .where(and(eq(ceremonies.eventId, eventId), eq(ceremonies.status, "publiée")));
+  return new Map(rows.map((r) => [r.id, day(r.date)]));
+}
+
+/**
+ * Une étape a été créée ou modifiée. Seules les étapes publiées comptent :
+ * - la page a une date : elle suit l'étape si c'était la seule de ce jour-là ;
+ * - la page n'en a pas : la toute première date annoncée devient la sienne.
+ * Une date effacée ne vide jamais la date de la page.
+ */
+async function mainDateFollowsStep(
+  tx: Tx,
+  eventId: string,
+  stepId: string,
+  eventDate: string | null,
+  before: Map<string, string | null>,
+) {
+  const after = (await publishedDates(tx, eventId)).get(stepId);
+  if (!after) return;
+  const others = [...before].filter(([id, d]) => id !== stepId && d);
+  const old = before.get(stepId) ?? null;
+  const follows = eventDate
+    ? old === eventDate && old !== after && !others.some(([, d]) => d === eventDate)
+    : !old && others.length === 0;
+  if (!follows) return;
+  await tx
+    .update(events)
+    .set({ eventDate: after } as never)
+    .where(eq(events.id, eventId));
+}
+
 /** Les mariages de l'utilisateur, comme sous-requête réutilisable. */
 const ownedWeddings = (userId: string) =>
   db.select({ id: events.id }).from(events).where(eq(events.ownerId, userId));
@@ -178,10 +267,31 @@ export async function updateOwnWedding(
   // `updated_at` était entretenu par un déclencheur sur Supabase ; il n'existe
   // pas sur Neon, donc on le pose ici.
   values.updatedAt = sql`now()`;
+  const own = and(eq(events.id, eventId), eq(events.ownerId, userId));
+  // La date principale change : les étapes de ce jour-là la suivent, dans la
+  // même transaction.
+  if ("eventDate" in values) {
+    return db.transaction(async (tx) => {
+      const [cur] = await tx
+        .select({ d: events.eventDate })
+        .from(events)
+        .where(own)
+        .for("update")
+        .limit(1);
+      if (!cur) return resultat(0);
+      const rows = await tx
+        .update(events)
+        .set(values as never)
+        .where(own)
+        .returning({ id: events.id });
+      await followMainDate(tx, eventId, day(cur.d), day(values.eventDate));
+      return resultat(rows.length);
+    });
+  }
   const rows = await db
     .update(events)
     .set(values as never)
-    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .where(own)
     .returning({ id: events.id });
   return resultat(rows.length);
 }
@@ -330,18 +440,23 @@ export async function createOwnCeremony(
   eventId: string,
   row: Record<string, Json>,
 ) {
-  const [owned] = await db
-    .select({ id: events.id })
-    .from(events)
-    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
-    .limit(1);
-  if (!owned) return { ceremony: null };
   const values = sanitizePatch(ceremonies, row, ["created_at"]);
-  const [created] = await db
-    .insert(ceremonies)
-    .values({ ...values, eventId } as never)
-    .returning();
-  return { ceremony: toSnake(created) };
+  return db.transaction(async (tx) => {
+    const [owned] = await tx
+      .select({ id: events.id, eventDate: events.eventDate })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .for("update")
+      .limit(1);
+    if (!owned) return { ceremony: null };
+    const before = await publishedDates(tx, eventId);
+    const [created] = await tx
+      .insert(ceremonies)
+      .values({ ...values, eventId } as never)
+      .returning();
+    await mainDateFollowsStep(tx, eventId, created.id, day(owned.eventDate), before);
+    return { ceremony: toSnake(created) };
+  });
 }
 
 export async function updateOwnCeremony(
@@ -351,6 +466,34 @@ export async function updateOwnCeremony(
 ) {
   const values = sanitizePatch(ceremonies, patch, ["id", "event_id", "created_at"]);
   if (!Object.keys(values).length) return resultat(0);
+  if ("date" in values || "status" in values) {
+    return db.transaction(async (tx) => {
+      const [step] = await tx
+        .select({ eventId: ceremonies.eventId })
+        .from(ceremonies)
+        .where(eq(ceremonies.id, ceremonyId))
+        .limit(1);
+      if (!step) return resultat(0);
+      // L'événement d'abord, puis ses étapes : le même ordre de verrous que
+      // le changement de date de la page, pour que deux écritures simultanées
+      // s'attendent au lieu de se bloquer.
+      const [owned] = await tx
+        .select({ eventDate: events.eventDate })
+        .from(events)
+        .where(and(eq(events.id, step.eventId), eq(events.ownerId, userId)))
+        .for("update")
+        .limit(1);
+      if (!owned) return resultat(0);
+      const before = await publishedDates(tx, step.eventId);
+      const rows = await tx
+        .update(ceremonies)
+        .set(values as never)
+        .where(and(eq(ceremonies.id, ceremonyId), eq(ceremonies.eventId, step.eventId)))
+        .returning({ id: ceremonies.id });
+      await mainDateFollowsStep(tx, step.eventId, ceremonyId, day(owned.eventDate), before);
+      return resultat(rows.length);
+    });
+  }
   const rows = await db
     .update(ceremonies)
     .set(values as never)

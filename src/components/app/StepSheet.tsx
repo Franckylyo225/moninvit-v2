@@ -140,7 +140,8 @@ function StepSheetInner({
   const baseline = useRef<Draft>({
     kind: initialKind,
     name: initial?.name ?? "",
-    date: initial?.date ?? defaultDate,
+    // La date proposée ne sert qu'à un ajout : une étape sans date le montre.
+    date: initial ? (initial.date ?? "") : defaultDate,
     timeStart: initial?.timeStart ?? "",
     timeEnd: initial?.timeEnd ?? "",
     venue: initial?.venue ?? "",
@@ -189,7 +190,25 @@ function StepSheetInner({
     };
     try {
       if (initial) {
-        const res = await saveOwnCeremony({ data: { ceremonyId: initial.id, patch: row } });
+        // Seulement ce qui a changé ici : la date ou le lieu réglés entre-temps
+        // dans l'éditeur ne sont pas remis à leur ancienne valeur.
+        const was = baseline.current;
+        const changed: Record<keyof typeof row, boolean> = {
+          type: d.kind !== was.kind,
+          label: d.kind !== was.kind,
+          color: d.kind !== was.kind,
+          name: d.name !== was.name,
+          date: d.date !== was.date,
+          time_start: d.timeStart !== was.timeStart,
+          time_end: d.timeEnd !== was.timeEnd,
+          venue: d.venue !== was.venue,
+          maps_url: d.mapsUrl !== was.mapsUrl,
+          program: JSON.stringify(d.program) !== JSON.stringify(was.program),
+        };
+        const patch = Object.fromEntries(
+          Object.entries(row).filter(([k]) => changed[k as keyof typeof row]),
+        ) as Partial<typeof row>;
+        const res = await saveOwnCeremony({ data: { ceremonyId: initial.id, patch } });
         if (!res?.ok) throw new Error("not-saved");
       } else {
         const res = await createOwnCeremonyFn({

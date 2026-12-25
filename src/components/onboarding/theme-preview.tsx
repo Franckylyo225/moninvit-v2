@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { Check, X } from "lucide-react";
-import type { ThemeId, useWedding } from "@/lib/wedding-store";
+import type { Couple, ThemeId, useWedding } from "@/lib/wedding-store";
+import { buildPageModel } from "@/lib/page-model";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import { componentForTheme } from "@/components/invitation-templates";
 import { couplePhotoForTheme } from "@/lib/couple-photos";
@@ -23,15 +24,20 @@ export function ThemePreviewSurface({
   ceremonies: ReturnType<typeof useWedding>["ceremonies"];
 }) {
   const Template = componentForTheme(themeSlug);
-  const resolved = useMemo(() => resolveTheme(previewCouple), [previewCouple]);
+  // Même calcul que la page publique (voir `page-model`).
+  const model = useMemo(
+    () => buildPageModel(previewCouple as Couple, ceremonies),
+    [previewCouple, ceremonies],
+  );
+  const resolved = useMemo(() => resolveTheme(model.couple), [model.couple]);
   const themedCouple = useMemo(
-    () => ({ ...previewCouple, accent: resolved.accent }),
-    [previewCouple, resolved.accent],
+    () => ({ ...model.couple, accent: resolved.accent }),
+    [model.couple, resolved.accent],
   );
 
   return (
     <ThemeRoot couple={previewCouple} className="transition-colors duration-300 ease-out">
-      <Template couple={themedCouple} ceremonies={ceremonies} rsvpSlot={null} />
+      <Template couple={themedCouple} ceremonies={model.ceremonies} rsvpSlot={null} />
     </ThemeRoot>
   );
 }

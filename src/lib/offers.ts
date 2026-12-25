@@ -170,6 +170,26 @@ export const PREMIUM_VALUES = [
  */
 export const STANDARD_FALLBACK_THEME = "rose-elegance";
 
+/** Le premier thème Standard publié de ce type d'événement : même ordre que `readStandardFallback`. */
+export function pickStandardFallback(
+  themes: ReadonlyArray<{
+    id: string;
+    tier: string;
+    status: string;
+    families: string[] | null;
+    position: number | null;
+  }>,
+  family: string,
+): string | null {
+  const last = Number.MAX_SAFE_INTEGER;
+  const [first] = themes
+    .filter(
+      (t) => t.tier === "standard" && t.status === "published" && t.families?.includes(family),
+    )
+    .sort((a, b) => (a.position ?? last) - (b.position ?? last) || (a.id < b.id ? -1 : 1));
+  return first?.id ?? null;
+}
+
 export const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 type AnyRow = Record<string, unknown>;
@@ -193,6 +213,9 @@ export function premiumSectionHasContent(
 ): boolean {
   switch (key) {
     case "storyEnabled": {
+      // Les thèmes d'hommage affichent aussi le texte seul, sans étape.
+      const family = lire(row, "family") ?? lire(row, "eventType");
+      if (family === "hommage" && texte(lire(row, "storyBody"))) return true;
       const steps = lire(row, "storySteps");
       if (Array.isArray(steps)) {
         return steps.some((st) => {

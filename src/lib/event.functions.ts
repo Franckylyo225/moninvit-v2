@@ -111,7 +111,7 @@ async function ownedTable(
 const EDITABLE_EVENT_FIELD_LIST = [
   "partner1Name",
   "partner2Name",
-  "eventDate",
+  // Pas `eventDate` : la date passe par `saveOwnWedding`, qui déplace aussi les étapes.
   "city",
   "theme",
   "accent",
@@ -229,16 +229,16 @@ export interface EditorTheme {
 }
 
 /**
- * Catalogue des thèmes publiés, gardé 5 minutes en mémoire de l'instance : il
+ * Catalogue des thèmes (publiés ou non), gardé 5 minutes en mémoire de l'instance : il
  * change rarement et chaque ouverture d'événement le relisait en entier.
  */
-let themesCache: { at: number; rows: Promise<unknown[]> } | null = null;
-async function publishedThemes(): Promise<unknown[]> {
+type ThemeRow = typeof import("@/db/index.server").schema.themes.$inferSelect;
+let themesCache: { at: number; rows: Promise<ThemeRow[]> } | null = null;
+async function allThemes(): Promise<ThemeRow[]> {
   if (themesCache && Date.now() - themesCache.at < 5 * 60_000) return themesCache.rows;
   const { db, schema } = await import("@/db/index.server");
-  const { eq } = await import("drizzle-orm");
-  const rows = db.select().from(schema.themes).where(eq(schema.themes.status, "published"));
-  const entry = { at: Date.now(), rows: rows.then((r) => r as unknown[]) };
+  const rows = db.select().from(schema.themes);
+  const entry = { at: Date.now(), rows: rows.then((r) => r) };
   themesCache = entry;
   // Une erreur ne doit pas rester en cache.
   entry.rows.catch(() => {
@@ -267,15 +267,21 @@ export const getEditorEvent = createServerFn({ method: "GET" })
         .from(schema.ceremonies)
         .where(eq(schema.ceremonies.eventId, data.eventId))
         .orderBy(schema.ceremonies.sortOrder),
-      publishedThemes(),
+      allThemes(),
     ]);
 
     if (!event) return null;
 
+    const { pickStandardFallback } = await import("@/lib/offers");
     return {
+      // De quoi montrer la page comme le serveur la publiera en Standard.
+      standardView: {
+        premiumThemes: themes.filter((t) => t.tier === "premium").map((t) => t.id),
+        fallbackTheme: pickStandardFallback(themes, event.family),
+      },
       event: event as unknown as EditorEvent,
       ceremonies: ceremonies as unknown as EditorCeremony[],
-      themes: themes as unknown as EditorTheme[],
+      themes: themes.filter((t) => t.status === "published") as unknown as EditorTheme[],
     };
   });
 
@@ -408,6 +414,7 @@ export const getPublicEvent = createServerFn({ method: "GET" })
       ? stripPremium(event, event.tier, (t) => premiumThemes.has(t), fallback)
       : event;
 
+    const { hideDisabledContent } = await import("@/lib/page-visibility");
     const ceremonies = await db
       .select({
         id: schema.ceremonies.id,
@@ -422,11 +429,12 @@ export const getPublicEvent = createServerFn({ method: "GET" })
         sortOrder: schema.ceremonies.sortOrder,
       })
       .from(schema.ceremonies)
-      .where(eq(schema.ceremonies.eventId, event.id))
+      // Une étape en brouillon n'est pas encore annoncée aux invités.
+      .where(and(eq(schema.ceremonies.eventId, event.id), eq(schema.ceremonies.status, "publiée")))
       .orderBy(schema.ceremonies.sortOrder);
 
     return {
-      event: visible as unknown as PublicEvent,
+      event: hideDisabledContent(visible) as unknown as PublicEvent,
       ceremonies: ceremonies as unknown as PublicCeremony[],
     };
   });

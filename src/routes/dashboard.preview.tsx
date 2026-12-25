@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useWedding } from "@/lib/wedding-store";
+import { buildPageModel } from "@/lib/page-model";
 import { componentForTheme } from "@/components/invitation-templates";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { PreviewEditor } from "@/components/editor/PreviewEditor";
@@ -15,10 +16,7 @@ import type {
   ParticleSize,
   ParticleSlug,
 } from "@/lib/particles/types";
-import {
-  PageStatusPill,
-  type PageStatus,
-} from "@/components/dashboard/PageStatusPill";
+import { PageStatusPill, type PageStatus } from "@/components/dashboard/PageStatusPill";
 import { PageActionBar } from "@/components/dashboard/PageActionBar";
 import { PageEditDoneButton } from "@/components/dashboard/PageEditDoneButton";
 
@@ -27,10 +25,7 @@ export const Route = createFileRoute("/dashboard/preview")({
     sheet: typeof search.sheet === "string" ? (search.sheet as string) : undefined,
   }),
   head: () => ({
-    meta: [
-      { title: "Aperçu privé — MonInvit.com" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Aperçu privé — MonInvit.com" }, { name: "robots", content: "noindex" }],
   }),
   component: PreviewPage,
 });
@@ -64,7 +59,9 @@ function PreviewPage() {
 
   const [isPublishing, setIsPublishing] = useState(false);
 
-  const resolved = useResolvedTheme(couple);
+  // Même calcul que la page publique (voir `page-model`).
+  const model = buildPageModel(couple, ceremonies);
+  const resolved = useResolvedTheme(model.couple);
 
   // Derive the status pill from mode + publish state.
   const status: PageStatus = isPublishing
@@ -123,7 +120,7 @@ function PreviewPage() {
     setActionBarNode,
   ]);
 
-  const coupleTheme = { ...couple, accent: resolved.accent };
+  const coupleTheme = { ...model.couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
 
   return (
@@ -137,12 +134,12 @@ function PreviewPage() {
       >
         <Template
           couple={coupleTheme}
-          ceremonies={ceremonies}
+          ceremonies={model.ceremonies}
           rsvpSlot={
             <TemplateRsvpForm
               theme={coupleTheme.theme}
               eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
-              ceremonies={ceremonies}
+              ceremonies={model.ceremonies}
             />
           }
         />

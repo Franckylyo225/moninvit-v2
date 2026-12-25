@@ -102,7 +102,7 @@ function AppEventLayout() {
     });
   }, [navigate]);
 
-  const { event, ceremonies, themes } = data;
+  const { event, ceremonies, themes, standardView } = data;
   const title = event.partner1Name && event.partner2Name
     ? `${event.partner1Name} & ${event.partner2Name}`
     : event.partner1Name || "Mon événement";
@@ -165,6 +165,7 @@ function AppEventLayout() {
         event,
         ceremonies,
         themes,
+        standardView,
         reload: () => {
           void router.invalidate();
           void queryClient.invalidateQueries({ queryKey: eventKey(id) });

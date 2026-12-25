@@ -102,7 +102,8 @@ export async function readStandardFallback(
         sql`${family} = any(${themes.families})`,
       ),
     )
-    .orderBy(themes.position)
+    // À position égale, l'identifiant : le même thème à chaque lecture.
+    .orderBy(themes.position, sql`${themes.id} collate "C"`)
     .limit(1);
   return row?.id ?? null;
 }

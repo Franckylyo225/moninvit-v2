@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { pageContact } from "@/lib/page-model";
 import {
   MapPin,
   Phone,
@@ -499,7 +500,11 @@ export function ContactSection({
   cardStyle?: InfoCardStyle;
 }) {
   const style = cardStyle ?? INFO_CARD_STYLE.classique;
-  const { contactName, contactPhone, contactEmail } = couple;
+  // Nom et téléphone déjà affichés dans les infos pratiques : pas deux fois.
+  const shownAbove = pageContact(couple).fromPractical;
+  const contactName = shownAbove ? undefined : couple.contactName;
+  const contactPhone = shownAbove ? undefined : couple.contactPhone;
+  const { contactEmail } = couple;
   if (!contactName && !contactPhone && !contactEmail) return null;
 
   return (

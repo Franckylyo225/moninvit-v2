@@ -61,7 +61,8 @@ export function previewPhotoFor(model: OpeningModel, couple: Couple): string | n
 
 function numericDate(date?: string | null): string {
   if (!date) return "12 / 09 / 26";
-  const parsed = new Date(date);
+  // Le jour tel quel : lu en temps universel, il reculerait d'un jour en Amérique.
+  const parsed = new Date(`${date.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return "12 / 09 / 26";
   return [
     String(parsed.getDate()).padStart(2, "0"),

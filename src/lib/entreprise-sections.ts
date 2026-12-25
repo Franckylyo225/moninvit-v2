@@ -29,7 +29,14 @@ export const MAX_PARTNERS = 12;
 /** Lit une liste JSON venue de la base, sans jamais lever d'erreur. */
 export function readList<T extends { id: string }>(value: unknown): T[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((x): x is T => !!x && typeof x === "object" && typeof (x as T).id === "string");
+  return (
+    value
+      .filter((x): x is T => !!x && typeof x === "object" && typeof (x as T).id === "string")
+      // Tous les champs sont des textes : une autre valeur est oubliée.
+      .map(
+        (x) => Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === "string")) as T,
+      )
+  );
 }
 
 export const newId = () =>

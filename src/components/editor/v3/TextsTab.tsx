@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { BookOpen, Calendar, Gift, Info, Lock, Timer, Users } from "lucide-react";
-import { formatFrenchDate } from "@/lib/wedding-store";
+import { formatFrenchDate, useWedding } from "@/lib/wedding-store";
+import { mainDate, mainTimeAndVenue } from "@/lib/page-model";
 import { Card, Chip, RowButton } from "./ui";
 import type { EditorApi } from "./types";
 import { familyCopy } from "@/lib/family-copy";
@@ -21,6 +22,9 @@ const UNIT_SHORT = {
 
 export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?: number }) {
   const { couple, persist, openSheet, reveal } = api;
+  const { ceremonies } = useWedding();
+  const day = mainDate(couple, ceremonies);
+  const main = mainTimeAndVenue(couple, ceremonies);
   const inputRef = useRef<HTMLInputElement>(null);
   const caption = couple.caption ?? "";
 
@@ -35,8 +39,8 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
   }, [focusCaption]);
 
   const weddingPast = (() => {
-    if (!couple.eventDate) return false;
-    const ms = new Date(couple.eventDate + "T00:00:00").getTime();
+    if (!day) return false;
+    const ms = new Date(day + "T00:00:00").getTime();
     return Number.isFinite(ms) && Date.now() >= ms;
   })();
   const units = couple.countdownUnits?.length
@@ -114,10 +118,11 @@ export function TextsTab({ api, focusCaption }: { api: EditorApi; focusCaption?:
         />
         <RowButton
           icon={<Calendar size={18} strokeWidth={1.9} />}
-          title="Date et lieu"
+          title="Date, heure et lieu"
           value={[
-            couple.eventDate ? formatFrenchDate(couple.eventDate) : "Date à définir",
-            couple.city,
+            day ? formatFrenchDate(day) : "Date à définir",
+            main.time ? main.time.replace(":", " h ").replace(/ h 00$/, " h") : "",
+            main.venue || couple.city,
           ]
             .filter(Boolean)
             .join(" · ")}

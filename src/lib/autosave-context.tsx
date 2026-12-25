@@ -23,6 +23,11 @@ export type { SaveStatus };
 
 type Row = Record<string, unknown>;
 
+interface Draft {
+  commit: () => void;
+  discard: () => void;
+}
+
 interface AutosaveContextValue {
   status: SaveStatus;
   /** Envoie tout ce qui attend, y compris un envoi déjà parti. Vrai si tout est enregistré. */
@@ -39,6 +44,16 @@ interface AutosaveContextValue {
   restoreStoryStep: (stepId: string, row?: Record<string, unknown>) => void;
   /** Suit une opération hors de la file (ajout d'étape, envoi de photo…) : la sortie l'attend. */
   track: <T>(p: Promise<T>) => Promise<T>;
+  /**
+   * Une saisie pas encore remise à l'enregistrement (champ encore actif) :
+   * `commit` est appelé avant toute sortie de l'éditeur, `discard` quand
+   * l'utilisateur quitte sans enregistrer. Rend de quoi l'oublier.
+   */
+  registerDraft: (draft: Draft) => () => void;
+  /** Un état gardé tant que l'éditeur de cet événement est ouvert, même si la fenêtre se ferme. */
+  session: <T>(key: string, create: () => T) => T;
+  /** Vrai tant que l'éditeur de cet événement est affiché. */
+  isShown: () => boolean;
   /** Renvoie ce qui a échoué. */
   retry: () => void;
   /** L'échec d'une opération a été montré à l'utilisateur. */
@@ -160,8 +175,34 @@ export function AutosaveProvider({
   }
   const queue = queueRef.current;
 
-  const flush = useCallback(() => queue.flush(), [queue]);
-  const hasUnsaved = useCallback(() => queue.hasUnsaved(), [queue]);
+  const drafts = useRef(new Set<Draft>());
+  const registerDraft = useCallback((draft: Draft) => {
+    drafts.current.add(draft);
+    return () => {
+      drafts.current.delete(draft);
+    };
+  }, []);
+  const sessions = useRef(new Map<string, unknown>());
+  const session = useCallback(<T,>(key: string, create: () => T): T => {
+    if (!sessions.current.has(key)) sessions.current.set(key, create());
+    return sessions.current.get(key) as T;
+  }, []);
+  const isShown = useCallback(() => mounted.current && activeIdRef.current === eventId, [eventId]);
+  const flush = useCallback(async () => {
+    // Une saisie peut arriver pendant l'attente du réseau : on recommence
+    // jusqu'à ce qu'il ne reste ni saisie, ni envoi.
+    for (let i = 0; i < 20; i++) {
+      drafts.current.forEach((d) => d.commit());
+      if (!(await queue.flush())) return false;
+      drafts.current.forEach((d) => d.commit());
+      if (!queue.hasUnsaved()) return true;
+    }
+    return false;
+  }, [queue]);
+  const hasUnsaved = useCallback(() => {
+    drafts.current.forEach((d) => d.commit());
+    return queue.hasUnsaved();
+  }, [queue]);
   const persistCouple = useCallback(
     (patch: Partial<Couple>) => {
       // Abandonné : une photo qui finit de partir ne touche plus la page.
@@ -210,6 +251,7 @@ export function AutosaveProvider({
     const keys = queue.unsavedPageKeys();
     const stepIds = new Set(queue.unsavedStepIds());
     queue.discard();
+    drafts.current.forEach((d) => d.discard());
     const restore: Record<string, unknown> = {};
     const base = confirmed.current as Record<string, unknown>;
     for (const k of keys) if (k in base) restore[k] = base[k];
@@ -240,13 +282,13 @@ export function AutosaveProvider({
   // Fermer l'onglet avec un changement pas encore parti : on prévient.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!queue.hasUnsaved()) return;
+      if (!hasUnsaved()) return;
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [queue]);
+  }, [hasUnsaved]);
 
   // Monté, démonté, remonté : React rejoue les effets en mode strict, la file
   // doit repartir après un `dispose`.
@@ -270,6 +312,9 @@ export function AutosaveProvider({
       restoreStoryStep,
       track,
       retry,
+      registerDraft,
+      session,
+      isShown,
       acknowledgeFailure,
       discard,
       resume,
@@ -291,6 +336,9 @@ export function AutosaveProvider({
       restoreStoryStep,
       track,
       retry,
+      registerDraft,
+      session,
+      isShown,
       acknowledgeFailure,
       discard,
     ],
@@ -311,6 +359,9 @@ const FALLBACK: AutosaveContextValue = {
   restoreStoryStep: () => {},
   track: (p) => p,
   retry: () => {},
+  registerDraft: () => () => {},
+  session: (_key, create) => create(),
+  isShown: () => true,
   acknowledgeFailure: () => {},
   discard: () => {},
   resume: () => {},

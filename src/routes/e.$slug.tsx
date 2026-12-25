@@ -33,6 +33,8 @@ import type {
   ThemeId,
 } from "@/lib/wedding-store";
 import { resolveTheme } from "@/lib/wedding-theme";
+import { buildPageModel } from "@/lib/page-model";
+import { readCustomFields, readProgram, readStores, readTexts } from "@/lib/wedding-store";
 import { isPaletteId, type PaletteId } from "@/lib/wedding-palette";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 import { normalizeEventType } from "@/lib/ceremony-meta";
@@ -188,7 +190,7 @@ function PublicInvitationPage() {
   if (!data.wedding) throw notFound();
 
   const w = data.wedding;
-  const couple: Couple = {
+  const rawCouple: Couple = {
     partner1Name: w.partner1_name,
     partner2Name: w.partner2_name,
     eventDate: w.event_date ?? "",
@@ -199,7 +201,7 @@ function PublicInvitationPage() {
     storyEnabled: (w as { story_enabled?: boolean | null }).story_enabled ?? true,
     storyTitle: (w as { story_title?: string | null }).story_title ?? undefined,
     storyBody: (w as { story_body?: string | null }).story_body ?? undefined,
-    storyImages: ((w as { story_images?: string[] | null }).story_images as string[] | null) ?? [],
+    storyImages: readTexts((w as { story_images?: unknown }).story_images),
     storyStyle:
       ((w as { story_style?: Record<string, unknown> | null })
         .story_style as Couple["storyStyle"]) ?? {},
@@ -230,8 +232,7 @@ function PublicInvitationPage() {
     ),
     galleryEnabled: (w as { gallery_enabled?: boolean | null }).gallery_enabled ?? false,
     galleryTitle: (w as { gallery_title?: string | null }).gallery_title ?? undefined,
-    galleryImages:
-      ((w as { gallery_images?: string[] | null }).gallery_images as string[] | null) ?? [],
+    galleryImages: readTexts((w as { gallery_images?: unknown }).gallery_images),
     galleryDisplay:
       ((w as { gallery_display?: string | null }).gallery_display as Couple["galleryDisplay"]) ??
       "grid",
@@ -270,10 +271,8 @@ function PublicInvitationPage() {
         ? "moodboard"
         : "palette",
     dressCodeNote: (w as { dress_code_note?: string | null }).dress_code_note ?? undefined,
-    dressCodeColors:
-      ((w as { dress_code_colors?: string[] | null }).dress_code_colors as string[] | null) ?? [],
-    dressCodeImages:
-      ((w as { dress_code_images?: string[] | null }).dress_code_images as string[] | null) ?? [],
+    dressCodeColors: readTexts((w as { dress_code_colors?: unknown }).dress_code_colors),
+    dressCodeImages: readTexts((w as { dress_code_images?: unknown }).dress_code_images),
     customInfoTitle: (w as { custom_info_title?: string | null }).custom_info_title ?? undefined,
     customInfoBody: (w as { custom_info_body?: string | null }).custom_info_body ?? undefined,
     caption: (w as { caption?: string | null }).caption ?? undefined,
@@ -292,20 +291,13 @@ function PublicInvitationPage() {
       (w as { practical_contact_name?: string | null }).practical_contact_name ?? undefined,
     practicalContactPhone:
       (w as { practical_contact_phone?: string | null }).practical_contact_phone ?? undefined,
-    practicalCustomFields: Array.isArray(
+    practicalCustomFields: readCustomFields(
       (w as { practical_custom_fields?: unknown }).practical_custom_fields,
-    )
-      ? ((w as { practical_custom_fields?: unknown }).practical_custom_fields as unknown as Array<{
-          label: string;
-          value: string;
-        }>)
-      : [],
+    ),
     registryEnabled: (w as { registry_enabled?: boolean | null }).registry_enabled ?? false,
     registryTitle: (w as { registry_title?: string | null }).registry_title ?? undefined,
     registryNote: (w as { registry_note?: string | null }).registry_note ?? undefined,
-    registryStores:
-      ((w as { registry_stores?: Array<{ name: string; url?: string }> | null })
-        .registry_stores as Couple["registryStores"]) ?? [],
+    registryStores: readStores((w as { registry_stores?: unknown }).registry_stores),
     particleEffectSlug:
       ((w as { particle_effect_slug?: string | null })
         .particle_effect_slug as ParticleSlug | null) ?? null,
@@ -347,7 +339,7 @@ function PublicInvitationPage() {
         Couple["openingPageConfig"] | null) ?? {},
   };
 
-  const ceremonies: Ceremony[] = (data.ceremonies ?? []).map((c) => ({
+  const rawCeremonies: Ceremony[] = (data.ceremonies ?? []).map((c) => ({
     id: c.id,
     type: (c.type as Ceremony["type"]) ?? "autre",
     label: c.label ?? "",
@@ -361,10 +353,14 @@ function PublicInvitationPage() {
     color: c.color ?? "#993556",
     capacity: c.capacity ?? undefined,
     notes: c.notes ?? undefined,
-    program: Array.isArray(c.program) ? (c.program as unknown as Ceremony["program"]) : [],
+    program: readProgram(c.program),
     status: (c.status as Ceremony["status"]) ?? "publiée",
     publicSlug: c.public_slug ?? "",
+    sortOrder: c.sort_order ?? 0,
   }));
+  // Ce que les invités voient : date principale, programme publié, contenus
+  // masqués retirés, un seul contact (le même calcul que l'aperçu de l'éditeur).
+  const { couple, ceremonies } = buildPageModel(rawCouple, rawCeremonies);
 
   // ---- RSVP visibility: enabled toggle + optional quota
   const rsvpEnabled = !!w.rsvp_enabled;

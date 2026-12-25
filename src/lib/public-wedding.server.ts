@@ -171,6 +171,7 @@ const CEREMONY_PUBLIC_COLUMNS = {
   program: json(ceremonies.program),
   status: ceremonies.status,
   public_slug: ceremonies.publicSlug,
+  sort_order: ceremonies.sortOrder,
 } as const;
 
 const STORY_PUBLIC_COLUMNS = {
@@ -223,13 +224,28 @@ export async function readPublicWedding(slug: string) {
     wedding = stripPremium(wedding, wedding.tier, (t) => premiumThemes.has(t), fallback);
   }
 
+  // Une section masquée n'est pas envoyée au navigateur des invités.
+  const { hideDisabledContent } = await import("@/lib/page-visibility");
+  wedding = hideDisabledContent(wedding);
+  // Page d'ouverture désactivée : ses textes et son image restent privés.
+  if (wedding.splash_enabled === false) {
+    wedding = {
+      ...wedding,
+      splash_kicker: null,
+      splash_tap_label: null,
+      splash_bg_image_url: null,
+      opening_page_config: null,
+    };
+  }
+
   // Les deux listes ne dépendent pas l'une de l'autre : autant les demander
   // ensemble, la page attend les deux pour s'afficher.
   const [cers, steps, rsvpCount] = await Promise.all([
     db
       .select(CEREMONY_PUBLIC_COLUMNS)
       .from(ceremonies)
-      .where(eq(ceremonies.eventId, wedding.id))
+      // Une étape en brouillon n'est pas encore annoncée aux invités.
+      .where(and(eq(ceremonies.eventId, wedding.id), eq(ceremonies.status, "publiée")))
       // `sort_order` est souvent à 0 partout : sans départage, c'est l'ordre
       // physique des lignes qui tranche, et il n'est pas le même d'une base à
       // l'autre. La date, l'heure puis l'identifiant rendent l'ordre stable.
@@ -239,11 +255,13 @@ export async function readPublicWedding(slug: string) {
         asc(ceremonies.timeStart),
         asc(ceremonies.id),
       ),
-    db
-      .select(STORY_PUBLIC_COLUMNS)
-      .from(storySteps)
-      .where(eq(storySteps.eventId, wedding.id))
-      .orderBy(asc(storySteps.sortOrder), asc(storySteps.id)),
+    wedding.story_enabled === false
+      ? Promise.resolve([])
+      : db
+          .select(STORY_PUBLIC_COLUMNS)
+          .from(storySteps)
+          .where(eq(storySteps.eventId, wedding.id))
+          .orderBy(asc(storySteps.sortOrder), asc(storySteps.id)),
     wedding.rsvp_enabled ? confirmedSeats(wedding.id) : Promise.resolve(0),
   ]);
 
@@ -258,7 +276,15 @@ export async function readPublicWedding(slug: string) {
     return ta < tb ? -1 : ta > tb ? 1 : 0;
   });
 
-  return { wedding, ceremonies: orderedCeremonies, storySteps: steps, rsvpCount };
+  return {
+    wedding,
+    // Code vestimentaire masqué : celui des étapes aussi.
+    ceremonies: wedding.dress_code_enabled
+      ? orderedCeremonies
+      : orderedCeremonies.map((c) => ({ ...c, dress_code: null })),
+    storySteps: steps,
+    rsvpCount,
+  };
 }
 
 /**

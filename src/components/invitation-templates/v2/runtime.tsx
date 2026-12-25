@@ -15,7 +15,15 @@ import { normalizeStoryMode } from "@/lib/story-mode";
 import { swapThemeFonts, v2Fonts, v2OverrideCss } from "@/lib/v2-style";
 import * as React from "react";
 import { createPortal } from "react-dom";
-import type { Ceremony, Couple } from "@/lib/wedding-store";
+import { ceremonyTimeStart, ceremonyVenue, type Ceremony, type Couple } from "@/lib/wedding-store";
+import {
+  daysDiffer,
+  mainCeremony,
+  mainDate,
+  pageContact,
+  pageLocation,
+  pageProgramme,
+} from "@/lib/page-model";
 import type { TemplateProps } from "../types";
 import { V2_GUESTBOOK_CSS } from "./guestbook-form";
 import { adaptSample, mergeData } from "./adapt";
@@ -120,7 +128,11 @@ function dayMonth(iso: string | undefined | null) {
   const d = parseDay(iso);
   return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : "";
 }
-const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : "");
+/** « HH:MM », ou "" si ce n'est pas une heure. */
+const hhmm = (t?: string | null) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec((t ?? "").trim());
+  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+};
 
 export type V2Family = "mariage" | "entreprise" | "anniversaire" | "bapteme" | "hommage";
 
@@ -128,18 +140,23 @@ export interface V2Data {
   [key: string]: any;
 }
 
-export function publishedCeremonies(ceremonies: Ceremony[]) {
-  const pub = ceremonies.filter((c) => c.status === "publiée");
-  return (pub.length ? pub : ceremonies)
-    .slice()
-    .sort((a, b) => `${a.date} ${a.timeStart}`.localeCompare(`${b.date} ${b.timeStart}`));
-}
+/** Le programme public (voir `page-model`) : jamais d'étape en brouillon. */
+export const publishedCeremonies = pageProgramme;
 
-export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Family): V2Data {
-  const cers = publishedCeremonies(ceremonies);
-  const first = cers[0];
-  const day = parseDay(first?.date || couple.eventDate);
-  const time = hhmm(first?.timeStart) || "12:00";
+export function buildData(
+  couple: Couple,
+  ceremonies: Ceremony[],
+  family: V2Family,
+  /** Les blocs que le thème a en propre (« infos », « contacts »). */
+  blocks: readonly string[] = [],
+): V2Data {
+  const cers = pageProgramme(ceremonies);
+  // La date et l'heure du haut de page : celles du jour principal, pas de la
+  // première étape (une dot la veille du mariage, par exemple).
+  const main = mainCeremony(couple, cers);
+  const day = parseDay(mainDate(couple, cers));
+  const mainTime = main ? hhmm(ceremonyTimeStart(main)) : "";
+  const time = mainTime || "12:00";
   const dateISO = day
     ? new Date(
         `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00`,
@@ -150,12 +167,13 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}`
     : "";
 
-  // Programme : un séparateur par jour quand il y en a plusieurs.
-  const days = new Set(cers.map((c) => c.date).filter(Boolean));
+  // Programme : un séparateur par jour, dès qu'une étape a lieu un autre jour
+  // que la date principale.
+  const showDays = daysDiffer(couple, cers);
   const programme: any[] = [];
   let lastDay = "";
   for (const c of cers) {
-    if (days.size > 1 && c.date && c.date !== lastDay) {
+    if (showDays && c.date && c.date !== lastDay) {
       lastDay = c.date;
       const d = parseDay(c.date);
       programme.push({
@@ -176,7 +194,7 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
 
   // Même programme, regroupé par cérémonie : un onglet par étape du jour.
   const programmeGroupes: ProgGroup[] = cers.map((c) => {
-    const d = days.size > 1 && c.date ? parseDay(c.date) : null;
+    const d = showDays && c.date ? parseDay(c.date) : null;
     return {
       // L'onglet garde le type court (Dot, Civil…) ; une étape « Autre » prend son nom.
       label: (c.label && c.label !== "Autre" ? c.label : c.name) || c.label || "Étape",
@@ -194,16 +212,26 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     };
   });
 
-  const venueCer = cers.find((c) => c.venue) ?? first;
+  const location = pageLocation(couple, cers);
   // Infos pratiques masquées : rien ne doit en ressortir, pas même dans le bloc « Lieu ».
-  const infos = !couple.practicalInfoEnabled
-    ? []
-    : [
-    couple.practicalParking,
-    couple.practicalAccommodation,
-    ...(couple.practicalCustomFields ?? []).map((f) =>
-      f.label ? `${f.label} : ${f.value}` : f.value,
-    ),
+  const contact = pageContact(couple);
+  // Un thème sans bloc Contact donne le contact avec les infos pratiques.
+  // Celui des anciennes pages y va aussi dès qu'il a un numéro.
+  const contactLine =
+    !blocks.includes("contacts") && (contact.phone || (contact.fromPractical && contact.name))
+      ? `Contact : ${[contact.name, contact.phone].filter(Boolean).join(", ")}`
+      : "";
+  const infos = [
+    ...(couple.practicalInfoEnabled
+      ? [
+          couple.practicalParking,
+          couple.practicalAccommodation,
+          ...(couple.practicalCustomFields ?? []).map((f) =>
+            f.label ? `${f.label} : ${f.value}` : f.value,
+          ),
+        ]
+      : []),
+    contactLine,
   ]
     .map((x) => (x ?? "").trim())
     .filter(Boolean);
@@ -217,7 +245,10 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
 
   const a = couple.partner1Name || "";
   const b = couple.partner2Name || "";
-  const h = heroFields(couple, cers, day, family);
+  const h = heroFields(couple, cers, day, family, main);
+  // Le contact des anciennes pages signait le mot d'accueil ; celui des infos
+  // pratiques n'est qu'un contact.
+  const legacyContact = contact.fromPractical ? "" : couple.contactName || "";
   const base: V2Data = {
     titre: family === "mariage" ? [a, b].filter(Boolean).join(" & ") : a,
     couple: { a, b },
@@ -225,20 +256,31 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     // Sans date saisie, dateISO n'est qu'un repère interne des maquettes :
     // ni compte à rebours ni lien d'agenda ne doivent s'en servir.
     hasDate: !!day,
-    hasTime: !!hhmm(first?.timeStart),
+    hasTime: !!mainTime,
     dateLong: longDate(day),
     dateCourte: shortDate(day),
     ville: couple.city || "",
     mot: {
       titre: family === "mariage" ? "Nous nous disons oui" : "",
       texte: couple.introMessage || "",
-      auteur: couple.contactName || "",
+      auteur: legacyContact,
       role: "",
     },
     histoire,
     programme,
     programmeGroupes,
-    lieu: { nom: venueCer?.venue || couple.city || "", adresse: couple.city || "", infos },
+    lieu: {
+      // Ni lieu ni ville : le bloc porte quand même les infos et le contact.
+      nom:
+        location.venue ||
+        couple.city ||
+        (infos.length > 0 && !blocks.includes("infos") ? "Infos pratiques" : ""),
+      adresse: couple.city || "",
+      // Le thème a son bloc « Infos pratiques » : elles n'y sont pas deux fois.
+      infos: blocks.includes("infos") ? [] : infos,
+    },
+    /** Le contact fait partie des infos : son bouton d'appel les suit. */
+    contactInInfos: !!contactLine,
     acces: infos,
     dress: {
       titre: couple.dressCodeTitle || "Dress code",
@@ -361,8 +403,9 @@ function familyFields(
   ctx: { a: string; b: string; infos: string[]; dress: any },
 ) {
   const { a, b, infos } = ctx;
-  const first = cers[0];
-  const time = hhmm(first?.timeStart);
+  const main = mainCeremony(couple, cers);
+  const first = main ?? cers[0];
+  const time = main ? hhmm(ceremonyTimeStart(main)) : "";
   const fmtH = (t: string) =>
     t
       ? t.replace(
@@ -385,7 +428,8 @@ function familyFields(
     dates: family === "hommage" ? b : "",
     nais: life.nais,
     dec: life.dec,
-    famille: family === "hommage" ? couple.contactName || "" : "",
+    famille:
+      family === "hommage" && !pageContact(couple).fromPractical ? couple.contactName || "" : "",
     tenue: ctx.dress,
     infosPratiques: infos.join(" · "),
     annonce: couple.introMessage || "",
@@ -400,7 +444,7 @@ function familyFields(
     parents: "",
     initiale: initials(a, 1),
     sousInitiale: "",
-    lieuCourt: first?.venue || couple.city || "",
+    lieuCourt: pageLocation(couple, cers).venue || couple.city || "",
     hashtag: couple.hashtag || "",
     ini: { a: initials(a, 1), b: initials(b, 1) },
     cer: {
@@ -417,16 +461,25 @@ function familyFields(
 }
 
 /** Textes du haut de page, qui remplacent les exemples écrits en dur (scripts/dc-hero-fixes.mjs). */
-function heroFields(couple: Couple, cers: Ceremony[], day: Date | null, family: V2Family) {
+function heroFields(
+  couple: Couple,
+  cers: Ceremony[],
+  day: Date | null,
+  family: V2Family,
+  main: Ceremony | undefined,
+) {
   const up = (s: string) => s.toLocaleUpperCase("fr-FR");
   const cap = (s: string) => (s ? s[0].toLocaleUpperCase("fr-FR") + s.slice(1) : s);
-  const first = cers[0];
-  const second = cers[1];
-  const time = hhmm(first?.timeStart);
+  // L'étape d'après, le même jour : elle s'affiche sous la date principale.
+  const second = main
+    ? cers.slice(cers.indexOf(main) + 1).find((c) => c.date === main.date)
+    : undefined;
+  const time = main ? hhmm(ceremonyTimeStart(main)) : "";
   const city = couple.city || "";
-  const venue = first?.venue || "";
+  const venue = pageLocation(couple, cers).venue;
   const lastDay = parseDay(cers[cers.length - 1]?.date) ?? day;
-  const multi = !!(day && lastDay && lastDay.getTime() !== day.getTime());
+  // Plusieurs jours : seulement si le programme continue après la date principale.
+  const multi = !!(day && lastDay && lastDay.getTime() > day.getTime());
   const fmtH = (t: string) =>
     t
       ? t.replace(
@@ -439,7 +492,9 @@ function heroFields(couple: Couple, cers: Ceremony[], day: Date | null, family: 
     ? cap(day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))
     : "";
   const yyyy = day ? String(day.getFullYear()) : "";
-  const endTime = hhmm(cers[cers.length - 1]?.timeEnd || first?.timeEnd);
+  // Fin : celle de la dernière étape du même jour.
+  const sameDay = main ? cers.filter((c) => c.date === main.date) : [];
+  const endTime = hhmm(sameDay[sameDay.length - 1]?.timeEnd || main?.timeEnd);
   const p1 = couple.partner1Name || "";
   const p2 = couple.partner2Name || "";
   return {
@@ -495,13 +550,6 @@ function heroFields(couple: Couple, cers: Ceremony[], day: Date | null, family: 
 
 // ---------- Ce que l'application ajoute aux valeurs de la maquette ----------
 
-function mapsUrl(couple: Couple, ceremonies: Ceremony[]) {
-  const c = publishedCeremonies(ceremonies).find((x) => x.mapsUrl || x.venue);
-  if (c?.mapsUrl) return c.mapsUrl;
-  const q = [c?.venue, couple.city].filter(Boolean).join(", ");
-  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : "";
-}
-
 function googleCalendar(d: V2Data, couple: Couple) {
   const start = new Date(d.dateISO);
   const end = new Date(start.getTime() + 4 * 36e5);
@@ -511,8 +559,7 @@ function googleCalendar(d: V2Data, couple: Couple) {
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
   // Sans heure connue : un événement sur la journée entière, pas un midi inventé.
-  const ymd = (x: Date) =>
-    `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}`;
+  const ymd = (x: Date) => `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}`;
   const nextDay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
   const dates = d.hasTime ? `${fmt(start)}/${fmt(end)}` : `${ymd(start)}/${ymd(nextDay)}`;
   const p = new URLSearchParams({
@@ -754,6 +801,30 @@ function V2Gallery({ images, display }: { images: string[]; display: GalleryDisp
       {body}
       {open >= 0 ? <V2Lightbox images={images} index={open} onClose={() => setOpen(-1)} /> : null}
     </div>
+  );
+}
+
+/** Les infos pratiques ou le contact, et de quoi appeler s'il y a un numéro. */
+function V2Infos({
+  lines,
+  contact,
+}: {
+  lines: string[];
+  contact: { nom: string; tel: string } | null;
+}) {
+  return (
+    <>
+      {lines.filter(Boolean).map((t, i) => (
+        <p className="k-p" key={i}>
+          {t}
+        </p>
+      ))}
+      {contact?.tel ? (
+        <a href={`tel:${contact.tel.replace(/[^\d+]/g, "")}`} className="k-btn2">
+          {contact.nom ? `Appeler ${contact.nom}` : "Appeler"}
+        </a>
+      ) : null}
+    </>
   );
 }
 
@@ -1166,6 +1237,13 @@ export function buildApp(
       dress: <V2Dress texte={d.dress.texte} couleurs={d.dress.couleurs} board={dressBoard} />,
       // Thèmes à bloc dress code dédié : la planche se place sous leurs pastilles.
       dressExtra: dressBoard.length ? <V2DressBoard images={dressBoard} /> : null,
+      infos: <V2Infos lines={d.acces} contact={d.contactInInfos ? d.contact : null} />,
+      contact: (
+        <V2Infos
+          lines={[[d.contact.nom, d.contact.tel].filter(Boolean).join(" · ")]}
+          contact={d.contact}
+        />
+      ),
       themeBlock: (
         <V2ThemeBlock
           eyebrow="Thème du mariage"
@@ -1189,7 +1267,7 @@ export function buildApp(
       gifts: couple.registryEnabled === true && has(d.cadeaux),
       guestbook: !!guestbookSlot,
       contacts: has(couple.contactName) || has(couple.contactPhone),
-      infos: couple.practicalInfoEnabled !== false && d.acces.length > 0,
+      infos: d.acces.length > 0,
       themeBlock:
         couple.themeBlockEnabled === true &&
         (has(couple.themeBlockTitle) || has(couple.themeBlockBody)),
@@ -1206,7 +1284,7 @@ export function buildApp(
     },
     links: {
       agenda: d.hasDate ? googleCalendar(d, couple) : "",
-      maps: mapsUrl(couple, ceremonies),
+      maps: pageLocation(couple, ceremonies).maps,
       registry: (couple.registryStores ?? []).find((s) => s.url)?.url || "",
       tel: couple.contactPhone ? `tel:${couple.contactPhone.replace(/\s+/g, "")}` : "",
     },
@@ -1243,6 +1321,8 @@ export interface V2ThemeModule {
   slug: string;
   scope: string;
   defaultAccent: string | null;
+  /** Les blocs présents dans la maquette : « infos », « contacts ». */
+  blocks?: string[];
   fonts: string[];
   css: string;
   /** Données d'exemple de la maquette (absentes des premiers thèmes générés). */
@@ -1383,10 +1463,10 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     const outer = React.useRef<HTMLDivElement>(null);
     const zoom = useFitZoom(outer);
     const d = React.useMemo(() => {
-      const base = buildData(couple, ceremonies, family);
+      const base = buildData(couple, ceremonies, family, mod.blocks ?? []);
       // Clés propres à la maquette (dates dans son format), puis les vraies données.
       const merged = mod.sample
-        ? (mergeData(adaptSample(mod.sample, base.localISO), base) as V2Data)
+        ? (mergeData(adaptSample(mod.sample, base.localISO, base.hasTime), base) as V2Data)
         : base;
       return extras ? (mergeData(merged, extras(merged, couple)) as V2Data) : merged;
     }, [couple, ceremonies]);

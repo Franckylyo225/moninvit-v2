@@ -94,6 +94,12 @@ export function CeremonyProgramTabs({ ceremonies, variant }: Props) {
           ) : null}
         </div>
 
+        {active.showDay ? (
+          <p className="mt-3 text-sm" style={{ color: "var(--wedding-text-secondary)" }}>
+            {longDay(active.date)}
+          </p>
+        ) : null}
+
         {ceremonyVenue(active) ? (
           <div
             className="mt-4 flex items-start gap-2 text-sm"
@@ -212,6 +218,19 @@ export function CeremonyProgramTabs({ ceremonies, variant }: Props) {
       </div>
     </div>
   );
+}
+
+/** « Samedi 13 mars 2027 » */
+function longDay(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  const s = d.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
 }
 
 function buildDescription(ceremony: Ceremony): string {

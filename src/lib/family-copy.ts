@@ -7,6 +7,8 @@ export interface FamilyCopy {
   first: string;
   second: string;
   dateLabel: string;
+  /** Le nom de la première étape du programme, quand on la crée pour vous. */
+  firstStep: string;
   registryTitle: string;
   themeBlockTitle: string;
 }
@@ -17,6 +19,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Prénom de la mariée",
     second: "Prénom du marié",
     dateLabel: "Date du mariage",
+    firstStep: "Cérémonie",
     registryTitle: "Liste de mariage",
     themeBlockTitle: "Thème du mariage",
   },
@@ -25,6 +28,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Prénom",
     second: "Ce que l'on fête (facultatif)",
     dateLabel: "Date de l'anniversaire",
+    firstStep: "La fête",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de la fête",
   },
@@ -33,6 +37,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Prénom de l'enfant",
     second: "Âge (facultatif)",
     dateLabel: "Date du baptême",
+    firstStep: "Le baptême",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème du baptême",
   },
@@ -41,6 +46,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Nom de l'entreprise",
     second: "Nom de l'événement (facultatif)",
     dateLabel: "Date de l'événement",
+    firstStep: "L'événement",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
   },
@@ -49,6 +55,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Nom de l'entreprise ou du lieu",
     second: "Nom de l'événement (facultatif)",
     dateLabel: "Date de l'inauguration",
+    firstStep: "L'inauguration",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
   },
@@ -57,6 +64,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Prénom et nom",
     second: "Dates (facultatif)",
     dateLabel: "Date de l'hommage",
+    firstStep: "La cérémonie",
     registryTitle: "Soutien à la famille",
     themeBlockTitle: "Pensée",
   },
@@ -65,6 +73,7 @@ const COPY: Record<string, FamilyCopy> = {
     first: "Nom de la soirée ou de l'organisateur",
     second: "Sous-titre (facultatif)",
     dateLabel: "Date de l'événement",
+    firstStep: "La soirée",
     registryTitle: "Liste de cadeaux",
     themeBlockTitle: "Thème de l'événement",
   },

@@ -13,6 +13,13 @@
  *    sur la page d'un invité.
  */
 import type { Ceremony, Couple } from "@/lib/wedding-store";
+import {
+  mainCeremony,
+  mainDate,
+  mainTimeAndVenue,
+  pageLocation,
+  pageProgramme,
+} from "@/lib/page-model";
 
 const MONTHS = [
   "janvier",
@@ -209,31 +216,33 @@ export function dcEventData(
     | "slug"
     | "rsvpDeadline"
     | "dressCodeNote"
+    | "dressCodeEnabled"
   >,
   ceremonies: Ceremony[] | undefined,
   family: string,
   quote?: string | null,
 ): DcEventData {
-  const pub = (ceremonies ?? []).filter((c) => c.status === "publiée");
-  const cers = (pub.length ? pub : (ceremonies ?? []))
-    .slice()
-    .sort((a, b) => `${a.date} ${a.timeStart}`.localeCompare(`${b.date} ${b.timeStart}`));
-  const first = cers[0];
-  const day = (first?.date || couple.eventDate || "").slice(0, 10);
-  const time = hhmm(first?.timeStart);
-  const venue =
-    first?.venue?.trim() || first?.program?.find((p) => p.location?.trim())?.location?.trim() || "";
+  // Même date, heure et lieu que la page (voir `page-model`).
+  const day = mainDate(couple, ceremonies);
+  const { time: mainTime } = mainTimeAndVenue(couple, ceremonies);
+  const { venue } = pageLocation(couple, ceremonies);
+  const time = hhmm(mainTime);
+  const main = mainCeremony(couple, ceremonies);
+  const first = main ?? pageProgramme(ceremonies)[0];
   return {
     family,
     p1: (couple.partner1Name ?? "").trim(),
     p2: (couple.partner2Name ?? "").trim(),
     whenISO: /^\d{4}-\d{2}-\d{2}$/.test(day) ? (time ? `${day}T${time}` : day) : null,
-    endTime: hhmm(first?.timeEnd) || null,
+    endTime: hhmm(main?.timeEnd) || null,
     venue,
     city: (couple.city ?? "").trim(),
     slug: couple.slug ?? "",
     rsvpDeadline: couple.rsvpDeadline ?? null,
-    dressNote: (first?.dressCode || couple.dressCodeNote || "").trim(),
+    dressNote:
+      couple.dressCodeEnabled === false
+        ? ""
+        : (first?.dressCode || couple.dressCodeNote || "").trim(),
     firstLabel: (first?.label || first?.name || "").trim(),
     quote: (quote ?? "").trim(),
   };

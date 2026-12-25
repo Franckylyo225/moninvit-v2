@@ -27,13 +27,25 @@ export const V2_EXTRAS: Record<string, V2Extras> = {
   hublot: (d) => {
     const up = (s: string) => (s || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const ini = `${up(d.couple.a)[0] ?? "M"}${up(d.couple.b)[0] ?? "I"}`;
-    const date = new Date(d.dateISO);
-    const dd = `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}`;
+    // Sans date saisie, dateISO n'est qu'un repère interne : ni année, ni jour.
+    const date = d.hasDate ? new Date(d.dateISO) : null;
+    const p2 = (n: number) => String(n).padStart(2, "0");
+    const when = date
+      ? date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
+      : "";
+    // Le tour du tampon tient une trentaine de lettres : sinon, les initiales.
+    const stamp = (a: string, b: string) =>
+      [[a, b].filter(Boolean).join(" & "), when]
+        .filter(Boolean)
+        .map((x) => `${x.toLocaleUpperCase("fr-FR")} · `)
+        .join("");
+    const full = stamp(d.couple.a, d.couple.b);
     return {
+      tampon: full.length <= 36 ? full : stamp(d.couple.a?.[0] ?? "", d.couple.b?.[0] ?? ""),
       vol: [
-        [...`${ini}${date.getFullYear()}`],
+        [...`${ini}${date ? date.getFullYear() : ""}`],
         [...up(d.ville || "MARIAGE").slice(0, 12)],
-        [...dd],
+        ...(date ? [[...`${p2(date.getDate())}.${p2(date.getMonth() + 1)}`]] : []),
       ],
     };
   },

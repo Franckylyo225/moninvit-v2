@@ -15,6 +15,8 @@ import { ColorPicker } from "./ColorPicker";
 import { ParticleSheet } from "./ParticleSheet";
 import { MusicSheet } from "./MusicSheet";
 import { SplashSheet } from "./SplashSheet";
+import { MainDateSheet } from "./MainDateSheet";
+import { mainDate } from "@/lib/page-model";
 import { useResolvedTheme } from "@/components/theme/ThemeRoot";
 import { EditorDock } from "./v3/EditorDock";
 import { ThemeTab, type ThemeSnapshot } from "./v3/ThemeTab";
@@ -123,7 +125,7 @@ function revealInPreview(key: string) {
 }
 
 export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }: EditorProps) {
-  const { couple, eventId } = useWedding();
+  const { couple, ceremonies, eventId } = useWedding();
   const editorCtx = useContext(EventCtx);
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -241,11 +243,14 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   const [practicalAccommodation, setPracticalAccommodation] = useState(
     couple.practicalAccommodation ?? "",
   );
+  // Un seul contact : celui des infos pratiques. Une ancienne page qui n'a que
+  // l'ancien contact le retrouve ici, et le garde en le modifiant.
+  const legacyContact = !(couple.practicalContactName || couple.practicalContactPhone);
   const [practicalContactName, setPracticalContactName] = useState(
-    couple.practicalContactName ?? "",
+    (legacyContact ? couple.contactName : couple.practicalContactName) ?? "",
   );
   const [practicalContactPhone, setPracticalContactPhone] = useState(
-    couple.practicalContactPhone ?? "",
+    (legacyContact ? couple.contactPhone : couple.practicalContactPhone) ?? "",
   );
   const [practicalCustomFields, setPracticalCustomFields] = useState<
     Array<{ label: string; value: string }>
@@ -320,8 +325,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
 
   // Detect if the wedding date is in the past (for auto-hide messaging)
   const weddingPast = (() => {
-    if (!couple.eventDate) return false;
-    const ms = new Date(couple.eventDate + "T00:00:00").getTime();
+    const day = mainDate(couple, ceremonies);
+    if (!day) return false;
+    const ms = new Date(day + "T00:00:00").getTime();
     return Number.isFinite(ms) && ms > 0 && Date.now() >= ms;
   })();
 
@@ -400,27 +406,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         )}
       </BottomSheet>
 
-      {/* Date & lieu sheet */}
-      <BottomSheet
+      {/* Date, heure et lieu : la date principale et l'étape principale du programme. */}
+      <MainDateSheet
         open={sheet === "date"}
         onOpenChange={(o) => !o && setSheet(null)}
-        title="Date et lieu"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="mb-2 block text-[13px] font-bold text-[#4A423E]">
-              {familyCopy(family).dateLabel}
-            </label>
-            <input
-              type="date"
-              value={couple.eventDate}
-              onChange={(e) => persist({ eventDate: e.target.value })}
-              className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
-            />
-          </div>
-          <Field label="Ville" value={couple.city} onChange={(v) => persist({ city: v })} />
-        </div>
-      </BottomSheet>
+        family={family}
+        onOpenProgramme={() => goTo("programme")}
+      />
 
       {/* Countdown sheet : courte, pour garder le compte à rebours visible au-dessus. */}
       <BottomSheet
@@ -565,7 +557,21 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               type="button"
               role="switch"
               aria-checked={practicalEnabled}
-              onClick={() => persist({ practicalInfoEnabled: !practicalEnabled })}
+              onClick={() =>
+                persist({
+                  practicalInfoEnabled: !practicalEnabled,
+                  // L'ancien contact devient celui de cette section : il se
+                  // masque et se montre avec elle.
+                  ...(legacyContact && (couple.contactName || couple.contactPhone)
+                    ? {
+                        practicalContactName: couple.contactName ?? "",
+                        practicalContactPhone: couple.contactPhone ?? "",
+                        contactName: "",
+                        contactPhone: "",
+                      }
+                    : {}),
+                })
+              }
               className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
             >
               <span
@@ -628,7 +634,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                   value={practicalContactName}
                   onChange={(v) => {
                     setPracticalContactName(v);
-                    persist({ practicalContactName: v });
+                    persist({
+                      practicalContactName: v,
+                      practicalContactPhone: practicalContactPhone,
+                      // Remplace l'ancien contact : une fois vidé, il ne revient pas.
+                      contactName: "",
+                      contactPhone: "",
+                    });
                   }}
                 />
                 <Field
@@ -636,7 +648,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                   value={practicalContactPhone}
                   onChange={(v) => {
                     setPracticalContactPhone(v);
-                    persist({ practicalContactPhone: v });
+                    persist({
+                      practicalContactName: practicalContactName,
+                      practicalContactPhone: v,
+                      // Remplace l'ancien contact : une fois vidé, il ne revient pas.
+                      contactName: "",
+                      contactPhone: "",
+                    });
                   }}
                 />
               </div>

@@ -140,16 +140,40 @@ export interface Ceremony {
   program?: ProgramItem[];
   status: "brouillon" | "publiée";
   publicSlug: string;
+  /** Ordre choisi par l'organisateur : départage deux étapes à la même heure. */
+  sortOrder?: number;
+  /** Posé par le modèle de page : cette étape doit dire quel jour elle a lieu. */
+  showDay?: boolean;
 }
 
-/** Lieu affiché pour une étape : celui de la première sous-étape qui en a un. */
+const sameText = (a?: string, b?: string) =>
+  (a ?? "").trim().toLocaleLowerCase("fr-FR") === (b ?? "").trim().toLocaleLowerCase("fr-FR");
+
+/**
+ * Le lieu d'une étape et son lien Maps enregistré, toujours pris ensemble :
+ * ceux de l'étape, sinon ceux de sa première sous-étape située. Le lien d'une
+ * sous-étape ne sert jamais pour un autre lieu que le sien.
+ */
+export function ceremonyPlace(c: Ceremony): { venue: string; link: string | null } {
+  const own = c.mapsUrl?.trim() ? programItemMapsHref({ mapsUrl: c.mapsUrl } as ProgramItem) : null;
+  const items = c.program ?? [];
+  const venue = c.venue?.trim() ?? "";
+  const it = venue
+    ? items.find((p) => p.mapsUrl?.trim() && sameText(p.location, venue))
+    : (items.find((p) => p.location?.trim()) ?? items.find((p) => p.mapsUrl?.trim()));
+  return {
+    venue: venue || (it?.location?.trim() ?? ""),
+    // Le lieu vient de la sous-étape : son lien passe avant celui de l'étape.
+    link: (venue && own) || (it?.mapsUrl?.trim() ? programItemMapsHref(it) : null) || own,
+  };
+}
+
+/** Lieu affiché pour une étape : le sien, sinon celui de sa première sous-étape située. */
 export function ceremonyVenue(c: Ceremony): string {
-  if (c.venue?.trim()) return c.venue.trim();
-  const it = c.program?.find((p) => p.location?.trim());
-  return it?.location?.trim() ?? "";
+  return ceremonyPlace(c).venue;
 }
 
-/** Chronological order (date, then start time); undated / untimed steps go last. Array.sort is stable, so ties keep creation order. */
+/** Chronological order (date, then start time); undated / untimed steps go last. Ties: the host's order, then the id, so every screen agrees. */
 export function compareCeremonies(a: Ceremony, b: Ceremony): number {
   const da = a.date || "9999-12-31";
   const db = b.date || "9999-12-31";
@@ -157,23 +181,63 @@ export function compareCeremonies(a: Ceremony, b: Ceremony): number {
   const ta = ceremonyTimeStart(a) || "99:99";
   const tb = ceremonyTimeStart(b) || "99:99";
   if (ta !== tb) return ta < tb ? -1 : 1;
-  return 0;
+  const order = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+  if (order !== 0) return order;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
+
+/** « 9:00 » devient « 09:00 » ; un texte libre est gardé tel quel. */
+const padTime = (t: string) => t.replace(/^(\d):(?=\d{2})/, "0$1:");
 
 /** Heure de début affichée : celle de la première sous-étape horodatée. */
 export function ceremonyTimeStart(c: Ceremony): string {
-  if (c.timeStart?.trim()) return c.timeStart.trim();
+  if (c.timeStart?.trim()) return padTime(c.timeStart.trim());
   const it = c.program?.find((p) => p.time?.trim());
-  return it?.time?.trim() ?? "";
+  return padTime(it?.time?.trim() ?? "");
 }
 
-/** Lien Maps de l'étape, sinon celui de la première sous-étape localisée. */
+/** Les sous-étapes lues en base : seulement des entrées exploitables. */
+export function readProgram(value: unknown): ProgramItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (it): it is ProgramItem =>
+      !!it &&
+      typeof it === "object" &&
+      ["time", "title", "location", "description", "mapsUrl"].every((k) => {
+        const v = (it as Record<string, unknown>)[k];
+        return v == null || typeof v === "string";
+      }),
+  );
+}
+
+/** Une liste de textes lue en base : ce qui n'est pas un texte est ignoré. */
+export function readTexts(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
+}
+
+const asText = (v: unknown) => (typeof v === "string" ? v : "");
+const asRows = (value: unknown) =>
+  (Array.isArray(value) ? value : []).filter(
+    (x): x is Record<string, unknown> => !!x && typeof x === "object",
+  );
+
+/** Les infos pratiques ajoutées par l'organisateur, lues en base. */
+export function readCustomFields(value: unknown): Array<{ label: string; value: string }> {
+  return asRows(value).map((x) => ({ label: asText(x.label), value: asText(x.value) }));
+}
+
+/** Les listes de cadeaux, lues en base. */
+export function readStores(value: unknown): Array<{ name: string; url?: string }> {
+  return asRows(value).map((x) => ({
+    name: asText(x.name),
+    ...(typeof x.url === "string" ? { url: x.url } : {}),
+  }));
+}
+
+/** Lien Maps de l'étape (voir `ceremonyPlace`), sinon une recherche de son lieu. */
 export function ceremonyMapsHref(c: Ceremony): string | null {
-  const url = c.mapsUrl?.trim();
-  if (url) return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-  const it = c.program?.find((p) => programItemMapsHref(p));
-  if (it) return programItemMapsHref(it);
-  const v = ceremonyVenue(c);
+  const { venue: v, link } = ceremonyPlace(c);
+  if (link) return link;
   return v ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}` : null;
 }
 
@@ -378,6 +442,11 @@ interface WeddingState {
   updateCouple: (patch: Partial<Couple>) => Promise<void>;
   /** Applique un changement à l'aperçu sans l'enregistrer (édition en direct). */
   previewCouple: (patch: Partial<Couple>) => void;
+  /**
+   * Change les étapes affichées sans rien enregistrer (l'éditeur enregistre
+   * lui-même, et suit l'envoi). La liste reste dans l'ordre chronologique.
+   */
+  previewCeremonies: (update: (list: Ceremony[]) => Ceremony[]) => void;
   /** Enregistre un changement ; contrairement à `updateCouple`, rejette en cas d'échec. */
   saveCouple: (patch: Partial<Couple>) => Promise<void>;
   addCeremony: (c: Omit<Ceremony, "id" | "publicSlug">) => Promise<Ceremony>;
@@ -664,9 +733,8 @@ function rowToCouple(w: WeddingRow): Couple {
         ? "moodboard"
         : "palette",
     dressCodeNote: w.dress_code_note ?? undefined,
-    dressCodeColors: w.dress_code_colors ?? [],
-    dressCodeImages:
-      ((w as { dress_code_images?: string[] | null }).dress_code_images as string[] | null) ?? [],
+    dressCodeColors: readTexts(w.dress_code_colors),
+    dressCodeImages: readTexts((w as { dress_code_images?: unknown }).dress_code_images),
     particleEffectSlug:
       ((w as { particle_effect_slug?: string | null })
         .particle_effect_slug as Couple["particleEffectSlug"]) ?? null,
@@ -702,17 +770,15 @@ function rowToCouple(w: WeddingRow): Couple {
     practicalAccommodation: w.practical_accommodation ?? undefined,
     practicalContactName: w.practical_contact_name ?? undefined,
     practicalContactPhone: w.practical_contact_phone ?? undefined,
-    practicalCustomFields: Array.isArray(w.practical_custom_fields)
-      ? w.practical_custom_fields
-      : [],
+    practicalCustomFields: readCustomFields(w.practical_custom_fields),
     registryEnabled: w.registry_enabled ?? false,
     registryTitle: w.registry_title ?? undefined,
     registryNote: w.registry_note ?? undefined,
-    registryStores: Array.isArray(w.registry_stores) ? w.registry_stores : [],
+    registryStores: readStores(w.registry_stores),
     storyEnabled: w.story_enabled ?? true,
     storyTitle: w.story_title ?? undefined,
     storyBody: w.story_body ?? undefined,
-    storyImages: w.story_images ?? [],
+    storyImages: readTexts(w.story_images),
     storyStyle: (w.story_style as Couple["storyStyle"]) ?? {},
     storyLayout: (w.story_layout as StoryLayout | null) ?? "left",
     storyPhotoShape: (w.story_photo_shape as StoryPhotoShape | null) ?? "rounded",
@@ -726,7 +792,7 @@ function rowToCouple(w: WeddingRow): Couple {
     themeBlockStyle: (w.theme_block_style as Couple["themeBlockStyle"]) ?? {},
     galleryEnabled: w.gallery_enabled ?? false,
     galleryTitle: w.gallery_title ?? undefined,
-    galleryImages: w.gallery_images ?? [],
+    galleryImages: readTexts(w.gallery_images),
     galleryDisplay:
       ((w as { gallery_display?: string | null }).gallery_display as Couple["galleryDisplay"]) ??
       "grid",
@@ -904,9 +970,10 @@ function rowToCeremony(c: CeremonyRow): Ceremony {
     color: c.color ?? "#993556",
     capacity: c.capacity ?? undefined,
     notes: c.notes ?? undefined,
-    program: Array.isArray(c.program) ? c.program : [],
+    program: readProgram(c.program),
     status: (c.status as Ceremony["status"]) ?? "brouillon",
     publicSlug: c.public_slug ?? "",
+    sortOrder: c.sort_order ?? 0,
   };
 }
 
@@ -1170,6 +1237,10 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
 
   const previewCouple = useCallback<WeddingState["previewCouple"]>((patch) => {
     setCouple((c) => ({ ...c, ...patch }));
+  }, []);
+
+  const previewCeremonies = useCallback<WeddingState["previewCeremonies"]>((update) => {
+    setCeremonies((list) => update(list).slice().sort(compareCeremonies));
   }, []);
 
   const saveCouple = useCallback<WeddingState["saveCouple"]>(
@@ -1569,6 +1640,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       setOnboardingStep,
       updateCouple,
       previewCouple,
+      previewCeremonies,
       saveCouple,
       addCeremony,
       updateCeremony,
@@ -1600,6 +1672,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       setOnboardingStep,
       updateCouple,
       previewCouple,
+      previewCeremonies,
       saveCouple,
       addCeremony,
       updateCeremony,

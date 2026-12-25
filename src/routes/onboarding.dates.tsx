@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import { mainCeremony } from "@/lib/page-model";
 import { useWedding } from "@/lib/wedding-store";
 import { ceremonyMeta } from "@/lib/ceremony-meta";
 import {
@@ -87,7 +88,8 @@ function StepDates() {
   const navigate = useNavigate();
   const wizard = useQuery({ ...wizardQuery(eventId ?? ""), enabled: !!eventId });
   const family: WizardFamily = isWizardFamily(wizard.data?.family) ? wizard.data.family : "mariage";
-  const first = ceremonies[0];
+  // L'étape du jour principal : une dot la veille garde sa date.
+  const first = mainCeremony(couple, ceremonies);
 
   const today = useMemo(() => {
     const d = new Date();
@@ -135,7 +137,7 @@ function StepDates() {
       const v = venue.trim();
       if (first) {
         await updateCeremony(first.id, { date: d, timeStart: time, venue: v });
-      } else if (d || time || v) {
+      } else if (time || v || (d && ceremonies.length === 0)) {
         await addCeremony({
           type: "autre",
           label: FIRST_STEP_NAME[family],

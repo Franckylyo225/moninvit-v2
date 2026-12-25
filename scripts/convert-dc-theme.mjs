@@ -271,10 +271,42 @@ function kids(n, sv, depth) {
 }
 
 // Partenaires : la maquette affiche des pastilles « Logo » ; on y met le nom saisi.
-const jsx = node(root, new Set(), 2).replace(
+let jsx = node(root, new Set(), 2).replace(
   /<span>Logo<\/span>/g,
   "<span>{(v.d.partenairesLogos || [])[Number(p.n) - 1] ? <img src={v.d.partenairesLogos[Number(p.n) - 1]} alt={(v.d.partenairesNoms || [])[Number(p.n) - 1] || \"\"} loading=\"lazy\" style={{ maxWidth: \"78%\", maxHeight: \"62%\", objectFit: \"contain\" }} /> : ((v.d.partenairesNoms || [])[Number(p.n) - 1] || \"Logo\")}</span>",
 );
+
+// Infos pratiques et contact : la maquette les écrit en dur (« Appeler la
+// référente »…) ; on y met ceux que l'organisateur a saisis.
+const BLOC = (flag) =>
+  new RegExp(
+    `(\\{v\\.show\\.${flag} \\? \\(<section[^>]*>(?:(?!</section>).)*?</h2>)(?:(?!</section>).)*(</section>\\) : null\\})`,
+    "gs",
+  );
+jsx = jsx
+  .replace(BLOC("infos"), "$1{v.slots.infos}$2")
+  .replace(BLOC("contacts"), "$1{v.slots.contact}$2")
+  // Un lien sans destination ne s'affiche pas.
+  .replace(
+    /<a href=\{v\.links\.(\w+) \|\| "#"\}((?:(?!<\/a>).)*)<\/a>/gs,
+    "{v.links.$1 ? (<a href={v.links.$1}$2</a>) : null}",
+  )
+  // La date d'une cérémonie n'est pas un compte à rebours.
+  .replace(/\{v\.show\.countdown \? \((?=<section className="k-band k-dt")/g, "{v.d.hasDate ? (")
+  // Heures écrites en dur (Lagune, Menthe douce).
+  .replace("{v.d.ville} · 15:00", '{v.d.ville}{v.d.h.time ? ` · ${v.d.h.time}` : ""}')
+  .replace("{v.d.ville} · 9 h 30", '{v.d.ville}{v.d.h.timeH ? ` · ${v.d.h.timeH}` : ""}')
+  // Hublot : le tampon portait les prénoms et la date de la maquette.
+  .replace("FATOU & HUGO · 23 JANV. 2027 ·", "{v.d.tampon}");
+logic = logic.replace(
+  /d\.infosPratiques \|\| (?:"[^"]*"|'(?:[^'\\]|\\.)*')/g,
+  "d.infosPratiques || ''",
+);
+logic = logic.replaceAll(
+  "d.couple.a[0] + d.couple.b[0]",
+  "(d.couple.a?.[0] ?? '') + (d.couple.b?.[0] ?? '')",
+);
+const blocks = ["infos", "contacts"].filter((b) => jsx.includes(`v.show.${b}`));
 
 const header = `// @ts-nocheck
 /* eslint-disable */
@@ -286,6 +318,7 @@ import { DCLogic, sx } from "../runtime";
 const body = `
 export const slug = ${JSON.stringify(slug)};
 export const scope = ${JSON.stringify(scope)};
+export const blocks: string[] = ${JSON.stringify(blocks)};
 export const defaultAccent = ${JSON.stringify(defaultAccent)};
 export const fonts: string[] = ${JSON.stringify(fonts)};
 export const css = ${JSON.stringify(css)};

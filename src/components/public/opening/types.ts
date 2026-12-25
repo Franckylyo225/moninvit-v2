@@ -205,7 +205,8 @@ export interface OpeningModelProps {
 
 export function formatOpeningDate(date?: string | null): string {
   if (!date) return "";
-  const d = new Date(date);
+  // Le jour tel quel : lu en temps universel, il reculerait d'un jour en Amérique.
+  const d = new Date(`${date.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",

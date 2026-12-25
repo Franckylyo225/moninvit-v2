@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useWedding } from "@/lib/wedding-store";
+import { buildPageModel } from "@/lib/page-model";
 import { componentForTheme } from "@/components/invitation-templates";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
@@ -26,8 +27,10 @@ function FullscreenPreview() {
   const navigate = useNavigate();
   const [rsvpBurst, setRsvpBurst] = useState(false);
 
-  const resolved = useResolvedTheme(couple);
-  const coupleTheme = { ...couple, accent: resolved.accent };
+  // Même calcul que la page publique (voir `page-model`).
+  const model = buildPageModel(couple, ceremonies);
+  const resolved = useResolvedTheme(model.couple);
+  const coupleTheme = { ...model.couple, accent: resolved.accent };
   const Template = componentForTheme(coupleTheme.theme);
 
   return (
@@ -58,12 +61,12 @@ function FullscreenPreview() {
 
       <Template
         couple={coupleTheme}
-        ceremonies={ceremonies}
+        ceremonies={model.ceremonies}
         rsvpSlot={
           <TemplateRsvpForm
             theme={coupleTheme.theme}
             eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
-            ceremonies={ceremonies}
+            ceremonies={model.ceremonies}
             onConfirmed={() => {
               if (coupleTheme.particleTriggerRsvp !== false) setRsvpBurst(true);
             }}
