@@ -123,7 +123,7 @@ export function InstallPrompt() {
               </p>
               <button
                 onClick={install}
-                className="mt-2.5 rounded-full bg-[#E82050] px-4 py-2 text-[12px] font-medium tracking-wide text-white transition active:scale-95"
+                className="mt-2.5 rounded-full bg-[#E01E4C] px-4 py-2 text-[12px] font-medium tracking-wide text-white transition active:scale-95"
               >
                 Installer
               </button>

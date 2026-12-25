@@ -24,7 +24,7 @@
 .adm3 .sb a:hover { background: rgba(255, 255, 255, 0.06); }
 .adm3 .sb a.on { background: #fff; color: #16110f; }
 .adm3 .sb a.on svg { opacity: 1; }
-.adm3 .sb a .n { margin-left: auto; font-size: 11px; font-weight: 700; background: #e82050; color: #fff; border-radius: 999px; padding: 1px 7px; }
+.adm3 .sb a .n { margin-left: auto; font-size: 11px; font-weight: 700; background: #e01e4c; color: #fff; border-radius: 999px; padding: 1px 7px; }
 .adm3 .sb .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 14px 12px 0; border-top: 1px solid #2a2421; color: #fff; font-weight: 700; font-size: 13px; }
 .adm3 .sb .me small { display: block; color: #a39a95; font-weight: 600; font-size: 11.5px; }
 
@@ -42,7 +42,7 @@
 .adm3 .seg button.on { background: #16110f; color: #fff; }
 .adm3 .bt { height: 40px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e6dfda; background: #fff; cursor: pointer; white-space: nowrap; flex: none; }
 .adm3 .bt.ink { background: #16110f; color: #fff; border-color: #16110f; }
-.adm3 .bt.acc { background: #e82050; color: #fff; border-color: #e82050; }
+.adm3 .bt.acc { background: #e01e4c; color: #fff; border-color: #e01e4c; }
 .adm3 .bt.sm { height: 32px; padding: 0 12px; font-size: 12.5px; }
 .adm3 .bt:disabled { opacity: 0.5; cursor: not-allowed; }
 .adm3 .ib { width: 42px; height: 42px; border-radius: 999px; background: #fff; border: 1px solid #eee8e3; display: flex; align-items: center; justify-content: center; flex: none; position: relative; cursor: pointer; }

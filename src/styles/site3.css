@@ -19,7 +19,7 @@
 .site3 .mut{color:#6B625E}
 .site3 .eb{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#E82050}
 .site3 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:999px;font-weight:700;font-size:16px;border:0;cursor:pointer;white-space:nowrap}
-.site3 .b-ink{background:#16110F;color:#FFFFFF}.site3 .b-acc{background:#E82050;color:#FFFFFF}.site3 .b-line{background:#FFFFFF;border:1.5px solid #E6DFDA;color:#16110F}.site3 .b-wh{background:#FFFFFF;color:#16110F}
+.site3 .b-ink{background:#16110F;color:#FFFFFF}.site3 .b-acc{background:#E01E4C;color:#FFFFFF}.site3 .b-line{background:#FFFFFF;border:1.5px solid #E6DFDA;color:#16110F}.site3 .b-wh{background:#FFFFFF;color:#16110F}
 .site3 .btn.sm{height:44px;padding:0 20px;font-size:14.5px}
 .site3 .card{background:#FFFFFF;border:1px solid #EEE8E3;border-radius:28px}
 .site3 .dark{background:#16110F;color:#FFFFFF}
@@ -294,7 +294,7 @@
 .site3 .s3op-meta{margin-top:3px;font-size:13px;line-height:1.4;color:#A99F99}
 @media (hover:hover){
   .site3 .s3op-card:hover .s3op-phone{transform:translateY(-8px) rotate(-1.2deg)}
-  .site3 .s3op-card:hover .s3op-play{background:#E82050;color:#FFFFFF;scale:1.06}
+  .site3 .s3op-card:hover .s3op-play{background:#E01E4C;color:#FFFFFF;scale:1.06}
 }
 .site3 .s3op-card:active .s3op-play{scale:.96}
 .site3 .s3op-card:focus-visible .s3op-phone{outline:3px solid #E82050;outline-offset:5px}

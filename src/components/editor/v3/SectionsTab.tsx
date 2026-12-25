@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { GroupLabel, Toggle } from "./ui";
 import type { EditorApi, SheetKey } from "./types";
 import { familyCopy } from "@/lib/family-copy";
+import { premiumSectionHasContent } from "@/lib/offers";
 
 type FlagKey =
   | "storyEnabled"
@@ -78,6 +79,11 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
 ];
 
 const isOn = (c: Couple, s: PremiumSection) => (c[s.flag] as boolean | undefined) ?? s.fallback;
+
+/** Le livre d'or se remplit avec les invités : activé, il compte. */
+const isFilled = (c: Couple, s: PremiumSection) =>
+  s.flag === "hasGuestbook" ||
+  premiumSectionHasContent(s.flag, c as unknown as Record<string, unknown>);
 
 const ENTREPRISE_SECTIONS = [
   {
@@ -164,7 +170,8 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
   const sections = PREMIUM_SECTIONS.filter(
     (s) => s.flag !== "themeBlockEnabled" || api.family === "mariage",
   );
-  const trialCount = sections.filter((s) => isOn(couple, s)).length;
+  // Une section activée mais vide n'apparaît pas sur la page : elle ne compte pas.
+  const trialCount = sections.filter((s) => isOn(couple, s) && isFilled(couple, s)).length;
   const premiumPrice = formatPrice(prices.premium);
 
   const toggle = (s: PremiumSection, next: boolean) => {
@@ -210,6 +217,7 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
           <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
             {sections.map((s) => {
               const on = isOn(couple, s);
+              const empty = on && !isFilled(couple, s);
               return (
                 <div key={s.flag} className="flex min-h-[68px] items-center gap-3 py-2.5 pr-3 pl-4">
                   <button
@@ -228,14 +236,16 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
                     <span
                       className={cn(
                         "mt-0.5 block text-[13px] leading-snug font-semibold",
-                        on ? "text-[#1F8A55]" : "text-v3-muted",
+                        empty ? "text-[#9A5B00]" : on ? "text-[#1F8A55]" : "text-v3-muted",
                       )}
                     >
-                      {on
-                        ? isPremium
-                          ? "Visible sur votre page"
-                          : "En essai · visible dans l'aperçu"
-                        : s.description}
+                      {empty
+                        ? "À compléter · masquée tant qu'elle est vide"
+                        : on
+                          ? isPremium
+                            ? "Visible sur votre page"
+                            : "En essai · visible dans l'aperçu"
+                          : s.description}
                     </span>
                   </button>
                   {on && (

@@ -51,7 +51,7 @@ function StepPret() {
   }> = [
     {
       to: "/app/e/$id/page",
-      search: { edit: true },
+      search: { edit: true, sheet: "photos" },
       icon: ImageIcon,
       title: "Ajoutez vos photos",
       sub: "Couverture, galerie, votre histoire",
@@ -70,7 +70,7 @@ function StepPret() {
     },
     {
       to: "/app/e/$id/page",
-      search: { edit: true },
+      search: { edit: true, sheet: "music" },
       icon: Music,
       title: "Choisissez la musique",
       sub: "Elle joue à l'ouverture de la page",
@@ -166,6 +166,7 @@ function StepPret() {
         <Link
           to="/app/e/$id/offre"
           params={{ id }}
+          search={{ intent: "publish", from: `/app/e/${id}/page` }}
           className="mt-1.5 flex h-11 items-center justify-center gap-1.5 text-[14.5px] font-bold"
         >
           Publier maintenant

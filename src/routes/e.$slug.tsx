@@ -418,7 +418,11 @@ function PublicInvitationPage() {
     familyOfTheme(coupleTheme.theme) === "entreprise"
       ? coupleTheme.partner2Name || coupleTheme.partner1Name || ""
       : ownersLabel;
-  const eventPhoto = coupleTheme.heroImageUrl || coupleTheme.galleryImages?.[0] || undefined;
+  // La première photo de galerie ne sert de repli que si la galerie est visible.
+  const eventPhoto =
+    coupleTheme.heroImageUrl ||
+    (coupleTheme.galleryEnabled ? coupleTheme.galleryImages?.[0] : undefined) ||
+    undefined;
   const deadlineLabel = couple.rsvpDeadline
     ? `Avant le ${frDay(couple.rsvpDeadline, { day: "numeric", month: "short" })}`
     : undefined;

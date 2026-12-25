@@ -835,7 +835,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     width: "52px",
                     height: "52px",
                     borderRadius: "999px",
-                    background: "#E82050",
+                    background: "#E01E4C",
                     color: "#FFFFFF",
                     display: "flex",
                     alignItems: "center",
@@ -1214,7 +1214,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     <circle cx="18" cy="16" r="3" />
                   </svg>
                 </span>
-                <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                   {"Premium"}
                 </span>
               </div>
@@ -1254,7 +1254,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     <path d="M20 4v14h-6" />
                   </svg>
                 </span>
-                <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                   {"Premium"}
                 </span>
               </div>
@@ -1294,7 +1294,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     <path d="M3 10h18M16 15h2" />
                   </svg>
                 </span>
-                <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                   {"Premium"}
                 </span>
               </div>
@@ -1336,7 +1336,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     <path d="M14 3v5h5M9 13h7M9 17h5" />
                   </svg>
                 </span>
-                <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                   {"Premium"}
                 </span>
               </div>
@@ -1387,7 +1387,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                     <path d="M14 14h3v3h-3zM18 18h3v3h-3z" />
                   </svg>
                 </span>
-                <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                   {"Premium"}
                 </span>
               </div>

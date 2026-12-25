@@ -11,7 +11,7 @@ export const brand = {
   name: "MonInvit",
   tagline: "Vos invitations, vos invités, au même endroit.",
   /** Framboise : le mot d'accroche au-dessus du titre. */
-  primary: "#E82050",
+  primary: "#E01E4C",
   primaryDark: "#C2143E",
   /** Champagne : signal Premium uniquement. */
   gold: "#C6A15B",

@@ -43,7 +43,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 color: "#FFFFFF",
               }}
             >
-              <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+              <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                 {"💍 Mariage"}
               </span>
               <h1 className="h1" style={{ marginTop: "20px" }}>
@@ -106,7 +106,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 color: "#FFFFFF",
               }}
             >
-              <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+              <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                 {"💍 Mariage"}
               </span>
               <h1 className="h1" style={{ marginTop: "20px" }}>
@@ -1032,7 +1032,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                   position: "absolute",
                   right: "24px",
                   top: "24px",
-                  background: "#E82050",
+                  background: "#E01E4C",
                   color: "#FFFFFF",
                 }}
               >

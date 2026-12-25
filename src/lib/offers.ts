@@ -163,7 +163,11 @@ export const PREMIUM_VALUES = [
   { key: "partners", label: "Partenaires" },
 ] as const;
 
-/** Le thème qu'une page Standard affiche à la place d'un thème Premium. */
+/**
+ * Le thème qu'une page Standard affiche à la place d'un thème Premium, quand
+ * on ne connaît pas mieux. Le serveur choisit d'abord un thème Standard du
+ * même type d'événement (voir `readStandardFallback`).
+ */
 export const STANDARD_FALLBACK_THEME = "rose-elegance";
 
 export const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
@@ -174,25 +178,71 @@ function lire(row: AnyRow, key: string): unknown {
   return key in row ? row[key] : row[snake(key)];
 }
 
+const texte = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+const liste = (v: unknown) => Array.isArray(v) && v.length > 0;
+
+/**
+ * Une section Premium activée ne compte que si elle a du contenu : sans
+ * contenu, la page ne l'affiche pas. `storySteps` vaut le nombre d'étapes de
+ * « Notre histoire » ; absent, on suppose qu'il y en a.
+ */
+export function premiumSectionHasContent(
+  key: string,
+  row: AnyRow,
+  extra: { storySteps?: number } = {},
+): boolean {
+  switch (key) {
+    case "storyEnabled": {
+      const steps = lire(row, "storySteps");
+      if (Array.isArray(steps)) {
+        return steps.some((st) => {
+          const o = (st ?? {}) as AnyRow;
+          return texte(o.title) || texte(o.text) || texte(o.year) || texte(o.photoUrl);
+        });
+      }
+      return extra.storySteps == null || extra.storySteps > 0;
+    }
+    case "galleryEnabled":
+      return liste(lire(row, "galleryImages"));
+    case "dressCodeEnabled":
+      return (
+        texte(lire(row, "dressCodeNote")) ||
+        liste(lire(row, "dressCodeColors")) ||
+        liste(lire(row, "dressCodeImages"))
+      );
+    case "registryEnabled": {
+      const stores = lire(row, "registryStores");
+      const named = Array.isArray(stores) && stores.some((x) => texte(((x ?? {}) as AnyRow).name));
+      return named || texte(lire(row, "registryNote"));
+    }
+    case "themeBlockEnabled":
+      return texte(lire(row, "themeBlockTitle")) || texte(lire(row, "themeBlockBody"));
+    default:
+      return true;
+  }
+}
+
 /**
  * Les éléments Premium qu'un événement utilise, en libellés lisibles, sans
- * doublon. `storyEnabled` vaut vrai par défaut en base : une valeur absente
- * compte comme activée.
+ * doublon. Une section activée mais vide ne compte pas. `storyEnabled` vaut
+ * vrai par défaut en base : une valeur absente compte comme activée.
  */
 export function premiumItemsInUse(
   row: AnyRow,
   isPremiumTheme: (themeId: string) => boolean,
+  extra: { storySteps?: number } = {},
 ): string[] {
   const out = new Set<string>();
   const theme = lire(row, "theme");
   if (typeof theme === "string" && isPremiumTheme(theme)) out.add("Thème Premium");
   for (const f of PREMIUM_FLAGS) {
     const v = lire(row, f.key);
-    if (v === true || (f.key === "storyEnabled" && v == null)) out.add(f.label);
+    const on = v === true || (f.key === "storyEnabled" && v == null);
+    if (on && premiumSectionHasContent(f.key, row, extra)) out.add(f.label);
   }
   for (const f of PREMIUM_VALUES) {
     const v = lire(row, f.key);
-    if (f.label && ((typeof v === "string" && v.trim()) || (Array.isArray(v) && v.length > 0))) out.add(f.label);
+    if (f.label && (texte(v) || liste(v))) out.add(f.label);
   }
   return [...out];
 }
@@ -200,12 +250,15 @@ export function premiumItemsInUse(
 /**
  * Retire d'une ligne publique ce que Premium ajoute, quand l'événement n'a pas
  * Premium. Fonctionne sur une ligne en camelCase comme en snake_case : seules
- * les clés présentes sont touchées.
+ * les clés présentes sont touchées. Un thème Premium est remplacé par
+ * `fallbackTheme` ; avec `null` (aucun thème Standard pour ce type
+ * d'événement), il est gardé.
  */
 export function stripPremium<T extends AnyRow>(
   row: T,
   tier: OfferTier | null | undefined,
   isPremiumTheme: (themeId: string) => boolean,
+  fallbackTheme: string | null = STANDARD_FALLBACK_THEME,
 ): T {
   if (isPremium(tier)) return row;
   const out: AnyRow = { ...row };
@@ -217,7 +270,9 @@ export function stripPremium<T extends AnyRow>(
   for (const f of PREMIUM_FLAGS) poser(f.key, false);
   for (const f of PREMIUM_VALUES) poser(f.key, null);
   const theme = lire(out, "theme");
-  if (typeof theme === "string" && isPremiumTheme(theme)) poser("theme", STANDARD_FALLBACK_THEME);
+  if (typeof theme === "string" && isPremiumTheme(theme) && fallbackTheme) {
+    poser("theme", fallbackTheme);
+  }
   return out as T;
 }
 

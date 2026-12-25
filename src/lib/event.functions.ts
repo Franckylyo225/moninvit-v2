@@ -400,12 +400,12 @@ export const getPublicEvent = createServerFn({ method: "GET" })
     // Sans Premium, la page en ligne ne montre pas ce que Premium ajoute,
     // même si l'organisateur l'a essayé dans l'aperçu.
     const { stripPremium } = await import("@/lib/offers");
-    const premiumThemes =
-      event.tier === "premium"
-        ? null
-        : await (await import("@/lib/offers.server")).readPremiumThemeIds();
+    const srv = event.tier === "premium" ? null : await import("@/lib/offers.server");
+    const [premiumThemes, fallback] = srv
+      ? await Promise.all([srv.readPremiumThemeIds(), srv.readStandardFallback(event.family)])
+      : [null, null];
     const visible = premiumThemes
-      ? stripPremium(event, event.tier, (t) => premiumThemes.has(t))
+      ? stripPremium(event, event.tier, (t) => premiumThemes.has(t), fallback)
       : event;
 
     const ceremonies = await db

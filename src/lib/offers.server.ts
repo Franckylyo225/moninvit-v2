@@ -40,6 +40,7 @@ const {
   familySettings,
   priceGrids,
   themes,
+  storySteps,
   promoCodes,
   promoCodeRedemptions,
   notifications,
@@ -78,6 +79,32 @@ export async function readFamilyTerms(family: EventFamily, conn: Db = db) {
 export async function readPremiumThemeIds(conn: Db = db): Promise<Set<string>> {
   const rows = await conn.select({ id: themes.id }).from(themes).where(eq(themes.tier, "premium"));
   return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * Le thème Standard qu'une page sans Premium affiche à la place d'un thème
+ * Premium : le premier thème Standard publié du même type d'événement. `null`
+ * quand ce type n'en a aucun : la page garde alors son thème, plutôt qu'un
+ * thème pensé pour un autre événement.
+ */
+export async function readStandardFallback(
+  family: string | null | undefined,
+  conn: Db = db,
+): Promise<string | null> {
+  if (!family) return null;
+  const [row] = await conn
+    .select({ id: themes.id })
+    .from(themes)
+    .where(
+      and(
+        eq(themes.tier, "standard"),
+        eq(themes.status, "published"),
+        sql`${family} = any(${themes.families})`,
+      ),
+    )
+    .orderBy(themes.position)
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** Prix du moment, promotions automatiques comprises. */
@@ -122,7 +149,7 @@ export async function getEventOffer(userId: string, eventId: string) {
   if (!ev) throw new Error(NOT_FOUND);
 
   const family = ev.family as EventFamily;
-  const [terms, quotes, premiumThemes, pending] = await Promise.all([
+  const [terms, quotes, premiumThemes, pending, fallback, [stories]] = await Promise.all([
     readFamilyTerms(family),
     quoted(family),
     readPremiumThemeIds(),
@@ -131,6 +158,11 @@ export async function getEventOffer(userId: string, eventId: string) {
       .from(payments)
       .where(and(eq(payments.eventId, eventId), eq(payments.status, "pending")))
       .limit(1),
+    readStandardFallback(family),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(storySteps)
+      .where(eq(storySteps.eventId, eventId)),
   ]);
 
   const tier = (ev.tier ?? null) as OfferTier | null;
@@ -177,8 +209,12 @@ export async function getEventOffer(userId: string, eventId: string) {
       premiumMonthsOnline: terms.premiumMonthsOnline,
       standardGuestCap: terms.standardGuestCap,
     },
-    premiumItems: premiumItemsInUse(ev as unknown as Record<string, unknown>, (t) =>
-      premiumThemes.has(t),
+    // Un thème Premium n'est « perdu » en Standard que s'il existe un thème
+    // Standard pour ce type d'événement ; une section vide ne compte pas.
+    premiumItems: premiumItemsInUse(
+      ev as unknown as Record<string, unknown>,
+      (t) => fallback != null && premiumThemes.has(t),
+      { storySteps: stories?.n ?? 0 },
     ),
     paymentsEnabled: paymentsEnabled(),
     hasPendingPayment: pending.length > 0,

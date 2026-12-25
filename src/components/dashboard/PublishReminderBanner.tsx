@@ -53,7 +53,7 @@ export function PublishReminderBanner({
       dismissible: true,
     },
     urgent: {
-      bg: "bg-[#E82050]",
+      bg: "bg-[#E01E4C]",
       text: "text-white",
       sub: "text-white/80",
       icon: "⏱",
@@ -101,7 +101,7 @@ export function PublishReminderBanner({
           to="/publish"
           className={`whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-bold transition active:scale-95 ${
             lightBanner
-              ? "bg-[#E82050] text-white"
+              ? "bg-[#E01E4C] text-white"
               : level === "critical"
                 ? "bg-white text-[#D33A3A]"
                 : "bg-white text-[#E82050]"

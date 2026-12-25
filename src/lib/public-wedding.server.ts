@@ -214,10 +214,13 @@ export async function readPublicWedding(slug: string) {
   // Sans Premium, la page en ligne ne montre pas ce que Premium ajoute, même
   // si l'organisateur l'a essayé dans l'aperçu.
   if (wedding.tier !== "premium") {
-    const { readPremiumThemeIds } = await import("@/lib/offers.server");
+    const { readPremiumThemeIds, readStandardFallback } = await import("@/lib/offers.server");
     const { stripPremium } = await import("@/lib/offers");
-    const premiumThemes = await readPremiumThemeIds();
-    wedding = stripPremium(wedding, wedding.tier, (t) => premiumThemes.has(t));
+    const [premiumThemes, fallback] = await Promise.all([
+      readPremiumThemeIds(),
+      readStandardFallback(wedding.event_type),
+    ]);
+    wedding = stripPremium(wedding, wedding.tier, (t) => premiumThemes.has(t), fallback);
   }
 
   // Les deux listes ne dépendent pas l'une de l'autre : autant les demander

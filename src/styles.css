@@ -51,7 +51,7 @@
 
 /* ── Charte moninvit v1.0 ─────────────────────────────── */
 :root {
-  --framboise: #e82050;
+  --framboise: #e01e4c;
   --framboise-hover: #c81a45;
   --framboise-light: #fbdde5;
   --champagne: #c6a15b;
@@ -84,7 +84,7 @@
   /* ── V2 color palette (tokens.css) ──────────────────── */
   /* Action (framboise) */
   --color-framboise-100: #FBDDE5;
-  --color-framboise-500: #E82050;
+  --color-framboise-500: #E01E4C;
   --color-framboise-600: #C81A45;
   --color-framboise-700: #A3163A;
   --color-framboise: var(--framboise);

@@ -164,7 +164,7 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
           : c.date,
       });
     }
-    programme.push({ heure: hhmm(c.timeStart), titre: c.label || c.name, lieu: c.venue || "" });
+    programme.push({ heure: hhmm(c.timeStart), titre: c.name || c.label, lieu: c.venue || "" });
     for (const p of c.program ?? []) {
       programme.push({
         heure: hhmm(p.time),
@@ -178,12 +178,13 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
   const programmeGroupes: ProgGroup[] = cers.map((c) => {
     const d = days.size > 1 && c.date ? parseDay(c.date) : null;
     return {
-      label: c.label || c.name || "Étape",
+      // L'onglet garde le type court (Dot, Civil…) ; une étape « Autre » prend son nom.
+      label: (c.label && c.label !== "Autre" ? c.label : c.name) || c.label || "Étape",
       jour: d
         ? d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
         : "",
       items: [
-        { heure: hhmm(c.timeStart), titre: c.label || c.name, lieu: c.venue || "" },
+        { heure: hhmm(c.timeStart), titre: c.name || c.label, lieu: c.venue || "" },
         ...(c.program ?? []).map((p) => ({
           heure: hhmm(p.time),
           titre: p.title,
@@ -194,7 +195,10 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
   });
 
   const venueCer = cers.find((c) => c.venue) ?? first;
-  const infos = [
+  // Infos pratiques masquées : rien ne doit en ressortir, pas même dans le bloc « Lieu ».
+  const infos = !couple.practicalInfoEnabled
+    ? []
+    : [
     couple.practicalParking,
     couple.practicalAccommodation,
     ...(couple.practicalCustomFields ?? []).map((f) =>
@@ -218,6 +222,10 @@ export function buildData(couple: Couple, ceremonies: Ceremony[], family: V2Fami
     titre: family === "mariage" ? [a, b].filter(Boolean).join(" & ") : a,
     couple: { a, b },
     dateISO,
+    // Sans date saisie, dateISO n'est qu'un repère interne des maquettes :
+    // ni compte à rebours ni lien d'agenda ne doivent s'en servir.
+    hasDate: !!day,
+    hasTime: !!hhmm(first?.timeStart),
     dateLong: longDate(day),
     dateCourte: shortDate(day),
     ville: couple.city || "",
@@ -502,10 +510,15 @@ function googleCalendar(d: V2Data, couple: Couple) {
       .toISOString()
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
+  // Sans heure connue : un événement sur la journée entière, pas un midi inventé.
+  const ymd = (x: Date) =>
+    `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}`;
+  const nextDay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  const dates = d.hasTime ? `${fmt(start)}/${fmt(end)}` : `${ymd(start)}/${ymd(nextDay)}`;
   const p = new URLSearchParams({
     action: "TEMPLATE",
     text: d.titre || "Invitation",
-    dates: `${fmt(start)}/${fmt(end)}`,
+    dates,
     location: [d.lieu?.nom, couple.city].filter(Boolean).join(", "),
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
@@ -1113,7 +1126,9 @@ export function buildApp(
   rsvpSlot: React.ReactNode,
   guestbookSlot: React.ReactNode = null,
 ) {
-  const gallery = (d.galerie as string[]).slice(0, 20);
+  // Galerie masquée (ou retirée en Standard) : ses photos ne servent nulle
+  // part ailleurs sur la page, pas même dans les emplacements décoratifs.
+  const gallery = couple.galleryEnabled ? (d.galerie as string[]).slice(0, 20) : [];
   const imgs: Record<string, string> = {
     hero: couple.heroImageUrl || "",
     fig1: gallery[0] || "",
@@ -1183,14 +1198,14 @@ export function buildApp(
       gallery: couple.galleryEnabled === true && gallery.length > 0,
       story: storyOn,
       storyStories: storyOn && storyMode === "stories",
-      countdown: couple.countdownEnabled !== false,
+      countdown: couple.countdownEnabled !== false && !!d.hasDate,
       annonce: has(d.annonce),
       hommage: has(d.hommage?.texte),
       pm: has(d.parrain?.nom) || has(d.marraine?.nom),
       perks: (d.avantages ?? []).length > 0,
     },
     links: {
-      agenda: googleCalendar(d, couple),
+      agenda: d.hasDate ? googleCalendar(d, couple) : "",
       maps: mapsUrl(couple, ceremonies),
       registry: (couple.registryStores ?? []).find((s) => s.url)?.url || "",
       tel: couple.contactPhone ? `tel:${couple.contactPhone.replace(/\s+/g, "")}` : "",
@@ -1483,6 +1498,8 @@ const V2_BASE_CSS = `
 
 /* ---- Notre histoire : années (onglets) et stories ---- */
 .mi-v2 .k-chip[aria-selected=true]{background:var(--acc);color:var(--on,#fff);border-color:var(--acc)}
+/* Bouton « Ajouter à mon agenda » sans lien (pas de date saisie) : on le retire. */
+.mi-v2 a.k-btn2[href="#"]{display:none}
 .mi-v2 .k-chip{transition:background .2s,color .2s,border-color .2s}
 .mi-v2 .mi-sty-an{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin-bottom:4px}
 .mi-v2 .mi-sts{position:relative;width:100%;aspect-ratio:4/5;margin-top:28px;border-radius:var(--R,16px);overflow:hidden;background:#111;color:#fff;text-align:left;isolation:isolate;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px -22px rgba(0,0,0,.55)}

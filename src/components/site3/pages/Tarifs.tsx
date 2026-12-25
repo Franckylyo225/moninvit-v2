@@ -198,7 +198,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   position: "absolute",
                   right: "24px",
                   top: "24px",
-                  background: "#E82050",
+                  background: "#E01E4C",
                   color: "#FFFFFF",
                 }}
               >

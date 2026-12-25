@@ -100,7 +100,7 @@ export function BlogLive({ posts }: { posts: BlogPost[] }) {
                 }}
               >
                 <div className="row" style={{ gap: "10px", flexWrap: "wrap" }}>
-                  <span className="pill" style={{ background: "#E82050", color: "#FFFFFF" }}>
+                  <span className="pill" style={{ background: "#E01E4C", color: "#FFFFFF" }}>
                     À la une
                   </span>
                   <span className="mut" style={{ fontSize: "14px" }}>

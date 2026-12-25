@@ -87,7 +87,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
                     width: "48px",
                     height: "48px",
                     borderRadius: "999px",
-                    background: "#E82050",
+                    background: "#E01E4C",
                     color: "#FFFFFF",
                     display: "flex",
                     alignItems: "center",
