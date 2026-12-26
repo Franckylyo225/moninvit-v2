@@ -121,3 +121,19 @@ export const saveMyAdminProfile = createServerFn({ method: "POST" })
     const { saveMyProfile } = await import("@/lib/admin-settings.server");
     return saveMyProfile(context.userId, data.firstName, data.lastName);
   });
+
+/** L'interrupteur de la création sans compte, et ce qu'elle a produit cette semaine. */
+export const getCreationSwitch = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async () => {
+    const { readCreationSwitch } = await import("@/lib/creation-admin.server");
+    return readCreationSwitch();
+  });
+
+export const setCreationMode = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((input) => z.object({ mode: z.enum(["off", "test", "on"]) }).parse(input))
+  .handler(async ({ data }) => {
+    const { writeCreationSwitch } = await import("@/lib/creation-admin.server");
+    return writeCreationSwitch(data.mode);
+  });

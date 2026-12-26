@@ -35,6 +35,12 @@ export const fetchCatalogueThemes = createServerFn({ method: "GET" }).handler(
   },
 );
 
+/** Le thème choisi, et le type d'événement si le visiteur a filtré par type. */
+const creationSearch = (t: CatalogueTheme, family: string) => ({
+  theme: t.id,
+  ...(family !== "all" && t.families.includes(family) ? { type: family } : {}),
+});
+
 const FAMILIES = [
   { key: "all", label: "Tous" },
   { key: "mariage", label: "Mariage" },
@@ -125,7 +131,8 @@ export function ThemeCatalogue({ themes }: { themes: CatalogueTheme[] }) {
               return (
                 <Link
                   key={t.id}
-                  to="/bienvenue"
+                  to="/creer"
+                  search={creationSearch(t, family)}
                   aria-label={`Créer avec le thème ${t.name}`}
                   style={{ display: "block" }}
                 >

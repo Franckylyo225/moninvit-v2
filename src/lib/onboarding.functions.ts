@@ -33,35 +33,19 @@ export const getWizardData = createServerFn({ method: "GET" })
     const schema = await import("../../drizzle/schema");
     const { and, eq } = await import("drizzle-orm");
 
-    const [[event], settings, grids, themes] = await Promise.all([
+    const { readWizardCatalog } = await import("@/lib/wizard-catalog.server");
+    const [[event], catalog] = await Promise.all([
       db
         .select({ family: schema.events.family, tier: schema.events.tier })
         .from(schema.events)
         .where(and(eq(schema.events.id, data.eventId), eq(schema.events.ownerId, context.userId)))
         .limit(1),
-      db.select().from(schema.familySettings),
-      db.select().from(schema.priceGrids),
-      db
-        .select({
-          id: schema.themes.id,
-          tier: schema.themes.tier,
-          families: schema.themes.families,
-        })
-        .from(schema.themes)
-        .where(eq(schema.themes.status, "published")),
+      readWizardCatalog(),
     ]);
-
-    const gridById = new Map(grids.map((g) => [g.id, g]));
-    const prices: Record<string, number> = {};
-    for (const s of settings) {
-      const grid = gridById.get(s.priceGridId);
-      if (grid) prices[s.family] = grid.standardPrice;
-    }
 
     return {
       family: event?.family ?? null,
       tier: event?.tier ?? null,
-      prices,
-      themes: themes.map((t) => ({ id: t.id, tier: t.tier, families: t.families ?? [] })),
+      ...catalog,
     };
   });

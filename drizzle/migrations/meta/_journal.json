@@ -85,6 +85,13 @@
       "when": 1798396616561,
       "tag": "0011_site_testimonials",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798483016561,
+      "tag": "0012_creation_sans_compte",
+      "breakpoints": true
     }
   ]
 }

@@ -39,7 +39,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                 }
               </p>
               <div className="row stack" style={{ marginTop: "32px", gap: "12px" }}>
-                <Link to="/bienvenue" className="btn b-acc">
+                <Link to="/creer" className="btn b-acc">
                   {"Créer mon invitation gratuitement"}
                 </Link>
                 <Link to="/modeles" className="btn b-line">
@@ -1655,7 +1655,7 @@ export function AccueilSections({ P, T }: { P: SitePrices; T: HomeTestimonial[] 
                 gap: "12px",
               }}
             >
-              <Link to="/bienvenue" className="btn b-acc">
+              <Link to="/creer" className="btn b-acc">
                 {"Créer mon invitation"}
                 <svg
                   width="18"

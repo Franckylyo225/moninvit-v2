@@ -72,7 +72,7 @@ export function NotFoundPage({ variant = "page" }: { variant?: Variant }) {
             Retour à l'accueil
           </Link>
           <Link
-            to="/bienvenue"
+            to="/creer"
             className="flex h-14 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-border-soft bg-white text-[16px] font-bold"
           >
             Créer ma propre invitation

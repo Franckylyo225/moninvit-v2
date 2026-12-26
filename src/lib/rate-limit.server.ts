@@ -28,6 +28,7 @@ export const RULES = {
   inviteToken: { name: "invite-token", limit: 120, windowSec: 60 },
   pageView: { name: "page-view", limit: 300, windowSec: 60 },
   articleView: { name: "article-view", limit: 1, windowSec: 21600 },
+  creationDraft: { name: "creation-draft", limit: 60, windowSec: 600 },
   adminNotify: { name: "admin-notify", limit: 3, windowSec: 3600 },
 } satisfies Record<string, RateRule>;
 

@@ -55,7 +55,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 }
               </p>
               <div className="row stack" style={{ gap: "12px", marginTop: "28px" }}>
-                <Link to="/bienvenue" className="btn b-acc">
+                <Link to="/creer" search={{ type: "mariage" }} className="btn b-acc">
                   {"Créer notre invitation"}
                 </Link>
                 <Link
@@ -118,7 +118,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 }
               </p>
               <div className="row stack" style={{ gap: "12px", marginTop: "28px" }}>
-                <Link to="/bienvenue" className="btn b-acc">
+                <Link to="/creer" search={{ type: "mariage" }} className="btn b-acc">
                   {"Créer notre invitation"}
                 </Link>
                 <Link
@@ -1012,7 +1012,12 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                   {"Partage WhatsApp et liste de cadeaux"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink full" style={{ width: "100%" }}>
+              <Link
+                to="/creer"
+                search={{ type: "mariage" }}
+                className="btn b-ink full"
+                style={{ width: "100%" }}
+              >
                 {"Commencer en Standard"}
               </Link>
             </div>
@@ -1152,7 +1157,12 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                   {"Budget et planning de l'organisation"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-acc full" style={{ width: "100%" }}>
+              <Link
+                to="/creer"
+                search={{ type: "mariage" }}
+                className="btn b-acc full"
+                style={{ width: "100%" }}
+              >
                 {"Choisir Premium"}
               </Link>
             </div>
@@ -1267,7 +1277,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                 gap: "12px",
               }}
             >
-              <Link to="/bienvenue" className="btn b-acc">
+              <Link to="/creer" search={{ type: "mariage" }} className="btn b-acc">
                 {"Créer mon invitation"}
                 <svg
                   width="18"

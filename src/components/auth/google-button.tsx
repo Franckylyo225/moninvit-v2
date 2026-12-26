@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { InAppGoogle } from "@/components/auth/in-app-google";
+import { markGoogleStart } from "@/lib/google-start";
+import { inAppBrowser, type InAppBrowser } from "@/lib/in-app-browser";
 
 /** Le « G » officiel de Google, en quatre couleurs (règles de marque Google). */
 function GoogleMark() {
@@ -33,20 +36,27 @@ function GoogleMark() {
 export function GoogleAuthButton({
   className = "",
   onError,
+  onStart,
   next,
   label = "Continuer avec Google",
 }: {
   className?: string;
   onError?: (message: string | null) => void;
+  onStart?: () => void;
   /** Page où revenir après Google (chemin du site, par ex. « /admin »). */
   next?: string;
   label?: string;
 }) {
   const [loading, setLoading] = useState(false);
+  // Connu après l'affichage : le serveur ne sait pas dans quelle application il est lu.
+  const [inApp, setInApp] = useState<InAppBrowser | null>(null);
+  useEffect(() => setInApp(inAppBrowser()), []);
 
   const start = async () => {
     setLoading(true);
     onError?.(null);
+    onStart?.();
+    markGoogleStart();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -60,6 +70,8 @@ export function GoogleAuthButton({
       onError?.("La connexion avec Google est indisponible. Réessayez dans un instant.");
     }
   };
+
+  if (inApp) return <InAppGoogle browser={inApp} />;
 
   return (
     <button

@@ -445,7 +445,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   "Choisissez « Autres célébrations » : toutes les sections sont disponibles, vous gardez celles qui vous servent."
                 }
               </p>
-              <Link to="/bienvenue" className="btn b-acc" style={{ alignSelf: "flex-start" }}>
+              <Link to="/creer" className="btn b-acc" style={{ alignSelf: "flex-start" }}>
                 {"Commencer"}
               </Link>
             </div>
@@ -542,7 +542,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Accueil par QR et liste de présence"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "entreprise" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un événement d'entreprise"}
               </Link>
             </div>
@@ -666,7 +671,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Livre d'or pour les messages"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "anniversaire" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un anniversaire"}
               </Link>
             </div>
@@ -740,7 +750,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Livre d'or pour les messages"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "anniversaire" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un anniversaire"}
               </Link>
             </div>
@@ -845,7 +860,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Liste de naissance"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "bapteme" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un baptême"}
               </Link>
             </div>
@@ -969,7 +989,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Messages de condoléances"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "hommage" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un hommage"}
               </Link>
             </div>
@@ -1043,7 +1068,12 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                   {"Messages de condoléances"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink" style={{ marginTop: "28px" }}>
+              <Link
+                to="/creer"
+                search={{ type: "hommage" }}
+                className="btn b-ink"
+                style={{ marginTop: "28px" }}
+              >
                 {"Créer un hommage"}
               </Link>
             </div>
@@ -1229,7 +1259,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                 gap: "12px",
               }}
             >
-              <Link to="/bienvenue" className="btn b-acc">
+              <Link to="/creer" className="btn b-acc">
                 {"Créer mon invitation"}
                 <svg
                   width="18"

@@ -36,12 +36,12 @@ export function ShellHeader({ onMenu }: { onMenu: () => void }) {
             <Link to="/login" style={{ fontWeight: "700", fontSize: "15px", padding: "0 10px" }}>
               {"Connexion"}
             </Link>
-            <Link to="/bienvenue" className="btn sm b-ink">
+            <Link to="/creer" className="btn sm b-ink">
               {"Créer mon invitation"}
             </Link>
           </div>
           <Link
-            to="/bienvenue"
+            to="/creer"
             className="btn sm b-acc burger"
             style={{ height: "40px", padding: "0 16px", fontSize: "13.5px" }}
           >

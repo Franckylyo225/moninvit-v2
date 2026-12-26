@@ -1,3 +1,4 @@
+import { markUnknownPath } from "@/lib/analytics";
 import { NotFoundPage } from "@/components/public/NotFoundPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ import { useFacebookPixelPageView } from "../hooks/use-facebook-pixel";
 import { useGaPageView } from "../hooks/use-ga-page-view";
 
 function NotFoundComponent() {
+  useEffect(() => markUnknownPath(window.location.pathname), []);
   return <NotFoundPage variant="page" />;
 }
 
@@ -128,6 +130,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=3" },
     ],
     scripts: [
+      {
+        // La clé d'une invitation à reprendre quitte la barre d'adresse avant tout
+        // le reste : ni la mesure d'audience ni le pixel ne doivent la lire.
+        children:
+          "if(location.pathname==='/creer/reprendre'&&location.hash){window.__cleReprise=location.hash.slice(1);history.replaceState(history.state,'',location.pathname)}",
+      },
       {
         children:
           "window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",

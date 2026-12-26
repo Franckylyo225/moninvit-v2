@@ -8,6 +8,7 @@ import { Eye, EyeOff, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Card, Empty, PageHead, Pill, fmtDate } from "@/components/admin3/ui";
 import { BannerSection } from "@/components/admin3/BannerSection";
+import { CreationSwitch } from "@/components/admin3/CreationSwitch";
 import {
   getAdminSettings,
   getMyAdminProfile,
@@ -16,7 +17,7 @@ import {
   saveMyAdminProfile,
 } from "@/lib/admin-v3.functions";
 import { listAdminAuditLog } from "@/lib/admin.functions";
-import { GA_ID } from "@/lib/consent";
+import { GA_ID } from "@/lib/analytics";
 import { FB_PIXEL_ID } from "@/lib/facebook-pixel";
 
 const TABS = [
@@ -69,7 +70,12 @@ function AdminSettings() {
       </div>
 
       {tab === "profil" ? <ProfileTab /> : null}
-      {tab === "general" ? <BannerSection /> : null}
+      {tab === "general" ? (
+        <div className="g" style={{ gap: 20 }}>
+          <CreationSwitch />
+          <BannerSection />
+        </div>
+      ) : null}
       {needsSettings && isLoading ? (
         <Card>
           <Empty>Chargement…</Empty>
@@ -592,6 +598,7 @@ function SecurityTab() {
 }
 
 const AUDIT_LABELS: Record<string, string> = {
+  setCreationMode: "Création sans compte réglée",
   recordAdminLogin: "Connexion au back-office",
   adminDeleteUser: "Suppression d'un compte",
   adminSetUserDisabled: "Blocage ou réactivation d'un compte",

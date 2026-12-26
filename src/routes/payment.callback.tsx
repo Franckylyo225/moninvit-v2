@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -43,6 +44,7 @@ function PaymentCallbackPage() {
   const [amount, setAmount] = useState<number | null>(null);
   const [offer, setOffer] = useState<OfferInfo | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
+  const [refund, setRefund] = useState(false);
   const [round, setRound] = useState(0);
   const started = useRef(false);
 
@@ -56,6 +58,24 @@ function PaymentCallbackPage() {
       });
     }
   }, [phase, amount, offer]);
+
+  // Pour Google Analytics : une seule fois par paiement, même page rechargée.
+  useEffect(() => {
+    if (phase !== "success" || !reference || !amount || refund) return;
+    const item = offer?.target ?? "publication";
+    trackEvent(
+      "purchase",
+      {
+        transaction_id: reference,
+        value: amount,
+        currency: "XOF",
+        offer: offer?.target,
+        published: offer?.published ?? false,
+        items: [{ item_id: item, item_name: `Offre ${item}`, price: amount, quantity: 1 }],
+      },
+      reference,
+    );
+  }, [phase, amount, offer, reference, refund]);
 
   useEffect(() => {
     if (round === 0 && started.current) return;
@@ -82,6 +102,7 @@ function PaymentCallbackPage() {
           if (res.amountFcfa) setAmount(res.amountFcfa);
           if (res.offer) setOffer(res.offer);
           if (res.eventId) setEventId(res.eventId);
+          setRefund(res.needsRefund);
           if (res.status === "success") {
             setPhase("success");
             return;

@@ -77,7 +77,9 @@ export default defineConfig({
       autoStaticPathsDiscovery: false,
       // Le Blog et le Guide lisent les articles publiés depuis l'administration :
       // figés au build, une publication n'y apparaîtrait qu'au déploiement suivant.
-      filter: ({ path }: { path: string }) => !/^\/(blog|guide)(\/|$)/.test(path),
+      // La création (`/creer`) dépend d'un interrupteur lu à chaque visite : figée,
+      // elle ne pourrait plus être arrêtée sans redéployer.
+      filter: ({ path }: { path: string }) => !/^\/(blog|guide|creer)([/?#]|$)/.test(path),
     },
   },
   nitro: {

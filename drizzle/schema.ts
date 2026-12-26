@@ -401,6 +401,29 @@ export const siteTestimonials = pgTable("site_testimonials", {
 	check("site_testimonials_photo_check", sql`photo_url IS NULL OR photo_url ~ '^(/|https://)'`),
 ]);
 
+/** Interrupteurs de l'application, changés sans redéployer. */
+export const appFlags = pgTable("app_flags", {
+	key: text().primaryKey().notNull(),
+	value: text().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+/** Invitations créées avant l'inscription, en attente de leur compte. */
+export const creationDrafts = pgTable("creation_drafts", {
+	id: uuid().primaryKey().notNull(),
+	tokenHash: text("token_hash").notNull(),
+	payload: jsonb(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	claimedBy: uuid("claimed_by"),
+	claimedEventId: uuid("claimed_event_id"),
+	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	claimedHash: text("claimed_hash"),
+}, (table) => [
+	index("idx_creation_drafts_expires").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")),
+	check("creation_drafts_payload_size", sql`payload IS NULL OR pg_column_size(payload) < 4096`),
+]);
+
 export const blogPosts = pgTable("blog_posts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	slug: text().notNull(),

@@ -7,6 +7,8 @@
  * dernière confirmée, et les envois restés sans réponse). À la reprise, un
  * champ qui vaut autre chose a été modifié ailleurs depuis : on n'y touche pas.
  */
+import { cancelAwait } from "@/lib/creation-draft";
+
 type Row = Record<string, unknown>;
 
 export interface DraftField {
@@ -56,8 +58,13 @@ export function clearDraft(eventId: string) {
   }
 }
 
-/** Déconnexion : rien ne reste sur l'appareil. */
+/**
+ * Déconnexion : rien de ce compte ne reste sur l'appareil. Une invitation pas
+ * encore enregistrée n'est à aucun compte : elle reste, pour se connecter à un
+ * autre sans la perdre.
+ */
 export function clearAllDrafts() {
+  cancelAwait();
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(PREFIX)) localStorage.removeItem(key);

@@ -433,7 +433,7 @@ export function ArticleView({ post, kind }: { post: BlogPost; kind: ArticleKind 
                 Créez votre page en 10 minutes, partagez le lien, recevez les confirmations en
                 direct.
               </p>
-              <Link to="/bienvenue" className="btn b-acc sm" style={{ marginTop: "20px" }}>
+              <Link to="/creer" className="btn b-acc sm" style={{ marginTop: "20px" }}>
                 Créer mon invitation
               </Link>
             </div>

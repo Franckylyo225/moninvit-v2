@@ -1,6 +1,9 @@
+import { trackAuth } from "@/lib/creation-analytics";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { pendingCreationPath } from "@/lib/creation-draft";
+import { takeGoogleStart } from "@/lib/google-start";
 import { usePostAuthNavigate } from "@/lib/auth-redirect";
 import { syncOwnProfileFromAuth } from "@/lib/auth-profile.functions";
 import { notifyAdminNewUser } from "@/lib/notify-admin.functions";
@@ -34,6 +37,8 @@ function AuthCallbackPage() {
     started.current = true;
 
     void (async () => {
+      // Partie de cet onglet : sinon la session trouvée peut être celle d'un autre.
+      const asked = takeGoogleStart();
       const url = new URL(window.location.href);
       const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
       const providerError = url.searchParams.get("error") || hash.get("error") || null;
@@ -71,6 +76,8 @@ function AuthCallbackPage() {
 
       try {
         const res = await syncOwnProfileFromAuth();
+        if (res.isNew) trackAuth("sign_up", "google", user.id);
+        else trackAuth("login", "google");
         if (res.isNew) {
           fbq("track", "CompleteRegistration", { content_name: "signup_google" });
           void sendWelcomeEmail().catch(() => {});
@@ -89,11 +96,12 @@ function AuthCallbackPage() {
         window.location.replace(next);
         return;
       }
-      await routeAfterAuth();
+      await routeAfterAuth(asked ? user.id : undefined);
     })();
   }, [routeAfterAuth]);
 
   if (error) {
+    const waiting = !!pendingCreationPath();
     return (
       <div className="v3-app flex min-h-dvh items-center justify-center bg-v3-bg px-5 font-site text-v3-ink">
         <div className="w-full max-w-sm text-center">
@@ -101,11 +109,16 @@ function AuthCallbackPage() {
             Connexion interrompue
           </h1>
           <p className="mt-2.5 text-[15px] text-v3-muted">{error}</p>
+          {waiting ? (
+            <p className="mt-2.5 text-[15px] text-v3-muted">
+              Votre invitation est toujours là, rien n'est perdu.
+            </p>
+          ) : null}
           <Link
-            to="/login"
+            to={waiting ? "/creer/compte" : "/login"}
             className="mt-6 flex h-14 w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
           >
-            Revenir à la connexion
+            {waiting ? "Revenir à mon invitation" : "Revenir à la connexion"}
           </Link>
         </div>
       </div>

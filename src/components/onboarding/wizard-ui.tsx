@@ -101,8 +101,15 @@ export function WizardShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Place d'un écran dans son parcours : « n / total » et l'écran précédent. */
+export interface WizardPlace {
+  step: number;
+  total?: number;
+  back: string | null;
+}
+
 /** Retour, barre de progression en segments et « n/4 ». */
-export function WizardTop({ step, back }: { step: number; back: string | null }) {
+export function WizardTop({ step, total = ONBOARDING_STEP_COUNT, back }: WizardPlace) {
   return (
     <div className="flex h-16 items-center gap-3 pt-2">
       {back ? (
@@ -119,20 +126,23 @@ export function WizardTop({ step, back }: { step: number; back: string | null })
       <div
         className="flex flex-1 gap-1.5"
         role="progressbar"
-        aria-label={`Étape ${step} sur ${ONBOARDING_STEP_COUNT}`}
+        aria-label={`Étape ${step} sur ${total}`}
         aria-valuemin={1}
-        aria-valuemax={ONBOARDING_STEP_COUNT}
+        aria-valuemax={total}
         aria-valuenow={step}
       >
-        {Array.from({ length: ONBOARDING_STEP_COUNT }, (_, i) => (
+        {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
-            className={cn("h-1 flex-1 rounded-full", i < step ? "bg-v3-ink" : "bg-v3-border-soft")}
+            className={cn(
+              "h-1 flex-1 rounded-full transition-colors duration-500",
+              i < step ? "bg-v3-ink" : "bg-v3-border-soft",
+            )}
           />
         ))}
       </div>
       <span className="text-[13px] font-semibold text-v3-muted">
-        {step}/{ONBOARDING_STEP_COUNT}
+        {step}/{total}
       </span>
     </div>
   );

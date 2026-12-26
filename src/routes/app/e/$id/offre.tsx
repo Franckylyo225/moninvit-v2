@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -157,6 +158,8 @@ function OffrePage() {
         );
         return;
       }
+      const buy = { offer: target, value: price ?? undefined, currency: "XOF" as const };
+      if (target === "premium") trackEvent("premium_activation_started", buy);
       const out = await startOfferCheckout({
         data: {
           eventId: id,
@@ -169,6 +172,12 @@ function OffrePage() {
         },
       });
       if (out.status === "redirect") {
+        trackEvent("begin_checkout", {
+          ...buy,
+          items: [
+            { item_id: target, item_name: `Offre ${target}`, price: price ?? 0, quantity: 1 },
+          ],
+        });
         window.location.assign(out.url);
         return;
       }

@@ -65,6 +65,15 @@ import { Route as AppSupportRouteImport } from './routes/app.support'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as CreerIndexRouteImport } from './routes/creer.index'
+import { Route as CreerApercuRouteImport } from './routes/creer.apercu'
+import { Route as CreerCompteRouteImport } from './routes/creer.compte'
+import { Route as CreerDatesRouteImport } from './routes/creer.dates'
+import { Route as CreerEnregistrementRouteImport } from './routes/creer.enregistrement'
+import { Route as CreerEvenementRouteImport } from './routes/creer.evenement'
+import { Route as CreerPrenomsRouteImport } from './routes/creer.prenoms'
+import { Route as CreerReprendreRouteImport } from './routes/creer.reprendre'
+import { Route as CreerThemeRouteImport } from './routes/creer.theme'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardCeremoniesRouteImport } from './routes/dashboard.ceremonies'
@@ -90,6 +99,7 @@ import { Route as OnboardingThemeRouteImport } from './routes/onboarding.theme'
 import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 import { Route as TableSlugRouteImport } from './routes/table.$slug'
 import { Route as ThemeThumbSlugRouteImport } from './routes/theme-thumb.$slug'
+import { Route as ThemeThumbBrouillonRouteImport } from './routes/theme-thumb.brouillon'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AppEIdRouteImport } from './routes/app/e/$id'
 import { Route as DashboardCeremoniesIdRouteImport } from './routes/dashboard.ceremonies.$id'
@@ -405,6 +415,51 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreerIndexRoute = CreerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerApercuRoute = CreerApercuRouteImport.update({
+  id: '/apercu',
+  path: '/apercu',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerCompteRoute = CreerCompteRouteImport.update({
+  id: '/compte',
+  path: '/compte',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerDatesRoute = CreerDatesRouteImport.update({
+  id: '/dates',
+  path: '/dates',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerEnregistrementRoute = CreerEnregistrementRouteImport.update({
+  id: '/enregistrement',
+  path: '/enregistrement',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerEvenementRoute = CreerEvenementRouteImport.update({
+  id: '/evenement',
+  path: '/evenement',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerPrenomsRoute = CreerPrenomsRouteImport.update({
+  id: '/prenoms',
+  path: '/prenoms',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerReprendreRoute = CreerReprendreRouteImport.update({
+  id: '/reprendre',
+  path: '/reprendre',
+  getParentRoute: () => CreerRoute,
+} as any)
+const CreerThemeRoute = CreerThemeRouteImport.update({
+  id: '/theme',
+  path: '/theme',
+  getParentRoute: () => CreerRoute,
+} as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -528,6 +583,11 @@ const TableSlugRoute = TableSlugRouteImport.update({
 const ThemeThumbSlugRoute = ThemeThumbSlugRouteImport.update({
   id: '/theme-thumb/$slug',
   path: '/theme-thumb/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThemeThumbBrouillonRoute = ThemeThumbBrouillonRouteImport.update({
+  id: '/theme-thumb/brouillon',
+  path: '/theme-thumb/brouillon',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
@@ -704,7 +764,7 @@ export interface FileRoutesByFullPath {
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
-  '/creer': typeof CreerRoute
+  '/creer': typeof CreerRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -751,6 +811,14 @@ export interface FileRoutesByFullPath {
   '/app/support': typeof AppSupportRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/apercu': typeof CreerApercuRoute
+  '/creer/compte': typeof CreerCompteRoute
+  '/creer/dates': typeof CreerDatesRoute
+  '/creer/enregistrement': typeof CreerEnregistrementRoute
+  '/creer/evenement': typeof CreerEvenementRoute
+  '/creer/prenoms': typeof CreerPrenomsRoute
+  '/creer/reprendre': typeof CreerReprendreRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -774,9 +842,11 @@ export interface FileRoutesByFullPath {
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
+  '/theme-thumb/brouillon': typeof ThemeThumbBrouillonRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
+  '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/guide/': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -818,7 +888,6 @@ export interface FileRoutesByTo {
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
-  '/creer': typeof CreerRoute
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/invitation': typeof InvitationRoute
@@ -864,6 +933,14 @@ export interface FileRoutesByTo {
   '/app/support': typeof AppSupportRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/apercu': typeof CreerApercuRoute
+  '/creer/compte': typeof CreerCompteRoute
+  '/creer/dates': typeof CreerDatesRoute
+  '/creer/enregistrement': typeof CreerEnregistrementRoute
+  '/creer/evenement': typeof CreerEvenementRoute
+  '/creer/prenoms': typeof CreerPrenomsRoute
+  '/creer/reprendre': typeof CreerReprendreRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -887,9 +964,11 @@ export interface FileRoutesByTo {
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
+  '/theme-thumb/brouillon': typeof ThemeThumbBrouillonRoute
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/blog': typeof BlogIndexRoute
+  '/creer': typeof CreerIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/guide': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -932,7 +1011,7 @@ export interface FileRoutesById {
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
   '/contact': typeof ContactRoute
-  '/creer': typeof CreerRoute
+  '/creer': typeof CreerRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/evenements': typeof EvenementsRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -979,6 +1058,14 @@ export interface FileRoutesById {
   '/app/support': typeof AppSupportRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/creer/apercu': typeof CreerApercuRoute
+  '/creer/compte': typeof CreerCompteRoute
+  '/creer/dates': typeof CreerDatesRoute
+  '/creer/enregistrement': typeof CreerEnregistrementRoute
+  '/creer/evenement': typeof CreerEvenementRoute
+  '/creer/prenoms': typeof CreerPrenomsRoute
+  '/creer/reprendre': typeof CreerReprendreRoute
+  '/creer/theme': typeof CreerThemeRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/ceremonies': typeof DashboardCeremoniesRouteWithChildren
   '/dashboard/events': typeof DashboardEventsRoute
@@ -1002,9 +1089,11 @@ export interface FileRoutesById {
   '/payment/callback': typeof PaymentCallbackRoute
   '/table/$slug': typeof TableSlugRoute
   '/theme-thumb/$slug': typeof ThemeThumbSlugRoute
+  '/theme-thumb/brouillon': typeof ThemeThumbBrouillonRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/blog/': typeof BlogIndexRoute
+  '/creer/': typeof CreerIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/guide/': typeof GuideIndexRoute
   '/api/public/health': typeof ApiPublicHealthRoute
@@ -1096,6 +1185,14 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/creer/apercu'
+    | '/creer/compte'
+    | '/creer/dates'
+    | '/creer/enregistrement'
+    | '/creer/evenement'
+    | '/creer/prenoms'
+    | '/creer/reprendre'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -1119,9 +1216,11 @@ export interface FileRouteTypes {
     | '/payment/callback'
     | '/table/$slug'
     | '/theme-thumb/$slug'
+    | '/theme-thumb/brouillon'
     | '/admin/'
     | '/app/'
     | '/blog/'
+    | '/creer/'
     | '/dashboard/'
     | '/guide/'
     | '/api/public/health'
@@ -1163,7 +1262,6 @@ export interface FileRouteTypes {
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
     | '/contact'
-    | '/creer'
     | '/evenements'
     | '/forgot-password'
     | '/invitation'
@@ -1209,6 +1307,14 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/creer/apercu'
+    | '/creer/compte'
+    | '/creer/dates'
+    | '/creer/enregistrement'
+    | '/creer/evenement'
+    | '/creer/prenoms'
+    | '/creer/reprendre'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -1232,9 +1338,11 @@ export interface FileRouteTypes {
     | '/payment/callback'
     | '/table/$slug'
     | '/theme-thumb/$slug'
+    | '/theme-thumb/brouillon'
     | '/admin'
     | '/app'
     | '/blog'
+    | '/creer'
     | '/dashboard'
     | '/guide'
     | '/api/public/health'
@@ -1323,6 +1431,14 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/auth/callback'
     | '/blog/$slug'
+    | '/creer/apercu'
+    | '/creer/compte'
+    | '/creer/dates'
+    | '/creer/enregistrement'
+    | '/creer/evenement'
+    | '/creer/prenoms'
+    | '/creer/reprendre'
+    | '/creer/theme'
     | '/dashboard/billing'
     | '/dashboard/ceremonies'
     | '/dashboard/events'
@@ -1346,9 +1462,11 @@ export interface FileRouteTypes {
     | '/payment/callback'
     | '/table/$slug'
     | '/theme-thumb/$slug'
+    | '/theme-thumb/brouillon'
     | '/admin/'
     | '/app/'
     | '/blog/'
+    | '/creer/'
     | '/dashboard/'
     | '/guide/'
     | '/api/public/health'
@@ -1392,7 +1510,7 @@ export interface RootRouteChildren {
   CommentCaMarcheRoute: typeof CommentCaMarcheRoute
   ConditionsGeneralesDeVenteRoute: typeof ConditionsGeneralesDeVenteRoute
   ContactRoute: typeof ContactRoute
-  CreerRoute: typeof CreerRoute
+  CreerRoute: typeof CreerRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
   EvenementsRoute: typeof EvenementsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -1430,6 +1548,7 @@ export interface RootRouteChildren {
   PaymentCallbackRoute: typeof PaymentCallbackRoute
   TableSlugRoute: typeof TableSlugRoute
   ThemeThumbSlugRoute: typeof ThemeThumbSlugRoute
+  ThemeThumbBrouillonRoute: typeof ThemeThumbBrouillonRoute
   AppIndexRoute: typeof AppIndexRoute
   BlogIndexRoute: typeof BlogIndexRoute
   GuideIndexRoute: typeof GuideIndexRoute
@@ -1841,6 +1960,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/creer/': {
+      id: '/creer/'
+      path: '/'
+      fullPath: '/creer/'
+      preLoaderRoute: typeof CreerIndexRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/apercu': {
+      id: '/creer/apercu'
+      path: '/apercu'
+      fullPath: '/creer/apercu'
+      preLoaderRoute: typeof CreerApercuRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/compte': {
+      id: '/creer/compte'
+      path: '/compte'
+      fullPath: '/creer/compte'
+      preLoaderRoute: typeof CreerCompteRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/dates': {
+      id: '/creer/dates'
+      path: '/dates'
+      fullPath: '/creer/dates'
+      preLoaderRoute: typeof CreerDatesRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/enregistrement': {
+      id: '/creer/enregistrement'
+      path: '/enregistrement'
+      fullPath: '/creer/enregistrement'
+      preLoaderRoute: typeof CreerEnregistrementRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/evenement': {
+      id: '/creer/evenement'
+      path: '/evenement'
+      fullPath: '/creer/evenement'
+      preLoaderRoute: typeof CreerEvenementRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/prenoms': {
+      id: '/creer/prenoms'
+      path: '/prenoms'
+      fullPath: '/creer/prenoms'
+      preLoaderRoute: typeof CreerPrenomsRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/reprendre': {
+      id: '/creer/reprendre'
+      path: '/reprendre'
+      fullPath: '/creer/reprendre'
+      preLoaderRoute: typeof CreerReprendreRouteImport
+      parentRoute: typeof CreerRoute
+    }
+    '/creer/theme': {
+      id: '/creer/theme'
+      path: '/theme'
+      fullPath: '/creer/theme'
+      preLoaderRoute: typeof CreerThemeRouteImport
+      parentRoute: typeof CreerRoute
+    }
     '/dashboard/': {
       id: '/dashboard/'
       path: '/'
@@ -2014,6 +2196,13 @@ declare module '@tanstack/react-router' {
       path: '/theme-thumb/$slug'
       fullPath: '/theme-thumb/$slug'
       preLoaderRoute: typeof ThemeThumbSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/theme-thumb/brouillon': {
+      id: '/theme-thumb/brouillon'
+      path: '/theme-thumb/brouillon'
+      fullPath: '/theme-thumb/brouillon'
+      preLoaderRoute: typeof ThemeThumbBrouillonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/health': {
@@ -2289,6 +2478,32 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface CreerRouteChildren {
+  CreerApercuRoute: typeof CreerApercuRoute
+  CreerCompteRoute: typeof CreerCompteRoute
+  CreerDatesRoute: typeof CreerDatesRoute
+  CreerEnregistrementRoute: typeof CreerEnregistrementRoute
+  CreerEvenementRoute: typeof CreerEvenementRoute
+  CreerPrenomsRoute: typeof CreerPrenomsRoute
+  CreerReprendreRoute: typeof CreerReprendreRoute
+  CreerThemeRoute: typeof CreerThemeRoute
+  CreerIndexRoute: typeof CreerIndexRoute
+}
+
+const CreerRouteChildren: CreerRouteChildren = {
+  CreerApercuRoute: CreerApercuRoute,
+  CreerCompteRoute: CreerCompteRoute,
+  CreerDatesRoute: CreerDatesRoute,
+  CreerEnregistrementRoute: CreerEnregistrementRoute,
+  CreerEvenementRoute: CreerEvenementRoute,
+  CreerPrenomsRoute: CreerPrenomsRoute,
+  CreerReprendreRoute: CreerReprendreRoute,
+  CreerThemeRoute: CreerThemeRoute,
+  CreerIndexRoute: CreerIndexRoute,
+}
+
+const CreerRouteWithChildren = CreerRoute._addFileChildren(CreerRouteChildren)
+
 interface DashboardCeremoniesRouteChildren {
   DashboardCeremoniesIdRoute: typeof DashboardCeremoniesIdRoute
 }
@@ -2404,7 +2619,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommentCaMarcheRoute: CommentCaMarcheRoute,
   ConditionsGeneralesDeVenteRoute: ConditionsGeneralesDeVenteRoute,
   ContactRoute: ContactRoute,
-  CreerRoute: CreerRoute,
+  CreerRoute: CreerRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
   EvenementsRoute: EvenementsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -2442,6 +2657,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentCallbackRoute: PaymentCallbackRoute,
   TableSlugRoute: TableSlugRoute,
   ThemeThumbSlugRoute: ThemeThumbSlugRoute,
+  ThemeThumbBrouillonRoute: ThemeThumbBrouillonRoute,
   AppIndexRoute: AppIndexRoute,
   BlogIndexRoute: BlogIndexRoute,
   GuideIndexRoute: GuideIndexRoute,

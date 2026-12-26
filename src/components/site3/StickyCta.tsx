@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { hasStarted, useCreation } from "@/lib/creation-draft";
 
 /**
  * Bouton « Commencer gratuitement » qui suit le défilement, en bas de l'écran
@@ -22,6 +23,8 @@ export function StickyCta() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const ref = React.useRef<HTMLAnchorElement>(null);
   const [show, setShow] = React.useState(false);
+  // Une invitation commencée et pas encore enregistrée : on y ramène.
+  const draft = useCreation();
   const enabled = !HIDDEN_ON.includes(pathname);
 
   React.useEffect(() => {
@@ -45,7 +48,7 @@ export function StickyCta() {
       io.disconnect();
       inView.clear();
       document
-        .querySelectorAll('.site3 a.btn[href="/bienvenue"], .site3 footer')
+        .querySelectorAll('.site3 a.btn[href^="/creer"], .site3 footer')
         .forEach((el) => el !== self && io.observe(el));
     };
     // La page vient d'être rendue : on attend la fin de la mise en page.
@@ -63,12 +66,12 @@ export function StickyCta() {
   return (
     <Link
       ref={ref}
-      to="/bienvenue"
+      to="/creer"
       className={`btn b-acc s3-sticky-cta${show ? " on" : ""}`}
       aria-hidden={!show}
       tabIndex={show ? 0 : -1}
     >
-      Commencer gratuitement
+      {hasStarted(draft) ? "Reprendre mon invitation" : "Commencer gratuitement"}
     </Link>
   );
 }

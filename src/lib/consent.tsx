@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { gtag, isPreviewRoute, setAnalyticsConsent } from "./analytics";
 import { updateFacebookConsent } from "./facebook-pixel";
 
 export type ConsentCategories = {
@@ -23,7 +24,6 @@ export type ConsentRecord = {
 
 export const CONSENT_VERSION = 1;
 const STORAGE_KEY = "moninvit.consent.v1";
-export const GA_ID = "G-YZ4VKXCWED";
 export const OPEN_PREFERENCES_EVENT = "moninvit:open-consent-preferences";
 
 function readStored(): ConsentRecord | null {
@@ -55,71 +55,16 @@ function writeStored(record: ConsentRecord) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
   } catch {
-    /* storage indisponible */
+    // Mémoire pleine : l'ancien accord ne doit pas survivre à un refus.
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* storage indisponible */
+    }
   }
 }
 
-declare global {
-  interface Window {
-    dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
-  }
-}
-
-// IMPORTANT : gtag.js n'accepte QUE l'objet `arguments` dans dataLayer.
-// Pousser un tableau (…args) fait silencieusement ignorer tous les hits.
-function gtag(...args: unknown[]) {
-  if (typeof window === "undefined") return;
-  window.dataLayer = window.dataLayer || [];
-  if (typeof window.gtag === "function") {
-    (window.gtag as (...a: unknown[]) => void)(...args);
-    return;
-  }
-  function push(this: unknown) {
-    // eslint-disable-next-line prefer-rest-params
-    window.dataLayer!.push(arguments);
-  }
-  push(...(args as []));
-}
-
-let gaLoaded = false;
-let lastTrackedPath: string | null = null;
-
-function loadAnalytics() {
-  if (typeof window === "undefined" || gaLoaded) return;
-  gaLoaded = true;
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-  document.head.appendChild(s);
-  gtag("js", new Date());
-  // Les vues de pages sont envoyées manuellement (application single-page).
-  gtag("config", GA_ID, { anonymize_ip: true, send_page_view: false });
-  lastTrackedPath = null;
-  trackPageView(window.location.pathname + window.location.search);
-}
-
-/** Envoie une vue de page GA4 (sans doublon pour le même chemin). */
-export function trackPageView(path: string, title?: string) {
-  if (typeof window === "undefined" || !gaLoaded) return;
-  if (lastTrackedPath === path) return;
-  lastTrackedPath = path;
-  gtag("event", "page_view", {
-    page_path: path,
-    page_location: window.location.href,
-    page_title: title ?? document.title,
-  });
-}
-
-/**
- * `/theme-thumb/*` sert d'aperçu (vignettes, téléphone de l'accueil en iframe) :
- * jamais de mesure d'audience ni de pixel, quel que soit le consentement.
- */
-export function isPreviewRoute(
-  path: string = typeof window === "undefined" ? "" : window.location.pathname,
-) {
-  return path.startsWith("/theme-thumb/");
-}
+const NOTHING: ConsentCategories = { necessary: true, analytics: false, marketing: false };
 
 function applyConsent(categories: ConsentCategories) {
   if (isPreviewRoute()) return;
@@ -129,7 +74,7 @@ function applyConsent(categories: ConsentCategories) {
     ad_user_data: categories.marketing ? "granted" : "denied",
     ad_personalization: categories.marketing ? "granted" : "denied",
   });
-  if (categories.analytics) loadAnalytics();
+  setAnalyticsConsent(categories.analytics);
   updateFacebookConsent(categories.analytics || categories.marketing);
 }
 
@@ -161,8 +106,19 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handler = () => setPreferencesOpen(true);
+    // Un choix fait dans un autre onglet vaut aussi ici.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY && e.key !== null) return;
+      const stored = readStored();
+      applyConsent(stored?.categories ?? NOTHING);
+      setConsent(stored);
+    };
     window.addEventListener(OPEN_PREFERENCES_EVENT, handler);
-    return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, handler);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(OPEN_PREFERENCES_EVENT, handler);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const persist = useCallback((categories: ConsentCategories) => {
@@ -193,6 +149,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
         } catch {
           /* noop */
         }
+        applyConsent(NOTHING);
         setConsent(null);
         setPreferencesOpen(true);
       },

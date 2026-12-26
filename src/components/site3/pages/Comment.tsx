@@ -1067,7 +1067,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
                 gap: "12px",
               }}
             >
-              <Link to="/bienvenue" className="btn b-acc">
+              <Link to="/creer" className="btn b-acc">
                 {"Créer mon invitation"}
                 <svg
                   width="18"

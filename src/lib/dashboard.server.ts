@@ -368,12 +368,10 @@ export async function ensureOwnWedding(userId: string, defaults: Record<string, 
   const existing = await readOwnWeddings(userId);
   if (existing.events.length) return existing;
 
-  const values: Record<string, unknown> = { ownerId: userId };
-  for (const [k, v] of Object.entries(defaults)) {
-    // Les défauts arrivent nommés comme en base ; le schéma Drizzle attend ses
-    // propres noms.
-    values[k.replace(/_([a-z0-9])/g, (_m, c: string) => c.toUpperCase())] = v;
-  }
+  // Même filtre que toute création : l'offre, la publication et le propriétaire
+  // ne viennent jamais du navigateur.
+  const { newEventValues } = await import("@/lib/dashboard-write.server");
+  const values = { ...newEventValues(defaults), ownerId: userId };
   // Deux chargements simultanés d'un compte neuf créaient chacun un événement
   // vide : le verrou par utilisateur fait attendre le second, qui trouve alors
   // celui du premier.

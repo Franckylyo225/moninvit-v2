@@ -260,7 +260,10 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
       meta["target_tier"] === "standard" || meta["target_tier"] === "premium"
         ? {
             target: meta["target_tier"] as "standard" | "premium",
-            returnTo: safeReturnTo(meta["return_to"], row.event_id ? `/app/e/${row.event_id}/accueil` : "/app"),
+            returnTo: safeReturnTo(
+              meta["return_to"],
+              row.event_id ? `/app/e/${row.event_id}/accueil` : "/app",
+            ),
             published: !!row.is_published,
           }
         : null;
@@ -272,6 +275,8 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
       paymentType: row.payment_type as PaystackPaymentType,
       eventId: row.event_id as string | null,
       amountFcfa: (row.amount_fcfa as number | null) ?? null,
+      // Encaissé mais à rembourser (offre déjà acquise…) : ce n'est pas une vente.
+      needsRefund: meta["needs_refund"] === true,
       wedding,
     };
   });

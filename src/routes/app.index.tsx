@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
 import { ArrowRight, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
+import { CreationResumeCard } from "@/components/creation/resume-card";
 import { useWedding } from "@/lib/wedding-store";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
 import { myEventsQuery } from "@/lib/event-queries";
@@ -166,6 +167,8 @@ function MyEventsPage() {
             {initial}
           </Link>
         </header>
+
+        <CreationResumeCard />
 
         {failed && (
           <div className="rounded-feuille border border-v3-border bg-white px-4 py-6 text-center">

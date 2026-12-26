@@ -178,7 +178,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   {"Partage WhatsApp et liste de cadeaux"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-ink full" style={{ width: "100%" }}>
+              <Link to="/creer" className="btn b-ink full" style={{ width: "100%" }}>
                 {"Commencer en Standard"}
               </Link>
             </div>
@@ -318,7 +318,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   {"Budget et planning de l'organisation"}
                 </span>
               </div>
-              <Link to="/bienvenue" className="btn b-acc full" style={{ width: "100%" }}>
+              <Link to="/creer" className="btn b-acc full" style={{ width: "100%" }}>
                 {"Choisir Premium"}
               </Link>
             </div>
@@ -919,7 +919,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                 gap: "12px",
               }}
             >
-              <Link to="/bienvenue" className="btn b-acc">
+              <Link to="/creer" className="btn b-acc">
                 {"Créer mon invitation"}
                 <svg
                   width="18"

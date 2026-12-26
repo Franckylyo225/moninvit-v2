@@ -37,7 +37,7 @@ export function fbq(
   eventName: FbEvent | string,
   params?: Record<string, unknown>,
 ) {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
+  if (!allowed || typeof window === "undefined" || typeof window.fbq !== "function") return;
   window.fbq(command, eventName, params);
 }
 
@@ -77,7 +77,12 @@ export function initFacebookPixel() {
 }
 
 
-export function updateFacebookConsent(allowed: boolean) {
+let allowed = false;
+
+export function updateFacebookConsent(ok: boolean) {
   if (typeof window === "undefined") return;
-  if (allowed) initFacebookPixel();
+  allowed = ok;
+  if (ok) initFacebookPixel();
+  // Déjà chargé : `revoke` arrête aussi ses mesures automatiques.
+  if (window.fbq) (window.fbq as (...a: unknown[]) => void)("consent", ok ? "grant" : "revoke");
 }

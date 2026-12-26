@@ -299,11 +299,20 @@ export async function updateOwnWedding(
   return resultat(rows.length);
 }
 
-/** Crée un mariage vide pour l'utilisateur, et le rend actif. */
-export async function createOwnWedding(userId: string, defaults: Record<string, Json>) {
+/**
+ * Les valeurs qu'un événement neuf peut recevoir du navigateur : jamais son
+ * propriétaire, son offre, son lien ni sa publication.
+ */
+export function newEventValues(defaults: Record<string, Json>): Record<string, unknown> {
   const values = sanitizePatch(events, defaults, COLONNES_SERVEUR);
   // Un événement neuf n'a aucune offre : rien de Premium à l'écriture.
   for (const k of SECTIONS_ENTREPRISE) delete values[k];
+  return values;
+}
+
+/** Crée un mariage vide pour l'utilisateur, et le rend actif. */
+export async function createOwnWedding(userId: string, defaults: Record<string, Json>) {
+  const values = newEventValues(defaults);
   const [created] = await db
     .insert(events)
     .values({ ...values, ownerId: userId } as never)

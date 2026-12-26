@@ -1,3 +1,4 @@
+import { trackAuth } from "@/lib/creation-analytics";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AuthFrame } from "@/components/auth/auth-layout";
 import { useState } from "react";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePostAuthNavigate } from "@/lib/auth-redirect";
 import { GoogleAuthButton } from "@/components/auth/google-button";
 import { Logo } from "@/components/site/SiteChrome";
+import { awaitsAccount, creationFields, useCreation } from "@/lib/creation-draft";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -26,6 +28,8 @@ function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const draft = useCreation();
+  const waiting = awaitsAccount(draft) && !!creationFields(draft);
 
   // Destination directe dans le nouvel espace, sans page intermédiaire.
   const routeAfterAuth = usePostAuthNavigate();
@@ -34,7 +38,8 @@ function LoginPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+    trackAuth("login_started", "email");
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setLoading(false);
       setError(
@@ -42,8 +47,9 @@ function LoginPage() {
       );
       return;
     }
+    trackAuth("login", "email");
     // Le bouton reste en attente jusqu'à l'arrivée dans l'espace.
-    await routeAfterAuth();
+    await routeAfterAuth(data.user?.id);
   };
 
   return (
@@ -54,7 +60,7 @@ function LoginPage() {
       >
         <header className="flex h-16 items-center px-5">
           <Link
-            to="/"
+            to={waiting ? "/creer/compte" : "/"}
             className="flex size-11 items-center justify-center rounded-pilule"
             aria-label="Retour"
           >
@@ -69,7 +75,9 @@ function LoginPage() {
           <div className="mt-4">
             <h1 className="text-[30px] font-bold leading-[1.08] tracking-tight">Bon retour</h1>
             <p className="mt-2 text-[15.5px] text-v3-muted">
-              Connectez-vous pour retrouver vos événements.
+              {waiting
+                ? "Connectez-vous : votre invitation s'enregistre aussitôt dans votre compte."
+                : "Connectez-vous pour retrouver vos événements."}
             </p>
             {/* Transition : les comptes de l'ancienne version ont été importés
               sans leur mot de passe, qui n'a pas pu être exporté. */}
@@ -87,7 +95,10 @@ function LoginPage() {
 
           <div className="mt-8 flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <GoogleAuthButton onError={setGoogleError} />
+              <GoogleAuthButton
+                onError={setGoogleError}
+                onStart={() => trackAuth("login_started", "google")}
+              />
               {googleError && (
                 <p role="alert" className="text-[13px] leading-[1.4] text-erreur">
                   {googleError}
@@ -160,7 +171,10 @@ function LoginPage() {
 
           <div className="mt-auto pt-10 text-center text-[14.5px] text-v3-muted">
             Pas encore de compte ?{" "}
-            <Link to="/signup" className="font-bold text-v3-ink underline underline-offset-[3px]">
+            <Link
+              to={waiting ? "/creer/compte" : "/signup"}
+              className="font-bold text-v3-ink underline underline-offset-[3px]"
+            >
               Créer un compte
             </Link>
           </div>

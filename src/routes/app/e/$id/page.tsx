@@ -1,3 +1,5 @@
+import { isWizardFamily } from "@/components/onboarding/wizard-ui";
+import { trackEvent } from "@/lib/analytics";
 import { eventName, hostName } from "@/lib/event-family";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +17,8 @@ import {
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import { AutosaveProvider, useAutosaveContext } from "@/lib/autosave-context";
 import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
+import { toast } from "sonner";
+import { takeCreationSaved } from "@/lib/creation-saved";
 import { useCalmValue } from "@/hooks/use-calm-value";
 import { usePreviewPause } from "@/hooks/use-preview-pause";
 import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
@@ -107,6 +111,13 @@ function PageEditor() {
     keptOnDevice,
   } = useAutosaveContext();
   const [visitorView, setVisitorView] = useState(false);
+  const fromCreation = useRef(false);
+  // Arrivée depuis la création sans compte : l'invitation est bien là.
+  useEffect(() => {
+    if (!takeCreationSaved()) return;
+    fromCreation.current = true;
+    toast.success("Votre invitation est enregistrée. Ajoutez vos photos pour la rendre unique.");
+  }, []);
   // Aperçu plein écran : la page telle qu'elle sera publiée en Standard ou en
   // Premium, avec le même calcul que le serveur (voir `page-model`).
   const offer = useMemo<OfferView>(() => {
@@ -175,6 +186,16 @@ function PageEditor() {
     setRetrying(false);
     if (ok) blocker.proceed?.();
   };
+
+  const opened = useRef(false);
+  useEffect(() => {
+    if (mode !== "edit" || opened.current) return;
+    opened.current = true;
+    trackEvent("invitation_editor_opened", {
+      event_type: isWizardFamily(event.family) ? event.family : undefined,
+      ...(fromCreation.current ? { flow_version: "invitation_first", step: "creation" } : {}),
+    });
+  }, [mode, event.family]);
 
   const setEdit = (on: boolean) => {
     void navigate({

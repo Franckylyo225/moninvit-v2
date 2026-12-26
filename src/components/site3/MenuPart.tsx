@@ -239,7 +239,7 @@ export function MenuMenu({ onMenu }: { onMenu: () => void }) {
           <div style={{ color: "#A39A95", fontSize: "14px", marginTop: "4px" }}>
             {"Création gratuite, paiement à la publication."}
           </div>
-          <Link to="/bienvenue" className="btn b-acc" style={{ width: "100%", marginTop: "14px" }}>
+          <Link to="/creer" className="btn b-acc" style={{ width: "100%", marginTop: "14px" }}>
             {"Créer mon invitation"}
           </Link>
         </div>

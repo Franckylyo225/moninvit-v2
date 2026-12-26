@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { isPreviewRoute, trackPageView } from "@/lib/consent";
+import { isPreviewRoute, trackPageView } from "@/lib/analytics";
 
 /**
  * Envoie une vue de page Google Analytics à chaque navigation côté client,
@@ -8,13 +8,13 @@ import { isPreviewRoute, trackPageView } from "@/lib/consent";
  */
 export function useGaPageView() {
   const path = useRouterState({
-    select: (s) => s.location.pathname + s.location.searchStr,
+    select: (s) => s.location.pathname,
   });
 
   useEffect(() => {
     if (isPreviewRoute(path)) return;
     // Laisse le titre de la page se mettre à jour avant l'envoi.
-    const t = window.setTimeout(() => trackPageView(path), 50);
+    const t = window.setTimeout(() => trackPageView(), 50);
     return () => window.clearTimeout(t);
   }, [path]);
 }

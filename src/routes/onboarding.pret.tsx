@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -10,7 +11,7 @@ import {
   PenLine,
   Users,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import { useWedding, type ThemeId } from "@/lib/wedding-store";
 import { ONBOARDING_STEP_COUNT } from "@/lib/onboarding-steps";
 import {
@@ -41,6 +42,15 @@ function StepPret() {
   const wizard = useQuery({ ...wizardQuery(eventId ?? ""), enabled: !!eventId });
   const family: WizardFamily = isWizardFamily(wizard.data?.family) ? wizard.data.family : "mariage";
   const id = eventId ?? "";
+  const known = !!eventId && !wizard.isPending;
+  useEffect(() => {
+    if (known)
+      trackEvent(
+        "invitation_generated",
+        { flow_version: "account_first", event_type: family },
+        eventId,
+      );
+  }, [known, eventId, family]);
 
   const tasks: Array<{
     to: string;

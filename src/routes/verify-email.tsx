@@ -1,9 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { trackAuth } from "@/lib/creation-analytics";
+import { invitationOnlyHere, readPendingEmail } from "@/lib/pending-email";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
+import { usePostAuthNavigate } from "@/lib/auth-redirect";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import { AuthLayout, Field, inkLink, inputClass } from "@/components/auth/auth-layout";
 import { Notice, primaryButton } from "@/components/app/account-ui";
@@ -26,7 +28,7 @@ export const Route = createFileRoute("/verify-email")({
 });
 
 function VerifyEmailPage() {
-  const navigate = useNavigate();
+  const routeAfterAuth = usePostAuthNavigate();
   const { email: initialEmail } = Route.useSearch();
   const [email, setEmail] = useState(initialEmail || "");
   const [editingEmail, setEditingEmail] = useState(!initialEmail);
@@ -37,6 +39,17 @@ function VerifyEmailPage() {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+
+  // Connue du navigateur seulement : lue après l'affichage.
+  useEffect(() => {
+    if (invitationOnlyHere())
+      setInfo("Confirmez depuis ce navigateur : votre invitation y est gardée.");
+    const kept = initialEmail ? "" : readPendingEmail();
+    if (!kept) return;
+    setEmail(kept);
+    setEditingEmail(false);
+    codeRef.current?.focus();
+  }, [initialEmail]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -52,7 +65,7 @@ function VerifyEmailPage() {
     if (code.length < 6)
       return setError("Saisissez le code reçu par e-mail : au moins 6 chiffres.");
     setLoading(true);
-    const { error: err } = await supabase.auth.verifyOtp({
+    const { data, error: err } = await supabase.auth.verifyOtp({
       email: email.trim(),
       token: code,
       type: "email",
@@ -66,8 +79,11 @@ function VerifyEmailPage() {
       );
       return;
     }
+    trackAuth("email_verified", "email");
     void sendWelcomeEmail().catch(() => {});
-    navigate({ to: FIRST_ONBOARDING_STEP });
+    // Le bouton reste en attente jusqu'à l'écran suivant.
+    setLoading(true);
+    await routeAfterAuth(data.user?.id);
   };
 
   const resend = async () => {

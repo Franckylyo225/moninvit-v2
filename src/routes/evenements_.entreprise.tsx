@@ -119,7 +119,7 @@ function EntreprisePage() {
                 className="row stack"
                 style={{ gap: "12px", marginTop: "30px", flexWrap: "wrap" }}
               >
-                <Link to="/bienvenue" className="btn b-acc">
+                <Link to="/creer" search={{ type: "entreprise" }} className="btn b-acc">
                   Créer un événement d'entreprise
                 </Link>
                 <Link to="/tarifs" className="btn b-line">
@@ -283,7 +283,12 @@ function EntreprisePage() {
             <p style={{ color: "#CFC7C2", margin: "14px auto 0", maxWidth: "480px" }}>
               Créez votre page sans engagement. Vous payez au moment de publier.
             </p>
-            <Link to="/bienvenue" className="btn b-acc" style={{ marginTop: "28px" }}>
+            <Link
+              to="/creer"
+              search={{ type: "entreprise" }}
+              className="btn b-acc"
+              style={{ marginTop: "28px" }}
+            >
               Créer mon invitation
             </Link>
           </div>

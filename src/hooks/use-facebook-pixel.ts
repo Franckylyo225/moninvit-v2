@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { fbq } from "@/lib/facebook-pixel";
-import { isPreviewRoute } from "@/lib/consent";
+import { cleanPath, isPreviewRoute } from "@/lib/analytics";
 
 /**
  * Track a Facebook Pixel PageView on every client-side route change.
@@ -12,6 +12,6 @@ export function useFacebookPixelPageView() {
 
   useEffect(() => {
     if (isPreviewRoute(pathname)) return;
-    fbq("track", "PageView", { page_path: pathname });
+    fbq("track", "PageView", { page_path: cleanPath(pathname) });
   }, [pathname]);
 }
