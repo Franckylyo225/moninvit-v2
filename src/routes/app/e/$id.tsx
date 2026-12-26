@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Home, Users, Share2, FileText, X, BookOpen, CreditCard, Bell, HelpCircle, LogOut, ChevronDown, User, LayoutGrid, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { clearAllDrafts } from "@/lib/local-drafts";
 import { getEditorEvent } from "@/lib/event.functions";
 import { EventCtx } from "@/lib/event-editor-context";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -278,6 +279,7 @@ function AppEventLayout() {
                 type="button"
                 className="flex items-center gap-2.5 text-[14.5px] font-semibold text-framboise-700"
                 onClick={() => {
+                  clearAllDrafts();
                   supabase.auth.signOut();
                   navigate({ to: "/login" });
                 }}

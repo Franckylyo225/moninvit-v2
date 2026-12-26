@@ -78,6 +78,7 @@ export class ParticleEngine {
   private sprites = new Map<string, HTMLCanvasElement>();
   private palette: string[] = [];
   private raf: number | null = null;
+  private paused = false;
   private looping = false;
   private contained: boolean;
   private onIdle?: () => void;
@@ -130,6 +131,19 @@ export class ParticleEngine {
 
   stopLoop() {
     this.looping = false;
+  }
+
+  /** Fige les particules en vol ; `resume` les fait repartir d'où elles étaient. */
+  pause() {
+    this.paused = true;
+    if (this.raf != null) cancelAnimationFrame(this.raf);
+    this.raf = null;
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    if (this.looping || this.particles.length || this.queue.length) this.wake();
   }
 
   /** Image fixe, pour « réduire les animations » : des particules posées, immobiles. */
@@ -344,7 +358,7 @@ export class ParticleEngine {
   }
 
   private wake() {
-    if (this.raf == null) {
+    if (this.raf == null && !this.paused) {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.tick);
     }

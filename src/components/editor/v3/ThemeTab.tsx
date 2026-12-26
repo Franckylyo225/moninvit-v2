@@ -1,3 +1,4 @@
+import { loadTemplate } from "@/components/invitation-templates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import type { Couple, ThemeId } from "@/lib/wedding-store";
@@ -142,6 +143,8 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
             key={id}
             type="button"
             data-theme={id}
+            // Le téléchargement part dès le doigt posé.
+            onPointerDown={() => void loadTemplate(id).catch(() => undefined)}
             onClick={() => select(id)}
             aria-pressed={active}
             className="w-[84px] shrink-0 text-left transition active:scale-[0.97]"

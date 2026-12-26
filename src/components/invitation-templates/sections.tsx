@@ -1,6 +1,7 @@
 import { familyCopy } from "@/lib/family-copy";
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { pageContact } from "@/lib/page-model";
+import { isPreviewPaused } from "@/lib/preview-pause";
 import {
   MapPin,
   Phone,
@@ -344,6 +345,7 @@ export function Countdown({
   useEffect(() => {
     if (!targetMs) return;
     const id = window.setInterval(() => {
+      if (isPreviewPaused()) return;
       setDelta(computeDelta(targetMs));
       setNow(Date.now());
     }, 1000);

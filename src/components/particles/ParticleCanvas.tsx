@@ -16,6 +16,8 @@ interface Props {
    * page d'ouverture se soit effacée, sinon personne ne le voit.
    */
   active?: boolean;
+  /** Fige les particules (saisie en cours dans l'éditeur). */
+  paused?: boolean;
 }
 
 /** Respecte « réduire les animations » : aucune particule dans ce cas. */
@@ -32,7 +34,13 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function ParticleCanvas({ config, burstOnMount, loop, active = true }: Props) {
+export function ParticleCanvas({
+  config,
+  burstOnMount,
+  loop,
+  active = true,
+  paused = false,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<ParticleEngine | null>(null);
   const reduced = useReducedMotion();
@@ -57,6 +65,7 @@ export function ParticleCanvas({ config, burstOnMount, loop, active = true }: Pr
     if (burstOnMount && burstOnMount > 0) {
       engine.burst(Math.round(burstOnMount * (BURST_SCALE[effective().intensity] ?? 1)));
     }
+    if (paused) engine.pause();
     if (loop) engine.startLoop();
 
     // La barre d'adresse mobile change la hauteur en défilant : on suit sans
@@ -84,6 +93,11 @@ export function ParticleCanvas({ config, burstOnMount, loop, active = true }: Pr
     if (loop) engine.startLoop();
     else engine.stopLoop();
   }, [loop]);
+
+  useEffect(() => {
+    if (paused) engineRef.current?.pause();
+    else engineRef.current?.resume();
+  }, [paused]);
 
   if (!enabled) return null;
 

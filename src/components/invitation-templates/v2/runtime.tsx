@@ -23,6 +23,7 @@ import {
   type Ceremony,
   type Couple,
 } from "@/lib/wedding-store";
+import { isPreviewPaused } from "@/lib/preview-pause";
 import { useAmbientMusic } from "@/lib/music/ambient-control";
 import {
   daysDiffer,
@@ -98,6 +99,11 @@ export function sx(text: string | null | undefined): React.CSSProperties {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export class DCLogic extends React.Component<any, any> {
+  /** Le compte à rebours redessine tout le thème chaque seconde : pas pendant une saisie. */
+  setState(update: any, done?: () => void) {
+    if (isPreviewPaused() && update && ("now" in update || "kNow" in update)) return;
+    super.setState(update, done);
+  }
   data(): any {
     return this.props.d;
   }

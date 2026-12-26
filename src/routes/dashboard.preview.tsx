@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useWedding } from "@/lib/wedding-store";
 import { buildPageModel } from "@/lib/page-model";
-import { componentForTheme } from "@/components/invitation-templates";
+import { useTemplate } from "@/components/invitation-templates/use-template";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { PreviewEditor } from "@/components/editor/PreviewEditor";
 import { useEditMode } from "@/lib/edit-mode";
@@ -121,7 +121,7 @@ function PreviewPage() {
   ]);
 
   const coupleTheme = { ...model.couple, accent: resolved.accent };
-  const Template = componentForTheme(coupleTheme.theme);
+  const { Template } = useTemplate(coupleTheme.theme);
 
   return (
     <ThemeRoot couple={couple} className="relative -mx-4 -my-8 sm:-mx-8">
@@ -132,17 +132,19 @@ function PreviewPage() {
           mode === "edit" && "[&_[data-editable]]:preview-editable",
         )}
       >
-        <Template
-          couple={coupleTheme}
-          ceremonies={model.ceremonies}
-          rsvpSlot={
-            <TemplateRsvpForm
-              theme={coupleTheme.theme}
-              eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
-              ceremonies={model.ceremonies}
-            />
-          }
-        />
+        {Template && (
+          <Template
+            couple={coupleTheme}
+            ceremonies={model.ceremonies}
+            rsvpSlot={
+              <TemplateRsvpForm
+                theme={coupleTheme.theme}
+                eventId={coupleTheme.isPublished && eventId ? eventId : undefined}
+                ceremonies={model.ceremonies}
+              />
+            }
+          />
+        )}
       </div>
 
       <PreviewEditor mode={mode} onToggle={toggle} initialSheet={initialSheetParam} />

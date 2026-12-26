@@ -1,7 +1,8 @@
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { componentForTheme } from "@/components/invitation-templates";
+import { loadTemplate } from "@/components/invitation-templates";
+import { useTemplate } from "@/components/invitation-templates/use-template";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 import type { Ceremony, Couple, ThemeId } from "@/lib/wedding-store";
@@ -20,13 +21,18 @@ export const Route = createFileRoute("/theme-thumb/$slug")({
   validateSearch: (s: Record<string, unknown>) => ({
     photo: typeof s.photo === "string" ? s.photo : undefined,
   }),
+  loader: async ({ params }) => {
+    if (!THEMES[params.slug as ThemeId]) throw notFound();
+    const templateTheme = params.slug as ThemeId;
+    await loadTemplate(templateTheme);
+    return { templateTheme };
+  },
   component: ThemeThumbRoute,
 });
 
 function ThemeThumbRoute() {
   const { slug } = Route.useParams();
   const { photo } = Route.useSearch();
-  if (!THEMES[slug as ThemeId]) throw notFound();
   const themeSlug = slug as ThemeId;
 
   const couple = useMemo<Couple>(
@@ -193,7 +199,8 @@ function ThemeThumbRoute() {
 
   const resolved = useMemo(() => resolveTheme(couple), [couple]);
   const themedCouple = { ...fullCouple, accent: resolved.accent };
-  const Template = componentForTheme(themeSlug);
+  const { Template } = useTemplate(themeSlug);
+  if (!Template) return null;
   const ceremonies: Ceremony[] = v2Ceremonies;
 
   return (

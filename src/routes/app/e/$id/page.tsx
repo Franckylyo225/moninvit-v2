@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import { AutosaveProvider, useAutosaveContext } from "@/lib/autosave-context";
-import { componentForTheme } from "@/components/invitation-templates";
+import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
+import { useCalmValue } from "@/hooks/use-calm-value";
+import { usePreviewPause } from "@/hooks/use-preview-pause";
 import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { findHeroPhoto, inferTarget, TITLE_SELECTOR } from "@/components/editor/preview-target";
@@ -93,8 +95,17 @@ function PageEditor() {
   const navigate = useNavigate();
   const { reload, event, themes, standardView } = useEditorEvent();
   const { couple, ceremonies, eventId } = useWedding();
-  const { status, flush, retry, hasUnsaved, discard, resume, lastFailure, acknowledgeFailure } =
-    useAutosaveContext();
+  const {
+    status,
+    flush,
+    retry,
+    hasUnsaved,
+    discard,
+    resume,
+    lastFailure,
+    acknowledgeFailure,
+    keptOnDevice,
+  } = useAutosaveContext();
   const [visitorView, setVisitorView] = useState(false);
   // Aperçu plein écran : la page telle qu'elle sera publiée en Standard ou en
   // Premium, avec le même calcul que le serveur (voir `page-model`).
@@ -120,18 +131,27 @@ function PageEditor() {
     event.tier === "standard" ? "standard" : "premium",
   );
   const showStandard = visitorView && event.tier !== "premium" && offerView === "standard";
-  const model = useMemo(
-    () => buildPageModel(couple, ceremonies, showStandard ? { offer } : {}),
-    [couple, ceremonies, showStandard, offer],
+  // L'aperçu suit la frappe sans se redessiner à chaque lettre.
+  const latest = useMemo(() => ({ couple, ceremonies }), [couple, ceremonies]);
+  const page = useCalmValue(latest);
+  const wanted = useMemo(
+    () => buildPageModel(page.couple, page.ceremonies, showStandard ? { offer } : {}),
+    [page, showStandard, offer],
   );
+  // Nouveau modèle choisi : la page garde l'ancien, avec ses couleurs, tant que
+  // le nouveau n'est pas téléchargé.
+  const template = useTemplate(wanted.couple.theme);
+  const { Template } = template;
+  const lastModel = useRef(wanted);
+  if (template.shown === wanted.couple.theme) lastModel.current = wanted;
+  const model = lastModel.current;
   const resolved = useResolvedTheme(model.couple);
   const [request, setRequest] = useState<EditorRequest | null>(null);
   const [leaving, setLeaving] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const mode: "preview" | "edit" = edit ? "edit" : "preview";
-  const coupleTheme = { ...model.couple, accent: resolved.accent };
-  const Template = componentForTheme(coupleTheme.theme);
+  const paused = usePreviewPause(previewRef, mode === "edit", model);
   const title = eventName(event.kind, couple.partner1Name, couple.partner2Name) || "Ma page";
 
   // Toute sortie de l'éditeur (Terminer, menu, retour du navigateur) attend
@@ -220,60 +240,76 @@ function PageEditor() {
     ask(hit.target);
   };
 
-  const owners = hostName(event.kind, coupleTheme.partner1Name, coupleTheme.partner2Name);
-  // Le livre d'or et le formulaire de réponse de l'aperçu n'envoient rien :
-  // l'organisateur les essaie sans créer de message ni de réponse.
-  const guestbookSlot = coupleTheme.hasGuestbook ? (
-    <V2GuestbookForm eventId={id} owners={owners} theme={coupleTheme.theme} preview />
-  ) : null;
-  const rsvpForm = (
-    <TemplateRsvpForm
-      theme={coupleTheme.theme}
-      ceremonies={model.ceremonies}
-      owners={owners}
-      eventPhoto={coupleTheme.heroImageUrl || undefined}
-    />
-  );
-  // Réponses en ligne désactivées : les invités n'ont pas de formulaire.
-  const rsvpSlot = !couple.rsvpEnabled ? null : isV2Theme(coupleTheme.theme) ? (
-    rsvpForm
-  ) : (
-    <div data-editable="rsvp">{rsvpForm}</div>
-  );
+  // Le même élément tant que la page n'a pas changé : React n'y retouche pas
+  // quand seul l'éditeur autour a bougé.
+  const invitation = useMemo(() => {
+    const coupleTheme = { ...model.couple, accent: resolved.accent };
+    const owners = hostName(event.kind, coupleTheme.partner1Name, coupleTheme.partner2Name);
+    // Le livre d'or et le formulaire de réponse de l'aperçu n'envoient rien :
+    // l'organisateur les essaie sans créer de message ni de réponse.
+    const guestbookSlot = coupleTheme.hasGuestbook ? (
+      <V2GuestbookForm eventId={id} owners={owners} theme={coupleTheme.theme} preview />
+    ) : null;
+    const rsvpForm = (
+      <TemplateRsvpForm
+        theme={coupleTheme.theme}
+        ceremonies={model.ceremonies}
+        owners={owners}
+        eventPhoto={coupleTheme.heroImageUrl || undefined}
+      />
+    );
+    // Réponses en ligne désactivées : les invités n'ont pas de formulaire.
+    const rsvpSlot = !model.couple.rsvpEnabled ? null : isV2Theme(coupleTheme.theme) ? (
+      rsvpForm
+    ) : (
+      <div data-editable="rsvp">{rsvpForm}</div>
+    );
 
-  const invitation = (
-    <>
+    return (
       <GuestbookSlotContext.Provider value={guestbookSlot}>
-        <Template
-          couple={coupleTheme}
-          ceremonies={model.ceremonies}
-          rsvpSlot={rsvpSlot}
-          guestbookSlot={guestbookSlot}
-        />
+        {Template ? (
+          <Template
+            couple={coupleTheme}
+            ceremonies={model.ceremonies}
+            rsvpSlot={rsvpSlot}
+            guestbookSlot={guestbookSlot}
+          />
+        ) : null}
       </GuestbookSlotContext.Provider>
-      {coupleTheme.particleEffectSlug ? (
-        <ParticleCanvas
-          config={{
-            slug: coupleTheme.particleEffectSlug as ParticleSlug,
-            intensity: (coupleTheme.particleIntensity ?? "normal") as ParticleIntensity,
-            speed: coupleTheme.particleSpeed ?? 1,
-            size: (coupleTheme.particleSize ?? "normal") as ParticleSize,
-            colorMode: (coupleTheme.particleColorMode ?? "auto") as ParticleColorMode,
-            accentColor: resolved.accent,
-            ornamentColor: resolved.ornament,
-          }}
-          key={coupleTheme.particleEffectSlug}
-          burstOnMount={coupleTheme.particleTriggerOpen || mode === "edit" ? 24 : 0}
-          loop={!!coupleTheme.particleTriggerLoop}
-        />
-      ) : null}
-    </>
-  );
+    );
+  }, [Template, model, resolved, event.kind, id]);
+  // À part : les figer pendant une saisie ne redessine pas le modèle.
+  const particles = useMemo(() => {
+    const c = model.couple;
+    return c.particleEffectSlug ? (
+      <ParticleCanvas
+        config={{
+          slug: c.particleEffectSlug as ParticleSlug,
+          intensity: (c.particleIntensity ?? "normal") as ParticleIntensity,
+          speed: c.particleSpeed ?? 1,
+          size: (c.particleSize ?? "normal") as ParticleSize,
+          colorMode: (c.particleColorMode ?? "auto") as ParticleColorMode,
+          accentColor: resolved.accent,
+          ornamentColor: resolved.ornament,
+        }}
+        key={c.particleEffectSlug}
+        burstOnMount={c.particleTriggerOpen || mode === "edit" ? 24 : 0}
+        loop={!!c.particleTriggerLoop}
+        paused={paused}
+      />
+    ) : null;
+  }, [model, resolved, mode, paused]);
+  const pending =
+    template.shown === wanted.couple.theme && Template ? null : (
+      <TemplateNotice first={!Template} failed={template.failed} onRetry={template.retry} />
+    );
 
   if (visitorView) {
     return (
       <ThemeRoot couple={model.couple} className="fixed inset-0 z-[60] overflow-y-auto">
+        {pending}
         {invitation}
+        {particles}
         {canCompare && (
           <OfferPreviewBar
             view={offerView}
@@ -315,7 +351,7 @@ function PageEditor() {
           <div className="flex h-16 items-center gap-3">
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[15px]">{title}</b>
-              <SaveStatus status={status} onRetry={retry} />
+              <SaveStatus status={status} kept={keptOnDevice()} onRetry={retry} />
             </span>
             <button
               type="button"
@@ -357,6 +393,7 @@ function PageEditor() {
       )}
 
       <div className="relative mt-1">
+        {pending}
         <div
           ref={previewRef}
           onClickCapture={onPreviewClick}
@@ -374,6 +411,7 @@ function PageEditor() {
             className={cn(mode === "edit" && "[&_[data-editable]]:preview-editable")}
           >
             {invitation}
+            {particles}
           </ThemeRoot>
         </div>
         {mode === "edit" && <PreviewHints rootRef={previewRef} couple={couple} onAsk={ask} />}
@@ -525,10 +563,46 @@ function UnsavedDialog({
   );
 }
 
-function SaveStatus({
-  status,
+/** Le modèle choisi se télécharge, ou n'a pas pu arriver ; l'ancien reste affiché dessous. */
+function TemplateNotice({
+  first,
+  failed,
   onRetry,
 }: {
+  /** Aucun modèle affiché : la page vient de s'ouvrir. */
+  first: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  if (first) return <TemplatePending failed={failed} onRetry={onRetry} />;
+  return (
+    <div className="pointer-events-none sticky top-20 z-20 h-0 text-center" role="status">
+      <span className="pointer-events-auto mt-4 inline-flex min-h-11 items-center gap-2 rounded-pilule bg-v3-ink/85 px-4 font-site text-[13px] font-bold text-white backdrop-blur">
+        {failed ? (
+          <>
+            Ce modèle n'a pas pu s'afficher.
+            <button type="button" onClick={onRetry} className="h-11 underline underline-offset-4">
+              Réessayer
+            </button>
+          </>
+        ) : (
+          <>
+            <Loader2 size={15} className="animate-spin" />
+            Chargement du modèle
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function SaveStatus({
+  status,
+  kept,
+  onRetry,
+}: {
+  /** Ce qui n'est pas enregistré est gardé sur l'appareil. */
+  kept: boolean;
   status: ReturnType<typeof useAutosaveContext>["status"];
   onRetry: () => void;
 }) {
@@ -548,7 +622,7 @@ function SaveStatus({
         className="-my-3 inline-flex h-11 items-center gap-1 text-[12px] font-semibold text-framboise-700 underline-offset-2 hover:underline"
       >
         <AlertCircle size={12} />
-        Non enregistré · Réessayer
+        {kept ? "Gardé sur cet appareil" : "Non enregistré"} · Réessayer
       </button>
     );
   }

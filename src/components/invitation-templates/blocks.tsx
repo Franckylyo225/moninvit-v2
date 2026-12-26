@@ -10,6 +10,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import type { GalleryDisplay } from "@/lib/gallery-display";
+import { isPreviewPaused } from "@/lib/preview-pause";
 
 export function V2Lightbox({
   images,
@@ -200,7 +201,7 @@ function GalleryPortrait({ images, onOpen }: { images: string[]; onOpen: (i: num
     if (images.length < 2 || prefersReducedMotion()) return;
     const t = window.setInterval(() => {
       const el = track.current;
-      if (!el || Date.now() < pauseUntil.current) return;
+      if (!el || isPreviewPaused() || Date.now() < pauseUntil.current) return;
       const card = el.firstElementChild as HTMLElement | null;
       const stepPx = card ? card.offsetWidth + 10 : 160;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;

@@ -15,6 +15,7 @@ import {
   type EventPartner,
 } from "./entreprise-sections";
 import type { Session } from "@supabase/supabase-js";
+import { clearAllDrafts } from "@/lib/local-drafts";
 import { supabase } from "@/integrations/supabase/client";
 import {
   createOwnCeremonyFn,
@@ -1233,6 +1234,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
   }, [couple.theme]);
 
   const signOut = useCallback(async () => {
+    clearAllDrafts();
     await supabase.auth.signOut();
   }, []);
 

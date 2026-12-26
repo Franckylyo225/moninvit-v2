@@ -36,6 +36,8 @@ export interface SaveQueueOptions<P extends Row> {
   onPageSaved?: (patch: P, info: { stale: boolean }) => void;
   /** L'étape a bien enregistré ces colonnes. */
   onStepSaved?: (stepId: string, row: Row, info: { stale: boolean }) => void;
+  /** Ce qui n'est pas encore enregistré a peut-être changé (voir `unsaved`). */
+  onChange?: () => void;
   /** Attente maximum de la sortie de l'éditeur (30 s par défaut). */
   flushTimeoutMs?: number;
 }
@@ -97,6 +99,7 @@ export class SaveQueue<P extends Row = Row> {
    * opération en cours, un échec, des changements en attente, ou rien.
    */
   private refreshStatus(justSaved = false) {
+    this.opts.onChange?.();
     if (this.currentBusy() || this.outstanding.size > 0) {
       if (this.savedTimer) clearTimeout(this.savedTimer);
       this.setStatus("saving");
@@ -173,6 +176,16 @@ export class SaveQueue<P extends Row = Row> {
   /** Les étapes avec des changements pas encore enregistrés. */
   unsavedStepIds(): string[] {
     return [...new Set([...this.sending.keys(), ...this.steps.keys()])];
+  }
+
+  /** Les valeurs pas encore enregistrées : en attente ou en cours d'envoi. */
+  unsaved(): { page: Partial<P>; steps: Map<string, Row> } {
+    const steps = new Map<string, Row>();
+    for (const id of this.unsavedStepIds()) {
+      if (this.deleted.has(id)) continue;
+      steps.set(id, { ...(this.sending.get(id) ?? {}), ...(this.steps.get(id) ?? {}) });
+    }
+    return { page: { ...this.sendingPage, ...this.page }, steps };
   }
 
   /** Retour dans l'éditeur après un abandon. */

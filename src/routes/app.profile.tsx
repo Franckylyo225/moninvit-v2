@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
+import { clearAllDrafts } from "@/lib/local-drafts";
 import {
   Bell,
   CalendarDays,
@@ -259,6 +260,7 @@ function ProfilePage() {
         <LogoutSheet
           onClose={close}
           onConfirm={async () => {
+            clearAllDrafts();
             await supabase.auth.signOut();
             navigate({ to: "/login", replace: true });
           }}
@@ -275,6 +277,7 @@ function ProfilePage() {
             } catch (e) {
               console.error(e);
             }
+            clearAllDrafts();
             await supabase.auth.signOut();
             toast.success("Demande enregistrée. Votre compte sera supprimé dans 30 jours.");
             navigate({ to: "/login", replace: true });

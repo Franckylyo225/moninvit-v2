@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { loadTemplate } from "@/components/invitation-templates";
+import type { ThemeId } from "@/lib/wedding-store";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
@@ -27,6 +29,19 @@ export const getRouter = () => {
     // suivante partent déjà : la navigation paraît instantanée sur mobile.
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    // Les thèmes sont téléchargés à la demande. Le serveur dit lequel il a
+    // affiché ; le navigateur l'attend avant de prendre la main sur la page,
+    // qui reste visible pendant ce temps. Un échec n'empêche pas la page de
+    // démarrer : `useTemplate` réessaie.
+    dehydrate: (): { themes: ThemeId[] } => ({
+      themes: router.state.matches.flatMap((m) => {
+        const theme = (m.loaderData as { templateTheme?: ThemeId } | undefined)?.templateTheme;
+        return theme ? [theme] : [];
+      }),
+    }),
+    hydrate: async ({ themes }: { themes: ThemeId[] }) => {
+      await Promise.allSettled(themes.map((t) => loadTemplate(t)));
+    },
   });
 
   return router;

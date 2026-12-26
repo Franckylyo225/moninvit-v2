@@ -7,7 +7,8 @@ import { resolveOpening } from "@/components/public/opening/config";
 
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getGuestByInviteToken, getPublicWedding } from "@/lib/public-wedding.functions";
-import { componentForTheme } from "@/components/invitation-templates";
+import { loadTemplate } from "@/components/invitation-templates";
+import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
@@ -95,7 +96,11 @@ export const Route = createFileRoute("/e/$slug")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(publicWeddingQuery(params.slug));
     if (!data?.wedding) throw notFound();
-    return data;
+    // Le thème est là avant le rendu, sur le serveur comme dans le navigateur.
+    // S'il manque (connexion coupée), la page s'ouvre et le redemande.
+    const templateTheme = (data.wedding.theme as ThemeId) ?? "rose-elegance";
+    await loadTemplate(templateTheme).catch(() => undefined);
+    return { ...data, templateTheme };
   },
   component: PublicInvitationPage,
   notFoundComponent: InvitationNotFound,
@@ -142,7 +147,9 @@ function useGuestFromInviteToken(slug: string) {
 
 function PublicInvitationPage() {
   const { slug } = Route.useParams();
-  const { data } = useSuspenseQuery(publicWeddingQuery(slug));
+  // Les données arrivées avec la page servent de départ : pas de second appel.
+  const initialData = Route.useLoaderData();
+  const { data } = useSuspenseQuery({ ...publicWeddingQuery(slug), initialData });
   const [rsvpBurst, setRsvpBurst] = useState(false);
   const eventId = data.wedding?.id ?? null;
   const [showSplash, setShowSplash] = useState(false);
@@ -379,7 +386,8 @@ function PublicInvitationPage() {
   // Override couple.accent with resolved accent so templates that read couple.accent
   // reflect the user's chosen colour.
   const coupleTheme: Couple = { ...couple, accent: resolved.accent };
-  const Template = componentForTheme(coupleTheme.theme);
+  const template = useTemplate(coupleTheme.theme);
+  const Template = template.Template;
 
   // Parcours V3 (thèmes V2) : qui reçoit, quel événement, jusqu'à quand.
   const ownersLabel = hostName(eventFamily, coupleTheme.partner1Name, coupleTheme.partner2Name);
@@ -523,12 +531,16 @@ function PublicInvitationPage() {
 
         <RevealOnScroll>
           <GuestbookSlotContext.Provider value={guestbookSlot}>
-            <Template
-              couple={coupleTheme}
-              ceremonies={ceremonies}
-              rsvpSlot={rsvpSlot}
-              guestbookSlot={guestbookSlot}
-            />
+            {Template ? (
+              <Template
+                couple={coupleTheme}
+                ceremonies={ceremonies}
+                rsvpSlot={rsvpSlot}
+                guestbookSlot={guestbookSlot}
+              />
+            ) : (
+              <TemplatePending failed={template.failed} onRetry={template.retry} />
+            )}
           </GuestbookSlotContext.Provider>
         </RevealOnScroll>
         <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />

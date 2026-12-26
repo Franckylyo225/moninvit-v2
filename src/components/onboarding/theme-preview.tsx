@@ -3,7 +3,7 @@ import { Check, X } from "lucide-react";
 import type { Couple, ThemeId, useWedding } from "@/lib/wedding-store";
 import { buildPageModel } from "@/lib/page-model";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
-import { componentForTheme } from "@/components/invitation-templates";
+import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
 import { couplePhotoForTheme } from "@/lib/couple-photos";
 import { placeholderNamesFor } from "@/lib/ceremony-meta";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
@@ -23,7 +23,7 @@ export function ThemePreviewSurface({
   previewCouple: PreviewCouple;
   ceremonies: ReturnType<typeof useWedding>["ceremonies"];
 }) {
-  const Template = componentForTheme(themeSlug);
+  const { Template, shown, failed, retry } = useTemplate(themeSlug);
   // Même calcul que la page publique (voir `page-model`).
   const model = useMemo(
     () => buildPageModel(previewCouple as Couple, ceremonies),
@@ -37,7 +37,11 @@ export function ThemePreviewSurface({
 
   return (
     <ThemeRoot couple={previewCouple} className="transition-colors duration-300 ease-out">
-      <Template couple={themedCouple} ceremonies={model.ceremonies} rsvpSlot={null} />
+      {Template && shown === themeSlug ? (
+        <Template couple={themedCouple} ceremonies={model.ceremonies} rsvpSlot={null} />
+      ) : (
+        <TemplatePending failed={failed} onRetry={retry} />
+      )}
     </ThemeRoot>
   );
 }

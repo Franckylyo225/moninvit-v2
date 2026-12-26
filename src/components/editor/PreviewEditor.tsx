@@ -6,36 +6,22 @@ import { useAutosaveContext } from "@/lib/autosave-context";
 import { EventCtx } from "@/lib/event-editor-context";
 import { getOfferPrices } from "@/lib/offer.functions";
 import { SaveIndicator } from "./SaveIndicator";
-import { HeroPhotoSheet } from "./HeroPhotoSheet";
-import { PhotoGridSheet } from "./PhotoGridSheet";
-import { ThemeBlockSheet } from "./ThemeBlockSheet";
-import { StorySheet } from "@/components/editor/StorySheet";
-import { EntrepriseSheet } from "@/components/editor/EntrepriseSheet";
 import { ColorPicker } from "./ColorPicker";
-import { ParticleSheet } from "./ParticleSheet";
-import { MusicSheet } from "./MusicSheet";
-import { SplashSheet } from "./SplashSheet";
-import { MainDateSheet } from "./MainDateSheet";
-import { ProgrammeSheet } from "./ProgrammeSheet";
-import {
-  InvitationSettingsSheet,
-  type InvitationSettings,
-} from "@/components/guests/InvitationSettingsSheet";
+import type { InvitationSettings } from "@/components/guests/InvitationSettingsSheet";
+import { prefetchEditor, sheetOnDemand, tabOnDemand } from "./on-demand";
 import { Segmented } from "@/components/app/v3-form";
 import { mainDate, practicalVisibilityPatch } from "@/lib/page-model";
 import { themeCapabilities } from "@/lib/theme-capabilities";
 import { useResolvedTheme } from "@/components/theme/ThemeRoot";
 import { EditorDock } from "./v3/EditorDock";
 import { ThemeTab, type ThemeSnapshot } from "./v3/ThemeTab";
-import { ColorsTab } from "./v3/ColorsTab";
 import { PhotosTab } from "./v3/PhotosTab";
 import { SectionsTab } from "./v3/SectionsTab";
 import { InfosTab } from "./v3/InfosTab";
-import { EffectsTab } from "./v3/EffectsTab";
-import { PremiumSheet } from "./v3/PremiumSheet";
 import type { EditorApi, EditorTab, SheetKey, StylePart } from "./v3/types";
 import { BookOpen, ChevronRight, Lock, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { importAgain } from "@/lib/import-again";
 import { Chip, ShowRow, Toggle } from "./v3/ui";
 import { familyCopy } from "@/lib/family-copy";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
@@ -47,6 +33,52 @@ import {
   ThemeBandPreview,
   ThemeCardPreview,
 } from "./block-previews";
+
+// Chaque écran a son fichier, téléchargé à la première ouverture (voir `on-demand`).
+const MainDateSheet = sheetOnDemand(() =>
+  importAgain(() => import("./MainDateSheet")).then((m) => m.MainDateSheet),
+);
+const HeroPhotoSheet = sheetOnDemand(() =>
+  importAgain(() => import("./HeroPhotoSheet")).then((m) => m.HeroPhotoSheet),
+);
+const ProgrammeSheet = sheetOnDemand(() =>
+  importAgain(() => import("./ProgrammeSheet")).then((m) => m.ProgrammeSheet),
+);
+const ColorsTab = tabOnDemand(() =>
+  importAgain(() => import("./v3/ColorsTab")).then((m) => m.ColorsTab),
+);
+const EffectsTab = tabOnDemand(() =>
+  importAgain(() => import("./v3/EffectsTab")).then((m) => m.EffectsTab),
+);
+const PhotoGridSheet = sheetOnDemand(() =>
+  importAgain(() => import("./PhotoGridSheet")).then((m) => m.PhotoGridSheet),
+);
+const StorySheet = sheetOnDemand(() =>
+  importAgain(() => import("@/components/editor/StorySheet")).then((m) => m.StorySheet),
+);
+const SplashSheet = sheetOnDemand(() =>
+  importAgain(() => import("./SplashSheet")).then((m) => m.SplashSheet),
+);
+const ThemeBlockSheet = sheetOnDemand(() =>
+  importAgain(() => import("./ThemeBlockSheet")).then((m) => m.ThemeBlockSheet),
+);
+const ParticleSheet = sheetOnDemand(() =>
+  importAgain(() => import("./ParticleSheet")).then((m) => m.ParticleSheet),
+);
+const MusicSheet = sheetOnDemand(() =>
+  importAgain(() => import("./MusicSheet")).then((m) => m.MusicSheet),
+);
+const EntrepriseSheet = sheetOnDemand(() =>
+  importAgain(() => import("@/components/editor/EntrepriseSheet")).then((m) => m.EntrepriseSheet),
+);
+const PremiumSheet = sheetOnDemand(() =>
+  importAgain(() => import("./v3/PremiumSheet")).then((m) => m.PremiumSheet),
+);
+const InvitationSettingsSheet = sheetOnDemand(() =>
+  importAgain(() => import("@/components/guests/InvitationSettingsSheet")).then(
+    (m) => m.InvitationSettingsSheet,
+  ),
+);
 
 type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
 type Sheet = null | SheetKey;
@@ -190,6 +222,8 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       alive = false;
     };
   }, [priceFamily]);
+
+  useEffect(() => (mode === "edit" ? prefetchEditor() : undefined), [mode]);
 
   const reveal = useCallback((key: string) => revealInPreview(key), []);
 

@@ -1,140 +1,88 @@
 // Thèmes V2 : un gabarit par maquette, générés dans ./themes (voir scripts/convert-dc-theme.mjs).
+// Chaque thème est un fichier à part, téléchargé seulement quand une page l'utilise.
 import type { ComponentType } from "react";
+import { importAgain } from "@/lib/import-again";
 import type { TemplateProps } from "../types";
-import { createV2Template, type V2Family, type V2ThemeModule } from "./runtime";
-import { V2_EXTRAS } from "./extras";
-import * as bordeaux from "./themes/bordeaux";
-import * as citronVert from "./themes/citron-vert";
-import * as filDesAnnees from "./themes/fil-des-annees";
-import * as foret from "./themes/foret";
-import * as grace from "./themes/grace";
-import * as hibiscus from "./themes/hibiscus";
-import * as hublot from "./themes/hublot";
-import * as lagune from "./themes/lagune";
-import * as lumiere from "./themes/lumiere";
-import * as monochromeEdito from "./themes/monochrome-edito";
-import * as monogramme from "./themes/monogramme";
-import * as orangeVif from "./themes/orange-vif";
-import * as organique from "./themes/organique";
-import * as pruneVelours from "./themes/prune-velours";
-import * as roseCinema from "./themes/rose-cinema";
-import * as roseEleganceRemix from "./themes/rose-elegance-remix";
-import * as summitBleu from "./themes/summit-bleu";
-import * as vague from "./themes/vague";
-import * as waxBogolan from "./themes/wax-bogolan";
-import * as waxKorhogo from "./themes/wax-korhogo";
-import * as waxRoyal from "./themes/wax-royal";
-import * as waxSoleils from "./themes/wax-soleils";
-import * as annivCadreVerre from "./themes/anniv-cadre-verre";
-import * as annivChiffresPhoto from "./themes/anniv-chiffres-photo";
-import * as annivDinerMarine from "./themes/anniv-diner-marine";
-import * as annivEmeraudeOr from "./themes/anniv-emeraude-or";
-import * as annivEtoileDoree from "./themes/anniv-etoile-doree";
-import * as annivFeteCarmin from "./themes/anniv-fete-carmin";
-import * as annivFleurCobalt from "./themes/anniv-fleur-cobalt";
-import * as annivLysBordeaux from "./themes/anniv-lys-bordeaux";
-import * as annivNoeudCitron from "./themes/anniv-noeud-citron";
-import * as annivNuitSaphir from "./themes/anniv-nuit-saphir";
-import * as annivPolaroidMenthe from "./themes/anniv-polaroid-menthe";
-import * as annivRougeEdito from "./themes/anniv-rouge-edito";
-import * as annivSceauDore from "./themes/anniv-sceau-dore";
-import * as annivSoieRose from "./themes/anniv-soie-rose";
-import * as baptemeMentheDouce from "./themes/bapteme-menthe-douce";
-import * as baptemePetiteEtoile from "./themes/bapteme-petite-etoile";
-import * as baptemeIvoireDore from "./themes/bapteme-ivoire-dore";
-import * as baptemeRosePoudre from "./themes/bapteme-rose-poudre";
-import * as baptemeSakina from "./themes/bapteme-sakina";
-import * as baptemeInitiale from "./themes/bapteme-initiale";
-import * as baptemeEtoileDoree from "./themes/bapteme-etoile-doree";
-import * as baptemeDejeunerMarine from "./themes/bapteme-dejeuner-marine";
-import * as baptemeCadreVerre from "./themes/bapteme-cadre-verre";
-import * as hommageAngeDore from "./themes/hommage-ange-dore";
-import * as hommageArcheGravee from "./themes/hommage-arche-gravee";
-import * as hommageLinEucalyptus from "./themes/hommage-lin-eucalyptus";
-import * as hommageCouronneVerte from "./themes/hommage-couronne-verte";
-import * as hommageRosesIvoire from "./themes/hommage-roses-ivoire";
-import * as hommageArcheBleue from "./themes/hommage-arche-bleue";
-import * as hommageColombeLumiere from "./themes/hommage-colombe-lumiere";
-import * as hommageLysBougie from "./themes/hommage-lys-bougie";
-import * as hommageMedaillonKente from "./themes/hommage-medaillon-kente";
-import * as hommageDiptyqueSouvenir from "./themes/hommage-diptyque-souvenir";
-import * as brunchTerracotta from "./themes/brunch-terracotta";
-import * as cocktailMangue from "./themes/cocktail-mangue";
-import * as cocktailsOlive from "./themes/cocktails-olive";
-import * as cuveeSable from "./themes/cuvee-sable";
-import * as tableEmeraude from "./themes/table-emeraude";
-import * as cadreVerre from "./themes/cadre-verre";
-import * as nikah from "./themes/nikah";
-import * as noor from "./themes/noor";
-import * as orientale from "./themes/orientale";
+import type { V2Family, V2ThemeModule } from "./runtime";
 
-const MODULES: Array<[V2ThemeModule, V2Family]> = [
-  [bordeaux as unknown as V2ThemeModule, "mariage"],
-  [citronVert as unknown as V2ThemeModule, "entreprise"],
-  [filDesAnnees as unknown as V2ThemeModule, "mariage"],
-  [foret as unknown as V2ThemeModule, "mariage"],
-  [grace as unknown as V2ThemeModule, "mariage"],
-  [hibiscus as unknown as V2ThemeModule, "mariage"],
-  [hublot as unknown as V2ThemeModule, "mariage"],
-  [lagune as unknown as V2ThemeModule, "mariage"],
-  [lumiere as unknown as V2ThemeModule, "entreprise"],
-  [monochromeEdito as unknown as V2ThemeModule, "mariage"],
-  [monogramme as unknown as V2ThemeModule, "mariage"],
-  [orangeVif as unknown as V2ThemeModule, "entreprise"],
-  [organique as unknown as V2ThemeModule, "entreprise"],
-  [pruneVelours as unknown as V2ThemeModule, "entreprise"],
-  [roseCinema as unknown as V2ThemeModule, "mariage"],
-  [roseEleganceRemix as unknown as V2ThemeModule, "mariage"],
-  [summitBleu as unknown as V2ThemeModule, "entreprise"],
-  [vague as unknown as V2ThemeModule, "mariage"],
-  [waxBogolan as unknown as V2ThemeModule, "mariage"],
-  [waxKorhogo as unknown as V2ThemeModule, "mariage"],
-  [waxRoyal as unknown as V2ThemeModule, "mariage"],
-  [waxSoleils as unknown as V2ThemeModule, "mariage"],
-  [annivCadreVerre as unknown as V2ThemeModule, "anniversaire"],
-  [annivChiffresPhoto as unknown as V2ThemeModule, "anniversaire"],
-  [annivDinerMarine as unknown as V2ThemeModule, "anniversaire"],
-  [annivEmeraudeOr as unknown as V2ThemeModule, "anniversaire"],
-  [annivEtoileDoree as unknown as V2ThemeModule, "anniversaire"],
-  [annivFeteCarmin as unknown as V2ThemeModule, "anniversaire"],
-  [annivFleurCobalt as unknown as V2ThemeModule, "anniversaire"],
-  [annivLysBordeaux as unknown as V2ThemeModule, "anniversaire"],
-  [annivNoeudCitron as unknown as V2ThemeModule, "anniversaire"],
-  [annivNuitSaphir as unknown as V2ThemeModule, "anniversaire"],
-  [annivPolaroidMenthe as unknown as V2ThemeModule, "anniversaire"],
-  [annivRougeEdito as unknown as V2ThemeModule, "anniversaire"],
-  [annivSceauDore as unknown as V2ThemeModule, "anniversaire"],
-  [annivSoieRose as unknown as V2ThemeModule, "anniversaire"],
-  [baptemeMentheDouce as unknown as V2ThemeModule, "bapteme"],
-  [baptemePetiteEtoile as unknown as V2ThemeModule, "bapteme"],
-  [baptemeIvoireDore as unknown as V2ThemeModule, "bapteme"],
-  [baptemeRosePoudre as unknown as V2ThemeModule, "bapteme"],
-  [baptemeSakina as unknown as V2ThemeModule, "bapteme"],
-  [baptemeInitiale as unknown as V2ThemeModule, "bapteme"],
-  [baptemeEtoileDoree as unknown as V2ThemeModule, "bapteme"],
-  [baptemeDejeunerMarine as unknown as V2ThemeModule, "bapteme"],
-  [baptemeCadreVerre as unknown as V2ThemeModule, "bapteme"],
-  [hommageAngeDore as unknown as V2ThemeModule, "hommage"],
-  [hommageArcheGravee as unknown as V2ThemeModule, "hommage"],
-  [hommageLinEucalyptus as unknown as V2ThemeModule, "hommage"],
-  [hommageCouronneVerte as unknown as V2ThemeModule, "hommage"],
-  [hommageRosesIvoire as unknown as V2ThemeModule, "hommage"],
-  [hommageArcheBleue as unknown as V2ThemeModule, "hommage"],
-  [hommageColombeLumiere as unknown as V2ThemeModule, "hommage"],
-  [hommageLysBougie as unknown as V2ThemeModule, "hommage"],
-  [hommageMedaillonKente as unknown as V2ThemeModule, "hommage"],
-  [hommageDiptyqueSouvenir as unknown as V2ThemeModule, "hommage"],
-  [brunchTerracotta as unknown as V2ThemeModule, "entreprise"],
-  [cocktailMangue as unknown as V2ThemeModule, "entreprise"],
-  [cocktailsOlive as unknown as V2ThemeModule, "entreprise"],
-  [cuveeSable as unknown as V2ThemeModule, "entreprise"],
-  [tableEmeraude as unknown as V2ThemeModule, "entreprise"],
-  [cadreVerre as unknown as V2ThemeModule, "mariage"],
-  [nikah as unknown as V2ThemeModule, "mariage"],
-  [noor as unknown as V2ThemeModule, "mariage"],
-  [orientale as unknown as V2ThemeModule, "mariage"],
-];
+const V2_THEMES: Record<string, [V2Family, () => Promise<unknown>]> = {
+  bordeaux: ["mariage", () => import("./themes/bordeaux")],
+  "citron-vert": ["entreprise", () => import("./themes/citron-vert")],
+  "fil-des-annees": ["mariage", () => import("./themes/fil-des-annees")],
+  foret: ["mariage", () => import("./themes/foret")],
+  grace: ["mariage", () => import("./themes/grace")],
+  hibiscus: ["mariage", () => import("./themes/hibiscus")],
+  hublot: ["mariage", () => import("./themes/hublot")],
+  lagune: ["mariage", () => import("./themes/lagune")],
+  lumiere: ["entreprise", () => import("./themes/lumiere")],
+  "monochrome-edito": ["mariage", () => import("./themes/monochrome-edito")],
+  monogramme: ["mariage", () => import("./themes/monogramme")],
+  "orange-vif": ["entreprise", () => import("./themes/orange-vif")],
+  organique: ["entreprise", () => import("./themes/organique")],
+  "prune-velours": ["entreprise", () => import("./themes/prune-velours")],
+  "rose-cinema": ["mariage", () => import("./themes/rose-cinema")],
+  "rose-elegance-remix": ["mariage", () => import("./themes/rose-elegance-remix")],
+  "summit-bleu": ["entreprise", () => import("./themes/summit-bleu")],
+  vague: ["mariage", () => import("./themes/vague")],
+  "wax-bogolan": ["mariage", () => import("./themes/wax-bogolan")],
+  "wax-korhogo": ["mariage", () => import("./themes/wax-korhogo")],
+  "wax-royal": ["mariage", () => import("./themes/wax-royal")],
+  "wax-soleils": ["mariage", () => import("./themes/wax-soleils")],
+  "anniv-cadre-verre": ["anniversaire", () => import("./themes/anniv-cadre-verre")],
+  "anniv-chiffres-photo": ["anniversaire", () => import("./themes/anniv-chiffres-photo")],
+  "anniv-diner-marine": ["anniversaire", () => import("./themes/anniv-diner-marine")],
+  "anniv-emeraude-or": ["anniversaire", () => import("./themes/anniv-emeraude-or")],
+  "anniv-etoile-doree": ["anniversaire", () => import("./themes/anniv-etoile-doree")],
+  "anniv-fete-carmin": ["anniversaire", () => import("./themes/anniv-fete-carmin")],
+  "anniv-fleur-cobalt": ["anniversaire", () => import("./themes/anniv-fleur-cobalt")],
+  "anniv-lys-bordeaux": ["anniversaire", () => import("./themes/anniv-lys-bordeaux")],
+  "anniv-noeud-citron": ["anniversaire", () => import("./themes/anniv-noeud-citron")],
+  "anniv-nuit-saphir": ["anniversaire", () => import("./themes/anniv-nuit-saphir")],
+  "anniv-polaroid-menthe": ["anniversaire", () => import("./themes/anniv-polaroid-menthe")],
+  "anniv-rouge-edito": ["anniversaire", () => import("./themes/anniv-rouge-edito")],
+  "anniv-sceau-dore": ["anniversaire", () => import("./themes/anniv-sceau-dore")],
+  "anniv-soie-rose": ["anniversaire", () => import("./themes/anniv-soie-rose")],
+  "bapteme-menthe-douce": ["bapteme", () => import("./themes/bapteme-menthe-douce")],
+  "bapteme-petite-etoile": ["bapteme", () => import("./themes/bapteme-petite-etoile")],
+  "bapteme-ivoire-dore": ["bapteme", () => import("./themes/bapteme-ivoire-dore")],
+  "bapteme-rose-poudre": ["bapteme", () => import("./themes/bapteme-rose-poudre")],
+  "bapteme-sakina": ["bapteme", () => import("./themes/bapteme-sakina")],
+  "bapteme-initiale": ["bapteme", () => import("./themes/bapteme-initiale")],
+  "bapteme-etoile-doree": ["bapteme", () => import("./themes/bapteme-etoile-doree")],
+  "bapteme-dejeuner-marine": ["bapteme", () => import("./themes/bapteme-dejeuner-marine")],
+  "bapteme-cadre-verre": ["bapteme", () => import("./themes/bapteme-cadre-verre")],
+  "hommage-ange-dore": ["hommage", () => import("./themes/hommage-ange-dore")],
+  "hommage-arche-gravee": ["hommage", () => import("./themes/hommage-arche-gravee")],
+  "hommage-lin-eucalyptus": ["hommage", () => import("./themes/hommage-lin-eucalyptus")],
+  "hommage-couronne-verte": ["hommage", () => import("./themes/hommage-couronne-verte")],
+  "hommage-roses-ivoire": ["hommage", () => import("./themes/hommage-roses-ivoire")],
+  "hommage-arche-bleue": ["hommage", () => import("./themes/hommage-arche-bleue")],
+  "hommage-colombe-lumiere": ["hommage", () => import("./themes/hommage-colombe-lumiere")],
+  "hommage-lys-bougie": ["hommage", () => import("./themes/hommage-lys-bougie")],
+  "hommage-medaillon-kente": ["hommage", () => import("./themes/hommage-medaillon-kente")],
+  "hommage-diptyque-souvenir": ["hommage", () => import("./themes/hommage-diptyque-souvenir")],
+  "brunch-terracotta": ["entreprise", () => import("./themes/brunch-terracotta")],
+  "cocktail-mangue": ["entreprise", () => import("./themes/cocktail-mangue")],
+  "cocktails-olive": ["entreprise", () => import("./themes/cocktails-olive")],
+  "cuvee-sable": ["entreprise", () => import("./themes/cuvee-sable")],
+  "table-emeraude": ["entreprise", () => import("./themes/table-emeraude")],
+  "cadre-verre": ["mariage", () => import("./themes/cadre-verre")],
+  nikah: ["mariage", () => import("./themes/nikah")],
+  noor: ["mariage", () => import("./themes/noor")],
+  orientale: ["mariage", () => import("./themes/orientale")],
+};
 
-export const V2_TEMPLATES: Record<string, ComponentType<TemplateProps>> = Object.fromEntries(
-  MODULES.map(([m, family]) => [m.slug, createV2Template(m, family, V2_EXTRAS[m.slug])]),
-);
+export const V2_LOADERS: Record<string, () => Promise<ComponentType<TemplateProps>>> =
+  Object.fromEntries(
+    Object.entries(V2_THEMES).map(([slug, [family, load]]) => [
+      slug,
+      async () => {
+        const [mod, { createV2Template }, { V2_EXTRAS }] = await Promise.all([
+          importAgain(load),
+          importAgain(() => import("./runtime")),
+          importAgain(() => import("./extras")),
+        ]);
+        return createV2Template(mod as V2ThemeModule, family, V2_EXTRAS[slug]);
+      },
+    ]),
+  );

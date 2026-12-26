@@ -3,12 +3,15 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import { saveOwnStoryStep, saveOwnWedding } from "@/lib/dashboard.functions";
+import { clearDraft, pickDraft, readDraft, writeDraft, type DraftField } from "@/lib/local-drafts";
 import { SaveQueue, type SaveStatus } from "@/lib/save-queue";
 import { coupleToRow, useWedding, type Couple } from "@/lib/wedding-store";
 import type { StoryStep } from "@/components/public/StoryTimeline";
@@ -75,6 +78,8 @@ interface AutosaveContextValue {
   beginOp: () => () => boolean;
   /** Pourquoi la dernière sortie a échoué : changements, opération ratée, ou délai. */
   lastFailure: () => "patches" | "operation" | "timeout" | null;
+  /** Vrai si tout ce qui n'est pas enregistré est gardé sur l'appareil. */
+  keptOnDevice: () => boolean;
 }
 
 const Ctx = createContext<AutosaveContextValue | null>(null);
@@ -93,6 +98,9 @@ function rowToStep(row: Row): Partial<StoryStep> {
   if ("photo_url" in row) out.photoUrl = row.photo_url as string | null;
   return out;
 }
+
+/** Les envois sans réponse retenus par champ : au-delà, les plus anciens sont oubliés. */
+const MAX_ATTEMPTS = 5;
 
 async function saveStep(stepId: string, row: Row) {
   const res = await saveOwnStoryStep({ data: { stepId, patch: row } });
@@ -124,6 +132,56 @@ export function AutosaveProvider({
   const mounted = useRef(false);
   const previewAllowed = () => mounted.current && activeIdRef.current === eventId;
 
+  // Les valeurs envoyées dont la réponse n'est pas encore venue : le serveur
+  // les a peut-être (voir `local-drafts`).
+  const attempts = useRef(new Map<string, unknown[]>());
+  const kept = useRef(false);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attempted = (prefix: string, row: Row) => {
+    for (const [k, v] of Object.entries(row)) {
+      const list = attempts.current.get(prefix + k) ?? [];
+      attempts.current.set(prefix + k, [...list, v].slice(-MAX_ATTEMPTS));
+    }
+  };
+  const settled = (prefix: string, row: Row) => {
+    for (const k of Object.keys(row)) attempts.current.delete(prefix + k);
+  };
+  /** Range sur l'appareil ce qui n'est pas enregistré, ou l'efface s'il ne reste rien. */
+  const storeDraft = () => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = null;
+    const q = queueRef.current;
+    if (!q) return;
+    const { page, steps } = q.unsaved();
+    if (Object.keys(page).length === 0 && steps.size === 0) {
+      kept.current = false;
+      clearDraft(eventId);
+      return;
+    }
+    const fields = (prefix: string, row: Row, base: Row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([k, value]): [string, DraftField] => [
+          k,
+          // `null` et pas `undefined`, que JSON ferait disparaître.
+          {
+            value: value ?? null,
+            known: [base[k] ?? null, ...(attempts.current.get(prefix + k) ?? [])],
+          },
+        ]),
+      );
+    kept.current = writeDraft(eventId, {
+      page: fields("", page as Row, confirmed.current as Row),
+      steps: Object.fromEntries(
+        [...steps].map(([id, row]) => {
+          const base = (confirmedSteps.current.get(id) ?? {}) as Row;
+          return [id, fields(`${id}.`, row, { ...base, photo_url: base.photoUrl })];
+        }),
+      ),
+    });
+  };
+  const storeDraftRef = useRef(storeDraft);
+  storeDraftRef.current = storeDraft;
+
   const queueRef = useRef<SaveQueue<Partial<Couple>> | null>(null);
   if (!queueRef.current) {
     queueRef.current = new SaveQueue<Partial<Couple>>({
@@ -133,14 +191,26 @@ export function AutosaveProvider({
       savePage: async (patch) => {
         const row = coupleToRow(patch);
         if (Object.keys(row).length === 0) return;
+        attempted("", patch as Row);
         const res = await saveOwnWedding({ data: { eventId, patch: row } });
         if (!res.ok) throw new Error("Modification non enregistrée");
       },
-      saveStep,
-      onStatus: setStatus,
+      saveStep: (stepId, row) => {
+        attempted(`${stepId}.`, row);
+        return saveStep(stepId, row);
+      },
+      onStatus: (s) => {
+        // L'échec s'affiche : le brouillon est déjà rangé.
+        if (s === "error") storeDraftRef.current();
+        setStatus(s);
+      },
+      onChange: () => {
+        draftTimer.current ??= setTimeout(() => storeDraftRef.current(), 250);
+      },
       onError: (what, e) => console.error(`[autosave] ${what}`, e),
       onPageSaved: (patch, { stale }) => {
         confirmed.current = { ...confirmed.current, ...patch };
+        settled("", patch as Row);
         // Enregistré après un abandon : le serveur l'a, l'aperçu le montre
         // aussi, sauf pour un champ modifié depuis. Seulement si l'éditeur de
         // cet événement est encore ouvert.
@@ -154,6 +224,7 @@ export function AutosaveProvider({
       },
       onStepSaved: (stepId, row, { stale }) => {
         const fields = rowToStep(row);
+        settled(`${stepId}.`, row);
         confirmedSteps.current.set(stepId, {
           ...(confirmedSteps.current.get(stepId) ?? {}),
           ...fields,
@@ -251,6 +322,7 @@ export function AutosaveProvider({
     const keys = queue.unsavedPageKeys();
     const stepIds = new Set(queue.unsavedStepIds());
     queue.discard();
+    storeDraftRef.current();
     drafts.current.forEach((d) => d.discard());
     const restore: Record<string, unknown> = {};
     const base = confirmed.current as Record<string, unknown>;
@@ -269,6 +341,68 @@ export function AutosaveProvider({
   const isFrozen = useCallback(() => queue.isFrozen(), [queue]);
   const beginOp = useCallback(() => queue.beginOp(), [queue]);
   const lastFailure = useCallback(() => queue.lastFailure(), [queue]);
+  const keptOnDevice = useCallback(() => kept.current && queue.hasPending(), [queue]);
+
+  // Reprise des changements gardés sur l'appareil, avant d'afficher l'éditeur :
+  // ses champs partent ainsi des bonnes valeurs.
+  const [ready, setReady] = useState(false);
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const draft = readDraft(eventId);
+    if (draft) {
+      const now = coupleRef.current;
+      const page = pickDraft(draft.page, now as unknown as Row);
+      let elsewhere = page.changedElsewhere;
+      // Noms fixés depuis la publication : le serveur les refuserait.
+      if (now.isLocked) {
+        delete page.patch.partner1Name;
+        delete page.patch.partner2Name;
+      }
+      let count = Object.keys(page.patch).length;
+      let steps = now.storySteps ?? [];
+      const stepRows: Array<[string, Row]> = [];
+      for (const [id, fields] of Object.entries(draft.steps)) {
+        const step = steps.find((s) => s.id === id);
+        if (!step) continue; // supprimée depuis
+        const picked = pickDraft(fields, { ...step, photo_url: step.photoUrl });
+        elsewhere ||= picked.changedElsewhere;
+        if (Object.keys(picked.patch).length === 0) continue;
+        count += 1;
+        stepRows.push([id, picked.patch]);
+        steps = steps.map((s) => (s.id === id ? { ...s, ...rowToStep(picked.patch) } : s));
+      }
+      if (count > 0) {
+        stepRows.forEach(([id, row]) => persistStoryStep(id, row));
+        if (stepRows.length > 0) previewCouple({ storySteps: steps });
+        if (Object.keys(page.patch).length > 0) persistCouple(page.patch as Partial<Couple>);
+        toast.success("Vos dernières modifications, gardées sur cet appareil, ont été reprises.");
+      } else {
+        clearDraft(eventId);
+      }
+      if (elsewhere) {
+        toast.message(
+          "Une partie des modifications gardées sur cet appareil n'a pas été reprise : la page a changé entre-temps.",
+        );
+      }
+    }
+    setReady(true);
+  }, [eventId, persistCouple, persistStoryStep, previewCouple]);
+
+  // Le téléphone passe à une autre application, ou ferme l'onglet : on range
+  // tout de suite, il ne préviendra pas une seconde fois.
+  useEffect(() => {
+    const onHide = () => {
+      if (draftTimer.current) storeDraftRef.current();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, []);
 
   // La connexion revient : on renvoie ce qui attend.
   useEffect(() => {
@@ -321,8 +455,10 @@ export function AutosaveProvider({
       isFrozen,
       beginOp,
       lastFailure,
+      keptOnDevice,
     }),
     [
+      keptOnDevice,
       lastFailure,
       resume,
       isFrozen,
@@ -343,7 +479,7 @@ export function AutosaveProvider({
       discard,
     ],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{ready ? children : null}</Ctx.Provider>;
 }
 
 /** Hors de l'éditeur : chaque modification d'étape part tout de suite. */
@@ -368,6 +504,7 @@ const FALLBACK: AutosaveContextValue = {
   isFrozen: () => false,
   beginOp: () => () => true,
   lastFailure: () => null,
+  keptOnDevice: () => false,
 };
 
 export function useAutosaveContext(): AutosaveContextValue {

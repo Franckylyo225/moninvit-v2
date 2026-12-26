@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/site/SiteChrome";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useWedding, type TemplateId } from "@/lib/wedding-store";
-import { templateComponents, templateRsvpTone } from "@/components/invitation-templates";
+import {
+  loadBaseTemplate,
+  loadedBaseTemplate,
+  templateRsvpTone,
+} from "@/components/invitation-templates";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { templateMeta, templateOrder } from "@/lib/ceremony-meta";
 
@@ -17,13 +21,27 @@ export const Route = createFileRoute("/invitation")({
       },
     ],
   }),
+  loader: async () => {
+    await loadBaseTemplate("terracotta").catch(() => undefined);
+  },
   component: InvitationPage,
 });
 
 function InvitationPage() {
   const { couple, ceremonies } = useWedding();
   const [preview, setPreview] = useState<TemplateId>(couple.templateId);
-  const Template = templateComponents[preview];
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    loadBaseTemplate(preview).then(
+      () => alive && refresh((n) => n + 1),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [preview]);
+  const Template = loadedBaseTemplate(preview);
 
   return (
     <div className="relative">
@@ -31,10 +49,7 @@ function InvitationPage() {
       <div className="sticky top-0 z-30 border-b border-black/5 bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link
-              to="/"
-              className="flex shrink-0 items-center gap-2 text-foreground"
-            >
+            <Link to="/" className="flex shrink-0 items-center gap-2 text-foreground">
               <span aria-hidden>←</span>
               <Logo className="h-[20px]" />
             </Link>
@@ -65,11 +80,13 @@ function InvitationPage() {
         </div>
       </div>
 
-      <Template
-        couple={couple}
-        ceremonies={ceremonies}
-        rsvpSlot={<TemplateRsvpForm tone={templateRsvpTone[preview]} ceremonies={ceremonies} />}
-      />
+      {Template && (
+        <Template
+          couple={couple}
+          ceremonies={ceremonies}
+          rsvpSlot={<TemplateRsvpForm tone={templateRsvpTone[preview]} ceremonies={ceremonies} />}
+        />
+      )}
     </div>
   );
 }
