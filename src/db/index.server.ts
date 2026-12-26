@@ -13,20 +13,21 @@ import * as relations from "../../drizzle/relations";
  * client. Un import statique depuis un module que le client charge aussi
  * suffirait à les y faire entrer.
  *
- * Deux réglages comptent, et pour la même raison — on passe par le pooler de
- * Neon, en mode transaction :
+ * On passe par le pooler de Supabase, en mode transaction (port 6543) :
  *
- * - `DATABASE_URL`, la variante *pooled*. Les migrations et les chargements de
- *   masse veulent la connexion directe, mais une application web veut
- *   l'inverse : le pooler encaisse les ouvertures et fermetures rapides que
- *   provoque une fonction serveur.
- * - `prepare: false`. En mode transaction, deux requêtes successives ne
- *   tombent pas forcément sur la même connexion côté serveur, donc une requête
- *   préparée sur l'une est introuvable depuis l'autre.
+ * - `prepare: false`. Deux requêtes successives ne tombent pas forcément sur la
+ *   même connexion côté serveur, donc une requête préparée sur l'une est
+ *   introuvable depuis l'autre.
+ * - `max_pipeline: 0`. Quand toutes les connexions sont prises, postgres.js
+ *   envoie sinon les requêtes suivantes sur une connexion encore occupée. Le
+ *   pooler en perd les réponses : la page attend sans fin, puis toutes celles
+ *   du même serveur. À zéro, une requête attend qu'une connexion se libère.
+ * - Les transactions ont leur propre groupe de connexions : `max_pipeline: 0`
+ *   empêche postgres.js de leur réserver la leur. Leurs requêtes peuvent se
+ *   suivre sans risque, le pooler leur garde une seule connexion jusqu'au bout.
  *
  * Singleton volontaire : en développement, le rechargement à chaud réévalue ce
- * module, et sans cache on accumulerait un pool de connexions par rechargement
- * jusqu'à épuiser le quota de Neon.
+ * module, et sans cache on accumulerait un groupe de connexions par rechargement.
  */
 function connectionString(): string {
   const url = process.env.DATABASE_URL;
@@ -39,25 +40,32 @@ function connectionString(): string {
   return url;
 }
 
+type Client = ReturnType<typeof postgres>;
 const globalForDb = globalThis as unknown as {
-  __moninvitSql?: ReturnType<typeof postgres>;
+  __moninvitSql?: Client;
+  __moninvitTxSql?: Client;
 };
 
-function client() {
-  if (!globalForDb.__moninvitSql) {
-    globalForDb.__moninvitSql = postgres(connectionString(), {
-      prepare: false,
-      // Une fonction serveur vit le temps d'une requête : mieux vaut peu de
-      // connexions gardées peu longtemps qu'un pool large et dormant.
-      max: 5,
-      idle_timeout: 20,
-      connect_timeout: 10,
-    });
-  }
-  return globalForDb.__moninvitSql;
-}
+// Une fonction serveur vit le temps d'une requête : mieux vaut peu de
+// connexions gardées peu longtemps qu'un groupe large et dormant.
+const OPTIONS = { prepare: false, idle_timeout: 20, connect_timeout: 10 };
 
-export const db = drizzle(client(), { schema: { ...schema, ...relations } });
+const client = (globalForDb.__moninvitSql ??= postgres(connectionString(), {
+  ...OPTIONS,
+  max: 5,
+  // Lue par le pilote, absente de ses types.
+  ...({ max_pipeline: 0 } as object),
+}));
+const txClient = (globalForDb.__moninvitTxSql ??= postgres(connectionString(), {
+  ...OPTIONS,
+  max: 3,
+}));
+
+const config = { schema: { ...schema, ...relations } };
+const txDb = drizzle(txClient, config);
+
+export const db = drizzle(client, config);
+db.transaction = txDb.transaction.bind(txDb);
 
 export { schema };
 
