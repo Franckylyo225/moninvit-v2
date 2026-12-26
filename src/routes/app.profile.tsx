@@ -48,7 +48,6 @@ type ProfileRow = {
   id: string;
   email: string | null;
   user_first_name: string | null;
-  user_last_name: string | null;
   display_name: string | null;
   email_notifications: boolean | null;
   deletion_requested_at: string | null;

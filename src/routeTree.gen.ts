@@ -108,6 +108,7 @@ import { Route as DashboardGuestsNewRouteImport } from './routes/dashboard.guest
 import { Route as GuestbookDiaporamaIdRouteImport } from './routes/guestbook.diaporama.$id'
 import { Route as GuestbookPrintIdRouteImport } from './routes/guestbook.print.$id'
 import { Route as ApiPublicBlogImageSplatRouteImport } from './routes/api/public/blog-image.$'
+import { Route as ApiPublicHooksDailySummaryRouteImport } from './routes/api/public/hooks/daily-summary'
 import { Route as ApiPublicHooksEmailAutomationsRouteImport } from './routes/api/public/hooks/email-automations'
 import { Route as ApiPublicHooksNewUserRouteImport } from './routes/api/public/hooks/new-user'
 import { Route as ApiPublicHooksRsvpMilestoneRouteImport } from './routes/api/public/hooks/rsvp-milestone'
@@ -630,6 +631,12 @@ const ApiPublicBlogImageSplatRoute = ApiPublicBlogImageSplatRouteImport.update({
   path: '/api/public/blog-image/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksDailySummaryRoute =
+  ApiPublicHooksDailySummaryRouteImport.update({
+    id: '/api/public/hooks/daily-summary',
+    path: '/api/public/hooks/daily-summary',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksEmailAutomationsRoute =
   ApiPublicHooksEmailAutomationsRouteImport.update({
     id: '/api/public/hooks/email-automations',
@@ -857,6 +864,7 @@ export interface FileRoutesByFullPath {
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
+  '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
@@ -978,6 +986,7 @@ export interface FileRoutesByTo {
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
+  '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
@@ -1104,6 +1113,7 @@ export interface FileRoutesById {
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
+  '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
   '/api/public/hooks/new-user': typeof ApiPublicHooksNewUserRoute
   '/api/public/hooks/rsvp-milestone': typeof ApiPublicHooksRsvpMilestoneRoute
@@ -1231,6 +1241,7 @@ export interface FileRouteTypes {
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
     | '/api/public/blog-image/$'
+    | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
@@ -1352,6 +1363,7 @@ export interface FileRouteTypes {
     | '/guestbook/print/$id'
     | '/dashboard/guests'
     | '/api/public/blog-image/$'
+    | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
@@ -1477,6 +1489,7 @@ export interface FileRouteTypes {
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
     | '/api/public/blog-image/$'
+    | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
     | '/api/public/hooks/new-user'
     | '/api/public/hooks/rsvp-milestone'
@@ -1557,6 +1570,7 @@ export interface RootRouteChildren {
   GuestbookDiaporamaIdRoute: typeof GuestbookDiaporamaIdRoute
   GuestbookPrintIdRoute: typeof GuestbookPrintIdRoute
   ApiPublicBlogImageSplatRoute: typeof ApiPublicBlogImageSplatRoute
+  ApiPublicHooksDailySummaryRoute: typeof ApiPublicHooksDailySummaryRoute
   ApiPublicHooksEmailAutomationsRoute: typeof ApiPublicHooksEmailAutomationsRoute
   ApiPublicHooksNewUserRoute: typeof ApiPublicHooksNewUserRoute
   ApiPublicHooksRsvpMilestoneRoute: typeof ApiPublicHooksRsvpMilestoneRoute
@@ -2261,6 +2275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBlogImageSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/daily-summary': {
+      id: '/api/public/hooks/daily-summary'
+      path: '/api/public/hooks/daily-summary'
+      fullPath: '/api/public/hooks/daily-summary'
+      preLoaderRoute: typeof ApiPublicHooksDailySummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/email-automations': {
       id: '/api/public/hooks/email-automations'
       path: '/api/public/hooks/email-automations'
@@ -2666,6 +2687,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuestbookDiaporamaIdRoute: GuestbookDiaporamaIdRoute,
   GuestbookPrintIdRoute: GuestbookPrintIdRoute,
   ApiPublicBlogImageSplatRoute: ApiPublicBlogImageSplatRoute,
+  ApiPublicHooksDailySummaryRoute: ApiPublicHooksDailySummaryRoute,
   ApiPublicHooksEmailAutomationsRoute: ApiPublicHooksEmailAutomationsRoute,
   ApiPublicHooksNewUserRoute: ApiPublicHooksNewUserRoute,
   ApiPublicHooksRsvpMilestoneRoute: ApiPublicHooksRsvpMilestoneRoute,

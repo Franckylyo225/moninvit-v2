@@ -2,6 +2,16 @@
   "regions": [
     "fra1"
   ],
+  "crons": [
+    {
+      "path": "/api/public/hooks/daily-summary",
+      "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/public/hooks/daily-summary",
+      "schedule": "0 21 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

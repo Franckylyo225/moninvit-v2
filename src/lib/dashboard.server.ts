@@ -339,6 +339,11 @@ export async function readOwnProfile(userId: string) {
       user_first_name: profiles.userFirstName,
       display_name: profiles.displayName,
       email_notifications: profiles.emailNotifications,
+      daily_summary: profiles.dailySummary,
+      active_event_id: profiles.activeEventId,
+      has_premium_event: sql<boolean>`exists (
+        select 1 from ${events} e where e.owner_id = ${userId} and e.tier = 'premium'
+      )`,
       deletion_requested_at: profiles.deletionRequestedAt,
     })
     .from(profiles)

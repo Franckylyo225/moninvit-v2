@@ -157,6 +157,7 @@ export const profiles = pgTable("profiles", {
 	activeEventId: uuid("active_event_id"),
 	userFirstName: text("user_first_name"),
 	emailNotifications: boolean("email_notifications").default(true).notNull(),
+	dailySummary: boolean("daily_summary").default(true).notNull(),
 	deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true, mode: 'string' }),
 	userLastName: text("user_last_name"),
 	welcomeEmailSentAt: timestamp("welcome_email_sent_at", { withTimezone: true, mode: 'string' }),
@@ -208,6 +209,7 @@ export const guests = pgTable("guests", {
 	inviteToken: text("invite_token").default(sql`encode(gen_random_bytes(8), 'hex'::text)`).notNull(),
 	tableId: uuid("table_id"),
 	arrivedAt: timestamp("arrived_at", { withTimezone: true, mode: 'string' }),
+	respondedAt: timestamp("responded_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("guests_event_idx").using("btree", table.eventId.asc().nullsLast().op("uuid_ops")),
 	index("guests_table_id_idx").using("btree", table.tableId.asc().nullsLast().op("uuid_ops")),
@@ -757,6 +759,22 @@ export const rsvpMilestonesSent = pgTable("rsvp_milestones_sent", {
 			name: "rsvp_milestones_sent_event_id_fkey"
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.eventId, table.milestone], name: "rsvp_milestones_sent_pkey"}),
+]);
+
+export const dailySummaries = pgTable("daily_summaries", {
+	eventId: uuid("event_id").notNull(),
+	day: date().notNull(),
+	status: text().default('sending').notNull(),
+	untilAt: timestamp("until_at", { withTimezone: true, mode: 'string' }).notNull(),
+	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.eventId],
+			foreignColumns: [events.id],
+			name: "daily_summaries_event_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.eventId, table.day], name: "daily_summaries_pkey"}),
+	check("daily_summaries_status_check", sql`status = ANY (ARRAY['sending'::text, 'sent'::text, 'failed'::text])`),
 ]);
 
 export const adminAuditLog = pgTable("admin_audit_log", {

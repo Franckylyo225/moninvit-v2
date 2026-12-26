@@ -243,7 +243,8 @@ Rien n'est envoyé en ligne sans accord.
   de l'invité quand aucun nom n'est saisi. La répartition automatique, elle, ne regroupe encore
   que par nom saisi.
 - Alertes par e-mail : la fréquence et les réglages par type, jamais enregistrés, ont été retirés.
-  Le réglage restant ne porte que sur les e-mails de cap (réponses, livre d'or).
+  Le réglage « Caps franchis » ne porte que sur les e-mails de cap (réponses, livre d'or).
+- Résumé du soir (Premium) : voir `docs/resume-du-soir.md`.
 - Le plan de table et l'accueil des invités rapprochent encore les réponses par le nom : ils ne
   travaillent que sur la liste d'invités.
 - Panneau Premium ouvert dans l'éditeur : « Publier » et « Passer en Premium » sont visibles en

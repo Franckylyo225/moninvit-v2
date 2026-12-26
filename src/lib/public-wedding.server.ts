@@ -678,6 +678,7 @@ export async function signUpPublicRsvp(input: PublicRsvpSignup): Promise<RsvpOut
         phone,
         guestType,
         source: "qr_signup",
+        respondedAt: sql`now()`,
         ceremonyIds,
         allowedPlusOnes: plusOnes,
         companionNames,
@@ -777,7 +778,7 @@ export async function respondRsvpByToken(input: RsvpTokenResponse): Promise<Rsvp
 
     await tx
       .update(guests)
-      .set({ rsvps: guestRsvpPayload(target, status, plusOnes) })
+      .set({ rsvps: guestRsvpPayload(target, status, plusOnes), respondedAt: sql`now()` })
       .where(eq(guests.id, guest.id));
 
     await tx.delete(rsvps).where(eq(rsvps.guestId, guest.id));
