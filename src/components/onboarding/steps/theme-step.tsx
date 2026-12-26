@@ -53,6 +53,8 @@ const NUDGE_MS = 1500;
 const SIDE_SCALE = 0.84;
 /** Du bord de l'écran au thème voisin : le châssis (7 px) et un peu d'air. */
 const SIDE_GAP = 19;
+/** Part de l'écran du téléphone à parcourir du doigt pour changer de thème. */
+const SWIPE_PART = 0.12;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -222,10 +224,49 @@ export function ThemeStep({
     rail.scrollTo({ left: card.offsetLeft - (rail.clientWidth - card.clientWidth) / 2, behavior });
   }
 
+  /**
+   * Un petit glissement suffit : dès que le doigt a parcouru un peu de chemin,
+   * le thème de départ ne retient plus le défilement, et le navigateur finit de
+   * lui-même sur le voisin. Revenir en arrière avant de lâcher annule tout.
+   */
+  const from = useRef<HTMLElement | null>(null);
+  const finger = useRef(false);
+  const release = useRef(0);
+  useEffect(() => () => window.clearTimeout(release.current), []);
+  const hold = () => {
+    if (from.current) from.current.style.scrollSnapAlign = "";
+    from.current = null;
+  };
+  const grab = () => {
+    window.clearTimeout(release.current);
+    hold();
+    const rail = railRef.current;
+    if (!rail || media("(min-width: 1024px)")) return;
+    finger.current = true;
+    from.current = rail.children[Math.round(rail.scrollLeft / rail.clientWidth)] as HTMLElement;
+  };
+  const lean = () => {
+    const rail = railRef.current;
+    const card = from.current;
+    if (!rail || !card) return;
+    if (finger.current) {
+      const part = Math.abs(rail.scrollLeft - card.offsetLeft) / rail.clientWidth;
+      card.style.scrollSnapAlign = part > SWIPE_PART ? "none" : "";
+      return;
+    }
+    window.clearTimeout(release.current);
+    release.current = window.setTimeout(hold, 110);
+  };
+  const letGo = () => {
+    finger.current = false;
+    lean();
+  };
+
   const onScroll = () => {
     const rail = railRef.current;
     if (!rail) return;
     paint();
+    lean();
     const mid = rail.scrollLeft + rail.clientWidth / 2;
     let best = 0;
     let dist = Infinity;
@@ -361,10 +402,10 @@ export function ThemeStep({
             swipeFrom.current = inside || e.pointerType === "mouse" ? null : e.clientX;
           }}
           onPointerUp={(e) => {
-            const from = swipeFrom.current;
+            const start = swipeFrom.current;
             swipeFrom.current = null;
-            if (from === null || Math.abs(e.clientX - from) < 30) return;
-            go(index + (e.clientX < from ? 1 : -1));
+            if (start === null || Math.abs(e.clientX - start) < 18) return;
+            go(index + (e.clientX < start ? 1 : -1));
           }}
         >
           {/* Les autres thèmes, sans bordure, de part et d'autre du téléphone. */}
@@ -402,6 +443,9 @@ export function ThemeStep({
             ref={railRef}
             onScroll={onScroll}
             onPointerDown={touch}
+            onTouchStart={grab}
+            onTouchEnd={letGo}
+            onTouchCancel={letGo}
             onWheel={touch}
             onKeyDown={(e) => {
               if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
