@@ -1,47 +1,26 @@
+import type * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { V2_THEME_DEFS, type V2ThemeId } from "@/lib/themes-v2";
+import type { V2ThemeId } from "@/lib/themes-v2";
 
-/**
- * Bande de modèles qui défile sur l'accueil : les plus beaux thèmes V2, en
- * alternant les familles. Pas de thème hommage ici.
- */
-const PICKS: V2ThemeId[] = [
-  "hibiscus",
-  "anniv-lys-bordeaux",
-  "wax-royal",
-  "bapteme-dejeuner-marine",
-  "grace",
-  "cocktail-mangue",
-  "lagune",
-  "anniv-sceau-dore",
-  "rose-elegance-remix",
-  "bapteme-etoile-doree",
-  "foret",
-  "table-emeraude",
-  "wax-soleils",
-  "anniv-fete-carmin",
-  "hublot",
-  "bapteme-rose-poudre",
-  "nikah",
-  "organique",
-  "rose-cinema",
-  "anniv-diner-marine",
-];
-
-const FAMILY_LABEL: Record<string, string> = {
-  mariage: "Mariage",
-  anniversaire: "Anniversaire",
-  bapteme: "Baptême",
-  entreprise: "Entreprise",
+export type ModelCard = {
+  id: V2ThemeId;
+  name: string;
+  label: string;
+  premium: boolean;
+  /** Type d'événement déjà choisi avec un filtre : la création part de là. */
+  type?: string;
 };
 
-function Card({ id, hidden }: { id: V2ThemeId; hidden?: boolean }) {
-  const def = V2_THEME_DEFS[id];
-  const family = FAMILY_LABEL[def.eventFamilies?.[0] ?? ""] ?? "";
+/** En dessous, une rangée ne remplirait pas un grand écran : on répète les modèles. */
+const MIN_ROW = 12;
+
+function Card({ card, hidden }: { card: ModelCard; hidden?: boolean }) {
   return (
     <Link
-      to="/modeles"
+      to="/creer"
+      search={card.type ? { theme: card.id, type: card.type } : { theme: card.id }}
       className="s3mm-card"
+      aria-label={hidden ? undefined : `Créer avec le modèle ${card.name}, ${card.label}`}
       tabIndex={hidden ? -1 : undefined}
       aria-hidden={hidden || undefined}
     >
@@ -52,7 +31,7 @@ function Card({ id, hidden }: { id: V2ThemeId; hidden?: boolean }) {
         <span className="s3mm-screen">
           <span className="s3mm-island" />
           <img
-            src={`/images/theme-thumbs/${id}.jpg`}
+            src={`/images/theme-thumbs/${card.id}.jpg`}
             alt=""
             loading="lazy"
             decoding="async"
@@ -61,25 +40,35 @@ function Card({ id, hidden }: { id: V2ThemeId; hidden?: boolean }) {
           />
         </span>
       </span>
-      <b>{def.name}</b>
-      <span className="s3mm-fam">{family}</span>
+      <b>{card.name}</b>
+      <span className="s3mm-fam">
+        {card.label}
+        {card.premium && <span className="s3mm-prem">{"Premium"}</span>}
+      </span>
     </Link>
   );
 }
 
-export function ModelsMarquee() {
+/** Bande de modèles qui défile sur l'accueil, chacun dans son téléphone. */
+export function ModelsMarquee({ cards }: { cards: ModelCard[] }) {
+  const times = Math.max(1, Math.ceil(MIN_ROW / cards.length));
+  const row = Array.from({ length: times }, () => cards).flat();
   return (
     <div className="s3mm" role="region" aria-label="Exemples de modèles">
-      <div className="s3mm-track">
+      <div
+        className="s3mm-track"
+        // Même vitesse quel que soit le nombre de modèles.
+        style={{ "--s3mm-t": `${row.length * 3.5}s` } as React.CSSProperties}
+      >
         <div className="s3mm-row">
-          {PICKS.map((id) => (
-            <Card key={id} id={id} />
+          {row.map((c, n) => (
+            <Card key={n} card={c} hidden={n >= cards.length} />
           ))}
         </div>
         {/* Copie pour une boucle sans à-coup ; ignorée des lecteurs d'écran. */}
         <div className="s3mm-row" aria-hidden="true">
-          {PICKS.map((id) => (
-            <Card key={id} id={id} hidden />
+          {row.map((c, n) => (
+            <Card key={n} card={c} hidden />
           ))}
         </div>
       </div>

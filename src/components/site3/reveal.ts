@@ -16,7 +16,7 @@ export function setupReveal(root: HTMLElement): () => void {
 
   const first = root.firstElementChild;
   const candidates = Array.from(root.querySelectorAll<HTMLElement>(".wrap > *, .g > *")).filter(
-    (el) => !el.classList.contains("g") && !(first && first.contains(el)) && !el.closest(".s3mq"),
+    (el) => !el.classList.contains("g") && !(first && first.contains(el)),
   );
   const set = new Set(candidates);
   const targets = candidates.filter((el) => {

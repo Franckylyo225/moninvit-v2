@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Téléphone du hero : un vrai thème (Wax Soleils par défaut), avec son cercle de soleil
@@ -17,6 +17,8 @@ type Props = {
   poster?: string;
   /** La photo du grand visuel derrière le téléphone (.ph-mariage). */
   photo?: string;
+  /** Écrans posés par-dessus la page vivante (les autres thèmes du hero de l'accueil). */
+  children?: ReactNode;
 };
 
 export function HeroThemePhone({
@@ -24,6 +26,7 @@ export function HeroThemePhone({
   themeName = "Wax Soleils",
   poster = "/images/hero-wax-soleils.jpg",
   photo = "/media/evt-mariage.jpg",
+  children,
 }: Props = {}) {
   const screenRef = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState({ w: 256, h: 546 });
@@ -86,6 +89,7 @@ export function HeroThemePhone({
             }}
           />
         )}
+        {children}
         <span className="s3hp-island" />
       </span>
     </span>

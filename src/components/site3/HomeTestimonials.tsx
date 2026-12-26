@@ -16,7 +16,7 @@ function initials(name: string) {
 export function HomeTestimonials({ items }: { items: HomeTestimonial[] }) {
   if (!items.length) return null;
   return (
-    <section className="sec" style={{ background: "#EFE8E1" }}>
+    <section className="sec s3h-sand">
       <div className="wrap">
         <div style={{ textAlign: "center", margin: "0 auto", maxWidth: "760px" }}>
           <div className="eb">{"Ils nous ont fait confiance"}</div>

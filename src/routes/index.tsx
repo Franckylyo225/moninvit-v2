@@ -3,6 +3,7 @@ import { SiteShell } from "@/components/site3/SiteShell";
 import { AccueilCss, AccueilSections } from "@/components/site3/pages/Accueil";
 import { fetchSitePrices } from "@/components/site3/prices";
 import { fetchHomeTestimonials } from "@/components/site3/testimonials-data";
+import { fetchCatalogueThemes, type CatalogueTheme } from "@/components/site3/ThemeCatalogue";
 
 const OG_IMAGE_URL = "https://moninvit.com/media/og-image-v3.jpg";
 
@@ -82,17 +83,25 @@ export const Route = createFileRoute("/")({
     ],
   }),
   loader: async () => {
-    const [prices, testimonials] = await Promise.all([fetchSitePrices(), fetchHomeTestimonials()]);
-    return { prices, testimonials };
+    const [prices, testimonials, themes] = await Promise.all([
+      fetchSitePrices(),
+      fetchHomeTestimonials(),
+      // Sert aux filtres et à la mention Premium : la page s'en passe si la base tarde.
+      Promise.race([
+        fetchCatalogueThemes(),
+        new Promise<CatalogueTheme[]>((ok) => setTimeout(() => ok([]), 5000)),
+      ]),
+    ]);
+    return { prices, testimonials, themes };
   },
   component: Page,
 });
 
 function Page() {
-  const { prices: P, testimonials } = Route.useLoaderData();
+  const { prices: P, testimonials, themes } = Route.useLoaderData();
   return (
     <SiteShell css={AccueilCss}>
-      <AccueilSections P={P} T={testimonials} />
+      <AccueilSections P={P} T={testimonials} themes={themes} />
     </SiteShell>
   );
 }

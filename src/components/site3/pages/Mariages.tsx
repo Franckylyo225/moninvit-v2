@@ -1009,7 +1009,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Partage WhatsApp et liste de cadeaux"}
+                  {"Itinéraire et partage WhatsApp"}
                 </span>
               </div>
               <Link
@@ -1118,7 +1118,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Livre d'or numérique"}
+                  {"Livre d'or et liste de cadeaux"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontSize: "15px" }}>
                   <span className="ck" style={{ background: "#2A2421", color: "#E82050" }}>
