@@ -86,10 +86,10 @@ export default defineConfig({
     ...(isVercel
       ? {
           preset: "vercel",
-          // Fonctions à Francfort, à côté de la base Neon (eu-central-1). Sans
+          // Fonctions à Dublin, à côté de la base Supabase (eu-west-1). Sans
           // ce réglage, Vercel les place aux États-Unis (iad1) et chaque
-          // requête SQL traverse l'Atlantique.
-          vercel: { functions: { regions: ["fra1"] } },
+          // requête SQL traverse l'Atlantique. Même valeur dans vercel.json.
+          vercel: { functions: { regions: ["dub1"] } },
         }
       : {}),
   },
