@@ -1,15 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ImageIcon, LayoutList, Palette, Pencil, Sparkles, SwatchBook, Type } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ClipboardList, ImageIcon, LayoutList, Palette, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EditorTab } from "./types";
 
 const TABS: Array<{ id: EditorTab; label: string; icon: typeof Palette }> = [
-  { id: "theme", label: "Thème", icon: SwatchBook },
-  { id: "colors", label: "Couleurs", icon: Palette },
+  { id: "infos", label: "Infos", icon: ClipboardList },
   { id: "photos", label: "Photos", icon: ImageIcon },
+  { id: "style", label: "Style", icon: Palette },
   { id: "sections", label: "Sections", icon: LayoutList },
-  { id: "texts", label: "Textes", icon: Type },
-  { id: "effects", label: "Effets", icon: Sparkles },
 ];
 
 interface Props {
@@ -17,20 +15,32 @@ interface Props {
   collapsed: boolean;
   onTabChange: (tab: EditorTab) => void;
   onCollapsedChange: (collapsed: boolean) => void;
+  /** Reste en place au-dessus de la partie qui défile. */
+  header?: ReactNode;
+  /** Change quand le contenu change : on repart du haut. */
+  contentKey: string;
   children: ReactNode;
 }
 
 /**
- * Dock d'édition V3-17 : une feuille non modale posée en bas de l'écran.
- * L'aperçu reste visible et réagit en direct au-dessus. Repliée, elle ne
- * montre que les onglets ; on la déplie en touchant un onglet ou en tirant la
- * poignée vers le haut, on la replie en la tirant vers le bas.
+ * Dock d'édition : une feuille non modale posée en bas de l'écran. L'aperçu
+ * reste visible et réagit en direct au-dessus. Trois hauteurs : repliée (les
+ * onglets seuls), ouverte (autour d'un tiers de l'écran) et haute, en tirant
+ * la poignée vers le haut une seconde fois, pour parcourir une longue liste.
  */
-export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, children }: Props) {
+export function EditorDock({
+  tab,
+  collapsed,
+  onTabChange,
+  onCollapsedChange,
+  header,
+  contentKey,
+  children,
+}: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; id: number } | null>(null);
+  const [tall, setTall] = useState(false);
 
   // La page réserve sous l'aperçu la hauteur réelle du dock.
   useLayoutEffect(() => {
@@ -47,12 +57,14 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
     };
   }, []);
 
-  // Nouvel onglet : on repart du haut et on garde l'onglet actif visible.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-    const active = tabsRef.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
-    active?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-  }, [tab]);
+  }, [contentKey]);
+
+  // Replié : la prochaine ouverture reprend la hauteur normale.
+  useEffect(() => {
+    if (collapsed) setTall(false);
+  }, [collapsed]);
 
   const selectTab = (id: EditorTab) => {
     if (id === tab && !collapsed) {
@@ -61,6 +73,15 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
     }
     onTabChange(id);
     onCollapsedChange(false);
+  };
+
+  const grow = () => {
+    if (collapsed) onCollapsedChange(false);
+    else setTall(true);
+  };
+  const shrink = () => {
+    if (tall) setTall(false);
+    else onCollapsedChange(true);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -72,8 +93,8 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
     drag.current = null;
     if (!start) return;
     const dy = e.clientY - start.y;
-    if (dy > 24) onCollapsedChange(true);
-    else if (dy < -24) onCollapsedChange(false);
+    if (dy > 24) shrink();
+    else if (dy < -24) grow();
     else if (Math.abs(dy) < 8) onCollapsedChange(!collapsed);
   };
 
@@ -81,7 +102,7 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
       <div
         ref={rootRef}
-        className="pointer-events-auto mx-auto max-w-xl animate-dock-in rounded-t-[30px] bg-white pt-1 pb-[calc(12px+env(safe-area-inset-bottom))] font-site text-v3-ink"
+        className="pointer-events-auto mx-auto max-w-xl animate-dock-in rounded-t-[26px] bg-white pb-[calc(10px+env(safe-area-inset-bottom))] font-site text-v3-ink"
         style={{ boxShadow: "0 -18px 40px rgba(22,17,15,.12)" }}
       >
         <div
@@ -96,9 +117,16 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               onCollapsedChange(!collapsed);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              grow();
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              shrink();
             }
           }}
-          className="cursor-grab touch-none select-none outline-none active:cursor-grabbing"
+          // La poignée est fine, sa zone tactile déborde sur l'aperçu : 44 px.
+          className="relative cursor-grab touch-none select-none outline-none before:absolute before:inset-x-0 before:-top-5 before:h-5 active:cursor-grabbing"
         >
           <div className="flex h-6 items-center justify-center">
             <span className="h-[5px] w-10 rounded-[5px] bg-[#E0D8D2]" />
@@ -117,14 +145,12 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
         </div>
 
         <div
-          ref={tabsRef}
           role="tablist"
           aria-label="Réglages de la page"
-          className="flex gap-1.5 overflow-x-auto px-4 pb-0.5 scrollbar-none"
+          className="grid grid-cols-4 gap-1.5 px-3"
         >
           {TABS.map(({ id, label, icon: Icon }) => {
             const active = id === tab && !collapsed;
-            const iconOnly = !collapsed && !active;
             return (
               <button
                 key={id}
@@ -132,16 +158,14 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
                 role="tab"
                 data-tab={id}
                 aria-selected={active}
-                aria-label={label}
                 onClick={() => selectTab(id)}
                 className={cn(
-                  "inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-pilule text-[14px] font-bold transition-all duration-300 ease-[cubic-bezier(.16,1,.3,1)] active:scale-[0.96]",
-                  active ? "bg-v3-ink px-[15px] text-white" : "bg-v3-bg text-[#4A423E]",
-                  iconOnly ? "w-11 px-0" : "px-[15px]",
+                  "inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-pilule text-[13px] font-bold transition active:scale-[0.96]",
+                  active ? "bg-v3-ink text-white" : "bg-v3-bg text-[#4A423E]",
                 )}
               >
-                <Icon size={17} strokeWidth={1.9} className="shrink-0" />
-                {!iconOnly && <span>{label}</span>}
+                <Icon size={15} strokeWidth={2.1} className="shrink-0 max-[359px]:hidden" />
+                {label}
               </button>
             );
           })}
@@ -157,12 +181,18 @@ export function EditorDock({ tab, collapsed, onTabChange, onCollapsedChange, chi
         >
           <div className="min-h-0 overflow-hidden">
             <div
-              ref={scrollRef}
               role="tabpanel"
-              className="max-h-[min(46dvh,440px)] overflow-y-auto overscroll-contain pt-4 pb-2"
+              className="flex flex-col transition-[max-height] duration-300 ease-[cubic-bezier(.16,1,.3,1)]"
+              style={{ maxHeight: tall ? "min(62dvh, 560px)" : "clamp(180px, 25dvh, 250px)" }}
             >
-              <div key={tab} className="animate-panel-in">
-                {children}
+              {header && <div className="shrink-0 px-4 pt-3">{header}</div>}
+              <div
+                ref={scrollRef}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-3 pb-2"
+              >
+                <div key={contentKey} className="animate-panel-in">
+                  {children}
+                </div>
               </div>
             </div>
           </div>

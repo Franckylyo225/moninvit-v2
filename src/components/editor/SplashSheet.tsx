@@ -660,7 +660,7 @@ export function SplashSheet({
                   type="button"
                   variant="secondary"
                   onClick={() => setPreviewKey((k) => k + 1)}
-                  className="h-10 gap-1.5 rounded-full bg-white/85 px-4 text-[12px] text-v3-ink shadow-lg backdrop-blur-sm transition active:scale-95"
+                  className="h-11 gap-1.5 rounded-full bg-white/85 px-4 text-[12px] text-v3-ink shadow-lg backdrop-blur-sm transition active:scale-95"
                 >
                   <RotateCcw className="size-4" />
                   Revoir

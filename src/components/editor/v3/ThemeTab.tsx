@@ -14,7 +14,7 @@ import { ThemeThumbnail } from "../ThemeThumbnail";
 import { GoldDot } from "@/components/organisation/ui";
 import { themeFamiliesFor } from "@/lib/event-family";
 import { cn } from "@/lib/utils";
-import { Chip, GroupLabel, Rail } from "./ui";
+import { Chip, Note, Rail } from "./ui";
 import type { EditorApi } from "./types";
 
 /** Ce qu'un changement de thème efface : on le garde pour pouvoir revenir. */
@@ -71,7 +71,8 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
   const available = useMemo(
     () =>
       THEME_ORDER.filter(
-        (id) => THEMES[id] && (tierOf.size === 0 || tierOf.has(id)) && (fits(id) || id === couple.theme),
+        (id) =>
+          THEMES[id] && (tierOf.size === 0 || tierOf.has(id)) && (fits(id) || id === couple.theme),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tierOf, familiesOf, eventFamily],
@@ -82,7 +83,9 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
     family === "all" ? available : available.filter((id) => catalogFamilyOf(id) === family);
   const standard = filtered.filter((id) => !isPremiumTheme(id));
   const premium = filtered.filter((id) => isPremiumTheme(id));
-  const families = THEME_FAMILIES.filter((f) => available.some((id) => catalogFamilyOf(id) === f.id));
+  const families = THEME_FAMILIES.filter((f) =>
+    available.some((id) => catalogFamilyOf(id) === f.id),
+  );
 
   const current = THEMES[couple.theme] ? couple.theme : null;
 
@@ -129,7 +132,7 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
       ref={(el) => {
         railRefs.current[key] = el;
       }}
-      className="flex gap-3 overflow-x-auto px-4 pt-1.5 pb-2 scrollbar-none"
+      className="flex gap-3 overflow-x-auto px-4 pt-1.5 pb-1 scrollbar-none"
     >
       {ids.map((id) => {
         const active = id === current;
@@ -141,18 +144,18 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
             data-theme={id}
             onClick={() => select(id)}
             aria-pressed={active}
-            className="w-[104px] shrink-0 text-left transition active:scale-[0.97]"
+            className="w-[84px] shrink-0 text-left transition active:scale-[0.97]"
           >
             <span
-              className="relative block h-[150px] w-[104px] overflow-hidden rounded-[18px] transition-shadow duration-200"
+              className="relative block h-[112px] w-[84px] overflow-hidden rounded-[16px] transition-shadow duration-200"
               style={{
                 boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
               }}
             >
               <ThemeThumbnail theme={id} className="!aspect-auto h-full" />
               {prem && (
-                <span className="absolute top-2 right-2">
-                  <GoldDot size={22} />
+                <span className="absolute top-1.5 right-1.5">
+                  <GoldDot size={18} />
                 </span>
               )}
               {active && (
@@ -161,7 +164,7 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
                 </span>
               )}
             </span>
-            <span className="mt-2 block truncate text-[13px] leading-tight font-bold">
+            <span className="mt-1.5 block truncate text-[12.5px] leading-tight font-bold">
               {THEMES[id].name}
             </span>
           </button>
@@ -170,70 +173,41 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
     </div>
   );
 
+  // Un seul rang : d'abord les modèles inclus, puis les Premium, à la pastille dorée.
   return (
-    <div className="space-y-4">
-      <Rail>
-        <Chip active={family === "all"} onClick={() => setFamily("all")}>
-          Toutes · {available.length}
-        </Chip>
-        {families.map((f) => (
-          <Chip key={f.id} active={family === f.id} onClick={() => setFamily(f.id)}>
-            {f.label}
-          </Chip>
-        ))}
-      </Rail>
-
-      {standard.length > 0 && (
-        <section>
-          <GroupLabel>Standard · {standard.length}</GroupLabel>
-          {renderRail("standard", standard)}
-        </section>
-      )}
-
-      {premium.length > 0 && (
-        <section>
-          <GroupLabel>
-            Premium · {premium.length}
-            {!isPremium && " · À essayer"}
-          </GroupLabel>
-          {renderRail("premium", premium)}
-        </section>
-      )}
-
-      {/* Toujours visible : le thème appliqué et le retour en arrière. */}
-      <div className="sticky bottom-0 z-10 -mb-2 bg-white px-4 pt-1 pb-2">
-        <div
-          className={cn(
-            "flex min-h-[56px] items-center gap-3 rounded-[18px] px-4 py-2",
-            trying ? "bg-v3-ink text-white" : "bg-v3-bg",
-          )}
-        >
-          <p className="min-w-0 flex-1 text-[14px] leading-snug font-bold">
-            {currentName}
-            <span className={cn("font-semibold", trying ? "text-v3-gold" : "text-v3-muted")}>
-              {trying ? " · Premium à l'essai" : " appliqué"}
-            </span>
-          </p>
-          {undo && undo.theme !== couple.theme && (
-            <button
-              type="button"
-              onClick={revert}
-              className={cn(
-                "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule px-4 text-[14px] font-bold transition active:scale-[0.97]",
-                trying ? "bg-white/12 text-white" : "border-[1.5px] border-v3-border-soft bg-white",
-              )}
-            >
-              <RotateCcw size={15} strokeWidth={2.2} />
-              Revenir
-            </button>
-          )}
+    <div className="space-y-3">
+      {undo && undo.theme !== couple.theme && (
+        <div className="mx-4 flex min-h-[52px] items-center gap-3 rounded-[18px] bg-v3-bg py-1 pr-1.5 pl-4">
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{currentName}</p>
+          <button
+            type="button"
+            onClick={revert}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pilule border-[1.5px] border-v3-border-soft bg-white px-4 text-[13.5px] font-bold transition active:scale-[0.97]"
+          >
+            <RotateCcw size={15} strokeWidth={2.2} />
+            Revenir
+          </button>
         </div>
-      </div>
-      {trying && (
-        <p className="px-4 text-[12.5px] font-semibold text-v3-muted">
-          Vous pouvez tout essayer librement : le thème reste visible dans l'aperçu et sera inclus
-          si vous publiez en Premium.
-        </p>
+      )}
+      {renderRail("all", [...standard, ...premium])}
+      {families.length > 1 && (
+        <Rail>
+          <Chip active={family === "all"} onClick={() => setFamily("all")}>
+            Tous · {available.length}
+          </Chip>
+          {families.map((f) => (
+            <Chip key={f.id} active={family === f.id} onClick={() => setFamily(f.id)}>
+              {f.label}
+            </Chip>
+          ))}
+        </Rail>
+      )}
+      {!isPremium && premium.length > 0 && (
+        <Note>
+          {trying
+            ? `${currentName} est un modèle Premium : visible dans l'aperçu, inclus si vous publiez en Premium.`
+            : "La pastille dorée signale un modèle Premium. Essayez-les librement dans l'aperçu."}
+        </Note>
       )}
     </div>
   );

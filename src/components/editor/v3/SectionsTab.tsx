@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
-import { Check, ChevronRight, Lock, Pencil } from "lucide-react";
-import type { Couple } from "@/lib/wedding-store";
+import { ChevronRight, Lock } from "lucide-react";
+import { useWedding, type Couple } from "@/lib/wedding-store";
+import { mainDate, practicalVisibilityPatch } from "@/lib/page-model";
 import { formatPrice } from "@/lib/offer.functions";
 import { GoldDot } from "@/components/organisation/ui";
 import { cn } from "@/lib/utils";
-import { GroupLabel, Toggle } from "./ui";
+import { Card, GroupLabel, Note, Toggle } from "./ui";
 import type { EditorApi, SheetKey } from "./types";
 import { familyCopy, type FamilyCopy } from "@/lib/family-copy";
 import { premiumSectionHasContent } from "@/lib/offers";
@@ -24,8 +24,8 @@ interface PremiumSection {
   title: (w: FamilyCopy) => string;
   description: (w: FamilyCopy) => string;
   /** Section de l'aperçu (`data-editable`) vers laquelle défiler. */
-  anchor?: string;
-  edit: SheetKey | "livre-or";
+  anchor: string;
+  edit: SheetKey;
   /** Section que certains thèmes n'affichent pas. */
   needs?: keyof ThemeCapabilities;
   /** Valeur quand le champ n'a jamais été réglé. */
@@ -46,7 +46,7 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
     title: (w) => w.guestbookTitle,
     description: (w) => w.guestbookDescription,
     anchor: "guestbook",
-    edit: "livre-or",
+    edit: "guestbook",
     needs: "guestbook",
     fallback: false,
   },
@@ -89,9 +89,16 @@ const PREMIUM_SECTIONS: PremiumSection[] = [
 const isOn = (c: Couple, s: PremiumSection) => (c[s.flag] as boolean | undefined) ?? s.fallback;
 
 /** Le livre d'or se remplit avec les invités : activé, il compte. */
-const isFilled = (c: Couple, s: PremiumSection) =>
-  s.flag === "hasGuestbook" ||
-  premiumSectionHasContent(s.flag, c as unknown as Record<string, unknown>);
+const isFilled = (c: Couple, s: PremiumSection, family: string) =>
+  s.flag === "hasGuestbook" || premiumSectionHasContent(s.flag, { ...c, family });
+
+/**
+ * Où en est une section : `todo`, rien n'est rempli ; `visible`, vos invités la
+ * voient ; `hidden`, remplie mais masquée.
+ */
+type SectionState = "todo" | "visible" | "hidden";
+const stateOf = (filled: boolean, on: boolean): SectionState =>
+  !filled ? "todo" : on ? "visible" : "hidden";
 
 const ENTREPRISE_SECTIONS = [
   {
@@ -115,6 +122,83 @@ const ENTREPRISE_SECTIONS = [
 ] as const;
 
 /**
+ * Une section : toucher la ligne ouvre toujours son réglage. L'interrupteur
+ * n'apparaît qu'une fois la section remplie, quand la masquer a un sens.
+ */
+function SectionRow({
+  title,
+  detail,
+  state,
+  trial = false,
+  premium = false,
+  locked = false,
+  onOpen,
+  onToggle,
+}: {
+  title: string;
+  detail?: string;
+  state: SectionState;
+  /** Visible dans l'aperçu seulement, tant que Premium n'est pas pris. */
+  trial?: boolean;
+  premium?: boolean;
+  locked?: boolean;
+  onOpen: () => void;
+  /** Absent : la section ne se masque pas d'ici. */
+  onToggle?: (next: boolean) => void;
+}) {
+  const label = locked
+    ? "Réservé à Premium"
+    : state === "todo"
+      ? "À compléter"
+      : state === "hidden"
+        ? "Masquée"
+        : trial
+          ? "En essai"
+          : "Visible";
+  const switchable = !locked && state !== "todo" && !!onToggle;
+  return (
+    <div className="flex min-h-[60px] items-center" data-state={locked ? "locked" : state}>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn(
+          "flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left transition active:bg-v3-bg",
+          switchable ? "pr-1" : "pr-4",
+        )}
+      >
+        <span className="min-w-0 flex-1">
+          <b className="flex items-center gap-1.5 text-[15px] leading-tight">
+            {title}
+            {premium && <GoldDot size={16} />}
+          </b>
+          <span className="mt-0.5 block truncate text-[13px] leading-snug font-semibold text-v3-muted">
+            <span
+              className={cn(
+                !locked && state === "todo" && "text-[#9A5B00]",
+                state === "visible" && !locked && "text-[#1F8A55]",
+              )}
+            >
+              {label}
+            </span>
+            {detail && ` · ${detail}`}
+          </span>
+        </span>
+        {locked ? (
+          <Lock size={16} strokeWidth={2} className="shrink-0 text-v3-muted" />
+        ) : (
+          !switchable && <ChevronRight size={18} className="shrink-0 text-v3-muted-light" />
+        )}
+      </button>
+      {switchable && (
+        <span className="shrink-0 pr-3">
+          <Toggle checked={state === "visible"} onChange={onToggle} label={`Afficher ${title}`} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
  * Événements d'entreprise : une page simple pour tous. Intervenants, avantages
  * et partenaires se renseignent avec Premium ; sans Premium, la ligne mène à
  * l'offre au lieu de s'ouvrir.
@@ -127,62 +211,55 @@ function EntrepriseSections({ api, onSeePremium }: { api: EditorApi; onSeePremiu
     return (
       <p className="mx-4 rounded-[20px] bg-v3-bg px-4 py-3.5 text-[13.5px] leading-snug font-semibold text-v3-muted">
         Le modèle choisi n'affiche ni intervenants, ni avantages, ni partenaires. Choisissez un
-        modèle Entreprise dans l'onglet Thème pour les ajouter.
+        modèle Entreprise dans l'onglet Style pour les ajouter.
       </p>
     );
   }
   return (
     <section>
       <GroupLabel>Sections de votre événement</GroupLabel>
-      <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
+      <Card>
         {ENTREPRISE_SECTIONS.map((s) => {
           const n = (couple[s.key] ?? []).length;
           return (
-            <button
+            <SectionRow
               key={s.key}
-              type="button"
-              onClick={() => (isPremium ? openSheet(s.key) : onSeePremium())}
-              className="flex min-h-[68px] w-full items-center gap-3 py-2.5 pr-4 pl-4 text-left"
-            >
-              <span className="min-w-0 flex-1">
-                <b className="flex items-center gap-1.5 text-[15px] leading-tight">
-                  {s.title}
-                  {!isPremium && <GoldDot size={16} />}
-                </b>
-                <span
-                  className={cn(
-                    "mt-0.5 block text-[13px] leading-snug font-semibold",
-                    isPremium && n > 0 ? "text-[#1F8A55]" : "text-v3-muted",
-                  )}
-                >
-                  {!isPremium
-                    ? "Réservé à Premium"
-                    : n > 0
-                      ? `${n} ${n > 1 ? s.unit[1] : s.unit[0]}`
-                      : s.description}
-                </span>
-              </span>
-              {isPremium ? (
-                <Pencil size={16} strokeWidth={2} className="shrink-0 text-v3-muted" />
-              ) : (
-                <Lock size={16} strokeWidth={2} className="shrink-0 text-v3-muted" />
-              )}
-            </button>
+              title={s.title}
+              premium={!isPremium}
+              locked={!isPremium}
+              state={n > 0 ? "visible" : "todo"}
+              detail={
+                !isPremium
+                  ? undefined
+                  : n > 0
+                    ? `${n} ${n > 1 ? s.unit[1] : s.unit[0]}`
+                    : s.description
+              }
+              onOpen={() => (isPremium ? openSheet(s.key) : onSeePremium())}
+            />
           );
         })}
-      </div>
+      </Card>
       {!isPremium && (
-        <p className="mx-4 mt-3 text-[13px] leading-snug font-semibold text-v3-muted">
+        <Note className="mt-3">
           Votre page reste simple : accueil, programme, accès et réponses. Premium ajoute les
           intervenants, les avantages et les partenaires{premiumPrice ? ` · ${premiumPrice}` : ""}.
-        </p>
+        </Note>
       )}
     </section>
   );
 }
 
+const UNIT_SHORT = {
+  days: "Jours",
+  hours: "Heures",
+  minutes: "Minutes",
+  seconds: "Secondes",
+} as const;
+
 export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremium: () => void }) {
-  const { couple, persist, openSheet, reveal, goTo, isPremium, prices } = api;
+  const { couple, persist, openSheet, reveal, isPremium, prices } = api;
+  const { ceremonies } = useWedding();
   const caps = themeCapabilities(couple.theme);
   const words = familyCopy(api.family);
   // Le bloc « Thème du mariage » n'existe que pour les mariages.
@@ -191,102 +268,114 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
       (s.flag !== "themeBlockEnabled" || api.family === "mariage") && (!s.needs || caps[s.needs]),
   );
   // Une section activée mais vide n'apparaît pas sur la page : elle ne compte pas.
-  const trialCount = sections.filter((s) => isOn(couple, s) && isFilled(couple, s)).length;
+  const trialCount = sections.filter(
+    (s) => isOn(couple, s) && isFilled(couple, s, api.family),
+  ).length;
   const premiumPrice = formatPrice(prices.premium);
 
-  const toggle = (s: PremiumSection, next: boolean) => {
-    persist({ [s.flag]: next } as Partial<Couple>);
-    // On montre tout de suite le résultat dans l'aperçu.
-    if (next && s.anchor) reveal(s.anchor);
+  /** Affiche ou masque, et montre tout de suite le résultat dans l'aperçu. */
+  const show = (patch: Partial<Couple>, next: boolean, anchor: string) => {
+    persist(patch);
+    if (next) reveal(anchor);
   };
 
-  const edit = (s: PremiumSection) => {
-    if (s.edit === "livre-or") goTo("livre-or");
-    else openSheet(s.edit);
+  // Vide et masquée : on l'active en l'ouvrant, pour qu'elle apparaisse dès
+  // qu'elle est remplie. Tant qu'elle est vide, la page ne la montre pas.
+  const open = (s: PremiumSection) => {
+    if (!isOn(couple, s) && !isFilled(couple, s, api.family)) {
+      persist({ [s.flag]: true } as Partial<Couple>);
+    }
+    openSheet(s.edit);
   };
+
+  const day = mainDate(couple, ceremonies);
+  const past = !!day && Date.now() >= new Date(`${day}T00:00:00`).getTime();
+  const countdownOn = couple.countdownEnabled !== false;
+  const units = couple.countdownUnits?.length
+    ? couple.countdownUnits
+    : (["days", "hours", "minutes", "seconds"] as const);
+
+  const text = (v: string | null | undefined) => !!v?.trim();
+  const practicalCount =
+    [
+      couple.practicalParking,
+      couple.practicalAccommodation,
+      couple.practicalContactName || couple.practicalContactPhone,
+    ].filter(text).length +
+    (couple.practicalCustomFields ?? []).filter((f) => text(f.label) && text(f.value)).length;
+  const practicalOn = !!couple.practicalInfoEnabled;
 
   return (
     <div className="space-y-5">
-      {/* Sections de base */}
-      <section className="mx-4 overflow-hidden rounded-[20px] bg-v3-bg pb-1.5">
-        <div className="flex items-center gap-2 px-4 pt-3.5 pb-1.5">
-          <Check size={16} strokeWidth={2.6} className="text-[#1F8A55]" />
-          <b className="text-[15px]">4 sections de base</b>
-        </div>
-        <BaseRow
-          title={api.family === "mariage" ? "Accueil et prénoms" : "Accueil et noms"}
-          onClick={() => openSheet("names")}
-        />
-        <BaseRow title="Programme" onClick={() => goTo("programme")} />
-        <BaseRow
-          title="Infos pratiques"
-          status={couple.practicalInfoEnabled ? undefined : "Masquées"}
-          onClick={() => {
-            if (couple.practicalInfoEnabled) reveal("practical");
-            openSheet("practical");
-          }}
-        />
-        <BaseRow
-          title="Réponses des invités"
-          status={couple.rsvpEnabled ? undefined : "Désactivées"}
-          onClick={() => goTo("reponses")}
-        />
+      <section>
+        <GroupLabel>Incluses dans votre page</GroupLabel>
+        <Card>
+          {caps.countdown && (
+            <SectionRow
+              title="Compte à rebours"
+              state={!day ? "todo" : countdownOn && !past ? "visible" : "hidden"}
+              detail={
+                !day
+                  ? "choisissez d'abord la date"
+                  : past
+                    ? "la date est passée"
+                    : countdownOn
+                      ? units.map((u) => UNIT_SHORT[u]).join(", ")
+                      : undefined
+              }
+              onOpen={() => openSheet(day ? "countdown" : "date")}
+              onToggle={past ? undefined : (v) => show({ countdownEnabled: v }, v, "countdown")}
+            />
+          )}
+          <SectionRow
+            title="Infos pratiques"
+            state={stateOf(practicalCount > 0, practicalOn)}
+            detail={
+              practicalCount > 0
+                ? `${practicalCount} information${practicalCount > 1 ? "s" : ""}`
+                : "Parking, hébergement, contact"
+            }
+            onOpen={() => {
+              if (!practicalOn && practicalCount === 0) {
+                persist(practicalVisibilityPatch(couple, true));
+              }
+              openSheet("practical");
+            }}
+            onToggle={(v) => show(practicalVisibilityPatch(couple, v), v, "practical")}
+          />
+        </Card>
       </section>
 
       {api.family === "entreprise" && <EntrepriseSections api={api} onSeePremium={onSeePremium} />}
 
-      {/* Sections Premium */}
       {api.family !== "entreprise" && (
         <section>
           <GroupLabel>
             {isPremium ? "Sections Premium" : "Sections Premium · Essayez-les librement"}
           </GroupLabel>
-          <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
+          <Card>
             {sections.map((s) => {
-              const title = s.title(words);
-              const on = isOn(couple, s);
-              const empty = on && !isFilled(couple, s);
+              const state = stateOf(isFilled(couple, s, api.family), isOn(couple, s));
               return (
-                <div key={s.flag} className="flex min-h-[68px] items-center gap-3 py-2.5 pr-3 pl-4">
-                  <button
-                    type="button"
-                    onClick={() => (on ? edit(s) : toggle(s, true))}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <b className="flex items-center gap-1.5 text-[15px] leading-tight">
-                      {title}
-                      {!isPremium && <GoldDot size={16} />}
-                    </b>
-                    <span
-                      className={cn(
-                        "mt-0.5 block text-[13px] leading-snug font-semibold",
-                        empty ? "text-[#9A5B00]" : on ? "text-[#1F8A55]" : "text-v3-muted",
-                      )}
-                    >
-                      {empty
-                        ? "À compléter · masquée tant qu'elle est vide"
-                        : on
-                          ? isPremium
-                            ? "Visible sur votre page"
-                            : "En essai · visible dans l'aperçu"
-                          : s.description(words)}
-                    </span>
-                  </button>
-                  {on && (
-                    <button
-                      type="button"
-                      onClick={() => edit(s)}
-                      aria-label={`Modifier ${title}`}
-                      className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-ink transition active:scale-95"
-                    >
-                      <Pencil size={16} strokeWidth={2} />
-                    </button>
-                  )}
-                  <Toggle checked={on} onChange={(v) => toggle(s, v)} label={`Afficher ${title}`} />
-                </div>
+                <SectionRow
+                  key={s.flag}
+                  title={s.title(words)}
+                  premium={!isPremium}
+                  trial={!isPremium}
+                  state={state}
+                  detail={
+                    state === "todo"
+                      ? s.description(words)
+                      : state === "visible" && !isPremium
+                        ? "visible dans l'aperçu"
+                        : undefined
+                  }
+                  onOpen={() => open(s)}
+                  onToggle={(v) => show({ [s.flag]: v } as Partial<Couple>, v, s.anchor)}
+                />
               );
             })}
-          </div>
+          </Card>
         </section>
       )}
 
@@ -310,33 +399,5 @@ export function SectionsTab({ api, onSeePremium }: { api: EditorApi; onSeePremiu
         </div>
       )}
     </div>
-  );
-}
-
-function BaseRow({
-  title,
-  status,
-  onClick,
-}: {
-  title: string;
-  status?: ReactNode;
-  onClick?: () => void;
-}) {
-  const inner = (
-    <>
-      <span className="flex-1 text-[14.5px] font-semibold">{title}</span>
-      {status && <span className="text-[12.5px] font-semibold text-v3-muted">{status}</span>}
-      {onClick && <ChevronRight size={17} className="text-v3-muted-light" />}
-    </>
-  );
-  if (!onClick) return <div className="flex min-h-11 items-center gap-2 px-4">{inner}</div>;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-2 px-4 text-left last:pb-1"
-    >
-      {inner}
-    </button>
   );
 }

@@ -110,6 +110,8 @@ async function publishedDates(tx: Tx, eventId: string) {
  * - la page a une date : elle suit l'étape si c'était la seule de ce jour-là ;
  * - la page n'en a pas : la toute première date annoncée devient la sienne.
  * Une date effacée ne vide jamais la date de la page.
+ *
+ * Rend la date de la page après ce calcul.
  */
 async function mainDateFollowsStep(
   tx: Tx,
@@ -117,19 +119,20 @@ async function mainDateFollowsStep(
   stepId: string,
   eventDate: string | null,
   before: Map<string, string | null>,
-) {
+): Promise<string | null> {
   const after = (await publishedDates(tx, eventId)).get(stepId);
-  if (!after) return;
+  if (!after) return eventDate;
   const others = [...before].filter(([id, d]) => id !== stepId && d);
   const old = before.get(stepId) ?? null;
   const follows = eventDate
     ? old === eventDate && old !== after && !others.some(([, d]) => d === eventDate)
     : !old && others.length === 0;
-  if (!follows) return;
+  if (!follows) return eventDate;
   await tx
     .update(events)
     .set({ eventDate: after } as never)
     .where(eq(events.id, eventId));
+  return after;
 }
 
 /** Les mariages de l'utilisateur, comme sous-requête réutilisable. */
@@ -454,8 +457,14 @@ export async function createOwnCeremony(
       .insert(ceremonies)
       .values({ ...values, eventId } as never)
       .returning();
-    await mainDateFollowsStep(tx, eventId, created.id, day(owned.eventDate), before);
-    return { ceremony: toSnake(created) };
+    const eventDate = await mainDateFollowsStep(
+      tx,
+      eventId,
+      created.id,
+      day(owned.eventDate),
+      before,
+    );
+    return { ceremony: toSnake(created), eventDate };
   });
 }
 
@@ -463,7 +472,7 @@ export async function updateOwnCeremony(
   userId: string,
   ceremonyId: string,
   patch: Record<string, Json>,
-) {
+): Promise<WriteResult & { eventDate?: string | null }> {
   const values = sanitizePatch(ceremonies, patch, ["id", "event_id", "created_at"]);
   if (!Object.keys(values).length) return resultat(0);
   if ("date" in values || "status" in values) {
@@ -490,8 +499,14 @@ export async function updateOwnCeremony(
         .set(values as never)
         .where(and(eq(ceremonies.id, ceremonyId), eq(ceremonies.eventId, step.eventId)))
         .returning({ id: ceremonies.id });
-      await mainDateFollowsStep(tx, step.eventId, ceremonyId, day(owned.eventDate), before);
-      return resultat(rows.length);
+      const eventDate = await mainDateFollowsStep(
+        tx,
+        step.eventId,
+        ceremonyId,
+        day(owned.eventDate),
+        before,
+      );
+      return { ...resultat(rows.length), eventDate };
     });
   }
   const rows = await db

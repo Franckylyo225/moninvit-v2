@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import { useAutosaveContext } from "@/lib/autosave-context";
@@ -16,20 +16,27 @@ import { ParticleSheet } from "./ParticleSheet";
 import { MusicSheet } from "./MusicSheet";
 import { SplashSheet } from "./SplashSheet";
 import { MainDateSheet } from "./MainDateSheet";
-import { mainDate } from "@/lib/page-model";
+import { ProgrammeSheet } from "./ProgrammeSheet";
+import {
+  InvitationSettingsSheet,
+  type InvitationSettings,
+} from "@/components/guests/InvitationSettingsSheet";
+import { Segmented } from "@/components/app/v3-form";
+import { mainDate, practicalVisibilityPatch } from "@/lib/page-model";
+import { themeCapabilities } from "@/lib/theme-capabilities";
 import { useResolvedTheme } from "@/components/theme/ThemeRoot";
 import { EditorDock } from "./v3/EditorDock";
 import { ThemeTab, type ThemeSnapshot } from "./v3/ThemeTab";
 import { ColorsTab } from "./v3/ColorsTab";
 import { PhotosTab } from "./v3/PhotosTab";
 import { SectionsTab } from "./v3/SectionsTab";
-import { TextsTab } from "./v3/TextsTab";
+import { InfosTab } from "./v3/InfosTab";
 import { EffectsTab } from "./v3/EffectsTab";
 import { PremiumSheet } from "./v3/PremiumSheet";
-import type { EditorApi, EditorTab, SheetKey } from "./v3/types";
-import { Lock, X, Timer, Plus, Trash2 } from "lucide-react";
+import type { EditorApi, EditorTab, SheetKey, StylePart } from "./v3/types";
+import { BookOpen, ChevronRight, Lock, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Toggle } from "./v3/ui";
+import { Chip, ShowRow, Toggle } from "./v3/ui";
 import { familyCopy } from "@/lib/family-copy";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
 import { readableOn } from "@/lib/v2-style";
@@ -45,10 +52,12 @@ type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
 type Sheet = null | SheetKey;
 
 const SHEETS: SheetKey[] = [
-  "caption",
   "names",
   "message",
   "date",
+  "programme",
+  "replies",
+  "guestbook",
   "hero",
   "hero-crop",
   "countdown",
@@ -66,11 +75,30 @@ const SHEETS: SheetKey[] = [
   "partners",
   "premium",
 ];
-const TABS: EditorTab[] = ["theme", "colors", "photos", "sections", "texts", "effects"];
+const TABS: EditorTab[] = ["infos", "photos", "style", "sections"];
+const STYLE_PARTS: Array<{ value: StylePart; label: string; className?: string }> = [
+  { value: "theme", label: "Modèle" },
+  { value: "colors", label: "Couleurs et polices", className: "flex-[1.9]" },
+  { value: "effects", label: "Effets" },
+];
+
+/** Ce qu'une section de l'aperçu, ou un ancien lien, ouvre dans l'éditeur. */
+const TARGETS: Record<string, { sheet?: SheetKey; tab?: EditorTab; part?: StylePart }> = {
+  program: { sheet: "programme" },
+  rsvp: { sheet: "replies" },
+  texts: { tab: "infos" },
+  theme: { tab: "style", part: "theme" },
+  "theme-sheet": { tab: "style", part: "theme" },
+  colors: { tab: "style", part: "colors" },
+  effects: { tab: "style", part: "effects" },
+};
 
 /** Feuilles qui modifient une section précise de la page. */
 const SHEET_ANCHOR: Partial<Record<SheetKey, string>> = {
   message: "message",
+  programme: "program",
+  replies: "rsvp",
+  guestbook: "guestbook",
   countdown: "countdown",
   practical: "practical",
   dress: "dress",
@@ -126,11 +154,11 @@ function revealInPreview(key: string) {
 }
 
 export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }: EditorProps) {
-  const { couple, ceremonies, eventId } = useWedding();
+  const { couple, ceremonies, eventId, previewCouple } = useWedding();
   const editorCtx = useContext(EventCtx);
-  const navigate = useNavigate();
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [tab, setTab] = useState<EditorTab>("theme");
+  const [tab, setTab] = useState<EditorTab>("infos");
+  const [stylePart, setStylePart] = useState<StylePart>("theme");
   const [collapsed, setCollapsed] = useState(true);
   const [focusCaption, setFocusCaption] = useState(0);
   const [themeUndo, setThemeUndo] = useState<ThemeSnapshot | null>(null);
@@ -171,65 +199,28 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
     if (anchor) revealInPreview(anchor);
   }, []);
 
-  const goTo = useCallback(
-    (page: "programme" | "livre-or" | "reponses") => {
-      if (!eventId) return;
-      if (page === "reponses") {
-        void navigate({
-          to: "/app/e/$id/invites",
-          params: { id: eventId },
-          search: { reglages: true },
-        });
-        return;
-      }
-      // La sortie de l'éditeur enregistre d'abord ce qui attend (voir la page).
-      void navigate({
-        to: `/app/e/$id/${page}` as "/app/e/$id/programme",
-        params: { id: eventId },
-      });
-    },
-    [eventId, navigate],
-  );
-
-  /** Ouvre ce que l'utilisateur a demandé : une feuille, un onglet ou une page. */
+  /** Ouvre ce que l'utilisateur a demandé : une fenêtre ou un onglet. */
   const handleTarget = useCallback(
     (target: string) => {
       if (target === "caption") {
-        setTab("texts");
-        setCollapsed(false);
+        setSheet("names");
         setFocusCaption((n) => n + 1);
         return;
       }
-      if (target === "program") {
-        goTo("programme");
-        return;
-      }
-      if (target === "rsvp") {
-        goTo("reponses");
-        return;
-      }
-      if (target === "guestbook") {
-        goTo("livre-or");
-        return;
-      }
-      if (target === "theme-sheet") {
-        setTab("theme");
-        setCollapsed(false);
-        return;
-      }
-      if ((TABS as string[]).includes(target)) {
-        setTab(target as EditorTab);
-        setCollapsed(false);
-        return;
-      }
-      if ((SHEETS as string[]).includes(target)) {
-        openSheet(target as SheetKey);
+      const to = TARGETS[target] ?? {
+        tab: (TABS as string[]).includes(target) ? (target as EditorTab) : undefined,
+        sheet: (SHEETS as string[]).includes(target) ? (target as SheetKey) : undefined,
+      };
+      if (to.sheet) {
+        openSheet(to.sheet);
         return;
       }
       // Rien de précis sous le doigt : on montre les réglages.
+      if (to.tab) setTab(to.tab);
+      if (to.part) setStylePart(to.part);
       setCollapsed(false);
     },
-    [goTo, openSheet],
+    [openSheet],
   );
 
   // Lien profond depuis une autre page (?sheet=…), une fois au montage.
@@ -251,7 +242,6 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
     persist,
     openSheet,
     reveal,
-    goTo,
     isPremium,
     family,
     eventId,
@@ -266,6 +256,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   // Un seul contact : celui des infos pratiques. Une ancienne page qui n'a que
   // l'ancien contact le retrouve ici, et le garde en le modifiant.
   const legacyContact = !(couple.practicalContactName || couple.practicalContactPhone);
+  // Réglages des réponses changés ici : l'événement en cache sera relu à la
+  // sortie de l'éditeur, on garde d'ici là les nouvelles valeurs.
+  const [replies, setReplies] = useState<InvitationSettings | null>(null);
   const [practicalContactName, setPracticalContactName] = useState(
     (legacyContact ? couple.contactName : couple.practicalContactName) ?? "",
   );
@@ -376,8 +369,21 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
           collapsed={collapsed}
           onTabChange={setTab}
           onCollapsedChange={setCollapsed}
+          contentKey={tab === "style" ? `style-${stylePart}` : tab}
+          header={
+            tab === "style" ? (
+              <Segmented
+                label="Style de la page"
+                options={STYLE_PARTS}
+                value={stylePart}
+                onChange={setStylePart}
+              />
+            ) : undefined
+          }
         >
-          {tab === "theme" && (
+          {tab === "infos" && <InfosTab api={api} />}
+          {tab === "photos" && <PhotosTab api={api} />}
+          {tab === "style" && stylePart === "theme" && (
             <ThemeTab
               api={api}
               dbThemes={editorCtx?.themes ?? null}
@@ -386,11 +392,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               eventFamily={family}
             />
           )}
-          {tab === "colors" && <ColorsTab api={api} />}
-          {tab === "photos" && <PhotosTab api={api} />}
+          {tab === "style" && stylePart === "colors" && <ColorsTab api={api} />}
+          {tab === "style" && stylePart === "effects" && <EffectsTab api={api} />}
           {tab === "sections" && <SectionsTab api={api} onSeePremium={() => setSheet("premium")} />}
-          {tab === "texts" && <TextsTab api={api} focusCaption={focusCaption} />}
-          {tab === "effects" && <EffectsTab api={api} />}
         </EditorDock>
       )}
 
@@ -407,28 +411,43 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
       {/* Names sheet */}
       <BottomSheet
         open={sheet === "names"}
-        onOpenChange={(o) => !o && setSheet(null)}
+        onOpenChange={(o) => {
+          if (o) return;
+          setSheet(null);
+          setFocusCaption(0);
+        }}
         title={words.namesTitle}
       >
-        {couple.isLocked ? (
-          <div className="rounded-[16px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-            <Lock className="mb-2 size-4" />
-            Les prénoms ne peuvent plus être modifiés après publication.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <Field
-              label={words.first}
-              value={couple.partner1Name}
-              onChange={(v) => persist({ partner1Name: v })}
+        <div className="space-y-5">
+          {couple.isLocked ? (
+            <p className="flex items-start gap-2.5 rounded-[16px] bg-v3-bg px-4 py-3 text-[13.5px] leading-snug font-semibold text-v3-muted">
+              <Lock className="mt-0.5 size-4 shrink-0" />
+              {[couple.partner1Name, couple.partner2Name].filter(Boolean).join(" · ")} : ces noms
+              sont fixés depuis la publication.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <Field
+                label={words.first}
+                value={couple.partner1Name}
+                onChange={(v) => persist({ partner1Name: v })}
+              />
+              <Field
+                label={words.second}
+                value={couple.partner2Name}
+                onChange={(v) => persist({ partner2Name: v })}
+              />
+            </div>
+          )}
+          {themeCapabilities(couple.theme).caption && (
+            <CaptionField
+              value={couple.caption ?? ""}
+              suggestions={words.captions}
+              focus={focusCaption}
+              onChange={(v) => persist({ caption: v })}
             />
-            <Field
-              label={words.second}
-              value={couple.partner2Name}
-              onChange={(v) => persist({ partner2Name: v })}
-            />
-          </div>
-        )}
+          )}
+        </div>
       </BottomSheet>
 
       {/* Mot d'accueil : l'avis de décès et l'hommage pour une page d'hommage. */}
@@ -463,8 +482,62 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         open={sheet === "date"}
         onOpenChange={(o) => !o && setSheet(null)}
         family={family}
-        onOpenProgramme={() => goTo("programme")}
+        onOpenProgramme={() => openSheet("programme")}
       />
+
+      <ProgrammeSheet
+        open={sheet === "programme"}
+        onOpenChange={closeSheet}
+        family={family}
+        isPublished={couple.isPublished ?? false}
+      />
+
+      {/* Réponses des invités : les mêmes réglages que la page « Invités ». */}
+      {editorCtx && (
+        <InvitationSettingsSheet
+          open={sheet === "replies"}
+          onClose={() => setSheet(null)}
+          event={{ ...editorCtx.event, ...replies }}
+          onSaved={(saved) => {
+            setReplies(saved);
+            previewCouple({
+              rsvpEnabled: saved.rsvpEnabled,
+              rsvpDeadline: saved.rsvpDeadline ?? "",
+              rsvpQuota: saved.rsvpQuota,
+              rsvpQuotaBehavior: saved.rsvpQuotaBehavior === "hide" ? "hide" : "message",
+            });
+          }}
+        />
+      )}
+
+      {/* Livre d'or : l'afficher ou non ; les messages se lisent sur leur page. */}
+      <BottomSheet
+        open={sheet === "guestbook"}
+        onOpenChange={closeSheet}
+        title={words.guestbookTitle}
+      >
+        <div className="space-y-4">
+          <ShowRow
+            checked={couple.hasGuestbook ?? false}
+            onChange={(v) => {
+              persist({ hasGuestbook: v });
+              if (v) reveal("guestbook");
+            }}
+            hint="Vos invités y laissent un message, vous choisissez ce qui s'affiche."
+          />
+          {eventId && (
+            <Link
+              to="/app/e/$id/livre-or"
+              params={{ id: eventId }}
+              className="flex min-h-[56px] items-center gap-3 rounded-[18px] border border-v3-border-soft bg-white px-4 text-[15px] font-bold"
+            >
+              <BookOpen size={18} strokeWidth={1.9} className="shrink-0" />
+              <span className="flex-1">Lire et valider les messages</span>
+              <ChevronRight size={18} className="shrink-0 text-v3-muted-light" />
+            </Link>
+          )}
+        </div>
+      </BottomSheet>
 
       {/* Countdown sheet : courte, pour garder le compte à rebours visible au-dessus. */}
       <BottomSheet
@@ -545,49 +618,11 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         title="Infos pratiques"
       >
         <div className="space-y-5">
-          <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
-            <div>
-              <p className="text-sm font-medium">Afficher cette section</p>
-              <p className="text-[11px] opacity-60">
-                Parking, hébergement et contact référent apparaissent en bas de votre page.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={practicalEnabled}
-              onClick={() =>
-                persist({
-                  practicalInfoEnabled: !practicalEnabled,
-                  // L'ancien contact devient celui de cette section : il se
-                  // masque et se montre avec elle.
-                  ...(legacyContact && (couple.contactName || couple.contactPhone)
-                    ? {
-                        practicalContactName: couple.contactName ?? "",
-                        practicalContactPhone: couple.contactPhone ?? "",
-                        contactName: "",
-                        contactPhone: "",
-                      }
-                    : {}),
-                })
-              }
-              className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
-            >
-              <span
-                className={
-                  "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
-                  (practicalEnabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
-                }
-              >
-                <span
-                  className={
-                    "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
-                    (practicalEnabled ? "translate-x-5" : "")
-                  }
-                />
-              </span>
-            </button>
-          </label>
+          <ShowRow
+            checked={practicalEnabled}
+            onChange={(v) => persist(practicalVisibilityPatch(couple, v))}
+            hint="Parking, hébergement et contact, en bas de votre page."
+          />
 
           <div
             className={cn(
@@ -670,13 +705,13 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                         maxLength={40}
                         placeholder="Titre (ex : Navette, Garderie…)"
                         onChange={(e) => updateCustomField(i, { label: e.target.value })}
-                        className="min-w-0 flex-1 rounded-lg border-[1.5px] border-v3-border-soft bg-white px-3 py-2 text-[16px] outline-none focus:border-v3-ink"
+                        className="h-11 min-w-0 flex-1 rounded-[14px] border-[1.5px] border-v3-border-soft bg-white px-3 text-[16px] outline-none focus:border-v3-ink"
                       />
                       <button
                         type="button"
                         aria-label="Supprimer cette information"
                         onClick={() => removeCustomField(i)}
-                        className="shrink-0 rounded-lg border border-v3-border-soft p-2 opacity-70"
+                        className="grid size-11 shrink-0 place-items-center rounded-pilule text-v3-muted transition hover:text-[#B3261E]"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -695,7 +730,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                   <button
                     type="button"
                     onClick={addCustomField}
-                    className="inline-flex items-center gap-2 rounded-lg border border-v3-border-soft px-3 py-2 text-sm"
+                    className="inline-flex h-11 items-center gap-2 rounded-pilule border-[1.5px] border-v3-border-soft px-4 text-[14px] font-bold"
                   >
                     <Plus className="size-4" />
                     Ajouter une information
@@ -704,7 +739,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               </div>
             </div>
 
-            <p className="text-[11px] opacity-60">
+            <p className="text-[12.5px] font-semibold text-v3-muted">
               Les champs vides ne s'affichent pas sur la page.
             </p>
           </div>
@@ -718,37 +753,15 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         title={words.registryTitle}
       >
         <div className="space-y-5">
-          <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
-            <div>
-              <p className="text-sm font-medium">Afficher cette section</p>
-              <p className="text-[11px] opacity-60">
-                {family === "hommage"
-                  ? "Un message de la famille et une personne à joindre."
-                  : "Indiquez le ou les magasins où vos invités peuvent consulter votre liste."}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={registryEnabled}
-              onClick={() => persist({ registryEnabled: !registryEnabled })}
-              className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
-            >
-              <span
-                className={
-                  "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
-                  (registryEnabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
-                }
-              >
-                <span
-                  className={
-                    "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
-                    (registryEnabled ? "translate-x-5" : "")
-                  }
-                />
-              </span>
-            </button>
-          </label>
+          <ShowRow
+            checked={registryEnabled}
+            onChange={(v) => persist({ registryEnabled: v })}
+            hint={
+              family === "hommage"
+                ? "Un message de la famille et une personne à joindre."
+                : "Les boutiques où vos invités trouvent votre liste."
+            }
+          />
 
           <div
             className={cn(
@@ -788,7 +801,9 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
               <div className="space-y-2">
                 <p className="text-[13px] font-bold text-[#4A423E]">Magasins</p>
                 {registryStores.length === 0 ? (
-                  <p className="text-[11px] opacity-60">Ajoutez un premier magasin ci-dessous.</p>
+                  <p className="text-[12.5px] font-semibold text-v3-muted">
+                    Ajoutez un premier magasin ci-dessous.
+                  </p>
                 ) : (
                   registryStores.map((s, i) => (
                     <div
@@ -802,10 +817,10 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                         <button
                           type="button"
                           onClick={() => removeStore(i)}
-                          className="rounded-full p-1 text-xs opacity-60 transition hover:bg-v3-border-soft hover:opacity-100"
+                          className="-my-2 -mr-1.5 grid size-11 place-items-center rounded-pilule text-v3-muted transition hover:text-[#B3261E]"
                           aria-label="Supprimer ce magasin"
                         >
-                          <X className="size-3.5" />
+                          <Trash2 className="size-4" />
                         </button>
                       </div>
                       <input
@@ -841,7 +856,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
                 >
                   + Ajouter un magasin
                 </button>
-                <p className="text-[11px] opacity-60">
+                <p className="text-[12.5px] font-semibold text-v3-muted">
                   Jusqu'à 6 magasins. Les entrées sans nom ne sont pas affichées.
                 </p>
               </div>
@@ -1127,6 +1142,60 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 py-3 text-[16px] outline-none focus:border-v3-ink"
       />
+    </div>
+  );
+}
+
+/** La petite phrase au-dessus des noms, pour les modèles qui la laissent changer. */
+function CaptionField({
+  value,
+  suggestions,
+  focus,
+  onChange,
+}: {
+  value: string;
+  suggestions: string[];
+  /** Différent de 0 : l'utilisateur a touché cette phrase dans l'aperçu. */
+  focus: number;
+  onChange: (v: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focus) return;
+    const t = setTimeout(() => {
+      ref.current?.focus({ preventScroll: true });
+      ref.current?.select();
+    }, 320);
+    return () => clearTimeout(t);
+  }, [focus]);
+  return (
+    <div>
+      <label
+        htmlFor="editor-caption"
+        className="mb-2 flex justify-between text-[13px] font-bold text-[#4A423E]"
+      >
+        Petit texte au-dessus des noms
+        <span className="font-semibold text-v3-muted tabular-nums">{value.length}/40</span>
+      </label>
+      <input
+        ref={ref}
+        id="editor-caption"
+        type="text"
+        value={value}
+        maxLength={40}
+        placeholder={suggestions[0]}
+        enterKeyHint="done"
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        className="h-[50px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[16px] outline-none focus:border-v3-ink"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {suggestions.map((s) => (
+          <Chip key={s} active={value === s} onClick={() => onChange(s)} className="px-3.5">
+            {s}
+          </Chip>
+        ))}
+      </div>
     </div>
   );
 }

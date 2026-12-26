@@ -38,6 +38,31 @@ export function Toggle({
   );
 }
 
+/** « Afficher sur la page » : la première ligne des fenêtres d'une section. */
+export function ShowRow({
+  checked,
+  onChange,
+  hint = "Vos invités verront ce bloc sur votre page.",
+  title = "Afficher sur la page",
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  hint?: string;
+  title?: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-[18px] border border-v3-border-soft bg-white px-4 py-3">
+      <span className="min-w-0 flex-1">
+        <b className="block text-[15px] leading-tight">{title}</b>
+        <span className="mt-0.5 block text-[12.5px] leading-snug font-semibold text-v3-muted">
+          {hint}
+        </span>
+      </span>
+      <Toggle checked={checked} onChange={onChange} label={title} />
+    </div>
+  );
+}
+
 /** Pastille de choix (.chip) : encre quand active. */
 export function Chip({
   active,

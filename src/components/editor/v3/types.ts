@@ -1,13 +1,18 @@
 import type { Couple } from "@/lib/wedding-store";
 
-export type EditorTab = "theme" | "colors" | "photos" | "sections" | "texts" | "effects";
+export type EditorTab = "infos" | "photos" | "style" | "sections";
+
+/** Les trois parties de l'onglet Style. */
+export type StylePart = "theme" | "colors" | "effects";
 
 /** Feuilles de détail ouvertes par-dessus le dock. */
 export type SheetKey =
-  | "caption"
   | "names"
   | "message"
   | "date"
+  | "programme"
+  | "replies"
+  | "guestbook"
   | "hero"
   | "hero-crop"
   | "countdown"
@@ -33,8 +38,6 @@ export interface EditorApi {
   openSheet: (sheet: SheetKey) => void;
   /** Fait défiler l'aperçu jusqu'à une section (`data-editable`). */
   reveal: (key: string) => void;
-  /** Ouvre une autre page de l'espace (programme, livre d'or, réglages des réponses). */
-  goTo: (page: "programme" | "livre-or" | "reponses") => void;
   isPremium: boolean;
   /** Famille de l'événement : les sections proposées en dépendent. */
   family: string;

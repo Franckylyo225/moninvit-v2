@@ -82,7 +82,8 @@ export function Segmented<T extends string>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "min-w-0 flex-1 rounded-pilule px-2 text-[13.5px] font-bold whitespace-nowrap transition",
+              // 36 px dessinés, 44 px au toucher : la zone déborde sur le cadre.
+              "relative min-w-0 flex-1 rounded-pilule px-2 text-[13.5px] font-bold whitespace-nowrap transition before:absolute before:inset-x-0 before:-inset-y-1",
               on
                 ? "bg-white text-v3-ink shadow-[0_1px_4px_rgba(22,17,15,.12)]"
                 : "text-v3-muted hover:text-v3-ink",

@@ -140,6 +140,25 @@ export function pageContact(
   };
 }
 
+/**
+ * Afficher ou masquer les infos pratiques. L'ancien contact d'une page devient
+ * alors celui de cette section : il se masque et se montre avec elle.
+ */
+export function practicalVisibilityPatch(couple: Couple, next: boolean): Partial<Couple> {
+  const legacy = !(couple.practicalContactName || couple.practicalContactPhone);
+  return {
+    practicalInfoEnabled: next,
+    ...(legacy && (couple.contactName || couple.contactPhone)
+      ? {
+          practicalContactName: couple.contactName ?? "",
+          practicalContactPhone: couple.contactPhone ?? "",
+          contactName: "",
+          contactPhone: "",
+        }
+      : {}),
+  };
+}
+
 export interface OfferView {
   tier: OfferTier | null | undefined;
   isPremiumTheme: (themeId: string) => boolean;

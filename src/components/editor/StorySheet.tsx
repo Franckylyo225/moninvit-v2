@@ -11,6 +11,7 @@ import {
 } from "@/lib/dashboard.functions";
 import { useAutosaveContext } from "@/lib/autosave-context";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ShowRow } from "@/components/editor/v3/ui";
 import { Loader2, Plus, Trash2, ImageIcon, ChevronDown, ArrowUp, ArrowDown } from "lucide-react";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 import { isV2Theme } from "@/lib/themes-v2";
@@ -297,33 +298,7 @@ export function StorySheet({
           en quelques étapes : une date, un titre, quelques mots et une photo.
         </p>
 
-        <label className="flex items-center justify-between gap-3 rounded-[18px] border border-v3-border-soft bg-white px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">Afficher ce bloc</p>
-            <p className="text-[12px] text-v3-muted">Visible par vos invités sur votre page.</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            onClick={() => persist({ storyEnabled: !enabled })}
-            className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
-          >
-            <span
-              className={
-                "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
-                (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
-              }
-            >
-              <span
-                className={
-                  "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
-                  (enabled ? "translate-x-5" : "")
-                }
-              />
-            </span>
-          </button>
-        </label>
+        <ShowRow checked={enabled} onChange={(v) => persist({ storyEnabled: v })} />
 
         <div
           className={
@@ -513,7 +488,7 @@ export function StorySheet({
                                 bumpPhoto(step.id);
                                 updateStep(step.id, { photoUrl: null });
                               }}
-                              className="-mt-1 h-9 text-[12.5px] font-semibold text-v3-muted underline underline-offset-2"
+                              className="-mt-2 h-11 text-[12.5px] font-semibold text-v3-muted underline underline-offset-2"
                             >
                               Retirer la photo
                             </button>

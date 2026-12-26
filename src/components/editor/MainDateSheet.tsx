@@ -80,6 +80,15 @@ const newSession = (): Session => ({
   refresh: () => {},
 });
 
+/**
+ * Attend que « Date, heure et lieu » ait fini d'enregistrer : les deux fenêtres
+ * modifient les mêmes étapes, et une réponse tardive remettrait l'ancienne liste.
+ */
+export function useMainDateIdle() {
+  const { session } = useAutosaveContext();
+  return () => session("main-date", newSession).chain;
+}
+
 /** Une date complète et plausible (pas l'an 0202 d'une saisie en cours). */
 const isRealDate = (v: string) => /^2[01]\d{2}-\d{2}-\d{2}$/.test(v) && v <= "2100-12-31";
 

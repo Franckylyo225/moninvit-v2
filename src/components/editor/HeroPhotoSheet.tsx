@@ -323,7 +323,7 @@ export function HeroPhotoSheet({
                     type="button"
                     onClick={() => void recropCurrent()}
                     disabled={busy}
-                    className="inline-flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-v3-ink disabled:opacity-50"
+                    className="inline-flex h-11 items-center gap-1.5 text-[13.5px] font-bold text-v3-ink disabled:opacity-50"
                   >
                     <Crop className="size-4" />
                     Recadrer
@@ -334,7 +334,7 @@ export function HeroPhotoSheet({
                       await onRemove();
                       onOpenChange(false);
                     }}
-                    className="inline-flex h-10 items-center gap-1.5 text-[13.5px] font-bold text-[#B3261E]"
+                    className="inline-flex h-11 items-center gap-1.5 text-[13.5px] font-bold text-[#B3261E]"
                   >
                     <Trash2 className="size-4" />
                     Retirer

@@ -21,15 +21,20 @@ import {
 } from "@/lib/invite-message";
 import { cn } from "@/lib/utils";
 
+export type InvitationSettings = Pick<
+  OpenEvent,
+  "rsvpEnabled" | "rsvpQuota" | "rsvpQuotaBehavior" | "rsvpDeadline" | "whatsappInviteTemplate"
+>;
+
 interface Props {
   open: boolean;
   onClose: () => void;
   event: OpenEvent;
-  /** Places déjà confirmées (invités + accompagnants). */
-  confirmedSeats: number;
+  /** Places déjà confirmées (invités + accompagnants), si on les connaît. */
+  confirmedSeats?: number;
   /** Prénom utilisé dans l'aperçu du message. */
   sampleGuestName?: string;
-  onSaved: () => void | Promise<void>;
+  onSaved: (saved: InvitationSettings) => void | Promise<void>;
 }
 
 export function InvitationSettingsSheet(props: Props) {
@@ -78,17 +83,15 @@ function Inner({ onClose, event, confirmedSeats, sampleGuestName, onSaved }: Pro
     if (!canSave) return;
     setSaving(true);
     try {
-      await updateInvitationSettings({
-        data: {
-          eventId: event.id,
-          rsvpEnabled: enabled,
-          rsvpQuota: enabled && limited ? quotaNum : null,
-          rsvpQuotaBehavior: behavior,
-          rsvpDeadline: deadline || null,
-          whatsappInviteTemplate: template.trim(),
-        },
-      });
-      await onSaved();
+      const settings = {
+        rsvpEnabled: enabled,
+        rsvpQuota: enabled && limited ? quotaNum : null,
+        rsvpQuotaBehavior: behavior,
+        rsvpDeadline: deadline || null,
+        whatsappInviteTemplate: template.trim(),
+      };
+      await updateInvitationSettings({ data: { eventId: event.id, ...settings } });
+      await onSaved(settings);
       toast.success("Réglages enregistrés");
       onClose();
     } catch (e) {
@@ -161,7 +164,11 @@ function Inner({ onClose, event, confirmedSeats, sampleGuestName, onSaved }: Pro
                   <V3Field
                     label="Places disponibles"
                     htmlFor="inv-quota"
-                    hint={`${confirmedSeats} place${confirmedSeats > 1 ? "s" : ""} déjà réservée${confirmedSeats > 1 ? "s" : ""}, accompagnants compris.`}
+                    hint={
+                      confirmedSeats === undefined
+                        ? "Accompagnants compris."
+                        : `${confirmedSeats} place${confirmedSeats > 1 ? "s" : ""} déjà réservée${confirmedSeats > 1 ? "s" : ""}, accompagnants compris.`
+                    }
                   >
                     <input
                       id="inv-quota"

@@ -3,6 +3,7 @@ import imageCompression from "browser-image-compression";
 import { supabase } from "@/integrations/supabase/client";
 import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ShowRow } from "@/components/editor/v3/ui";
 import {
   Camera,
   ImageIcon,
@@ -246,35 +247,9 @@ export function PhotoGridSheet({
   return (
     <BottomSheet open={open} onOpenChange={onOpenChange} title={title}>
       <div className="space-y-5">
-        {intro && <p className="text-[12px] opacity-70">{intro}</p>}
+        {intro && <p className="text-[13px] leading-snug font-semibold text-v3-muted">{intro}</p>}
 
-        <label className="flex items-center justify-between gap-3 rounded-[16px] border border-v3-border-soft bg-white px-4 py-3">
-          <div>
-            <p className="text-sm font-medium">Afficher ce bloc</p>
-            <p className="text-[11px] opacity-60">Vos invités verront ce bloc sur votre page.</p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            onClick={() => onEnabledChange(!enabled)}
-            className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
-          >
-            <span
-              className={
-                "relative block h-[30px] w-[50px] rounded-pilule transition-colors duration-200 " +
-                (enabled ? "bg-v3-ink" : "bg-[#E0D8D2]")
-              }
-            >
-              <span
-                className={
-                  "absolute top-[3px] left-[3px] size-6 rounded-pilule bg-white shadow-[0_2px_6px_rgba(22,17,15,.18)] transition-transform duration-200 ease-[cubic-bezier(.16,1,.3,1)] " +
-                  (enabled ? "translate-x-5" : "")
-                }
-              />
-            </span>
-          </button>
-        </label>
+        <ShowRow checked={enabled} onChange={onEnabledChange} />
 
         <div
           className={

@@ -308,7 +308,7 @@ function LivePreview({ config, background }: { config: ParticleConfig; backgroun
         <button
           type="button"
           onClick={() => engineRef.current?.burst(28)}
-          className="absolute right-3 bottom-3 inline-flex h-10 items-center gap-1.5 rounded-pilule bg-[rgba(22,17,15,.82)] px-3.5 text-[13px] font-bold text-white backdrop-blur transition active:scale-95"
+          className="absolute right-3 bottom-3 inline-flex h-11 items-center gap-1.5 rounded-pilule bg-[rgba(22,17,15,.82)] px-3.5 text-[13px] font-bold text-white backdrop-blur transition active:scale-95"
         >
           <Play size={13} strokeWidth={2.4} />
           Rejouer l'éclat

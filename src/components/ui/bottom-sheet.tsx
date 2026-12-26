@@ -25,7 +25,7 @@ export function BottomSheet({
   title,
   description,
   children,
-  actionLabel = "Terminer",
+  actionLabel = "OK",
   onAction,
   actionDisabled = false,
   hideAction = false,
@@ -71,7 +71,7 @@ export function BottomSheet({
                   onAction?.();
                   onOpenChange(false);
                 }}
-                className="flex h-10 shrink-0 items-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
+                className="flex h-11 min-w-[64px] shrink-0 items-center justify-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
               >
                 {actionLabel}
               </button>

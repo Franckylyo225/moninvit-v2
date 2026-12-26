@@ -313,16 +313,7 @@ function PageEditor() {
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <div className="flex h-16 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setEdit(false)}
-              disabled={leaving}
-              className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white"
-              aria-label="Quitter l'éditeur"
-            >
-              <X size={20} strokeWidth={1.8} />
-            </button>
-            <span className="min-w-0 flex-1 text-center">
+            <span className="min-w-0 flex-1">
               <b className="block truncate text-[15px]">{title}</b>
               <SaveStatus status={status} onRetry={retry} />
             </span>
@@ -554,7 +545,7 @@ function SaveStatus({
       <button
         type="button"
         onClick={onRetry}
-        className="-my-2 inline-flex h-8 items-center gap-1 text-[12px] font-semibold text-framboise-700 underline-offset-2 hover:underline"
+        className="-my-3 inline-flex h-11 items-center gap-1 text-[12px] font-semibold text-framboise-700 underline-offset-2 hover:underline"
       >
         <AlertCircle size={12} />
         Non enregistré · Réessayer
@@ -651,7 +642,7 @@ function PreviewHints({
   }, [rootRef, measure, couple.theme, couple.partner1Name, couple.partner2Name, couple.caption]);
 
   const pill =
-    "absolute z-10 inline-flex h-8 items-center gap-1.5 rounded-pilule bg-[rgba(22,17,15,.82)] px-3 font-site text-[12px] font-bold text-white backdrop-blur transition active:scale-95";
+    "absolute z-10 inline-flex h-8 items-center before:absolute before:-inset-1.5 before:content-[''] gap-1.5 rounded-pilule bg-[rgba(22,17,15,.82)] px-3 font-site text-[12px] font-bold text-white backdrop-blur transition active:scale-95";
 
   return (
     <>

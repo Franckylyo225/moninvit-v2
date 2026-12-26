@@ -12,7 +12,7 @@ import {
 } from "@/lib/dashboard.functions";
 import { ceremonyMeta } from "@/lib/ceremony-meta";
 import type { EditorCeremony } from "@/lib/event.functions";
-import type { CeremonyType, ProgramItem } from "@/lib/wedding-store";
+import type { Ceremony, CeremonyType, ProgramItem } from "@/lib/wedding-store";
 import type { EventFamily } from "@/server/types";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +60,19 @@ export function stepWord(family: EventFamily): { one: string; many: string; arti
   return { one: "étape", many: "étapes", article: "une" };
 }
 
+type StepRow = {
+  type: CeremonyType;
+  label: string;
+  name: string;
+  date: string | null;
+  time_start: string;
+  time_end: string | null;
+  venue: string;
+  maps_url: string | null;
+  color: string | null;
+  program: ProgramItem[];
+};
+
 type Draft = {
   kind: string;
   name: string;
@@ -83,6 +96,22 @@ function slugify(s: string) {
     .slice(0, 60);
 }
 
+/** Colonnes enregistrées → champs d'une étape, tels que l'aperçu les lit. */
+function fieldsOfRow(row: Partial<StepRow>): Partial<Ceremony> {
+  const out: Partial<Ceremony> = {};
+  if (row.type !== undefined) out.type = row.type;
+  if (row.label !== undefined) out.label = row.label;
+  if (row.name !== undefined) out.name = row.name;
+  if (row.date !== undefined) out.date = row.date ?? "";
+  if (row.time_start !== undefined) out.timeStart = row.time_start;
+  if (row.time_end !== undefined) out.timeEnd = row.time_end ?? undefined;
+  if (row.venue !== undefined) out.venue = row.venue;
+  if (row.maps_url !== undefined) out.mapsUrl = row.maps_url ?? undefined;
+  if (row.color) out.color = row.color;
+  if (row.program !== undefined) out.program = row.program;
+  return out;
+}
+
 function asProgram(v: unknown): ProgramItem[] {
   if (!Array.isArray(v)) return [];
   return v
@@ -97,18 +126,35 @@ function asProgram(v: unknown): ProgramItem[] {
     }));
 }
 
+/** Ce qu'une écriture réussie a changé, pour mettre l'aperçu à jour sans tout relire. */
+export interface StepChange {
+  /** L'étape ajoutée (complète) ou modifiée (seulement ce qui a changé). */
+  step?: Partial<Ceremony> & { id: string };
+  removedId?: string;
+  /** La date principale de la page, si l'écriture a pu la déplacer. */
+  eventDate?: string | null;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
   /** Étape modifiée ; absente pour un ajout. */
-  initial: (EditorCeremony & { program?: unknown; status?: string }) | null;
+  initial:
+    | (Pick<EditorCeremony, "id" | "type" | "label" | "name" | "date" | "timeStart" | "venue"> & {
+        timeEnd?: string | null;
+        mapsUrl?: string | null;
+        program?: unknown;
+      })
+    | null;
   eventId: string;
   family: EventFamily;
   defaultDate: string;
   nextSortOrder: number;
   isPublished: boolean;
+  /** Attendu avant toute écriture : un autre enregistrement du programme est en cours. */
+  beforeWrite?: () => Promise<void>;
   /** Appelé après une écriture réussie. */
-  onSaved: () => void | Promise<void>;
+  onSaved: (change: StepChange) => void | Promise<void>;
 }
 
 export function StepSheet(props: Props) {
@@ -125,6 +171,7 @@ function StepSheetInner({
   defaultDate,
   nextSortOrder,
   isPublished,
+  beforeWrite,
   onSaved,
 }: Props) {
   const kinds = kindsFor(family);
@@ -176,7 +223,7 @@ function StepSheetInner({
       .map((it) => ({ ...it, time: it.time.trim(), title: it.title.trim() }))
       .filter((it) => it.title.length > 0)
       .sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"));
-    const row = {
+    const row: StepRow = {
       type: kind.type,
       label: kind.label,
       name: d.name.trim(),
@@ -188,7 +235,9 @@ function StepSheetInner({
       color: ceremonyMeta[kind.type]?.color ?? null,
       program,
     };
+    let change: StepChange;
     try {
+      await beforeWrite?.();
       if (initial) {
         // Seulement ce qui a changé ici : la date ou le lieu réglés entre-temps
         // dans l'éditeur ne sont pas remis à leur ancienne valeur.
@@ -210,21 +259,33 @@ function StepSheetInner({
         ) as Partial<typeof row>;
         const res = await saveOwnCeremony({ data: { ceremonyId: initial.id, patch } });
         if (!res?.ok) throw new Error("not-saved");
+        change = { step: { id: initial.id, ...fieldsOfRow(patch) }, eventDate: res.eventDate };
       } else {
+        const publicSlug = slugify(d.name) || newId();
         const res = await createOwnCeremonyFn({
           data: {
             eventId,
             row: {
               ...row,
               status: "publiée",
-              public_slug: slugify(d.name) || newId(),
+              public_slug: publicSlug,
               sort_order: nextSortOrder,
             },
           },
         });
         if (!res?.ceremony) throw new Error("not-saved");
+        change = {
+          step: {
+            id: String(res.ceremony.id),
+            ...fieldsOfRow(row),
+            status: "publiée",
+            publicSlug,
+            sortOrder: nextSortOrder,
+          },
+          eventDate: res.eventDate,
+        };
       }
-      await onSaved();
+      await onSaved(change);
       toast.success(initial ? "Modifications enregistrées" : `${capitalize(word.one)} ajoutée`);
       onClose();
     } catch (e) {
@@ -238,8 +299,10 @@ function StepSheetInner({
     if (!initial) return;
     setSaving(true);
     try {
-      await deleteOwnCeremonyFn({ data: { ceremonyId: initial.id } });
-      await onSaved();
+      await beforeWrite?.();
+      const res = await deleteOwnCeremonyFn({ data: { ceremonyId: initial.id } });
+      if (!res?.ok) throw new Error("not-deleted");
+      await onSaved({ removedId: initial.id });
       toast.success(`${capitalize(word.one)} supprimée`);
       onClose();
     } catch (e) {

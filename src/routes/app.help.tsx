@@ -47,15 +47,15 @@ const CATEGORIES = [
       },
       {
         q: "Puis-je modifier le thème et les couleurs ?",
-        a: "Oui. Dans « Ma page », touchez « Modifier » : l'onglet Thème change le style, l'onglet Couleurs règle l'accent et le fond. L'aperçu se met à jour en direct.",
+        a: "Oui. Dans « Ma page », touchez « Modifier » : dans l'onglet Style, choisissez un modèle, puis réglez les couleurs et les polices. L'aperçu se met à jour en direct.",
       },
       {
         q: "Quelle taille d'image utiliser ?",
         a: "JPEG ou PNG, en paysage (16:9 ou 4:3), d'au moins 1200 px de large. Le système compresse automatiquement pour un affichage rapide sur mobile.",
       },
       {
-        q: "Comment gérer les blocs (story, galerie, programme) ?",
-        a: "Dans l'éditeur, l'onglet Sections affiche, masque et réordonne chaque bloc. Touchez un bloc dans l'aperçu pour ouvrir directement son réglage.",
+        q: "Comment gérer les blocs (histoire, galerie, dress code) ?",
+        a: "Dans l'éditeur, l'onglet Sections affiche ou masque chaque bloc. Une ligne « À compléter » ouvre directement son réglage. Vous pouvez aussi toucher un bloc dans l'aperçu pour l'ouvrir.",
       },
     ],
   },

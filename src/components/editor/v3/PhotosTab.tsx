@@ -63,12 +63,12 @@ export function PhotosTab({ api }: { api: EditorApi }) {
               </span>
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Chip onClick={() => openSheet("hero")} className="h-10 px-3.5">
+              <Chip onClick={() => openSheet("hero")} className="px-3.5">
                 <RefreshCw size={15} strokeWidth={2} />
                 {couple.heroImageUrl ? "Changer" : "Ajouter"}
               </Chip>
               {couple.heroImageUrl && (
-                <Chip onClick={() => openSheet("hero-crop")} className="h-10 px-3.5">
+                <Chip onClick={() => openSheet("hero-crop")} className="px-3.5">
                   <Crop size={15} strokeWidth={2} />
                   Recadrer
                 </Chip>
@@ -125,7 +125,7 @@ export function PhotosTab({ api }: { api: EditorApi }) {
             title={`Photos : ${familyCopy(api.family).storyTitle}`}
             value={
               steps.length === 0
-                ? "Racontez votre rencontre en quelques étapes"
+                ? familyCopy(api.family).storyDescription
                 : `${plural(storyPhotos, "photo")} · ${
                     steps
                       .map((s) => s.title || s.year)
@@ -137,7 +137,7 @@ export function PhotosTab({ api }: { api: EditorApi }) {
           />
           <RowButton
             icon={<Shirt size={18} strokeWidth={1.9} />}
-            title="Inspirations du dress code"
+            title={`Photos : ${familyCopy(api.family).dressTitle}`}
             value={
               dressPhotos > 0 ? plural(dressPhotos, "photo") : "Quelques tenues pour donner le ton"
             }
