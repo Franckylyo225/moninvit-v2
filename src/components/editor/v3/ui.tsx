@@ -111,6 +111,8 @@ export function Rail({ children, className }: { children: ReactNode; className?:
     <div
       className={cn(
         "flex gap-2.5 overflow-x-auto px-4 pb-1 scrollbar-none [scroll-padding-inline:16px] snap-x",
+        // Panneau d'ordinateur : la hauteur est là, tout se voit sans défiler de côté.
+        "in-data-panel:flex-wrap in-data-panel:overflow-visible",
         className,
       )}
     >

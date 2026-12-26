@@ -19,7 +19,11 @@ import { useEditorEvent } from "@/lib/event-editor-context";
 import { dashboardQuery, offerQuery } from "@/lib/event-queries";
 import { formatPrice } from "@/lib/offer.functions";
 import { ChecklistSkeleton, SkeletonRegion, StatTilesSkeleton } from "@/components/app/skeletons";
-import { todayIso } from "@/lib/organisation";
+import { daysBetween, todayIso } from "@/lib/organisation";
+import { familyCopy } from "@/lib/family-copy";
+import { useIsDesktop } from "@/hooks/use-desktop";
+import { DesktopDashboard } from "@/components/dashboard/DesktopDashboard";
+import { ErrorState } from "@/components/organisation/ui";
 import {
   dueLabel,
   isPast,
@@ -65,15 +69,15 @@ const SeatingIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 function DashboardPage() {
-  const { event, ceremonies } = useEditorEvent();
+  const { event, ceremonies, themes } = useEditorEvent();
+  const desktop = useIsDesktop();
   const { id } = Route.useParams();
 
   // L'en-tête vient du gabarit (déjà chargé) : seuls les chiffres attendent.
-  const { data, isPending: loading } = useQuery(dashboardQuery(id));
+  const { data, isPending: loading, refetch } = useQuery(dashboardQuery(id));
 
   const isMariage = event.kind === "mariage";
-  const title =
-    eventName(event.kind, event.partner1Name, event.partner2Name) || "Mon événement";
+  const title = eventName(event.kind, event.partner1Name, event.partner2Name) || "Mon événement";
 
   const eventDate = event.eventDate
     ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
@@ -85,9 +89,7 @@ function DashboardPage() {
 
   const eventCity = event.city || "";
 
-  const daysUntil = event.eventDate
-    ? Math.max(0, Math.ceil((new Date(event.eventDate).getTime() - Date.now()) / 86_400_000))
-    : null;
+  const daysUntil = event.eventDate ? daysBetween(todayIso(), event.eventDate) : null;
 
   const isPremium = event.tier === "premium";
   // Prix lus dans la grille tarifaire : Premium, ou la différence si Standard
@@ -109,7 +111,8 @@ function DashboardPage() {
         ceremonyCount: ceremonies.length,
         guestCount: data.guestCount,
         pendingCount: data.pendingCount,
-        confirmedCount: data.confirmedCount,
+        // Le plan de table ne concerne que les invités de la liste.
+        confirmedCount: data.confirmedCount - data.unlistedConfirmed,
         ...data.prep,
       }
     : null;
@@ -137,11 +140,44 @@ function DashboardPage() {
 
   const shortcuts = [
     { label: "Plan de table", Icon: SeatingIcon, to: `/app/e/${id}/plan-de-table`, premium: true },
-    { label: "Livre d'or", Icon: BookOpen, to: `/app/e/${id}/livre-or`, premium: true },
+    {
+      label: familyCopy(event.kind).guestbookTitle,
+      Icon: BookOpen,
+      to: `/app/e/${id}/livre-or`,
+      premium: true,
+    },
     { label: "Modifier", Icon: Pencil, to: `/app/e/${id}/edition` },
     { label: "QR code", Icon: QrCode, to: `/app/e/${id}/partage` },
     { label: "Plus", Icon: MoreHorizontal, to: `/app/e/${id}/organisation` },
   ];
+
+  if (desktop) {
+    return (
+      <DesktopDashboard
+        event={event}
+        title={title}
+        dateLabel={
+          event.eventDate
+            ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })
+            : ""
+        }
+        themeName={themes.find((t) => t.id === event.theme)?.name ?? null}
+        today={today}
+        past={past}
+        data={data}
+        loading={loading}
+        onRetry={() => void refetch()}
+        offer={offer}
+        steps={steps}
+        firstStep={firstStep}
+      />
+    );
+  }
 
   return (
     <div className="px-5">
@@ -184,8 +220,16 @@ function DashboardPage() {
             className="absolute right-3.5 top-3.5 flex size-16 flex-col items-center justify-center rounded-[20px] text-white"
             style={{ background: "rgba(22,17,15,.55)", backdropFilter: "blur(8px)" }}
           >
-            <b className="text-[24px] leading-none">{daysUntil}</b>
-            <span className="mt-0.5 text-[10px] font-semibold opacity-85">jours</span>
+            {daysUntil > 0 ? (
+              <>
+                <b className="text-[24px] leading-none">{daysUntil}</b>
+                <span className="mt-0.5 text-[10px] font-semibold opacity-85">
+                  {daysUntil > 1 ? "jours" : "jour"}
+                </span>
+              </>
+            ) : (
+              <b className="text-[12px]">{daysUntil === 0 ? "Jour J" : "Terminé"}</b>
+            )}
           </span>
         )}
 
@@ -243,6 +287,11 @@ function DashboardPage() {
               Publier
             </Link>
           </div>
+          {isPremium && (
+            <p className="mt-3 text-[13px] leading-snug opacity-90">
+              Premium est actif. Votre page reste privée jusqu'à la publication.
+            </p>
+          )}
         </div>
       )}
 
@@ -291,6 +340,7 @@ function DashboardPage() {
           <StatTilesSkeleton />
         </SkeletonRegion>
       )}
+      {!data && !loading && <ErrorState onRetry={() => void refetch()} />}
       {data && (
         <div className="mt-3.5 grid grid-cols-3 gap-2.5">
           <Link
@@ -309,10 +359,14 @@ function DashboardPage() {
           >
             <span className="text-[12.5px] font-semibold text-v3-muted">Réponses</span>
             <b className="mt-2 text-[26px] leading-none tracking-tight">
-              {data.responseCount > 0 ? data.confirmedCount + data.declinedCount : "—"}
+              {data.responseCount > 0 ? data.responseCount : "—"}
             </b>
             <span className="text-[11.5px] text-v3-muted">
-              {data.responseCount > 0 ? "reçues" : "après publication"}
+              {data.responseCount > 0
+                ? "reçues"
+                : event.isPublished
+                  ? "pas encore"
+                  : "après publication"}
             </span>
           </Link>
           <Link

@@ -1,3 +1,4 @@
+import { tallyReplies } from "@/lib/replies";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -94,11 +95,22 @@ export const getOrganisationData = createServerFn({ method: "GET" })
 
     const [guests, rsvps, tables, messages] = await Promise.all([
       db
-        .select({ name: schema.guests.name, tableId: schema.guests.tableId })
+        .select({
+          id: schema.guests.id,
+          name: schema.guests.name,
+          rsvps: schema.guests.rsvps,
+          tableId: schema.guests.tableId,
+        })
         .from(schema.guests)
         .where(eq(schema.guests.eventId, event.id)),
       db
-        .select({ guestName: schema.rsvps.guestName, attending: schema.rsvps.attending })
+        .select({
+          guestId: schema.rsvps.guestId,
+          guestName: schema.rsvps.guestName,
+          guestPhone: schema.rsvps.guestPhone,
+          attending: schema.rsvps.attending,
+          companions: schema.rsvps.companions,
+        })
         .from(schema.rsvps)
         .where(eq(schema.rsvps.eventId, event.id)),
       db
@@ -117,23 +129,12 @@ export const getOrganisationData = createServerFn({ method: "GET" })
         .orderBy(desc(schema.guestbookMessages.createdAt)),
     ]);
 
-    // Même règle que le tableau de bord : une réponse positive l'emporte.
-    const answer = new Map<string, boolean>();
-    for (const r of rsvps) {
-      const k = r.guestName.toLowerCase();
-      if (!answer.has(k) || r.attending) answer.set(k, r.attending);
-    }
-    let confirmedCount = 0;
-    let pendingCount = 0;
-    let confirmedUnplaced = 0;
-    for (const g of guests) {
-      const a = answer.get(g.name.toLowerCase());
-      if (a === undefined) pendingCount++;
-      else if (a) {
-        confirmedCount++;
-        if (!g.tableId) confirmedUnplaced++;
-      }
-    }
+    // Même calcul que le tableau de bord. Ici, seuls les invités de la liste
+    // comptent : ce sont eux qu'on relance et qu'on place à table.
+    const { byGuest, pending: pendingCount } = tallyReplies(guests, rsvps);
+    const confirmed = guests.filter((g) => byGuest.get(g.id)?.status === "confirmed");
+    const confirmedCount = confirmed.length;
+    const confirmedUnplaced = confirmed.filter((g) => !g.tableId).length;
 
     const settings = (event.settings ?? {}) as Record<string, unknown>;
     // Budget, planning et livre d'or font partie de Premium : sans lui, leur

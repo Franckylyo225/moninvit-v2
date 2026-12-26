@@ -57,10 +57,10 @@ export function EffectsTab({ api }: { api: EditorApi }) {
         type="button"
         aria-pressed={active}
         onClick={() => persist(openingPatch(couple, { enabled: true, model: m.id }))}
-        className="w-[92px] shrink-0 text-left transition active:scale-[0.97]"
+        className="w-[92px] in-data-panel:w-full shrink-0 text-left transition active:scale-[0.97]"
       >
         <span
-          className="relative block w-[92px] overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
+          className="relative block w-[92px] in-data-panel:w-full overflow-hidden rounded-[16px] transition-shadow [&_.opening-model-thumbnail]:rounded-none"
           style={{
             boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
           }}
@@ -104,15 +104,15 @@ export function EffectsTab({ api }: { api: EditorApi }) {
           >
             Page d'ouverture · {gallery.designed.length} modèles
           </GroupLabel>
-          <Rail className="pt-1.5">
+          <Rail className="pt-1.5 in-data-panel:grid in-data-panel:grid-cols-3">
             <button
               type="button"
               aria-pressed={!opening.enabled}
               onClick={() => persist(openingPatch(couple, { enabled: false }))}
-              className="w-[92px] shrink-0 text-left"
+              className="w-[92px] in-data-panel:w-full shrink-0 text-left"
             >
               <span
-                className="grid h-[164px] w-[92px] place-items-center rounded-[16px] bg-v3-bg text-center text-[12.5px] font-bold text-v3-muted transition-shadow"
+                className="grid h-[164px] w-[92px] in-data-panel:w-full place-items-center rounded-[16px] bg-v3-bg text-center text-[12.5px] font-bold text-v3-muted transition-shadow"
                 style={{
                   boxShadow: !opening.enabled
                     ? "0 0 0 3px #fff, 0 0 0 5px #16110F"

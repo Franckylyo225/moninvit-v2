@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { showsEventChrome } from "@/lib/event-sections";
+import { hasSidebar, showsEventChrome } from "@/lib/event-sections";
 
 /*
  * Squelettes de chargement V3.
@@ -110,6 +110,22 @@ export function ChecklistSkeleton() {
   );
 }
 
+/** Menu de gauche, sur ordinateur. */
+function SidebarBone() {
+  return (
+    <div
+      aria-hidden="true"
+      className="hidden h-dvh w-[268px] shrink-0 flex-col gap-3 border-r border-v3-border bg-white px-6 pt-6 lg:flex"
+    >
+      <Bone className="h-7 w-32" />
+      <Bone className="mt-2 mb-3 h-[66px] rounded-carte" />
+      {[70, 48, 52, 60, 66, 78].map((w) => (
+        <Bone key={w} className="my-1.5 h-4" style={{ width: `${w}%` }} />
+      ))}
+    </div>
+  );
+}
+
 /**
  * Gabarit de l'espace événement pendant le premier chargement. Sur Accueil et
  * Organisation : en-tête, contenu et menu du bas. Sur une page plein écran :
@@ -117,23 +133,28 @@ export function ChecklistSkeleton() {
  */
 export function EventShellSkeleton() {
   const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const editing = useRouterState({
+    select: (st) => (st.location.search as { edit?: boolean }).edit === true,
+  });
   if (!showsEventChrome(pathname)) {
     return (
       <div
-        className="v3-app min-h-dvh bg-v3-bg font-site text-v3-ink"
+        className="v3-app flex min-h-dvh bg-v3-bg font-site text-v3-ink"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <div className="mx-auto w-full max-w-xl">
+        {hasSidebar(pathname, { editing, premium: true }) && <SidebarBone />}
+        <div className="mx-auto w-full max-w-xl flex-1">
           <PageSkeleton />
         </div>
       </div>
     );
   }
   return (
-    <div className="v3-app flex min-h-dvh flex-col bg-v3-bg font-site text-v3-ink">
-      <SkeletonRegion>
+    <div className="v3-app flex min-h-dvh bg-v3-bg font-site text-v3-ink">
+      <SidebarBone />
+      <SkeletonRegion className="min-w-0 flex-1">
         <div style={{ paddingTop: "env(safe-area-inset-top)" }}>
-          <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-5">
+          <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-5 lg:max-w-[1240px] lg:px-8 xl:px-10">
             <Bone className="size-11 shrink-0 rounded-pilule" />
             <span className="flex min-w-0 flex-1 flex-col gap-2">
               <Bone className="h-3 w-24" />
@@ -142,7 +163,7 @@ export function EventShellSkeleton() {
             <Bone className="size-11 shrink-0 rounded-pilule" />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-xl px-5 pb-28">
+        <div className="mx-auto w-full max-w-xl px-5 pb-28 lg:max-w-[1240px] lg:px-8 xl:px-10">
           <Bone className="mt-3 h-[280px] rounded-[30px]" />
           <div className="mt-3.5">
             <StatTilesSkeleton />
@@ -152,7 +173,7 @@ export function EventShellSkeleton() {
       </SkeletonRegion>
       <div
         aria-hidden="true"
-        className="fixed z-30 flex h-[66px] items-center justify-between rounded-pilule bg-v3-ink px-2.5"
+        className="fixed z-30 flex h-[66px] items-center justify-between rounded-pilule bg-v3-ink px-2.5 lg:hidden"
         style={{
           left: "16px",
           right: "16px",
@@ -193,7 +214,7 @@ export function PageSkeleton({
   avatar?: boolean;
 }) {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <SkeletonHeader title="w-48" subtitle="w-64 max-w-full" />
       {tiles && (
         <div className="mt-5">
@@ -209,7 +230,7 @@ export function PageSkeleton({
 /** Statistiques : tuiles, courbe, répartition par groupe. */
 export function StatsSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <SkeletonHeader title="w-40" subtitle="w-56" />
       <div className="mt-5">
         <StatTilesSkeleton />
@@ -238,7 +259,7 @@ export function StatsSkeleton() {
 /** Partage : carte du lien, QR code, canaux. */
 export function SharingSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <SkeletonHeader title="w-36" subtitle="w-60 max-w-full" />
       <div aria-hidden="true" className="mt-5 rounded-feuille border border-v3-border bg-white p-4">
         <Bone className="h-3 w-24" />
@@ -263,7 +284,7 @@ export function SharingSkeleton() {
 /** Livre d'or : messages sous forme de cartes. */
 export function GuestbookSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <SkeletonHeader title="w-32" subtitle="w-56" />
       <div aria-hidden="true" className="mt-5 flex flex-col gap-2.5">
         {[0, 1, 2].map((i) => (
@@ -287,7 +308,7 @@ export function GuestbookSkeleton() {
 /** Plan de table : carte du lien invité, puis tables en grille. */
 export function SeatingSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <SkeletonHeader title="w-40" subtitle="w-60 max-w-full" />
       <Bone className="mt-5 h-[68px] rounded-feuille" />
       <SectionHead />
@@ -307,7 +328,7 @@ export function SeatingSkeleton() {
 /** Organisation, budget et planning : titre, carte sombre d'avancement, cartes. */
 export function OrganisationSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <div aria-hidden="true" className="flex h-16 items-center justify-between">
         <Bone className="h-7 w-44" />
         <Bone className="h-[30px] w-14 rounded-pilule" />

@@ -2,6 +2,7 @@ import { Drawer } from "vaul";
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useVisualViewport } from "@/hooks/use-visual-viewport";
+import { HostedPanel, PanelBack, useSheetHost, type SheetHost } from "@/components/ui/sheet-host";
 
 interface BottomSheetProps {
   open: boolean;
@@ -19,7 +20,77 @@ interface BottomSheetProps {
   footer?: ReactNode;
 }
 
-export function BottomSheet({
+/** La fenêtre de réglage, à sa place selon l'écran (voir `sheet-host`). */
+export function BottomSheet(props: BottomSheetProps) {
+  const host = useSheetHost();
+  if (!host) return <DrawerSheet {...props} />;
+  return props.open ? <PanelSheet host={host} {...props} /> : null;
+}
+
+function SheetAction({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-11 min-w-[64px] shrink-0 items-center justify-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
+    >
+      {label}
+    </button>
+  );
+}
+
+function PanelSheet({
+  host,
+  onOpenChange,
+  title,
+  children,
+  actionLabel = "OK",
+  onAction,
+  actionDisabled = false,
+  hideAction = false,
+  footer,
+}: BottomSheetProps & { host: SheetHost }) {
+  const close = () => onOpenChange(false);
+  return (
+    // Sans bouton d'action, la fenêtre a sa propre barre d'enregistrement :
+    // sa saisie serait perdue si on ouvrait un autre réglage.
+    <HostedPanel host={host} label={title} draft={hideAction} onClose={close}>
+      <header className="flex shrink-0 items-center gap-2 px-5 pt-3 pb-3">
+        <PanelBack onClick={close} />
+        <h2 className="min-w-0 flex-1 text-[19px] leading-tight font-bold tracking-tight">
+          {title}
+        </h2>
+        {!hideAction && (
+          <SheetAction
+            label={actionLabel}
+            disabled={actionDisabled}
+            onClick={() => {
+              onAction?.();
+              close();
+            }}
+          />
+        )}
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-8">{children}</div>
+      {footer ? (
+        <div className="flex shrink-0 items-center gap-2.5 border-t border-v3-border bg-white px-5 py-3.5">
+          {footer}
+        </div>
+      ) : null}
+    </HostedPanel>
+  );
+}
+
+function DrawerSheet({
   open,
   onOpenChange,
   title,
@@ -64,17 +135,14 @@ export function BottomSheet({
               {title}
             </h2>
             {hideAction ? null : (
-              <button
-                type="button"
+              <SheetAction
+                label={actionLabel}
                 disabled={actionDisabled}
                 onClick={() => {
                   onAction?.();
                   onOpenChange(false);
                 }}
-                className="flex h-11 min-w-[64px] shrink-0 items-center justify-center rounded-pilule bg-v3-ink px-4 text-[14px] font-bold text-white transition active:scale-[0.97] disabled:opacity-35"
-              >
-                {actionLabel}
-              </button>
+              />
             )}
           </header>
 

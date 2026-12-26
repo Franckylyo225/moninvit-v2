@@ -1300,3 +1300,11 @@ body {
   from { stroke-dashoffset: 276.5; }
   to { stroke-dashoffset: 69; }
 }
+
+/* Espace événement sur ordinateur : le menu de gauche remplace les retours vers
+   le tableau de bord et l'organisation. */
+@media (min-width: 1024px) {
+  [data-side] .side-hides {
+    display: none;
+  }
+}

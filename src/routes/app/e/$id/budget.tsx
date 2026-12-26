@@ -27,6 +27,8 @@ import {
 } from "@/components/organisation/ui";
 import { organisationQuery } from "@/lib/event-queries";
 import { PremiumGate } from "@/components/app/premium-gate";
+import { AsideCard, Columns, HeaderButton, pageClass } from "@/components/app/desktop-columns";
+import { useIsDesktop } from "@/hooks/use-desktop";
 
 export const Route = createFileRoute("/app/e/$id/budget")({
   loader: ({ context, params }) => {
@@ -52,6 +54,7 @@ function BudgetPage() {
   const { id } = Route.useParams();
   const { event } = useEditorEvent();
   const org = useOrganisation(id, event.kind);
+  const desktop = useIsDesktop();
   const [sheet, setSheetState] = useState<Sheet | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [nonce, setNonce] = useState(0);
@@ -69,10 +72,36 @@ function BudgetPage() {
   const s = summarizeBudget(budget);
   const guestCount = org.stats?.guestCount ?? 0;
   const today = todayIso();
+  const fundCard = (
+<div className="mt-3 flex items-center lg:mt-0 lg:rounded-[26px] gap-3 rounded-feuille border border-v3-border bg-white px-4 py-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#E6F6EC] text-[#1F8A55]">
+              <HandCoins size={20} strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[14.5px]">Cagnotte des invités</b>
+              <span className="text-[12.5px] text-v3-muted">Les dons reçus s'ajouteront ici automatiquement</span>
+            </span>
+            <span className="inline-flex h-[22px] shrink-0 items-center rounded-pilule bg-[#F1ECE8] px-2 text-[11px] font-bold text-v3-muted">
+              Bientôt
+            </span>
+          </div>
+  );
 
   return (
-    <div className="px-5 pt-2 pb-24">
-      <SubPageHeader id={id} title="Budget" premium={!isPremium} />
+    <div className={`${pageClass} pb-24 lg:pb-12`}>
+      <SubPageHeader
+        id={id}
+        title="Budget"
+        premium={!isPremium}
+        action={
+          org.status !== "error" && (
+            <HeaderButton onClick={() => setSheet({ kind: "expense" })}>
+              <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+              Ajouter une dépense
+            </HeaderButton>
+          )
+        }
+      />
 
       {org.status === "error" ? (
         <ErrorState onRetry={org.reload} />
@@ -80,8 +109,24 @@ function BudgetPage() {
         <>
           <SaveErrorBanner show={org.saveError} />
 
+          <Columns
+            desktop={desktop}
+            label="Répartition et paiements"
+            className="mt-1.5"
+            aside={
+              <>
+                <BudgetSplit byCategory={s.byCategory} planned={s.planned} pct={s.pct} />
+                <UpcomingPayments
+                  budget={budget}
+                  today={today}
+                  onOpen={(expenseId) => setSheet({ kind: "expense", expenseId })}
+                />
+                {fundCard}
+              </>
+            }
+          >
           {/* Synthèse */}
-          <section className="mt-1.5 rounded-[28px] bg-v3-ink p-5 text-white">
+          <section className="mt-1.5 rounded-[28px] bg-v3-ink p-5 text-white lg:mt-0 lg:p-6">
             <span className="text-[12.5px] font-semibold opacity-70">
               {s.planned > 0 ? `Dépensé sur ${formatFcfa(s.planned)}` : "Aucun budget prévu pour l'instant"}
             </span>
@@ -122,7 +167,7 @@ function BudgetPage() {
           </section>
 
           {/* Prochaine échéance */}
-          {s.nextDue && (
+          {!desktop && s.nextDue && (
             <button
               type="button"
               onClick={() => setSheet({ kind: "expense", expenseId: s.nextDue!.id })}
@@ -194,19 +239,9 @@ function BudgetPage() {
             </button>
           </div>
 
-          {/* Cagnotte */}
-          <div className="mt-3 flex items-center gap-3 rounded-feuille border border-v3-border bg-white px-4 py-3.5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#E6F6EC] text-[#1F8A55]">
-              <HandCoins size={20} strokeWidth={1.8} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[14.5px]">Cagnotte des invités</b>
-              <span className="text-[12.5px] text-v3-muted">Les dons reçus s'ajouteront ici automatiquement</span>
-            </span>
-            <span className="inline-flex h-[22px] shrink-0 items-center rounded-pilule bg-[#F1ECE8] px-2 text-[11px] font-bold text-v3-muted">
-              Bientôt
-            </span>
-          </div>
+          {!desktop && fundCard}
+
+          </Columns>
 
           <Dock>
             <DockButton onClick={() => setSheet({ kind: "expense" })}>
@@ -236,6 +271,135 @@ function BudgetPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Colonne de droite : la part de chaque poste dans le budget prévu. */
+function BudgetSplit({
+  byCategory,
+  planned,
+  pct,
+}: {
+  byCategory: Array<{ id: string; label: string; color: string; planned: number }>;
+  planned: number;
+  pct: number;
+}) {
+  const parts = byCategory.filter((c) => c.planned > 0).sort((a, b) => b.planned - a.planned);
+  const R = 44;
+  const C = 2 * Math.PI * R;
+  let from = 0;
+  return (
+    <AsideCard title="Répartition">
+      {parts.length === 0 ? (
+        <p className="text-[13.5px] leading-snug text-v3-muted">
+          Fixez le montant prévu de vos postes pour voir leur part ici.
+        </p>
+      ) : (
+        <>
+          <div className="relative mx-auto size-[148px]">
+            <svg viewBox="0 0 108 108" className="size-full -rotate-90" aria-hidden="true">
+              {parts.map((c) => {
+                const len = (c.planned / planned) * C;
+                const at = from;
+                from += len;
+                return (
+                  <circle
+                    key={c.id}
+                    cx="54"
+                    cy="54"
+                    r={R}
+                    fill="none"
+                    stroke={c.color}
+                    strokeWidth="15"
+                    strokeDasharray={`${Math.max(0.5, len - 1)} ${C}`}
+                    strokeDashoffset={-at}
+                  />
+                );
+              })}
+            </svg>
+            <span className="absolute inset-0 flex flex-col items-center justify-center">
+              <b className="text-[24px] leading-none tracking-tight">{pct} %</b>
+              <span className="mt-1 text-[12px] text-v3-muted">dépensé</span>
+            </span>
+          </div>
+          <dl className="mt-4 grid gap-2 text-[13.5px]">
+            {parts.map((c) => (
+              <div key={c.id} className="flex items-center gap-2.5">
+                <i
+                  className="size-2.5 shrink-0 rounded-[3px]"
+                  style={{ background: c.color }}
+                  aria-hidden="true"
+                />
+                <dt className="min-w-0 flex-1 truncate">{c.label}</dt>
+                <dd className="font-bold tabular-nums">
+                  {c.planned / planned < 0.01 ? "< 1" : Math.round((c.planned / planned) * 100)} %
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </AsideCard>
+  );
+}
+
+/** Colonne de droite : ce qui reste à régler, la plus proche échéance d'abord. */
+function UpcomingPayments({
+  budget,
+  today,
+  onOpen,
+}: {
+  budget: BudgetData;
+  today: string;
+  onOpen: (expenseId: string) => void;
+}) {
+  const due = budget.expenses
+    .filter((e) => !e.paid)
+    .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
+  const shown = due.slice(0, 5);
+  return (
+    <AsideCard title="À payer bientôt">
+      {due.length === 0 ? (
+        <p className="text-[13.5px] leading-snug text-v3-muted">
+          Aucun paiement en attente. Une dépense notée « À régler » apparaît ici.
+        </p>
+      ) : (
+        <ul className="-mx-2">
+          {shown.map((e) => {
+            const late = !!e.dueDate && e.dueDate < today;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(e.id)}
+                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[12px] px-2 py-1.5 text-left transition hover:bg-v3-bg"
+                >
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate text-[14px]">{e.label}</b>
+                    <span
+                      className={`text-[12.5px] font-semibold ${late ? "text-framboise-700" : "text-v3-muted"}`}
+                    >
+                      {!e.dueDate
+                        ? "Sans échéance"
+                        : late
+                          ? `En retard · ${formatShortDate(e.dueDate)}`
+                          : `Avant le ${formatShortDate(e.dueDate)}`}
+                    </span>
+                  </span>
+                  <b className="shrink-0 text-[13.5px] tabular-nums">{formatFcfa(e.amount)}</b>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {due.length > shown.length && (
+        <p className="mt-2 text-[12.5px] text-v3-muted">
+          Et {due.length - shown.length} autre{due.length - shown.length > 1 ? "s" : ""}, dans vos
+          postes.
+        </p>
+      )}
+    </AsideCard>
   );
 }
 

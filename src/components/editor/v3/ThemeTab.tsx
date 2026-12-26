@@ -97,6 +97,7 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
       const el = rail?.querySelector<HTMLElement>(`[data-theme="${current}"]`);
       if (el && rail) {
         rail.scrollLeft = el.offsetLeft - rail.clientWidth / 2 + el.clientWidth / 2;
+        if (rail.closest("[data-panel]")) el.scrollIntoView({ block: "center" });
       }
     }
     // Seulement au montage : ensuite, c'est l'utilisateur qui fait défiler.
@@ -133,7 +134,7 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
       ref={(el) => {
         railRefs.current[key] = el;
       }}
-      className="flex gap-3 overflow-x-auto px-4 pt-1.5 pb-1 scrollbar-none"
+      className="flex gap-3 overflow-x-auto px-4 pt-1.5 pb-1 scrollbar-none in-data-panel:grid in-data-panel:grid-cols-3 in-data-panel:gap-y-4 in-data-panel:overflow-visible"
     >
       {ids.map((id) => {
         const active = id === current;
@@ -147,10 +148,10 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
             onPointerDown={() => void loadTemplate(id).catch(() => undefined)}
             onClick={() => select(id)}
             aria-pressed={active}
-            className="w-[84px] shrink-0 text-left transition active:scale-[0.97]"
+            className="w-[84px] shrink-0 text-left transition active:scale-[0.97] in-data-panel:w-full"
           >
             <span
-              className="relative block h-[112px] w-[84px] overflow-hidden rounded-[16px] transition-shadow duration-200"
+              className="relative block h-[112px] w-[84px] overflow-hidden rounded-[16px] transition-shadow duration-200 in-data-panel:aspect-[3/4] in-data-panel:h-auto in-data-panel:w-full"
               style={{
                 boxShadow: active ? "0 0 0 3px #fff, 0 0 0 5px #16110F" : "0 0 0 1px #EEE8E3",
               }}
@@ -178,7 +179,7 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
 
   // Un seul rang : d'abord les modèles inclus, puis les Premium, à la pastille dorée.
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {undo && undo.theme !== couple.theme && (
         <div className="mx-4 flex min-h-[52px] items-center gap-3 rounded-[18px] bg-v3-bg py-1 pr-1.5 pl-4">
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{currentName}</p>
@@ -194,7 +195,8 @@ export function ThemeTab({ api, dbThemes, undo, onUndoChange, eventFamily }: Pro
       )}
       {renderRail("all", [...standard, ...premium])}
       {families.length > 1 && (
-        <Rail>
+        // Dans le panneau, les filtres passent avant une longue grille.
+        <Rail className="in-data-panel:-order-1">
           <Chip active={family === "all"} onClick={() => setFamily("all")}>
             Tous · {available.length}
           </Chip>

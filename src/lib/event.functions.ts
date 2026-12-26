@@ -1,3 +1,4 @@
+import { tallyReplies, type ReplyTally } from "@/lib/replies";
 import { eventName, pageFamily } from "@/lib/event-family";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -1645,14 +1646,33 @@ export const getSeatingPrintData = createServerFn({ method: "GET" })
 // Dashboard stats (C1)
 // ---------------------------------------------------------------------------
 
-export interface DashboardData {
-  guestCount: number;
-  guestCap: number | null;
+/** Compté en personnes, invités de la liste et réponses hors liste réunis. */
+interface ReplyCounts {
   responseCount: number;
   confirmedCount: number;
   confirmedHeads: number;
   declinedCount: number;
   pendingCount: number;
+  /** Dont personnes absentes de la liste d'invités. */
+  unlistedCount: number;
+  unlistedConfirmed: number;
+}
+
+function replyCounts(t: ReplyTally): ReplyCounts {
+  return {
+    responseCount: t.confirmed + t.declined,
+    confirmedCount: t.confirmed,
+    confirmedHeads: t.confirmedHeads,
+    declinedCount: t.declined,
+    pendingCount: t.pending,
+    unlistedCount: t.unlisted.length,
+    unlistedConfirmed: t.unlisted.filter((u) => u.status === "confirmed").length,
+  };
+}
+
+export interface DashboardData extends ReplyCounts {
+  guestCount: number;
+  guestCap: number | null;
   pageViews: number;
   premiumFeatures: string[];
   /** Faits pour « Votre préparation » (voir lib/preparation.ts). */
@@ -1693,33 +1713,10 @@ export const getDashboardData = createServerFn({ method: "GET" })
     ]);
     if (!event) return null;
 
-    const rsvpByGuest = new Map<string, { attending: boolean; companions: number }>();
-    for (const r of rsvps) {
-      if (!rsvpByGuest.has(r.guestName.toLowerCase()) || r.attending) {
-        rsvpByGuest.set(r.guestName.toLowerCase(), {
-          attending: r.attending,
-          companions: r.companions,
-        });
-      }
-    }
-
-    let confirmedCount = 0;
-    let confirmedHeads = 0;
-    let declinedCount = 0;
-    let pendingCount = 0;
-    let confirmedUnplaced = 0;
-    for (const g of guests) {
-      const r = rsvpByGuest.get(g.name.toLowerCase());
-      if (!r) {
-        pendingCount++;
-        continue;
-      }
-      if (r.attending) {
-        confirmedCount++;
-        confirmedHeads += 1 + r.companions;
-        if (!g.tableId) confirmedUnplaced++;
-      } else declinedCount++;
-    }
+    const tally = tallyReplies(guests, rsvps);
+    const confirmedUnplaced = guests.filter(
+      (g) => !g.tableId && tally.byGuest.get(g.id)?.status === "confirmed",
+    ).length;
 
     const tier = event.tier || "standard";
     const guestCap = tier === "standard" ? 100 : null;
@@ -1748,11 +1745,7 @@ export const getDashboardData = createServerFn({ method: "GET" })
     return {
       guestCount: guests.length,
       guestCap,
-      responseCount: rsvps.length,
-      confirmedCount,
-      confirmedHeads,
-      declinedCount,
-      pendingCount,
+      ...replyCounts(tally),
       pageViews: Number(pvRow?.count ?? 0),
       premiumFeatures,
       prep: {
@@ -1768,12 +1761,8 @@ export const getDashboardData = createServerFn({ method: "GET" })
 // Statistics (C7)
 // ---------------------------------------------------------------------------
 
-export interface StatsData {
+export interface StatsData extends ReplyCounts {
   totalGuests: number;
-  confirmedCount: number;
-  confirmedHeads: number;
-  declinedCount: number;
-  pendingCount: number;
   pendingRelanced: number;
   pageViews: number;
   firstViewDate: string | null;
@@ -1802,47 +1791,30 @@ export const getStatsData = createServerFn({ method: "GET" })
         .where(eq(schema.pageViews.eventId, data.eventId)),
     ]);
 
-    const rsvpByGuest = new Map<string, { attending: boolean; companions: number }>();
-    for (const r of rsvps) {
-      if (!rsvpByGuest.has(r.guestName.toLowerCase()) || r.attending) {
-        rsvpByGuest.set(r.guestName.toLowerCase(), {
-          attending: r.attending,
-          companions: r.companions,
-        });
-      }
-    }
-
-    let confirmedCount = 0;
-    let confirmedHeads = 0;
-    let declinedCount = 0;
-    let pendingCount = 0;
+    const tally = tallyReplies(guests, rsvps);
     const groupMap = new Map<string, { confirmed: number; total: number }>();
-
     for (const g of guests) {
-      const group = g.groupName || "Autres";
+      // Le nom saisi à la main, sinon le groupe choisi dans la fiche (mis en mots à l'affichage).
+      const group = g.groupName || (g.guestType !== "autre" && g.guestType) || "Autres";
       if (!groupMap.has(group)) groupMap.set(group, { confirmed: 0, total: 0 });
       const gm = groupMap.get(group)!;
       gm.total++;
-
-      const r = rsvpByGuest.get(g.name.toLowerCase());
-      if (!r) {
-        pendingCount++;
-        continue;
-      }
-      if (r.attending) {
-        confirmedCount++;
-        confirmedHeads += 1 + r.companions;
-        gm.confirmed++;
-      } else declinedCount++;
+      if (tally.byGuest.get(g.id)?.status === "confirmed") gm.confirmed++;
     }
 
     const byGroup = Array.from(groupMap.entries())
       .map(([group, v]) => ({ group, ...v }))
       .sort((a, b) => b.total - a.total);
 
+    // Une personne compte une fois, à sa première réponse, même si elle a répondu
+    // pour plusieurs cérémonies.
     const responseCurve: Array<{ date: string; cumul: number }> = [];
+    const seen = new Set<string>();
     let cumul = 0;
     for (const r of rsvps) {
+      const who = r.guestId ?? `${r.guestName.trim().toLowerCase()}|${r.guestPhone ?? ""}`;
+      if (seen.has(who)) continue;
+      seen.add(who);
       cumul++;
       const d = r.createdAt.slice(0, 10);
       if (responseCurve.length > 0 && responseCurve[responseCurve.length - 1].date === d) {
@@ -1854,10 +1826,7 @@ export const getStatsData = createServerFn({ method: "GET" })
 
     return {
       totalGuests: guests.length,
-      confirmedCount,
-      confirmedHeads,
-      declinedCount,
-      pendingCount,
+      ...replyCounts(tally),
       pendingRelanced: 0,
       pageViews: Number(pvRow?.count ?? 0),
       firstViewDate: pvRow?.firstDate ?? null,

@@ -28,6 +28,14 @@ import {
 } from "@/components/organisation/ui";
 import { organisationQuery } from "@/lib/event-queries";
 import { PremiumGate } from "@/components/app/premium-gate";
+import {
+  AsideCard,
+  AsideLine,
+  Columns,
+  HeaderButton,
+  pageClass,
+} from "@/components/app/desktop-columns";
+import { useIsDesktop } from "@/hooks/use-desktop";
 
 export const Route = createFileRoute("/app/e/$id/planning")({
   loader: ({ context, params }) => {
@@ -63,6 +71,7 @@ function PlanningPage() {
   const { id } = Route.useParams();
   const { event, ceremonies } = useEditorEvent();
   const org = useOrganisation(id, event.kind);
+  const desktop = useIsDesktop();
   const [filter, setFilter] = useState<Filter>("toutes");
   const [sheet, setSheet] = useState<{ taskId?: string } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -146,9 +155,64 @@ function PlanningPage() {
             : "Vous êtes dans les temps."
         }`;
 
+  // Colonne de droite, sur ordinateur : les mêmes tâches, comptées par échéance
+  // (mêmes bornes que les groupes de la liste) et par personne.
+  const todo = planning.tasks.filter((t) => !t.done);
+  const weekCount = todo.filter(
+    (t) => t.dueDate && t.dueDate >= today && daysBetween(today, t.dueDate) <= 7,
+  ).length;
+  const undatedCount = todo.filter((t) => !t.dueDate).length;
+  const laterCount = todo.length - lateCount - weekCount - undatedCount;
+  const shares = (
+    [
+      { key: "moi", name: event.partner1Name || "Moi", ...people.moi },
+      ...(hasPartner
+        ? [{ key: "partenaire", name: event.partner2Name, ...people.partenaire }]
+        : []),
+      { key: null, name: "À attribuer", initials: "?", bg: "#6B625E" },
+    ] as Array<{ key: TaskAssignee; name: string; initials: string; bg: string }>
+  )
+    .map((p) => {
+      const own = planning.tasks.filter((t) => (t.assignee ?? null) === p.key);
+      return { ...p, total: own.length, done: own.filter((t) => t.done).length };
+    })
+    .filter((p) => p.total > 0);
+
+  const progressCard = (
+    <section className="mt-1.5 flex items-center lg:mt-0 lg:rounded-[26px] gap-4 rounded-feuille border border-v3-border bg-white p-4.5">
+      <ProgressRing pct={progress.pct} />
+      <div className="min-w-0 flex-1">
+        <b className="text-[17px]">
+          {progress.total > 0
+            ? `${progress.done} tâche${progress.done > 1 ? "s" : ""} faite${progress.done > 1 ? "s" : ""} sur ${progress.total}`
+            : "Aucune tâche pour l'instant"}
+        </b>
+        <p className="mt-1 text-[13px] text-v3-muted">{status}</p>
+      </div>
+    </section>
+  );
+  const autoNote = (
+    <p className="mt-3.5 flex items-center lg:mt-0 lg:items-start gap-1.5 text-[12.5px] text-v3-muted">
+      <Info size={14} strokeWidth={1.8} className="shrink-0" />
+      Les tâches « MonInvit » se cochent seules quand l'action est faite dans l'app.
+    </p>
+  );
+
   return (
-    <div className="px-5 pt-2 pb-24">
-      <SubPageHeader id={id} title="Planning" premium={!isPremium} />
+    <div className={`${pageClass} pb-24 lg:pb-12`}>
+      <SubPageHeader
+        id={id}
+        title="Planning"
+        premium={!isPremium}
+        action={
+          org.status !== "error" && (
+            <HeaderButton onClick={() => openSheet()}>
+              <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+              Ajouter une tâche
+            </HeaderButton>
+          )
+        }
+      />
 
       {org.status === "error" ? (
         <ErrorState onRetry={org.reload} />
@@ -156,120 +220,159 @@ function PlanningPage() {
         <>
           <SaveErrorBanner show={org.saveError} />
 
-          {/* Progression */}
-          <section className="mt-1.5 flex items-center gap-4 rounded-feuille border border-v3-border bg-white p-4.5">
-            <ProgressRing pct={progress.pct} />
-            <div className="min-w-0 flex-1">
-              <b className="text-[17px]">
-                {progress.total > 0
-                  ? `${progress.done} tâche${progress.done > 1 ? "s" : ""} faite${progress.done > 1 ? "s" : ""} sur ${progress.total}`
-                  : "Aucune tâche pour l'instant"}
-              </b>
-              <p className="mt-1 text-[13px] text-v3-muted">{status}</p>
-            </div>
-          </section>
+          {!desktop && progressCard}
 
-          {/* Filtres */}
-          <div
-            className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 scrollbar-none"
-            role="tablist"
-            aria-label="Filtrer les tâches"
+          <Columns
+            desktop={desktop}
+            label="Avancement du planning"
+            className="mt-1.5"
+            aside={
+              <>
+                {progressCard}
+                {todo.length > 0 && (
+                  <AsideCard title="Échéances">
+                    <dl>
+                      {lateCount > 0 && (
+                        <AsideLine label="En retard" value={lateCount} tone="text-framboise-700" />
+                      )}
+                      <AsideLine label="Dans les 7 jours" value={weekCount} />
+                      <AsideLine label="Plus tard" value={laterCount} />
+                      {undatedCount > 0 && <AsideLine label="Sans date" value={undatedCount} />}
+                    </dl>
+                  </AsideCard>
+                )}
+                {shares.length > 0 && (
+                  <AsideCard title="Qui s'en occupe">
+                    <ul className="grid gap-3.5">
+                      {shares.map((p) => (
+                        <li key={p.key} className="text-[14px]">
+                          <span className="flex items-center gap-2.5">
+                            <span
+                              className="grid size-7 shrink-0 place-items-center rounded-pilule text-[10.5px] font-bold text-white"
+                              style={{ background: p.bg }}
+                              aria-hidden="true"
+                            >
+                              {p.initials}
+                            </span>
+                            <b className="min-w-0 flex-1 truncate">{p.name}</b>
+                            <span className="text-v3-muted tabular-nums">
+                              {p.done} / {p.total}
+                            </span>
+                          </span>
+                          <span className="mt-2 block h-1.5 overflow-hidden rounded-pilule bg-[#F1ECE8]">
+                            <span
+                              className="block h-full rounded-pilule"
+                              style={{ width: `${(p.done / p.total) * 100}%`, background: p.bg }}
+                            />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </AsideCard>
+                )}
+                {autoNote}
+              </>
+            }
           >
-            {(
-              [
-                { key: "toutes", label: "Toutes" },
-                { key: "moi", label: "Moi" },
-                ...(hasPartner ? [{ key: "partenaire", label: event.partner2Name }] : []),
-                { key: "moninvit", label: "MonInvit" },
-              ] as Array<{ key: Filter; label: string }>
-            ).map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                role="tab"
-                aria-selected={filter === f.key}
-                onClick={() => setFilter(f.key)}
-                className={`h-11 shrink-0 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
-                  filter === f.key
-                    ? "border-v3-ink bg-v3-ink text-white"
-                    : "border-v3-border-soft bg-white"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+            {/* Filtres */}
+            <div
+              className="-mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5 scrollbar-none lg:mx-0 lg:mt-0 lg:flex-wrap lg:px-0"
+              role="tablist"
+              aria-label="Filtrer les tâches"
+            >
+              {(
+                [
+                  { key: "toutes", label: "Toutes" },
+                  { key: "moi", label: "Moi" },
+                  ...(hasPartner ? [{ key: "partenaire", label: event.partner2Name }] : []),
+                  { key: "moninvit", label: "MonInvit" },
+                ] as Array<{ key: Filter; label: string }>
+              ).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`h-11 shrink-0 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
+                    filter === f.key
+                      ? "border-v3-ink bg-v3-ink text-white"
+                      : "border-v3-border-soft bg-white"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
 
-          {/* Liste conseillée */}
-          {planning.tasks.length === 0 && filter !== "moninvit" && (
-            <div className="mt-4 rounded-feuille border border-v3-border bg-white p-4">
-              <span className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-v3-bg">
-                  <ListChecks size={20} strokeWidth={1.8} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[14.5px]">Partir d'une liste conseillée</b>
-                  <span className="text-[12.5px] text-v3-muted">
-                    Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout
-                    modifier.
+            {/* Liste conseillée */}
+            {planning.tasks.length === 0 && filter !== "moninvit" && (
+              <div className="mt-4 rounded-feuille border border-v3-border bg-white p-4">
+                <span className="flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-v3-bg">
+                    <ListChecks size={20} strokeWidth={1.8} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-[14.5px]">Partir d'une liste conseillée</b>
+                    <span className="text-[12.5px] text-v3-muted">
+                      Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout
+                      modifier.
+                    </span>
                   </span>
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  org.setPlanning({ tasks: suggestedTasks(event.kind, event.eventDate) })
-                }
-                className="mt-3 flex h-11 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[14.5px] font-bold"
-              >
-                Ajouter la liste conseillée
-              </button>
-            </div>
-          )}
-
-          {groups.length === 0 && filter !== "toutes" && (
-            <p className="mt-6 text-center text-[13.5px] text-v3-muted">
-              Aucune tâche pour ce filtre.
-            </p>
-          )}
-
-          {groups.map((g) => (
-            <section key={g.key}>
-              <h2
-                className={`mt-5 mb-1 text-[16px] font-bold ${g.key === "late" ? "text-framboise-700" : ""}`}
-              >
-                {g.label}
-              </h2>
-              <div className="rounded-feuille border border-v3-border bg-white px-3.5">
-                {g.rows.map((r, i) =>
-                  r.kind === "user" ? (
-                    <UserTaskRow
-                      key={r.task.id}
-                      task={r.task}
-                      first={i === 0}
-                      today={today}
-                      person={r.task.assignee ? people[r.task.assignee] : null}
-                      onToggle={() => toggle(r.task.id)}
-                      onOpen={() => openSheet(r.task.id)}
-                    />
-                  ) : (
-                    <AutoTaskRow
-                      key={r.task.id}
-                      id={id}
-                      task={r.task}
-                      first={i === 0}
-                      today={today}
-                    />
-                  ),
-                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    org.setPlanning({ tasks: suggestedTasks(event.kind, event.eventDate) })
+                  }
+                  className="mt-3 flex h-11 w-full items-center justify-center rounded-pilule border-[1.5px] border-v3-ink text-[14.5px] font-bold"
+                >
+                  Ajouter la liste conseillée
+                </button>
               </div>
-            </section>
-          ))}
+            )}
 
-          <p className="mt-3.5 flex items-center gap-1.5 text-[12.5px] text-v3-muted">
-            <Info size={14} strokeWidth={1.8} className="shrink-0" />
-            Les tâches « MonInvit » se cochent seules quand l'action est faite dans l'app.
-          </p>
+            {groups.length === 0 && filter !== "toutes" && (
+              <p className="mt-6 text-center text-[13.5px] text-v3-muted">
+                Aucune tâche pour ce filtre.
+              </p>
+            )}
+
+            {groups.map((g) => (
+              <section key={g.key}>
+                <h2
+                  className={`mt-5 mb-1 text-[16px] font-bold ${g.key === "late" ? "text-framboise-700" : ""}`}
+                >
+                  {g.label}
+                </h2>
+                <div className="rounded-feuille border border-v3-border bg-white px-3.5">
+                  {g.rows.map((r, i) =>
+                    r.kind === "user" ? (
+                      <UserTaskRow
+                        key={r.task.id}
+                        task={r.task}
+                        first={i === 0}
+                        today={today}
+                        person={r.task.assignee ? people[r.task.assignee] : null}
+                        onToggle={() => toggle(r.task.id)}
+                        onOpen={() => openSheet(r.task.id)}
+                      />
+                    ) : (
+                      <AutoTaskRow
+                        key={r.task.id}
+                        id={id}
+                        task={r.task}
+                        first={i === 0}
+                        today={today}
+                      />
+                    ),
+                  )}
+                </div>
+              </section>
+            ))}
+
+            {!desktop && autoNote}
+          </Columns>
 
           <Dock>
             <DockButton onClick={() => openSheet()}>

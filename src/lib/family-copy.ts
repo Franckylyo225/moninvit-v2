@@ -265,3 +265,10 @@ export function captionFor(
   const type = couple.eventType ?? "mariage";
   return type === "mariage" ? themeDefault : familyCopy(type).captions[0];
 }
+
+/** Les outils Premium en une phrase, avec les mots de l'événement. */
+export function premiumToolsLabel(kind: Parameters<typeof familyCopy>[0]): string {
+  return kind === "hommage"
+    ? "Budget, planning et registre de condoléances"
+    : "Budget, planning, plan de table et livre d'or";
+}

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { reloadIfOnline } from "@/lib/import-again";
+import { useSheetHost } from "@/components/ui/sheet-host";
 
 const prefetchers: Array<() => Promise<unknown>> = [];
 
@@ -41,6 +43,7 @@ export function sheetOnDemand<P extends SheetProps>(load: () => Promise<Componen
   const { state, fetch } = once(load);
   return function SheetOnDemand(props: P) {
     const { open } = props;
+    const host = useSheetHost();
     const [, refresh] = useState(0);
     const opened = useRef(false);
     if (open) opened.current = true;
@@ -68,7 +71,10 @@ export function sheetOnDemand<P extends SheetProps>(load: () => Promise<Componen
 
     const Sheet = state.ready;
     if (Sheet) return opened.current ? <Sheet {...props} /> : null;
-    return open ? <Loading className="fixed inset-x-0 bottom-0 z-50 pb-10" /> : null;
+    if (!open) return null;
+    if (host?.el)
+      return createPortal(<Loading className="absolute inset-0 z-10 bg-white" />, host.el);
+    return <Loading className="fixed inset-x-0 bottom-0 z-50 pb-10" />;
   };
 }
 

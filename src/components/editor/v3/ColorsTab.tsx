@@ -309,7 +309,7 @@ export function ColorsTab({ api }: { api: EditorApi }) {
         <GroupLabel aside={!isPremium ? <PremiumPill /> : undefined}>
           Typographie des titres
         </GroupLabel>
-        <Rail>
+        <Rail className="in-data-panel:grid in-data-panel:grid-cols-3">
           <FontCard
             sample="Aa"
             family={theme.fontHeading}
@@ -410,7 +410,7 @@ function FontCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex h-[88px] w-[104px] shrink-0 flex-col items-start justify-between rounded-[18px] border-[1.5px] bg-white p-3 text-left transition active:scale-[0.97]",
+        "flex h-[88px] w-[104px] in-data-panel:w-full shrink-0 flex-col items-start justify-between rounded-[18px] border-[1.5px] bg-white p-3 text-left transition active:scale-[0.97]",
         active ? "border-v3-ink" : "border-v3-border-soft",
       )}
     >

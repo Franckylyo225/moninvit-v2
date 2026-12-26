@@ -28,12 +28,23 @@ export function GoldDot({ size = 20 }: { size?: number }) {
 }
 
 /** En-tête des sous-pages d'Organisation : retour, titre, pastille Premium. */
-export function SubPageHeader({ id, title, premium }: { id: string; title: string; premium: boolean }) {
+export function SubPageHeader({
+  id,
+  title,
+  premium,
+  action,
+}: {
+  id: string;
+  title: string;
+  premium: boolean;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex h-16 items-center gap-3">
       <BackLink id={id} to="organisation" />
-      <h1 className="flex-1 text-[26px] font-bold tracking-tight">{title}</h1>
+      <h1 className="flex-1 text-[26px] font-bold tracking-tight lg:text-[30px]">{title}</h1>
       {premium && <PremiumPill />}
+      {action}
     </div>
   );
 }
@@ -116,9 +127,9 @@ export function SaveErrorBanner({ show }: { show: boolean }) {
 export function Dock({ children }: { children: ReactNode }) {
   return (
     <div
-      className="fixed z-20"
+      className="fixed z-20 lg:hidden"
       style={{
-        left: 16,
+        left: "calc(16px + var(--side-w, 0px))",
         right: 16,
         bottom: "max(22px, env(safe-area-inset-bottom))",
         maxWidth: 480,

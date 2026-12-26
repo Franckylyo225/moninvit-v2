@@ -1,3 +1,4 @@
+import { tallyReplies } from "@/lib/replies";
 import { eventName } from "@/lib/event-family";
 import { useState } from "react";
 import { Check, Copy, Pencil } from "lucide-react";
@@ -60,9 +61,10 @@ export function GuestDetailSheet({
 }: Props) {
   const [copied, setCopied] = useState(false);
   const own = rsvps.filter((r) => r.guestId === guest.id);
-  const responded = own.length > 0;
-  const attending = own.some((r) => r.attending);
-  const companions = own.reduce((a, r) => Math.max(a, r.attending ? r.companions : 0), 0);
+  const reply = tallyReplies([guest], own).byGuest.get(guest.id)!;
+  const responded = reply.status !== "pending";
+  const attending = reply.status === "confirmed";
+  const companions = Math.max(0, reply.heads - 1);
   const answeredAt = own.map((r) => r.createdAt).sort()[0];
   const guestMessage = own.find((r) => r.message?.trim())?.message?.trim() || guest.message?.trim();
 

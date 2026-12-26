@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { guestGroupOf } from "@/components/guests/GuestSheet";
 import { X, Trash2, Lock, ArrowRightLeft } from "lucide-react";
 import { updateSeatingTable, deleteSeatingTable, assignGuestToTable } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
@@ -51,7 +52,10 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-v3-ink/45" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-v3-ink/45"
+      onClick={onClose}
+    >
       <div
         className="w-full max-w-xl animate-[slideUp_0.25s_ease-out] rounded-t-[30px] bg-white pb-safe"
         onClick={(e) => e.stopPropagation()}
@@ -59,7 +63,11 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-v3-border px-4 py-3">
           <h2 className="text-[20px] font-bold tracking-tight">Table {table.number}</h2>
-          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full text-v3-muted hover:bg-v3-bg">
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid size-9 place-items-center rounded-full text-v3-muted hover:bg-v3-bg"
+          >
             <X className="size-5" />
           </button>
         </div>
@@ -90,7 +98,9 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                   >
                     −
                   </button>
-                  <span className="w-8 text-center text-[16px] font-bold tabular-nums">{capacity}</span>
+                  <span className="w-8 text-center text-[16px] font-bold tabular-nums">
+                    {capacity}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setCapacity(capacity + 1)}
@@ -125,7 +135,8 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
             {/* Overflow warning */}
             {overflow && (
               <div className="rounded-[16px] bg-[#FDF0F3] px-4 py-3 text-[13px] font-bold text-framboise-700">
-                {occupancy} personnes pour {capacity} places. Ajoutez une place ou déplacez une réponse vers une autre table.
+                {occupancy} personnes pour {capacity} places. Ajoutez une place ou déplacez une
+                réponse vers une autre table.
               </div>
             )}
 
@@ -139,11 +150,14 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
               ) : (
                 <div className="mt-2 flex flex-col gap-1">
                   {table.guests.map((g) => (
-                    <div key={g.id} className="flex items-center gap-3 rounded-[18px] border border-v3-border px-3 py-2">
+                    <div
+                      key={g.id}
+                      className="flex items-center gap-3 rounded-[18px] border border-v3-border px-3 py-2"
+                    >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14px] font-bold">{g.name}</p>
                         <p className="truncate text-[11px] text-v3-muted">
-                          {g.groupName || "Sans groupe"}
+                          {guestGroupOf(g) ?? "Sans groupe"}
                         </p>
                       </div>
 
@@ -198,7 +212,9 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
             <label className="flex cursor-pointer items-center justify-between rounded-[16px] border border-v3-border px-4 py-3">
               <div>
                 <p className="text-[14px] font-bold">Verrouiller la table</p>
-                <p className="text-[12px] text-v3-muted">La répartition automatique n'y touchera pas</p>
+                <p className="text-[12px] text-v3-muted">
+                  La répartition automatique n'y touchera pas
+                </p>
               </div>
               <div
                 className={`relative h-6 w-11 rounded-pilule transition ${

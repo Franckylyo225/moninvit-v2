@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useWedding, type Couple } from "@/lib/wedding-store";
@@ -14,6 +14,10 @@ import { mainDate, practicalVisibilityPatch } from "@/lib/page-model";
 import { themeCapabilities } from "@/lib/theme-capabilities";
 import { useResolvedTheme } from "@/components/theme/ThemeRoot";
 import { EditorDock } from "./v3/EditorDock";
+import { EditorPanel } from "./v3/EditorPanel";
+import { SheetHostProvider } from "@/components/ui/sheet-host";
+import { useIsDesktop } from "@/hooks/use-desktop";
+import { toast } from "sonner";
 import { ThemeTab, type ThemeSnapshot } from "./v3/ThemeTab";
 import { PhotosTab } from "./v3/PhotosTab";
 import { SectionsTab } from "./v3/SectionsTab";
@@ -150,6 +154,27 @@ export interface EditorRequest {
   n: number;
 }
 
+/** Ce que l'éditeur retrouve après un aperçu plein écran. */
+export interface EditorMemory {
+  tab: EditorTab;
+  part: StylePart;
+  /** Dernière demande et lien profond déjà servis : ils ne se rejouent pas. */
+  request: number;
+  link: string | null;
+}
+
+export const newEditorMemory = (): EditorMemory => ({
+  tab: "infos",
+  part: "theme",
+  request: 0,
+  link: null,
+});
+
+/** Une fenêtre attend « Enregistrer » : on ne la quitte pas sans le dire. */
+export function warnOpenDraft() {
+  toast.info("Enregistrez ou fermez d'abord le réglage ouvert.", { id: "editor-draft" });
+}
+
 interface EditorProps {
   mode: "preview" | "edit";
   /** Kept for API compatibility; the toggle now lives in the sticky action bar. */
@@ -159,6 +184,9 @@ interface EditorProps {
   /** Set when the host already shows the save status. */
   hideSaveIndicator?: boolean;
   request?: EditorRequest | null;
+  memory?: { current: EditorMemory };
+  /** Nombre de fenêtres ouvertes dont la saisie n'est pas encore enregistrée. */
+  drafts?: { current: number };
 }
 
 /** Fait défiler l'aperçu jusqu'à une section, en attendant qu'elle apparaisse. */
@@ -185,12 +213,29 @@ function revealInPreview(key: string) {
   attempt();
 }
 
-export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }: EditorProps) {
+export function PreviewEditor({
+  mode,
+  initialSheet,
+  hideSaveIndicator,
+  request,
+  memory: hostMemory,
+  drafts: hostDrafts,
+}: EditorProps) {
+  const ownMemory = useRef(newEditorMemory());
+  const ownDrafts = useRef(0);
+  const memory = hostMemory ?? ownMemory;
+  const drafts = hostDrafts ?? ownDrafts;
+  // Le panneau demande une page qui lui fait de la place (« Ma page »).
+  const desktop = useIsDesktop() && !!hostDrafts;
+  const [hostEl, setHostEl] = useState<HTMLElement | null>(null);
+  const host = useMemo(() => (desktop ? { el: hostEl, drafts } : null), [desktop, hostEl, drafts]);
   const { couple, ceremonies, eventId, previewCouple } = useWedding();
   const editorCtx = useContext(EventCtx);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [tab, setTab] = useState<EditorTab>("infos");
-  const [stylePart, setStylePart] = useState<StylePart>("theme");
+  const [tab, setTab] = useState<EditorTab>(memory.current.tab);
+  const [stylePart, setStylePart] = useState<StylePart>(memory.current.part);
+  memory.current.tab = tab;
+  memory.current.part = stylePart;
   const [collapsed, setCollapsed] = useState(true);
   const [focusCaption, setFocusCaption] = useState(0);
   const [themeUndo, setThemeUndo] = useState<ThemeSnapshot | null>(null);
@@ -236,6 +281,10 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
   /** Ouvre ce que l'utilisateur a demandé : une fenêtre ou un onglet. */
   const handleTarget = useCallback(
     (target: string) => {
+      if (drafts.current > 0) {
+        warnOpenDraft();
+        return;
+      }
       if (target === "caption") {
         setSheet("names");
         setFocusCaption((n) => n + 1);
@@ -250,24 +299,28 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         return;
       }
       // Rien de précis sous le doigt : on montre les réglages.
-      if (to.tab) setTab(to.tab);
+      if (to.tab) {
+        setSheet(null);
+        setTab(to.tab);
+      }
       if (to.part) setStylePart(to.part);
       setCollapsed(false);
     },
-    [openSheet],
+    [openSheet, drafts],
   );
 
   // Lien profond depuis une autre page (?sheet=…), une fois au montage.
-  const initialHandled = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialSheet || initialHandled.current === initialSheet) return;
-    initialHandled.current = initialSheet;
+    if (!initialSheet || memory.current.link === initialSheet) return;
+    memory.current.link = initialSheet;
     handleTarget(initialSheet);
-  }, [initialSheet, handleTarget]);
+  }, [initialSheet, handleTarget, memory]);
 
   // Élément touché dans l'aperçu.
   useEffect(() => {
-    if (request) handleTarget(request.target);
+    if (!request || request.n === memory.current.request) return;
+    memory.current.request = request.n;
+    handleTarget(request.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request?.n]);
 
@@ -395,42 +448,68 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
 
   const closeSheet = (o: boolean) => !o && setSheet(null);
 
-  return (
+  const contentKey = tab === "style" ? `style-${stylePart}` : tab;
+  const styleParts =
+    tab === "style" ? (
+      <Segmented
+        label="Style de la page"
+        options={STYLE_PARTS}
+        value={stylePart}
+        onChange={setStylePart}
+      />
+    ) : undefined;
+  const tabContent = (
     <>
-      {mode === "edit" && (
-        <EditorDock
-          tab={tab}
-          collapsed={collapsed}
-          onTabChange={setTab}
-          onCollapsedChange={setCollapsed}
-          contentKey={tab === "style" ? `style-${stylePart}` : tab}
-          header={
-            tab === "style" ? (
-              <Segmented
-                label="Style de la page"
-                options={STYLE_PARTS}
-                value={stylePart}
-                onChange={setStylePart}
-              />
-            ) : undefined
-          }
-        >
-          {tab === "infos" && <InfosTab api={api} />}
-          {tab === "photos" && <PhotosTab api={api} />}
-          {tab === "style" && stylePart === "theme" && (
-            <ThemeTab
-              api={api}
-              dbThemes={editorCtx?.themes ?? null}
-              undo={themeUndo}
-              onUndoChange={setThemeUndo}
-              eventFamily={family}
-            />
-          )}
-          {tab === "style" && stylePart === "colors" && <ColorsTab api={api} />}
-          {tab === "style" && stylePart === "effects" && <EffectsTab api={api} />}
-          {tab === "sections" && <SectionsTab api={api} onSeePremium={() => setSheet("premium")} />}
-        </EditorDock>
+      {tab === "infos" && <InfosTab api={api} />}
+      {tab === "photos" && <PhotosTab api={api} />}
+      {tab === "style" && stylePart === "theme" && (
+        <ThemeTab
+          api={api}
+          dbThemes={editorCtx?.themes ?? null}
+          undo={themeUndo}
+          onUndoChange={setThemeUndo}
+          eventFamily={family}
+        />
       )}
+      {tab === "style" && stylePart === "colors" && <ColorsTab api={api} />}
+      {tab === "style" && stylePart === "effects" && <EffectsTab api={api} />}
+      {tab === "sections" && <SectionsTab api={api} onSeePremium={() => setSheet("premium")} />}
+    </>
+  );
+
+  return (
+    <SheetHostProvider value={host}>
+      {mode === "edit" &&
+        (desktop ? (
+          <EditorPanel
+            tab={tab}
+            onTabChange={(t) => {
+              if (drafts.current > 0) {
+                warnOpenDraft();
+                return;
+              }
+              setSheet(null);
+              setTab(t);
+            }}
+            contentKey={contentKey}
+            header={styleParts}
+            covered={sheet !== null}
+            onHost={setHostEl}
+          >
+            {tabContent}
+          </EditorPanel>
+        ) : (
+          <EditorDock
+            tab={tab}
+            collapsed={collapsed}
+            onTabChange={setTab}
+            onCollapsedChange={setCollapsed}
+            contentKey={contentKey}
+            header={styleParts}
+          >
+            {tabContent}
+          </EditorDock>
+        ))}
 
       {!hideSaveIndicator && <SaveIndicator status={status} />}
 
@@ -1134,7 +1213,7 @@ export function PreviewEditor({ mode, initialSheet, hideSaveIndicator, request }
         onPatch={(patch) => persist(patch)}
         family={family}
       />
-    </>
+    </SheetHostProvider>
   );
 }
 

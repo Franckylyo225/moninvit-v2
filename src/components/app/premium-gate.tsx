@@ -135,7 +135,7 @@ function PremiumPresentation({ feature, back }: { feature: PremiumFeature; back:
   ];
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-v3-ink px-5 pt-2 pb-[calc(24px+env(safe-area-inset-bottom))] text-white">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-v3-ink px-5 pt-2 pb-[calc(24px+env(safe-area-inset-bottom))] text-white lg:mx-auto lg:my-8 lg:min-h-0 lg:max-w-2xl lg:rounded-[30px] lg:px-9 lg:pt-3 lg:pb-7">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[300px]"

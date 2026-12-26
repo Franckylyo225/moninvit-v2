@@ -54,6 +54,16 @@ export function guestGroupLabel(value: string): string | undefined {
   return [...GROUPS_MARIAGE, ...GROUPS_PRO, ...GROUPS_FETE].find((g) => g.value === value)?.label;
 }
 
+/** Le groupe d'un invité : le nom saisi à la main, sinon celui choisi dans sa fiche. */
+export function guestGroupOf(guest: {
+  groupName?: string | null;
+  guestType?: string | null;
+}): string | undefined {
+  if (guest.groupName) return guest.groupName;
+  if (!guest.guestType || guest.guestType === "autre") return undefined;
+  return guestGroupLabel(guest.guestType);
+}
+
 interface Props {
   guest: Guest | null;
   eventId: string;

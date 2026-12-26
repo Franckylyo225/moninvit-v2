@@ -3,7 +3,7 @@ import { ClipboardList, ImageIcon, LayoutList, Palette, Pencil } from "lucide-re
 import { cn } from "@/lib/utils";
 import type { EditorTab } from "./types";
 
-const TABS: Array<{ id: EditorTab; label: string; icon: typeof Palette }> = [
+export const EDITOR_TABS: Array<{ id: EditorTab; label: string; icon: typeof Palette }> = [
   { id: "infos", label: "Infos", icon: ClipboardList },
   { id: "photos", label: "Photos", icon: ImageIcon },
   { id: "style", label: "Style", icon: Palette },
@@ -149,7 +149,7 @@ export function EditorDock({
           aria-label="Réglages de la page"
           className="grid grid-cols-4 gap-1.5 px-3"
         >
-          {TABS.map(({ id, label, icon: Icon }) => {
+          {EDITOR_TABS.map(({ id, label, icon: Icon }) => {
             const active = id === tab && !collapsed;
             return (
               <button

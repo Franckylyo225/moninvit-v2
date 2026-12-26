@@ -27,7 +27,12 @@ import { findHeroPhoto, inferTarget, TITLE_SELECTOR } from "@/components/editor/
 import { themeCapabilities } from "@/lib/theme-capabilities";
 import { isV2Theme } from "@/lib/themes-v2";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
-import { PreviewEditor, type EditorRequest } from "@/components/editor/PreviewEditor";
+import {
+  newEditorMemory,
+  PreviewEditor,
+  warnOpenDraft,
+  type EditorRequest,
+} from "@/components/editor/PreviewEditor";
 import { ThemeRoot, useResolvedTheme } from "@/components/theme/ThemeRoot";
 import { ParticleCanvas } from "@/components/particles/ParticleCanvas";
 import type {
@@ -48,6 +53,7 @@ import { useEditorEvent } from "@/lib/event-editor-context";
 import { buildPageModel, pageLocation, type OfferView } from "@/lib/page-model";
 import { premiumItemsInUse } from "@/lib/offers";
 import { OfferPreviewBar } from "@/components/editor/OfferPreviewBar";
+import { PageSummary } from "@/components/editor/PageSummary";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
 export const Route = createFileRoute("/app/e/$id/page")({
@@ -158,6 +164,11 @@ function PageEditor() {
   const model = lastModel.current;
   const resolved = useResolvedTheme(model.couple);
   const [request, setRequest] = useState<EditorRequest | null>(null);
+  const memory = useRef(newEditorMemory());
+  // Sur ordinateur, l'en-tête reste cliquable pendant un réglage : celui qui
+  // attend « Enregistrer » n'est pas quitté par mégarde.
+  const drafts = useRef(0);
+  const unlessDraft = (go: () => void) => () => (drafts.current > 0 ? warnOpenDraft() : go());
   const [leaving, setLeaving] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -239,6 +250,21 @@ function PageEditor() {
     (target: string) => setRequest((r) => ({ target, n: (r?.n ?? 0) + 1 })),
     [],
   );
+
+  // Colonne « Votre invitation » : en lecture, une ligne passe en édition.
+  const openFromSummary = (target: string) => {
+    if (mode === "edit") {
+      ask(target);
+      return;
+    }
+    memory.current.link = null;
+    void navigate({
+      to: "/app/e/$id/page",
+      params: { id },
+      search: { edit: true, sheet: target },
+      replace: true,
+    });
+  };
 
   // En mode édition, toucher l'aperçu ouvre le bon réglage au lieu de suivre
   // les liens ou de remplir le formulaire de réponse.
@@ -360,45 +386,67 @@ function PageEditor() {
   return (
     <div
       className={cn(
-        "px-3",
-        mode === "edit" ? "pb-[calc(var(--editor-dock-h,200px)+24px)]" : "pb-[120px]",
+        "px-3 lg:px-0 lg:pb-12 xl:pr-[288px]",
+        mode === "edit"
+          ? "pb-[calc(var(--editor-dock-h,200px)+24px)] lg:pl-[var(--editor-panel-w)] lg:[--editor-panel-w:372px] xl:[--editor-panel-w:408px]"
+          : "pb-[120px]",
       )}
     >
       {mode === "edit" ? (
         <div
-          className="sticky top-0 z-30 -mx-3 bg-v3-bg px-5"
+          className="sticky top-0 z-30 -mx-3 bg-v3-bg px-5 lg:mx-0 lg:ml-[calc(-1*var(--editor-panel-w))] xl:-mr-[288px] lg:border-b lg:border-v3-border lg:bg-white"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
-          <div className="flex h-16 items-center gap-3">
+          <div className="flex h-16 items-center gap-3 lg:h-[63px]">
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[15px]">{title}</b>
               <SaveStatus status={status} kept={keptOnDevice()} onRetry={retry} />
             </span>
             <button
               type="button"
-              onClick={() => setEdit(false)}
+              onClick={unlessDraft(() => setVisitorView(true))}
+              className={cn(headerButton, "hidden lg:flex")}
+            >
+              <Eye size={17} strokeWidth={1.9} />
+              Aperçu
+            </button>
+            <button
+              type="button"
+              onClick={unlessDraft(() => setEdit(false))}
               disabled={leaving}
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-pilule bg-v3-ink px-[18px] text-[14px] font-bold text-white transition active:scale-[0.97]"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-pilule bg-v3-ink px-[18px] text-[14px] font-bold text-white transition active:scale-[0.97] lg:border lg:border-v3-border-soft lg:bg-white lg:text-v3-ink lg:hover:bg-v3-bg"
             >
               {leaving && <Loader2 size={15} className="animate-spin" />}
               Terminer
             </button>
+            <PageAction
+              id={id}
+              published={!!couple.isPublished}
+              onClick={(e) => {
+                if (drafts.current === 0) return;
+                e.preventDefault();
+                warnOpenDraft();
+              }}
+              className="hidden px-5 lg:flex"
+            />
           </div>
         </div>
       ) : (
         <div
-          className="sticky top-0 z-30 -mx-3 flex h-16 items-center gap-3 bg-v3-bg px-5"
+          className="sticky top-0 z-30 -mx-3 flex h-16 items-center gap-3 bg-v3-bg px-5 lg:mx-0 lg:px-8 xl:-mr-[288px] xl:border-b xl:border-v3-border xl:px-10"
           style={{ paddingTop: "env(safe-area-inset-top)", boxSizing: "content-box" }}
         >
           <Link
             to="/app/e/$id/accueil"
             params={{ id }}
             aria-label="Quitter Ma page"
-            className="grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
+            className="side-hides grid size-11 shrink-0 place-items-center rounded-pilule border border-v3-border bg-white transition active:scale-95"
           >
             <ArrowLeft size={20} strokeWidth={1.9} />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold tracking-tight">Ma page</h1>
+          <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold tracking-tight lg:flex-none lg:text-[26px]">
+            Ma page
+          </h1>
           <span
             className={cn(
               "inline-flex h-[26px] items-center gap-1.5 rounded-pilule px-2.5 text-[12px] font-bold",
@@ -410,10 +458,28 @@ function PageEditor() {
             )}
             {couple.isPublished ? "En ligne" : "Brouillon"}
           </span>
+          <div className="ml-auto hidden items-center gap-2.5 lg:flex">
+            <button type="button" onClick={() => setVisitorView(true)} className={headerButton}>
+              <Eye size={17} strokeWidth={1.9} />
+              Aperçu
+            </button>
+            <button type="button" onClick={() => setEdit(true)} className={headerButton}>
+              <Pencil size={16} strokeWidth={1.9} />
+              Modifier
+            </button>
+            <PageAction id={id} published={!!couple.isPublished} className="px-5" />
+          </div>
         </div>
       )}
 
-      <div className="relative mt-1">
+      {/* Les modèles V2 se dessinent comme sur un téléphone ; les anciens gardent
+          la largeur que l'aperçu avait déjà. */}
+      <div
+        className={cn(
+          "relative mt-1 lg:mx-auto lg:mt-6",
+          isV2Theme(model.couple.theme) ? "lg:max-w-[390px]" : "lg:max-w-xl",
+        )}
+      >
         {pending}
         <div
           ref={previewRef}
@@ -424,7 +490,8 @@ function PageEditor() {
               e.preventDefault();
             }
           }}
-          className="overflow-hidden rounded-[30px]"
+          // En édition, les particules de la page ne passent pas devant les réglages.
+          className={cn("overflow-hidden rounded-[30px]", mode === "edit" && "lg:isolate")}
           style={{ boxShadow: "0 0 0 1px #EEE8E3, 0 20px 40px rgba(22,17,15,.08)" }}
         >
           <ThemeRoot
@@ -458,10 +525,17 @@ function PageEditor() {
       )}
 
       {mode === "edit" ? (
-        <PreviewEditor mode="edit" initialSheet={sheet} hideSaveIndicator request={request} />
+        <PreviewEditor
+          mode="edit"
+          initialSheet={sheet}
+          hideSaveIndicator
+          request={request}
+          memory={memory}
+          drafts={drafts}
+        />
       ) : (
         <div
-          className="fixed z-30 flex items-center gap-1.5 rounded-pilule border border-v3-border bg-white p-1.5"
+          className="fixed z-30 flex items-center gap-1.5 rounded-pilule border border-v3-border bg-white p-1.5 lg:hidden"
           style={{
             left: 16,
             right: 16,
@@ -487,28 +561,58 @@ function PageEditor() {
             <Pencil size={16} strokeWidth={1.9} />
             Modifier
           </button>
-          {couple.isPublished ? (
-            <Link
-              to="/app/e/$id/partage"
-              params={{ id }}
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white"
-            >
-              <Share2 size={16} strokeWidth={1.9} />
-              Partager
-            </Link>
-          ) : (
-            <Link
-              to="/app/e/$id/offre"
-              params={{ id }}
-              search={{ intent: "publish", from: `/app/e/${id}/page` }}
-              className="flex h-11 flex-1 items-center justify-center rounded-pilule bg-framboise-500 text-[14px] font-bold text-white"
-            >
-              Publier
-            </Link>
-          )}
+          <PageAction id={id} published={!!couple.isPublished} className="flex-1" />
         </div>
       )}
+
+      {/* En dernier : au clavier, on passe des réglages de gauche à ce panneau de droite. */}
+      <PageSummary
+        couple={couple}
+        ceremonies={ceremonies}
+        family={event.kind}
+        themeName={themes.find((t) => t.id === couple.theme)?.name ?? null}
+        trial={event.tier === "premium" ? [] : premiumInUse}
+        editing={mode === "edit"}
+        onOpen={openFromSummary}
+      />
     </div>
+  );
+}
+
+const headerButton =
+  "flex h-11 shrink-0 items-center justify-center gap-2 rounded-pilule border border-v3-border-soft bg-white px-5 text-[14px] font-bold transition hover:bg-v3-bg active:scale-[0.98]";
+
+/** Le bouton principal de la page : la publier, puis la partager. */
+function PageAction({
+  id,
+  published,
+  className,
+  onClick,
+}: {
+  id: string;
+  published: boolean;
+  className?: string;
+  onClick?: (e: React.MouseEvent) => void;
+}) {
+  const cls = cn(
+    "flex h-11 items-center justify-center gap-2 rounded-pilule bg-framboise-500 text-[14px] font-bold text-white",
+    className,
+  );
+  return published ? (
+    <Link to="/app/e/$id/partage" params={{ id }} onClick={onClick} className={cls}>
+      <Share2 size={16} strokeWidth={1.9} />
+      Partager
+    </Link>
+  ) : (
+    <Link
+      to="/app/e/$id/offre"
+      params={{ id }}
+      search={{ intent: "publish", from: `/app/e/${id}/page` }}
+      onClick={onClick}
+      className={cls}
+    >
+      Publier
+    </Link>
   );
 }
 

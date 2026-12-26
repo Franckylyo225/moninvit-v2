@@ -11,7 +11,8 @@ export type BackTarget = keyof typeof TARGETS;
 
 /**
  * Bouton retour des pages plein écran de l'espace événement : il remonte
- * toujours vers la page parente, quel que soit le chemin d'arrivée.
+ * toujours vers la page parente, quel que soit le chemin d'arrivée. Sur
+ * ordinateur, le menu de gauche le remplace (`side-hides`, styles.css).
  */
 export function BackLink({
   id,
@@ -29,7 +30,7 @@ export function BackLink({
       to={target.to}
       params={{ id }}
       aria-label={target.label}
-      className={`grid size-11 shrink-0 place-items-center rounded-pilule border transition active:scale-95 ${
+      className={`${to === "plan-de-table" ? "" : "side-hides"} grid size-11 shrink-0 place-items-center rounded-pilule border transition active:scale-95 ${
         dark ? "border-white/15 bg-white/10 text-white" : "border-v3-border bg-white"
       }`}
     >
