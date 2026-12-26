@@ -1,22 +1,7 @@
 import type { Ceremony, Couple, EventType, ThemeId } from "@/lib/wedding-store";
 import type { CreationDraft } from "@/lib/creation-draft";
-import {
-  FIRST_MESSAGE,
-  FIRST_STEP_NAME,
-  firstRsvpDeadline,
-  type CreationFamily,
-} from "@/lib/creation-fields";
-import { NAMES_HINT } from "@/lib/creation-samples";
-
-/** Les photos d'exemple de l'aperçu. Jamais enregistrées dans l'événement. */
-const SAMPLE_PHOTO: Record<CreationFamily, string> = {
-  mariage: "/media/evt-mariage.jpg",
-  anniversaire: "/media/evt-anniversaire.jpg",
-  bapteme: "/media/evt-bapteme.jpg",
-  entreprise: "/media/evt-inauguration.jpg",
-  autres: "/media/evt-gala.jpg",
-  hommage: "/images/wizard/hommage.jpg",
-};
+import { FIRST_MESSAGE, FIRST_STEP_NAME, firstRsvpDeadline } from "@/lib/creation-fields";
+import { NAMES_HINT, SAMPLE_PHOTO } from "@/lib/creation-samples";
 
 /**
  * L'invitation telle qu'elle sera enregistrée : mêmes champs, même mot

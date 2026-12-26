@@ -93,28 +93,6 @@ export const eventTypeOrder: EventType[] = [
   "autre",
 ];
 
-/**
- * Prénoms d'exemple affichés dans un aperçu tant que l'utilisateur n'a pas
- * saisi les siens.
- *
- * Les événements de couple en portent deux ; une célébration individuelle n'en
- * porte qu'un et laisse `partner2Name` vide. Centralisé ici, à côté de
- * `eventTypeMeta`, pour qu'un aperçu n'invente jamais ses propres prénoms.
- */
-const EVENT_TYPE_PLACEHOLDER_NAMES: Record<EventType, { partner1Name: string; partner2Name: string }> = {
-  mariage: { partner1Name: "Aïcha", partner2Name: "Loïc" },
-  dot: { partner1Name: "Aïcha", partner2Name: "Loïc" },
-  traditionnel: { partner1Name: "Aïcha", partner2Name: "Loïc" },
-  coutumier: { partner1Name: "Aïcha", partner2Name: "Loïc" },
-  anniversaire: { partner1Name: "Aïcha", partner2Name: "" },
-  autre: { partner1Name: "Aya", partner2Name: "" },
-  bapteme: { partner1Name: "Yanis", partner2Name: "" },
-  entreprise: { partner1Name: "Atlantis Partners", partner2Name: "La Nuit des Partenaires" },
-  inauguration: { partner1Name: "Atlantis Partners", partner2Name: "" },
-  hommage: { partner1Name: "Kouassi Yao", partner2Name: "1948 – 2026" },
-  autres: { partner1Name: "Soirée Ivoire", partner2Name: "" },
-};
-
 /* ------------------------------------------------------------------ */
 /* Choix d'événement de l'onboarding (première étape)                  */
 /* ------------------------------------------------------------------ */
@@ -204,13 +182,6 @@ export const EVENT_CHOICES: EventChoice[] = [
 /** Un choix est enregistrable seulement s'il existe dans `EventType`. */
 export function isSelectableChoice(choice: EventChoice): choice is EventChoice & { id: EventType } {
   return !choice.comingSoon;
-}
-
-export function placeholderNamesFor(eventType: string | null | undefined): {
-  partner1Name: string;
-  partner2Name: string;
-} {
-  return EVENT_TYPE_PLACEHOLDER_NAMES[normalizeEventType(eventType)];
 }
 
 export const ceremonyMeta: Record<

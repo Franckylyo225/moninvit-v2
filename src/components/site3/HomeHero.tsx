@@ -93,10 +93,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un séminaire",
-    theme: "Summit Bleu",
+    theme: "Lumière",
     photo: "photo-seminaire",
     at: "50% 40%",
-    shot: "summit-bleu",
+    shot: "lumiere",
     top: {
       badge: { initials: "MD", color: "#2F55D4" },
       title: "Mme Diallo a confirmé",

@@ -23,11 +23,14 @@ function TypeScreen() {
       prices={prices}
       initial={s.draft.family}
       // Sur ordinateur, l'invitation d'à côté change de visage tout de suite.
-      onPick={(family) => updateCreation({ look: themesForFamily(themes, family).list[0] })}
+      onPick={(family) =>
+        updateCreation({ look: themesForFamily(themes, family).list[0], lookFamily: family })
+      }
       onSubmit={(family) => {
         const fits = themesForFamily(themes, family).list.includes(s.draft.theme as ThemeId);
         s.submit({
           family,
+          lookFamily: undefined,
           theme: fits ? s.draft.theme : "",
           preset: { theme: fits && s.draft.preset.theme },
         });

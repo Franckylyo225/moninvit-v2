@@ -1,17 +1,18 @@
 import { useEffect, useMemo } from "react";
 import { Check, X } from "lucide-react";
-import type { Couple, ThemeId, useWedding } from "@/lib/wedding-store";
+import type { Couple, EventType, ThemeId, useWedding } from "@/lib/wedding-store";
 import { buildPageModel } from "@/lib/page-model";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
 import { couplePhotoForTheme } from "@/lib/couple-photos";
-import { placeholderNamesFor } from "@/lib/ceremony-meta";
+import { FIRST_MESSAGE, type CreationFamily } from "@/lib/creation-fields";
+import { NAMES_HINT, SAMPLE_PHOTO } from "@/lib/creation-samples";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 
 /**
  * Aperçu d'un thème avec les données saisies dans le wizard : rendu réel du
  * gabarit, en plein écran. Les champs encore vides prennent des valeurs
- * d'exemple, la photo celle du thème.
+ * d'exemple, la photo celle du type d'événement.
  */
 
 export function ThemePreviewSurface({
@@ -124,14 +125,13 @@ export function ThemePreviewOverlay({
 export type PreviewCouple = ReturnType<typeof usePreviewCouple>;
 
 /**
- * Builds the couple handed to the preview: the real data entered during
- * onboarding, with per-event-type placeholder names and the theme's demo photo
- * standing in for anything still blank. Shared by the inline preview and the
- * full-screen overlay so the two can never drift apart.
+ * L'événement montré dans l'aperçu : ce qui a été saisi, et des exemples propres
+ * au type d'événement (noms, mot d'accueil, photo) pour ce qui manque encore.
  */
 export function usePreviewCouple(
   couple: ReturnType<typeof useWedding>["couple"],
   themeSlug: ThemeId,
+  family: CreationFamily,
 ) {
   const {
     partner1Name,
@@ -140,21 +140,24 @@ export function usePreviewCouple(
     city,
     customFontTitle,
     customFontBody,
-    eventType,
+    introMessage,
     heroImageUrl,
   } = couple;
 
   return useMemo(() => {
-    const fallback = placeholderNamesFor(eventType);
+    const [first, second] = NAMES_HINT[family];
     return {
       ...emptyPreviewCouple(),
-      partner1Name: partner1Name || fallback.partner1Name,
-      partner2Name: partner2Name || fallback.partner2Name,
+      partner1Name: partner1Name || first,
+      partner2Name: partner2Name || (partner1Name && family !== "mariage" ? "" : second),
       eventDate: eventDate || "2027-02-14",
       city: city || "Abidjan",
-      // Without a photo the preview reads poorer than its own thumbnails; this
-      // is the same demo pool the thumbnail generator already uses.
-      heroImageUrl: heroImageUrl || couplePhotoForTheme(themeSlug),
+      introMessage: introMessage || FIRST_MESSAGE[family],
+      // La page lit la famille dans ce champ (voir `page-model`).
+      eventType: family as unknown as EventType,
+      heroImageUrl:
+        heroImageUrl ||
+        (family === "mariage" ? couplePhotoForTheme(themeSlug) : SAMPLE_PHOTO[family]),
       theme: themeSlug,
       customFontTitle,
       customFontBody,
@@ -166,7 +169,8 @@ export function usePreviewCouple(
     city,
     customFontTitle,
     customFontBody,
-    eventType,
+    introMessage,
+    family,
     heroImageUrl,
     themeSlug,
   ]);
@@ -179,8 +183,6 @@ function emptyPreviewCouple() {
     eventDate: "",
     rsvpDeadline: undefined,
     city: "Abidjan",
-    introMessage:
-      "Sous le soleil, nous scellons notre promesse. Nous vous invitons à célébrer cette union.",
     templateId: "terracotta" as const,
     theme: "rose-elegance" as ThemeId,
     isPublished: false,

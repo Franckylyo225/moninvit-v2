@@ -85,6 +85,11 @@ function CreationLayout() {
   const list = useMemo(() => themesForFamily(catalog.themes, family).list, [catalog, family]);
   const look = draft?.look;
   const theme = draft?.theme;
+  const lookFamily = draft?.lookFamily;
+  useEffect(() => {
+    // Un type cliqué puis abandonné (retour sans valider) ne suit pas plus loin.
+    if (lookFamily && pathname !== "/creer/evenement") updateCreation({ lookFamily: undefined });
+  }, [lookFamily, pathname]);
   useEffect(() => {
     // Pendant le choix du type, c'est l'écran qui décide du thème montré.
     if (!draft || list.length === 0 || pathname === "/creer/evenement") return;

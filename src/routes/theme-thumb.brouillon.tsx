@@ -25,7 +25,10 @@ function DraftScreen() {
   const theme = (draft?.look || draft?.theme) as ThemeId | undefined;
   const known = theme && THEMES[theme] ? theme : null;
   const view = useMemo(
-    () => (draft && known ? creationPreview(draft, known) : null),
+    () =>
+      draft && known
+        ? creationPreview({ ...draft, family: draft.lookFamily ?? draft.family }, known)
+        : null,
     [draft, known],
   );
   if (!view || !known) return null;

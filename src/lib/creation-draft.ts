@@ -26,6 +26,8 @@ export interface CreationDraft extends Omit<CreationFields, "family"> {
   preset: { family?: boolean; theme?: boolean };
   /** Le thème montré en direct avant d'être choisi. */
   look?: string;
+  /** Le type cliqué avant d'être validé : l'aperçu en prend la photo et les mots. */
+  lookFamily?: CreationFamily;
   /** La révélation a déjà été jouée. */
   revealed?: boolean;
   /** D'où venait le visiteur (« facebook », « google.com »), pour la mesure. */
@@ -77,6 +79,9 @@ function parse(raw: string | null): CreationDraft | null {
     return {
       ...d,
       family: CREATION_FAMILIES.includes(d.family as CreationFamily) ? d.family : null,
+      lookFamily: CREATION_FAMILIES.includes(d.lookFamily as CreationFamily)
+        ? d.lookFamily
+        : undefined,
       first: str(d.first, 80),
       second: str(d.second, 80),
       date: str(d.date, 10),

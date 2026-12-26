@@ -98,7 +98,7 @@ export function ThemeStep({
     if (current && started.current) onLook?.(current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
-  const previewCouple = usePreviewCouple(couple, current ?? ("rose-elegance" as ThemeId));
+  const previewCouple = usePreviewCouple(couple, current ?? ("rose-elegance" as ThemeId), family);
 
   function scrollTo(i: number, behavior: ScrollBehavior = "smooth") {
     const rail = railRef.current;
