@@ -8,7 +8,7 @@ import {
   type WizardFamily,
   type WizardPlace,
 } from "@/components/onboarding/wizard-ui";
-import { cn } from "@/lib/utils";
+import { NamesPhone } from "@/components/onboarding/names-phone";
 import { NAME_MAX } from "@/lib/creation-fields";
 
 interface NamesCopy {
@@ -24,7 +24,7 @@ interface NamesCopy {
 
 export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
   mariage: {
-    title: "Qui se marie ?",
+    title: "Qui se marie\u00a0?",
     kicker: "Se marient",
     first: "Prénom de la mariée",
     firstHint: "Aya",
@@ -33,7 +33,7 @@ export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
     pair: true,
   },
   anniversaire: {
-    title: "Qui fête son anniversaire ?",
+    title: "Qui fête son anniversaire\u00a0?",
     kicker: "Fête son anniversaire",
     first: "Prénom",
     firstHint: "Mariam",
@@ -42,7 +42,7 @@ export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
     pair: false,
   },
   bapteme: {
-    title: "Qui est à l'honneur ?",
+    title: "Qui est à l'honneur\u00a0?",
     kicker: "Son baptême",
     first: "Prénom de l'enfant",
     firstHint: "Yanis",
@@ -51,7 +51,7 @@ export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
     pair: false,
   },
   entreprise: {
-    title: "Qui organise ?",
+    title: "Qui organise\u00a0?",
     kicker: "Vous invite",
     first: "Nom de l'entreprise",
     firstHint: "Atlantis Partners",
@@ -60,7 +60,7 @@ export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
     pair: false,
   },
   autres: {
-    title: "Quel est l'événement ?",
+    title: "Quel est l'événement\u00a0?",
     kicker: "Vous invite",
     first: "Nom de la soirée ou de l'organisateur",
     firstHint: "Soirée Ivoire",
@@ -69,7 +69,7 @@ export const NAMES_COPY: Record<WizardFamily, NamesCopy> = {
     pair: false,
   },
   hommage: {
-    title: "À qui rendez-vous hommage ?",
+    title: "À qui rendez-vous hommage\u00a0?",
     kicker: "En souvenir de",
     first: "Prénom et nom",
     firstHint: "Kouassi Yao",
@@ -116,10 +116,6 @@ export function NamesStep({
   const a = cleanLine(first);
   const b = cleanLine(second);
   const valid = copy.pair ? Boolean(a && b) : Boolean(a);
-  const shownA = a || copy.firstHint;
-  const shownB = b || copy.secondHint;
-  const len = (shownA + (copy.pair ? shownB : "")).length;
-  const size = copy.pair ? (len > 14 ? 24 : len > 10 ? 28 : 32) : len > 18 ? 26 : 32;
 
   return (
     <form
@@ -132,52 +128,15 @@ export function NamesStep({
       <WizardTop {...place} />
       {note}
 
-      <div
+      <NamesPhone
+        family={family}
+        first={a}
+        second={b}
+        hints={[copy.firstHint, copy.secondHint]}
+        line={copy.kicker}
         // Sur ordinateur, le téléphone d'à côté montre déjà la vraie page.
-        className={cn(
-          besidePhone && "lg:hidden",
-          "relative mt-4 flex h-[196px] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[26px] bg-[#FBE4EA] px-4 text-center",
-        )}
-        aria-live="polite"
-      >
-        <span className="text-[10.5px] font-bold tracking-[0.08em] text-[#A3163A] uppercase">
-          Aperçu de votre page
-        </span>
-        {copy.pair ? (
-          <span
-            className="font-titre leading-[1.1] font-bold break-words"
-            style={{ fontSize: size }}
-          >
-            <span className={a ? "" : "opacity-35"}>{shownA}</span>{" "}
-            <span className="font-normal text-[#C6A15B]">&amp;</span>{" "}
-            <span className={b ? "" : "opacity-35"}>{shownB}</span>
-          </span>
-        ) : (
-          <>
-            {family === "hommage" ? (
-              <span className="mt-1 text-[12px] font-semibold tracking-[0.06em] text-v3-muted uppercase">
-                {copy.kicker}
-              </span>
-            ) : null}
-            <span
-              className={`font-titre leading-[1.1] font-bold break-words ${a ? "" : "opacity-35"}`}
-              style={{ fontSize: size }}
-            >
-              {shownA}
-            </span>
-            <span className={`text-[15px] font-semibold ${b ? "" : "opacity-35"}`}>{shownB}</span>
-          </>
-        )}
-        {family !== "hommage" ? (
-          <span className="mt-1.5 text-[12px] font-semibold tracking-[0.06em] text-v3-muted uppercase">
-            {copy.kicker}
-          </span>
-        ) : null}
-        <span className="absolute right-3 bottom-3 inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-white px-2.5 text-[12px] font-bold">
-          <i className="size-1.5 rounded-full bg-framboise-500" aria-hidden="true" />
-          En direct
-        </span>
-      </div>
+        className={besidePhone ? "lg:hidden" : undefined}
+      />
 
       <WizardTitle title={copy.title} lead="Tels qu'ils apparaîtront sur l'invitation." />
 
