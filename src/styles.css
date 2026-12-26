@@ -512,6 +512,24 @@
   }
 }
 
+/* Chevrons de « Glissez » dans le choix du thème. */
+@keyframes swipeHint {
+  0%,
+  100% {
+    transform: translateX(3px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(-3px);
+    opacity: 1;
+  }
+}
+@utility animate-swipe-hint {
+  animation: swipeHint 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 @utility animate-pulse-dot {
   animation: pulseDot 2s ease-in-out infinite;
 }

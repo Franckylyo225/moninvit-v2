@@ -31,34 +31,31 @@ export function ThemeCard({
   couple,
   premium,
   height,
-  compact,
+  eager,
 }: {
   id: ThemeId;
   family: WizardFamily;
   couple: Couple;
   premium: boolean;
-  /** Hauteur fixe, pour la miniature de l'écran final. */
+  /** Hauteur fixe, pour la miniature de l'écran final. Sinon la carte remplit son cadre. */
   height?: number;
-  /** Carrousel plus court quand la rangée de catégories est affichée. */
-  compact?: boolean;
+  /** Charger la vignette sans attendre : la carte est à l'écran ou juste à côté. */
+  eager?: boolean;
 }) {
   const t = resolveTheme({ theme: id } as Couple);
   // Dans le carrousel, la vraie vignette du thème quand elle existe.
   const thumb = height ? undefined : THEME_THUMBNAIL_URL[id];
-  const railHeight = compact
-    ? "h-[clamp(340px,calc(100dvh-472px),480px)]"
-    : "h-[clamp(380px,calc(100dvh-410px),480px)]";
   if (thumb) {
     return (
       <div
-        className={`relative ${railHeight} overflow-hidden rounded-[32px] shadow-[0_24px_50px_rgba(22,17,15,.18)]`}
+        className="relative h-full overflow-hidden rounded-[inherit]"
         style={{ background: t.bg }}
       >
         <img
           src={thumb}
           alt={`Aperçu du thème ${THEMES[id]?.name ?? ""}`}
           decoding="async"
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           draggable={false}
           className={
             "absolute inset-0 h-full w-full object-cover " +
@@ -66,7 +63,7 @@ export function ThemeCard({
           }
         />
         {premium ? (
-          <span className="absolute top-3.5 right-3.5 inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
+          <span className="absolute top-2.5 right-2.5 inline-flex h-6 items-center gap-1 rounded-pilule bg-v3-ink px-2 text-[11px] font-bold text-v3-gold lg:top-3.5 lg:right-3.5 lg:h-[26px] lg:gap-1.5 lg:px-2.5 lg:text-[12px]">
             <Sparkles size={12} aria-hidden="true" />
             Premium
           </span>
@@ -90,7 +87,7 @@ export function ThemeCard({
 
   return (
     <div
-      className={`relative flex ${railHeight} flex-col items-center justify-center overflow-hidden rounded-[32px] p-6 text-center shadow-[0_24px_50px_rgba(22,17,15,.18)]`}
+      className={`relative flex h-full flex-col items-center justify-center overflow-hidden p-6 text-center ${height ? "rounded-[32px] shadow-[0_24px_50px_rgba(22,17,15,.18)]" : "rounded-[inherit]"}`}
       style={{ background: t.bg, color: t.textPrimary, ...(height ? { height } : {}) }}
     >
       {premium ? (
