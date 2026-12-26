@@ -250,8 +250,8 @@ export function EventSidebar({
         </span>
         {tools.map(row)}
 
-        {/* Le tableau de bord présente déjà Premium : pas deux fois sur le même écran. */}
-        {!isPremium && current !== "accueil" && (
+        {/* Le tableau de bord et l'offre présentent déjà Premium : pas deux fois à l'écran. */}
+        {!isPremium && current !== "accueil" && current !== "offre" && (
           <Link
             to="/app/e/$id/offre"
             params={{ id }}

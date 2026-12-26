@@ -182,6 +182,14 @@ d'origine sur mobile.
 Ces blocs n'utilisent que des données et des actions déjà présentes. En dessous de 1280 px,
 l'éditeur garde deux colonnes : la place manque à côté de l'aperçu.
 
+### Offre et pages du compte
+
+- **Offre** : choix et comparatif à gauche, récapitulatif, code et paiement à droite. Mêmes prix,
+  mêmes étapes : seul l'ordre des blocs change. Une offre Premium déjà active liste ce qu'elle inclut.
+- **Compte** : menu de gauche propre au compte (`AccountSidebar.tsx`), avec un accès direct au
+  dernier événement. Les pages passent par `account-page.tsx` : `SideTop`, contenu, `SideBottom`,
+  dans l'ordre du mobile.
+
 ## 5. Phases
 
 | Phase | Contenu | Fichiers principaux |
@@ -189,7 +197,7 @@ l'éditeur garde deux colonnes : la place manque à côté de l'aperçu.
 | B | Menu permanent, zone de contenu large (fait en local ; les pages du compte passent en phase E) | `$id.tsx`, `event-sections.ts`, `EventSidebar.tsx` |
 | C | Tableau de bord par état, corrections de la section 1 (fait en local) | `accueil.tsx`, `DesktopDashboard.tsx` |
 | D | Panneau de l'éditeur (fait en local) | `page.tsx`, `PreviewEditor.tsx`, `EditorPanel.tsx`, `sheet-host.tsx`, `bottom-sheet.tsx` |
-| E | Colonne de droite des pages de l'événement (fait en local) ; restent Offre et les pages du compte | pages de `src/routes/app/e/$id/` |
+| E | Colonne de droite des pages de l'événement, Offre et pages du compte (fait) | pages de `src/routes/app/e/$id/` |
 | F | Parcours vers Premium et publication, mesure d'audience | `offre.tsx`, `premium-gate.tsx`, `analytics.ts` |
 | G | États d'erreur avec « Réessayer », appels en double, clavier et contrastes | `wedding-store.tsx`, `event-queries.ts`, pages concernées |
 | H | Tests complets et bilan | aucun |
@@ -234,6 +242,8 @@ Rien n'est envoyé en ligne sans accord.
 - Groupes (corrigé en local) : Réponses et Plan de table affichent le groupe choisi dans la fiche
   de l'invité quand aucun nom n'est saisi. La répartition automatique, elle, ne regroupe encore
   que par nom saisi.
+- Alertes par e-mail : la fréquence et les réglages par type, jamais enregistrés, ont été retirés.
+  Le réglage restant ne porte que sur les e-mails de cap (réponses, livre d'or).
 - Le plan de table et l'accueil des invités rapprochent encore les réponses par le nom : ils ne
   travaillent que sur la liste d'invités.
 - Panneau Premium ouvert dans l'éditeur : « Publier » et « Passer en Premium » sont visibles en

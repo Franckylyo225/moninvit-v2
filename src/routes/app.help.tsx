@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { whatsappSupportUrl } from "@/lib/support-contact";
+import { AccountPage, SideTop, SideBottom, Split, SplitMain } from "@/components/app/account-page";
 import {
-  AccountPage,
   Card,
   EmptyState,
   Row,
@@ -211,109 +211,121 @@ function HelpPage() {
       title="Aide"
       subtitle="Une question ? Écrivez-nous sur WhatsApp, ou trouvez la réponse ci-dessous."
     >
-      <div className="mt-5">
-        <WhatsAppCard
-          href={whatsappSupportUrl(email)}
-          title="Écrire sur WhatsApp"
-          text="Le plus rapide pour joindre l'équipe MonInvit."
-        />
-      </div>
+      <Split>
+        <SideTop>
+          <div className="mt-5">
+            <WhatsAppCard
+              href={whatsappSupportUrl(email)}
+              title="Écrire sur WhatsApp"
+              text="Le plus rapide pour joindre l'équipe MonInvit."
+            />
+          </div>
+        </SideTop>
+        <SplitMain>
+          <SectionLabel>Questions fréquentes</SectionLabel>
+          <div className="relative">
+            <Search
+              size={19}
+              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-muted"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher : publication, invités…"
+              aria-label="Rechercher dans l'aide"
+              className={`${v3Input} pr-12 pl-11 font-medium [&::-webkit-search-cancel-button]:hidden`}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Effacer la recherche"
+                className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-pilule text-v3-muted"
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
 
-      <SectionLabel>Questions fréquentes</SectionLabel>
-      <div className="relative">
-        <Search
-          size={19}
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-v3-muted"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher : publication, invités…"
-          aria-label="Rechercher dans l'aide"
-          className={`${v3Input} pr-12 pl-11 font-medium [&::-webkit-search-cancel-button]:hidden`}
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            aria-label="Effacer la recherche"
-            className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-pilule text-v3-muted"
-          >
-            <X size={18} />
-          </button>
-        )}
-      </div>
+          <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+            <Chip active={activeCategory === null} onClick={() => setActiveCategory(null)}>
+              Tout
+            </Chip>
+            {CATEGORIES.map((cat) => (
+              <Chip
+                key={cat.key}
+                active={activeCategory === cat.key}
+                onClick={() => setActiveCategory((p) => (p === cat.key ? null : cat.key))}
+              >
+                <cat.Icon size={15} strokeWidth={2} />
+                {cat.label}
+              </Chip>
+            ))}
+          </div>
 
-      <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-        <Chip active={activeCategory === null} onClick={() => setActiveCategory(null)}>
-          Tout
-        </Chip>
-        {CATEGORIES.map((cat) => (
-          <Chip
-            key={cat.key}
-            active={activeCategory === cat.key}
-            onClick={() => setActiveCategory((p) => (p === cat.key ? null : cat.key))}
-          >
-            <cat.Icon size={15} strokeWidth={2} />
-            {cat.label}
-          </Chip>
-        ))}
-      </div>
+          {normalizedQuery && (
+            <p className="mt-3 px-1 text-[13.5px] text-v3-muted" role="status">
+              {totalFaqs} résultat{totalFaqs > 1 ? "s" : ""} pour « {query.trim()} »
+            </p>
+          )}
 
-      {normalizedQuery && (
-        <p className="mt-3 px-1 text-[13.5px] text-v3-muted" role="status">
-          {totalFaqs} résultat{totalFaqs > 1 ? "s" : ""} pour « {query.trim()} »
-        </p>
-      )}
-
-      <div className="mt-4 flex flex-col gap-3">
-        {filteredCategories.length === 0 ? (
-          <EmptyState
-            icon={<HelpCircle size={26} strokeWidth={1.7} />}
-            title="Aucune réponse trouvée"
-            text="Reformulez votre recherche, ou posez directement votre question sur WhatsApp."
-          />
-        ) : (
-          filteredCategories.map((cat) => (
-            <section
-              key={cat.key}
-              className="overflow-hidden rounded-[22px] border border-v3-border bg-white"
-            >
-              <div className="flex items-center gap-3 px-4 pt-4 pb-1">
-                <span className="grid size-9 place-items-center rounded-[12px] bg-v3-bg">
-                  <cat.Icon size={17} strokeWidth={1.8} />
-                </span>
-                <h2 className="text-[15px] font-bold">{cat.label}</h2>
-              </div>
-              <div className="[&>*+*]:border-t [&>*+*]:border-v3-border">
-                {cat.faqs.map((faq) => (
-                  <details key={faq.q} className="group" open={!!normalizedQuery && totalFaqs <= 3}>
-                    <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[15px] leading-[1.35] font-semibold [&::-webkit-details-marker]:hidden">
-                      <span className="flex-1">{faq.q}</span>
-                      <ChevronDown
-                        size={18}
-                        className="shrink-0 text-v3-muted transition-transform duration-200 group-open:rotate-180"
-                      />
-                    </summary>
-                    <p className="px-4 pb-4 text-[14.5px] leading-[1.55] text-v3-muted">{faq.a}</p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          ))
-        )}
-      </div>
-
-      <SectionLabel>Toujours bloqué ?</SectionLabel>
-      <Card>
-        <Row
-          icon={<MessageCircle size={18} strokeWidth={1.8} />}
-          label="Écrire au support"
-          hint="Par message, réponse sous 24 h ouvrées"
-          to="/app/support"
-        />
-      </Card>
+          <div className="mt-4 flex flex-col gap-3">
+            {filteredCategories.length === 0 ? (
+              <EmptyState
+                icon={<HelpCircle size={26} strokeWidth={1.7} />}
+                title="Aucune réponse trouvée"
+                text="Reformulez votre recherche, ou posez directement votre question sur WhatsApp."
+              />
+            ) : (
+              filteredCategories.map((cat) => (
+                <section
+                  key={cat.key}
+                  className="overflow-hidden rounded-[22px] border border-v3-border bg-white"
+                >
+                  <div className="flex items-center gap-3 px-4 pt-4 pb-1">
+                    <span className="grid size-9 place-items-center rounded-[12px] bg-v3-bg">
+                      <cat.Icon size={17} strokeWidth={1.8} />
+                    </span>
+                    <h2 className="text-[15px] font-bold">{cat.label}</h2>
+                  </div>
+                  <div className="[&>*+*]:border-t [&>*+*]:border-v3-border">
+                    {cat.faqs.map((faq) => (
+                      <details
+                        key={faq.q}
+                        className="group"
+                        open={!!normalizedQuery && totalFaqs <= 3}
+                      >
+                        <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[15px] leading-[1.35] font-semibold [&::-webkit-details-marker]:hidden">
+                          <span className="flex-1">{faq.q}</span>
+                          <ChevronDown
+                            size={18}
+                            className="shrink-0 text-v3-muted transition-transform duration-200 group-open:rotate-180"
+                          />
+                        </summary>
+                        <p className="px-4 pb-4 text-[14.5px] leading-[1.55] text-v3-muted">
+                          {faq.a}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
+        </SplitMain>
+        <SideBottom>
+          <SectionLabel>Toujours bloqué ?</SectionLabel>
+          <Card>
+            <Row
+              icon={<MessageCircle size={18} strokeWidth={1.8} />}
+              label="Écrire au support"
+              hint="Par message, réponse sous 24 h ouvrées"
+              to="/app/support"
+            />
+          </Card>
+        </SideBottom>
+      </Split>
     </AccountPage>
   );
 }

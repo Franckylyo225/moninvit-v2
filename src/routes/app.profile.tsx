@@ -21,8 +21,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnProfile, saveOwnProfile } from "@/lib/dashboard.functions";
 import { PasswordChecklist, validatePassword } from "@/components/auth/password-strength";
+import { AccountPage, SideTop, Split, SplitMain } from "@/components/app/account-page";
 import {
-  AccountPage,
   Badge,
   Card,
   Field,
@@ -135,110 +135,122 @@ function ProfilePage() {
 
   return (
     <AccountPage title="Mon profil">
-      {/* Identité */}
-      <section className="mt-5 flex items-center gap-4 rounded-[22px] border border-v3-border bg-white p-4">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-pilule bg-v3-ink">
-          {googleAvatar && !avatarBroken ? (
-            <img
-              src={googleAvatar}
-              alt=""
-              referrerPolicy="no-referrer"
-              className="size-full object-cover"
-              onError={() => setAvatarBroken(true)}
-            />
-          ) : (
-            <span className="text-[24px] font-bold text-white">{initial}</span>
-          )}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <b className="truncate text-[20px] leading-[26px]">{firstName || "Mon compte"}</b>
-          <span className="truncate text-[14px] text-v3-muted">{user?.email}</span>
-          {memberSince && (
-            <span className="mt-0.5 text-[12.5px] text-v3-muted-light">
-              Membre depuis {memberSince}
+      <Split>
+        <SplitMain>
+          {/* Identité */}
+          <section className="mt-5 flex items-center gap-4 rounded-[22px] border border-v3-border bg-white p-4">
+            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-pilule bg-v3-ink">
+              {googleAvatar && !avatarBroken ? (
+                <img
+                  src={googleAvatar}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="size-full object-cover"
+                  onError={() => setAvatarBroken(true)}
+                />
+              ) : (
+                <span className="text-[24px] font-bold text-white">{initial}</span>
+              )}
             </span>
-          )}
-        </span>
-      </section>
+            <span className="flex min-w-0 flex-col">
+              <b className="truncate text-[20px] leading-[26px]">{firstName || "Mon compte"}</b>
+              <span className="truncate text-[14px] text-v3-muted">{user?.email}</span>
+              {memberSince && (
+                <span className="mt-0.5 text-[12.5px] text-v3-muted-light">
+                  Membre depuis {memberSince}
+                </span>
+              )}
+            </span>
+          </section>
 
-      <SectionLabel>Informations personnelles</SectionLabel>
-      <Card>
-        <Row
-          icon={<UserIcon size={18} strokeWidth={1.8} />}
-          label="Prénom affiché"
-          value={firstName || "Ajouter"}
-          onClick={() => setOpenSheet("firstName")}
-        />
-        <Row
-          icon={<Mail size={18} strokeWidth={1.8} />}
-          label="E-mail"
-          value={user?.email ?? "Non renseigné"}
-          badge={isGoogle ? <Badge>Google</Badge> : undefined}
-          onClick={isGoogle ? undefined : () => setOpenSheet("email")}
-        />
-        <Row
-          icon={<Phone size={18} strokeWidth={1.8} />}
-          label="Téléphone WhatsApp"
-          value="Bientôt disponible"
-          onClick={() => setOpenSheet("phone")}
-        />
-      </Card>
-
-      {!isGoogle && (
-        <>
-          <SectionLabel>Sécurité</SectionLabel>
+          <SectionLabel>Informations personnelles</SectionLabel>
           <Card>
             <Row
-              icon={<Lock size={18} strokeWidth={1.8} />}
-              label="Mot de passe"
-              hint="Changez-le à tout moment"
-              onClick={() => setOpenSheet("password")}
+              icon={<UserIcon size={18} strokeWidth={1.8} />}
+              label="Prénom affiché"
+              value={firstName || "Ajouter"}
+              onClick={() => setOpenSheet("firstName")}
+            />
+            <Row
+              icon={<Mail size={18} strokeWidth={1.8} />}
+              label="E-mail"
+              value={user?.email ?? "Non renseigné"}
+              badge={isGoogle ? <Badge>Google</Badge> : undefined}
+              onClick={isGoogle ? undefined : () => setOpenSheet("email")}
+            />
+            <Row
+              icon={<Phone size={18} strokeWidth={1.8} />}
+              label="Téléphone WhatsApp"
+              value="Bientôt disponible"
+              onClick={() => setOpenSheet("phone")}
             />
           </Card>
-        </>
-      )}
+        </SplitMain>
+        <SideTop>
+          {!isGoogle && (
+            <>
+              <SectionLabel>Sécurité</SectionLabel>
+              <Card>
+                <Row
+                  icon={<Lock size={18} strokeWidth={1.8} />}
+                  label="Mot de passe"
+                  hint="Changez-le à tout moment"
+                  onClick={() => setOpenSheet("password")}
+                />
+              </Card>
+            </>
+          )}
 
-      <SectionLabel>Mon espace</SectionLabel>
-      <Card>
-        <Row icon={<CalendarDays size={18} strokeWidth={1.8} />} label="Mes événements" to="/app" />
-        <Row
-          icon={<CreditCard size={18} strokeWidth={1.8} />}
-          label="Facturation et reçus"
-          to="/app/facturation"
-        />
-        <Row
-          icon={<Bell size={18} strokeWidth={1.8} />}
-          label="Notifications"
-          to="/app/notifications-prefs"
-        />
-        <Row
-          icon={<HelpCircle size={18} strokeWidth={1.8} />}
-          label="Aide et support"
-          to="/app/help"
-        />
-        <Row
-          icon={<Download size={18} strokeWidth={1.8} />}
-          label="Installer l'application"
-          to="/app/installer"
-        />
-      </Card>
+          {/* Sur ordinateur, le menu de gauche y mène déjà. */}
+          <div className="lg:hidden">
+            <SectionLabel>Mon espace</SectionLabel>
+            <Card>
+              <Row
+                icon={<CalendarDays size={18} strokeWidth={1.8} />}
+                label="Mes événements"
+                to="/app"
+              />
+              <Row
+                icon={<CreditCard size={18} strokeWidth={1.8} />}
+                label="Facturation et reçus"
+                to="/app/facturation"
+              />
+              <Row
+                icon={<Bell size={18} strokeWidth={1.8} />}
+                label="Notifications"
+                to="/app/notifications-prefs"
+              />
+              <Row
+                icon={<HelpCircle size={18} strokeWidth={1.8} />}
+                label="Aide et support"
+                to="/app/help"
+              />
+              <Row
+                icon={<Download size={18} strokeWidth={1.8} />}
+                label="Installer l'application"
+                to="/app/installer"
+              />
+            </Card>
+          </div>
 
-      <SectionLabel>Compte</SectionLabel>
-      <Card>
-        <Row
-          icon={<LogOut size={18} strokeWidth={1.8} />}
-          label="Se déconnecter"
-          onClick={() => setOpenSheet("logout")}
-        />
-        <Row
-          icon={<Trash2 size={18} strokeWidth={1.8} />}
-          label="Supprimer mon compte"
-          danger
-          onClick={() => setOpenSheet("delete")}
-        />
-      </Card>
+          <SectionLabel className={isGoogle ? "lg:mt-0" : undefined}>Compte</SectionLabel>
+          <Card>
+            <Row
+              icon={<LogOut size={18} strokeWidth={1.8} />}
+              label="Se déconnecter"
+              onClick={() => setOpenSheet("logout")}
+            />
+            <Row
+              icon={<Trash2 size={18} strokeWidth={1.8} />}
+              label="Supprimer mon compte"
+              danger
+              onClick={() => setOpenSheet("delete")}
+            />
+          </Card>
 
-      <p className="mt-8 text-center text-[12px] text-v3-muted-light">MonInvit 2.0</p>
+          <p className="mt-8 text-center text-[12px] text-v3-muted-light lg:mt-5">MonInvit 2.0</p>
+        </SideTop>
+      </Split>
 
       {openSheet === "firstName" && (
         <FirstNameSheet

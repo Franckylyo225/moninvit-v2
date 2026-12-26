@@ -2,7 +2,8 @@ import { eventName, pageFamily } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Download, Loader2, Receipt } from "lucide-react";
-import { AccountPage, Badge, EmptyState, SectionLabel } from "@/components/app/account-ui";
+import { AccountPage, SideTop, SideBottom, Split, SplitMain } from "@/components/app/account-page";
+import { Badge, EmptyState, SectionLabel } from "@/components/app/account-ui";
 import { supabase } from "@/integrations/supabase/client";
 import { getOwnBilling } from "@/lib/dashboard.functions";
 import type { InvoiceLine } from "@/lib/invoice-pdf";
@@ -122,53 +123,64 @@ function FacturationPage() {
       title="Facturation et reçus"
       subtitle="Vos paiements et leurs factures, à télécharger à tout moment."
     >
-      <section className="mt-5 rounded-[26px] bg-v3-ink p-5 text-white">
-        <p className="text-[12px] font-bold tracking-wider text-white/60 uppercase">Total réglé</p>
-        <p className="mt-1 text-[34px] leading-[40px] font-bold tracking-tight tabular-nums">
-          {rows ? formatXOF(total) : "…"}
-        </p>
-        <p className="mt-1 text-[13.5px] text-white/70">
-          {rows
-            ? `${rows.length} événement${rows.length > 1 ? "s" : ""} publié${rows.length > 1 ? "s" : ""}`
-            : "Chargement…"}
-        </p>
-      </section>
+      <Split>
+        <SideTop>
+          <section className="mt-5 rounded-[26px] bg-v3-ink p-5 text-white">
+            <p className="text-[12px] font-bold tracking-wider text-white/60 uppercase">
+              Total réglé
+            </p>
+            <p className="mt-1 text-[34px] leading-[40px] font-bold tracking-tight tabular-nums">
+              {rows ? formatXOF(total) : "…"}
+            </p>
+            <p className="mt-1 text-[13.5px] text-white/70">
+              {rows
+                ? `${rows.length} événement${rows.length > 1 ? "s" : ""} publié${rows.length > 1 ? "s" : ""}`
+                : "Chargement…"}
+            </p>
+          </section>
+        </SideTop>
+        <SplitMain>
+          {rows === null && (
+            <div className="mt-6 flex flex-col gap-3" aria-busy="true">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-[128px] animate-pulse rounded-[22px] bg-white" />
+              ))}
+            </div>
+          )}
 
-      {rows === null && (
-        <div className="mt-6 flex flex-col gap-3" aria-busy="true">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-[128px] animate-pulse rounded-[22px] bg-white" />
-          ))}
-        </div>
-      )}
+          {rows !== null && rows.length === 0 && (
+            <div className="mt-6">
+              <EmptyState
+                icon={<Receipt size={26} strokeWidth={1.7} />}
+                title="Aucun paiement pour l'instant"
+                text="Vos factures apparaîtront ici dès la publication d'un événement."
+              />
+            </div>
+          )}
 
-      {rows !== null && rows.length === 0 && (
-        <div className="mt-6">
-          <EmptyState
-            icon={<Receipt size={26} strokeWidth={1.7} />}
-            title="Aucun paiement pour l'instant"
-            text="Vos factures apparaîtront ici dès la publication d'un événement."
-          />
-        </div>
-      )}
-
-      {rows !== null && rows.length > 0 && (
-        <>
-          <SectionLabel>Historique</SectionLabel>
-          <ul className="flex flex-col gap-3">
-            {rows.map((r) => (
-              <InvoiceCard key={r.id} row={r} email={email} />
-            ))}
-          </ul>
-        </>
-      )}
-
-      <p className="mt-8 text-center text-[13.5px] leading-[1.5] text-v3-muted">
-        Besoin d'une facture au nom de votre société ?{" "}
-        <Link to="/app/support" className="font-bold text-v3-ink underline underline-offset-[3px]">
-          Écrivez au support
-        </Link>
-      </p>
+          {rows !== null && rows.length > 0 && (
+            <>
+              <SectionLabel>Historique</SectionLabel>
+              <ul className="flex flex-col gap-3">
+                {rows.map((r) => (
+                  <InvoiceCard key={r.id} row={r} email={email} />
+                ))}
+              </ul>
+            </>
+          )}
+        </SplitMain>
+        <SideBottom>
+          <p className="mt-8 text-center text-[13.5px] leading-[1.5] text-v3-muted lg:mt-4 lg:rounded-[22px] lg:border lg:border-v3-border lg:bg-white lg:p-4 lg:text-left">
+            Besoin d'une facture au nom de votre société ?{" "}
+            <Link
+              to="/app/support"
+              className="font-bold text-v3-ink underline underline-offset-[3px]"
+            >
+              Écrivez au support
+            </Link>
+          </p>
+        </SideBottom>
+      </Split>
     </AccountPage>
   );
 }

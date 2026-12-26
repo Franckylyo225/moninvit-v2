@@ -30,14 +30,14 @@ export function hasSidebar(
 
 /**
  * Largeur du contenu sur ordinateur. Les pages de travail occupent l'écran, avec
- * leur colonne de droite ; l'offre et la confirmation gardent leur colonne,
- * faite pour être lue d'un trait.
+ * leur colonne de droite ; la confirmation de publication garde la sienne, faite
+ * pour être lue d'un trait.
  */
 export function mainWidth(pathname: string): string {
   const section = eventSection(pathname) || "accueil";
   // Ma page et son éditeur placent eux-mêmes l'aperçu et les réglages.
   if (section === "page") return "lg:max-w-none";
-  if (section === "offre" || section === "en-ligne") return "";
+  if (section === "en-ligne") return "";
   if (pathname.includes("/plan-de-table/accueil")) return "";
   if (pathname.includes("/plan-de-table/impressions")) return "lg:max-w-3xl lg:pt-4";
   return "lg:max-w-[1240px]";

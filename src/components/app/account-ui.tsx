@@ -61,46 +61,6 @@ export function BackButton({
   );
 }
 
-export function AccountPage({
-  title,
-  subtitle,
-  aside,
-  fallback,
-  onBack,
-  children,
-}: {
-  title: string;
-  subtitle?: ReactNode;
-  aside?: ReactNode;
-  fallback?: string;
-  /** Remplace le retour arrière (ex. : revenir à une liste dans la même page). */
-  onBack?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="v3-app min-h-dvh bg-v3-bg font-site text-v3-ink">
-      <header
-        className="sticky top-0 z-30 bg-v3-bg/95 backdrop-blur"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="mx-auto flex h-16 max-w-xl items-center gap-3 px-5">
-          <BackButton fallback={fallback} onBack={onBack} />
-          <span className="flex-1" />
-          {aside}
-        </div>
-      </header>
-      <main
-        className="mx-auto w-full max-w-xl px-5"
-        style={{ paddingBottom: "max(40px, env(safe-area-inset-bottom))" }}
-      >
-        <h1 className="mt-1 text-[28px] leading-[34px] font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-[15px] leading-[1.45] text-v3-muted">{subtitle}</p>}
-        {children}
-      </main>
-    </div>
-  );
-}
-
 export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p

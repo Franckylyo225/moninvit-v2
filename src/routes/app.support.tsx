@@ -5,8 +5,8 @@ import { markOwnNotificationsReadFn } from "@/lib/dashboard.functions";
 import { toast } from "sonner";
 import { Loader2, MessageCircle, Plus, Send } from "lucide-react";
 import { whatsappSupportUrl } from "@/lib/support-contact";
+import { AccountPage, SideTop, Split, SplitMain } from "@/components/app/account-page";
 import {
-  AccountPage,
   EmptyState,
   Field,
   SectionLabel,
@@ -183,7 +183,7 @@ function SupportPage() {
         subtitle={`${STATUS_LABEL[selected.status] ?? selected.status} · ${categoryLabel(selected.category)}`}
         onBack={() => setSelectedId(null)}
       >
-        <div className="mt-5 flex flex-col gap-2.5 pb-40">
+        <div className="mt-5 flex flex-col gap-2.5 pb-40 lg:max-w-3xl lg:pb-6">
           {msgLoading ? (
             <div className="flex items-center gap-2 py-6 text-[14px] text-v3-muted" role="status">
               <Loader2 size={16} className="animate-spin" />
@@ -220,7 +220,7 @@ function SupportPage() {
         {selected.status !== "closed" ? (
           <form
             onSubmit={submitReply}
-            className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-xl items-end gap-2 border-t border-v3-border bg-v3-bg/95 px-5 pt-3 backdrop-blur"
+            className="fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-xl items-end gap-2 border-t border-v3-border bg-v3-bg/95 px-5 pt-3 backdrop-blur lg:sticky lg:mx-0 lg:max-w-3xl lg:px-0"
             style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
           >
             <textarea
@@ -242,7 +242,7 @@ function SupportPage() {
             </button>
           </form>
         ) : (
-          <p className="mt-2 text-center text-[13.5px] text-v3-muted">
+          <p className="mt-2 text-center text-[13.5px] text-v3-muted lg:max-w-3xl">
             Cette conversation est fermée. Écrivez un nouveau message si besoin.
           </p>
         )}
@@ -255,59 +255,64 @@ function SupportPage() {
       title="Contacter le support"
       subtitle="Notre équipe vous répond en général sous 24 h ouvrées."
     >
-      <div className="mt-5 flex flex-col gap-3">
-        <WhatsAppCard
-          href={whatsappSupportUrl(userEmail)}
-          title="Discuter sur WhatsApp"
-          text="Une question urgente ? Écrivez-nous directement."
-        />
-        <button type="button" onClick={() => setShowNew(true)} className={primaryButton}>
-          <Plus size={18} strokeWidth={2.2} />
-          Écrire un message
-        </button>
-      </div>
-
-      <SectionLabel>Mes messages</SectionLabel>
-      {loading ? (
-        <div className="flex flex-col gap-2.5" aria-busy="true">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-[76px] animate-pulse rounded-[22px] bg-white" />
-          ))}
-        </div>
-      ) : tickets.length === 0 ? (
-        <EmptyState
-          icon={<MessageCircle size={26} strokeWidth={1.7} />}
-          title="Aucun message pour l'instant"
-          text="Vos échanges avec l'équipe MonInvit apparaîtront ici."
-        />
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {tickets.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => openTicket(t.id)}
-                className="flex w-full items-center gap-3 rounded-[22px] border border-v3-border bg-white p-4 text-left transition active:scale-[0.99]"
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <b className="line-clamp-1 text-[15.5px]">{t.subject}</b>
-                  <span className="text-[13px] text-v3-muted">
-                    Dernier message : {fmt(t.last_message_at)}
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex h-[24px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold",
-                    STATUS_COLOR[t.status] ?? "bg-v3-bg text-v3-muted",
-                  )}
-                >
-                  {STATUS_LABEL[t.status] ?? t.status}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Split>
+        <SideTop>
+          <div className="mt-5 flex flex-col gap-3">
+            <WhatsAppCard
+              href={whatsappSupportUrl(userEmail)}
+              title="Discuter sur WhatsApp"
+              text="Une question urgente ? Écrivez-nous directement."
+            />
+            <button type="button" onClick={() => setShowNew(true)} className={primaryButton}>
+              <Plus size={18} strokeWidth={2.2} />
+              Écrire un message
+            </button>
+          </div>
+        </SideTop>
+        <SplitMain>
+          <SectionLabel>Mes messages</SectionLabel>
+          {loading ? (
+            <div className="flex flex-col gap-2.5" aria-busy="true">
+              {[0, 1].map((i) => (
+                <div key={i} className="h-[76px] animate-pulse rounded-[22px] bg-white" />
+              ))}
+            </div>
+          ) : tickets.length === 0 ? (
+            <EmptyState
+              icon={<MessageCircle size={26} strokeWidth={1.7} />}
+              title="Aucun message pour l'instant"
+              text="Vos échanges avec l'équipe MonInvit apparaîtront ici."
+            />
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {tickets.map((t) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() => openTicket(t.id)}
+                    className="flex w-full items-center gap-3 rounded-[22px] border border-v3-border bg-white p-4 text-left transition active:scale-[0.99]"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <b className="line-clamp-1 text-[15.5px]">{t.subject}</b>
+                      <span className="text-[13px] text-v3-muted">
+                        Dernier message : {fmt(t.last_message_at)}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex h-[24px] shrink-0 items-center rounded-pilule px-2.5 text-[12px] font-bold",
+                        STATUS_COLOR[t.status] ?? "bg-v3-bg text-v3-muted",
+                      )}
+                    >
+                      {STATUS_LABEL[t.status] ?? t.status}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SplitMain>
+      </Split>
 
       {showNew && (
         <Sheet

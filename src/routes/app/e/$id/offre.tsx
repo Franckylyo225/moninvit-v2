@@ -26,7 +26,9 @@ import {
   startOfferCheckout,
 } from "@/lib/offers.functions";
 import { safeReturnTo, tierRank, type OfferTier } from "@/lib/offers";
+import { Columns } from "@/components/app/desktop-columns";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
+import { useIsDesktop } from "@/hooks/use-desktop";
 
 interface OffreSearch {
   /** L'offre à présélectionner. */
@@ -73,6 +75,7 @@ function OffrePage() {
   const search = Route.useSearch();
   const { reload } = useEditorEvent();
   const router = useRouter();
+  const desktop = useIsDesktop();
   const queryClient = useQueryClient();
   const { data: o, isPending, error: loadError } = useQuery(offerQuery(id));
 
@@ -192,7 +195,7 @@ function OffrePage() {
   if (isPending) return <OffreSkeleton />;
   if (!o) {
     return (
-      <div className="px-5 pt-2">
+      <div className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
         <Header onBack={() => router.history.push(back)} title="Offre" />
         <p role="alert" className="mt-6 text-[15px] text-v3-muted">
           {loadError instanceof Error ? loadError.message : "Impossible de charger l'offre."}
@@ -229,32 +232,35 @@ function OffrePage() {
     return (
       <Page>
         <Header onBack={goBack} title="Votre formule" />
-        <StatusCard
-          label="Formule actuelle : Premium"
-          detail={
-            o.isPublished
-              ? `En ligne jusqu'au ${longDate(o.onlineUntil)}`
-              : "Tout est débloqué. Publiez quand vous êtes prêts."
-          }
-          pill="Premium acquis"
-        />
-        {publishNow && <div className="mt-5">{slugField}</div>}
-        {note}
-        <Dock>
-          {publishNow ? (
-            <PrimaryButton busy={busy === "action"} onClick={() => act("premium")}>
-              Publier ma page
-            </PrimaryButton>
-          ) : (
-            <button
-              type="button"
-              onClick={goBack}
-              className="flex h-[54px] w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white"
-            >
-              Retour
-            </button>
-          )}
-        </Dock>
+        <div className="contents lg:mt-3 lg:block lg:max-w-3xl">
+          <StatusCard
+            label="Formule actuelle : Premium"
+            detail={
+              o.isPublished
+                ? `En ligne jusqu'au ${longDate(o.onlineUntil)}`
+                : "Tout est débloqué. Publiez quand vous êtes prêts."
+            }
+            pill="Premium acquis"
+          />
+          {desktop && <Included rows={featureRows(o.family, o.durations)} />}
+          {publishNow && <div className="mt-5">{slugField}</div>}
+          {note}
+          <Dock plain>
+            {publishNow ? (
+              <PrimaryButton busy={busy === "action"} onClick={() => act("premium")}>
+                Publier ma page
+              </PrimaryButton>
+            ) : (
+              <button
+                type="button"
+                onClick={goBack}
+                className="flex h-[54px] w-full items-center justify-center rounded-pilule bg-v3-ink text-[16px] font-bold text-white lg:hidden"
+              >
+                Retour
+              </button>
+            )}
+          </Dock>
+        </div>
       </Page>
     );
   }
@@ -266,60 +272,8 @@ function OffrePage() {
     const bd = o.upgradeBreakdown;
     const publishStandard = publishing("standard");
     const rows = featureRows(o.family, o.durations);
-    return (
-      <Page>
-        <Header onBack={goBack} title="Changer de formule" />
-        <StatusCard
-          label="Formule actuelle : Standard"
-          detail={
-            o.isPublished ? `En ligne jusqu'au ${longDate(o.onlineUntil)}` : "Pas encore publiée"
-          }
-          pill="Standard acquis"
-        />
-
-        <div className="mt-3 text-center">
-          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
-            <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
-            Premium
-          </span>
-        </div>
-        <h2 className="mt-2 text-center text-[24px] leading-[1.15] font-bold tracking-tight">
-          Tout débloquer pour
-          <br />
-          votre événement
-        </h2>
-
-        <ul className="mt-3 rounded-[24px] border border-v3-border bg-white px-4 py-1 [&>*+*]:border-t [&>*+*]:border-[#F1ECE8]">
-          {rows.map((r) => (
-            <li key={r.title} className="flex items-center gap-3 py-2">
-              <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[#FDE8EE] text-framboise-500">
-                <r.icon size={18} strokeWidth={1.8} aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <b className="block text-[14.5px] leading-tight">{r.title}</b>
-                <span className="text-[12.5px] text-v3-muted">{r.sub}</span>
-              </span>
-              <Check
-                size={16}
-                strokeWidth={2.6}
-                className="shrink-0 text-framboise-500"
-                aria-label="inclus"
-              />
-            </li>
-          ))}
-        </ul>
-
-        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-[#4A423E]">
-          <ShieldCheck
-            size={15}
-            strokeWidth={2}
-            className="shrink-0 text-[#1F8A55]"
-            aria-hidden="true"
-          />
-          Votre page, votre lien et vos réponses sont conservés.
-        </p>
-
-        {!o.isPublished && <div className="mt-5">{slugField}</div>}
+    const notes = (
+      <>
         {closed && (
           <Note>
             Le paiement en ligne ouvre bientôt. Votre page reste enregistrée : vous pourrez passer
@@ -333,38 +287,91 @@ function OffrePage() {
           </Note>
         )}
         {note}
+      </>
+    );
+    const dock = (
+      <Dock>
+        {bd && (
+          <>
+            <DockRow label="Premium" value={formatPrice(bd.premium) ?? ""} />
+            <DockRow
+              label="Standard déjà acquis"
+              value={`− ${formatPrice(bd.standardAcquired) ?? ""}`}
+            />
+          </>
+        )}
+        <div className="mt-2 mb-3 flex items-baseline justify-between border-t border-dashed border-v3-border-soft pt-2 lg:mt-3 lg:mb-5 lg:border-solid lg:border-white/15 lg:pt-4">
+          <span className="font-bold">À payer</span>
+          <b className="text-[24px] tracking-tight">{formatPrice(price) ?? "—"}</b>
+        </div>
+        <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act("premium")}>
+          {closed ? "Paiement bientôt disponible" : "Passer à Premium"}
+        </PrimaryButton>
+        {publishStandard && (
+          <button
+            type="button"
+            onClick={() => act("standard")}
+            disabled={busy !== null}
+            className="mt-2 flex h-11 w-full items-center justify-center text-[14px] font-bold underline underline-offset-4 disabled:opacity-50"
+          >
+            Publier en Standard
+          </button>
+        )}
+        {o.paymentsEnabled && (
+          <SecureLine text="Activation immédiate · paiement sécurisé par Paystack" />
+        )}
+      </Dock>
+    );
+    return (
+      <Page>
+        <Header onBack={goBack} title="Changer de formule" />
+        <Columns
+          desktop={desktop}
+          label="Récapitulatif"
+          aside={
+            <div>
+              {dock}
+              {notes}
+            </div>
+          }
+          className="lg:mt-3"
+        >
+          <StatusCard
+            label="Formule actuelle : Standard"
+            detail={
+              o.isPublished ? `En ligne jusqu'au ${longDate(o.onlineUntil)}` : "Pas encore publiée"
+            }
+            pill="Standard acquis"
+          />
 
-        <Dock>
-          {bd && (
-            <>
-              <DockRow label="Premium" value={formatPrice(bd.premium) ?? ""} />
-              <DockRow
-                label="Standard déjà acquis"
-                value={`− ${formatPrice(bd.standardAcquired) ?? ""}`}
-              />
-            </>
-          )}
-          <div className="mt-2 mb-3 flex items-baseline justify-between border-t border-dashed border-v3-border-soft pt-2">
-            <span className="font-bold">À payer</span>
-            <b className="text-[24px] tracking-tight">{formatPrice(price) ?? "—"}</b>
+          <div className="mt-3 text-center lg:mt-6 lg:text-left">
+            <span className="inline-flex h-[26px] items-center gap-1.5 rounded-pilule bg-v3-ink px-2.5 text-[12px] font-bold text-v3-gold">
+              <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+              Premium
+            </span>
           </div>
-          <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act("premium")}>
-            {closed ? "Paiement bientôt disponible" : "Passer à Premium"}
-          </PrimaryButton>
-          {publishStandard && (
-            <button
-              type="button"
-              onClick={() => act("standard")}
-              disabled={busy !== null}
-              className="mt-2 flex h-11 w-full items-center justify-center text-[14px] font-bold underline underline-offset-4 disabled:opacity-50"
-            >
-              Publier en Standard
-            </button>
-          )}
-          {o.paymentsEnabled && (
-            <SecureLine text="Activation immédiate · paiement sécurisé par Paystack" />
-          )}
-        </Dock>
+          <h2 className="mt-2 text-center text-[24px] leading-[1.15] font-bold tracking-tight lg:text-left">
+            Tout débloquer pour
+            <br className="lg:hidden" /> votre événement
+          </h2>
+
+          <Included rows={rows} />
+
+          <p className="mt-3 flex items-center gap-2 text-[12.5px] text-[#4A423E]">
+            <ShieldCheck
+              size={15}
+              strokeWidth={2}
+              className="shrink-0 text-[#1F8A55]"
+              aria-hidden="true"
+            />
+            Votre page, votre lien et vos réponses sont conservés.
+          </p>
+
+          {!o.isPublished && <div className="mt-5">{slugField}</div>}
+          {!desktop && notes}
+
+          {!desktop && dock}
+        </Columns>
       </Page>
     );
   }
@@ -381,134 +388,123 @@ function OffrePage() {
   if (price === 0) cta = wantsPublish ? "Activer et publier" : "Activer avec le code";
   else cta = wantsPublish ? "Payer et publier ma page" : `Payer ${formatPrice(price)}`;
 
-  return (
-    <Page>
-      <Header onBack={goBack} title={wantsPublish ? "Publier" : "Offre"} />
-      <h2 className="mt-1 text-center text-[26px] leading-[1.1] font-bold tracking-tight">
-        Choisissez votre offre
+  const table = (
+    <div className="mt-3.5 rounded-[24px] border border-v3-border bg-white px-3.5 pt-3.5 pb-1 lg:mt-4 lg:p-6">
+      <h2 className="mb-3 hidden text-[19px] font-bold tracking-tight lg:block">
+        Ce qui est inclus
       </h2>
-      <p className="mt-1 text-center text-[13px] text-v3-muted">
-        Paiement unique · votre lien ne change pas
-      </p>
-
-      <div className="mt-3.5 rounded-[24px] border border-v3-border bg-white px-3.5 pt-3.5 pb-1">
-        <table className="w-full border-collapse text-[13.5px]">
-          <thead>
-            <tr>
-              <th className="pb-2 text-left text-[12px] font-bold text-v3-muted">
-                Fonctionnalités
-              </th>
-              <th
-                className={`w-[84px] rounded-t-[12px] px-1 pt-2 pb-2 text-center text-[13px] ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}
-              >
-                Standard
-              </th>
-              <th
-                className={`w-[84px] rounded-t-[12px] px-1 pt-2 pb-2 text-center text-[13px] text-framboise-500 ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}
-              >
-                Premium
-              </th>
+      <table className="w-full border-collapse text-[13.5px] lg:text-[14.5px]">
+        <thead>
+          <tr>
+            <th className="pb-2 text-left text-[12px] font-bold text-v3-muted">Fonctionnalités</th>
+            <th
+              className={`w-[84px] rounded-t-[12px] lg:w-[88px] xl:w-[132px] px-1 pt-2 pb-2 text-center text-[13px] ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}
+            >
+              Standard
+            </th>
+            <th
+              className={`w-[84px] rounded-t-[12px] lg:w-[88px] xl:w-[132px] px-1 pt-2 pb-2 text-center text-[13px] text-framboise-500 ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}
+            >
+              Premium
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {compareRows(o.durations, stdDur).map((r) => (
+            <tr key={r.label} className="border-t border-[#F1ECE8]">
+              <td className="py-2.5 pr-2 leading-tight lg:py-3.5 lg:font-medium">{r.label}</td>
+              <td className={`text-center ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}>
+                <Cell value={r.standard} />
+              </td>
+              <td className={`text-center ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}>
+                <Cell value={r.premium} premium />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {compareRows(o.durations, stdDur).map((r) => (
-              <tr key={r.label} className="border-t border-[#F1ECE8]">
-                <td className="py-2.5 pr-2 leading-tight">{r.label}</td>
-                <td className={`text-center ${choice === "standard" ? "bg-[#F3EFEB]" : ""}`}>
-                  <Cell value={r.standard} />
-                </td>
-                <td className={`text-center ${choice === "premium" ? "bg-[#FFF1F4]" : ""}`}>
-                  <Cell value={r.premium} premium />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div role="radiogroup" aria-label="Offre" className="mt-3.5 grid grid-cols-2 gap-2.5">
-        <OfferTile
-          tier="premium"
-          selected={choice === "premium"}
-          onSelect={() => setPicked("premium")}
-          price={formatPrice(codeQuote ? codeQuote.premium : o.prices.premium)}
-          was={
-            codeQuote && codeQuote.premium !== o.prices.premium
-              ? formatPrice(o.prices.premium)
-              : null
-          }
-          sub={`En ligne ${o.durations.premiumMonthsOnline} mois`}
-          promo={o.promoLabels.premium}
-        />
-        <OfferTile
-          tier="standard"
-          selected={choice === "standard"}
-          onSelect={() => setPicked("standard")}
-          price={formatPrice(codeQuote ? codeQuote.standard : o.prices.standard)}
-          was={
-            codeQuote && codeQuote.standard !== o.prices.standard
-              ? formatPrice(o.prices.standard)
-              : null
-          }
-          sub={`En ligne ${stdDur} après l'événement`}
-          promo={o.promoLabels.standard}
-        />
-      </div>
-
-      {showPremiumLoss && (
-        <Note>
-          Votre page utilise des éléments Premium : {o.premiumItems.join(", ")}. En Standard, la
-          page en ligne ne les affichera pas. Vous pourrez passer en Premium plus tard.
-        </Note>
-      )}
-
-      {wantsPublish && <div className="mt-5">{slugField}</div>}
-
-      <div className="mt-5">
-        {!codeOpen ? (
-          <button
-            type="button"
-            onClick={() => setCodeOpen(true)}
-            className="flex h-11 items-center text-[14px] font-bold underline underline-offset-4"
-          >
-            J'ai un code
-          </button>
-        ) : (
-          <div>
-            <label htmlFor="code" className="text-[14px] font-bold">
-              Votre code
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                id="code"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value.toUpperCase());
-                  setCodeQuote(null);
-                }}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                className="h-[50px] min-w-0 flex-1 rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[16px] font-semibold tracking-wide outline-none focus:border-v3-ink"
-              />
-              <button
-                type="button"
-                onClick={applyCode}
-                disabled={busy !== null || !code.trim()}
-                className="flex h-[50px] items-center rounded-pilule border-[1.5px] border-v3-ink bg-white px-5 text-[14px] font-bold disabled:opacity-50"
-              >
-                {busy === "code" ? <Loader2 size={16} className="animate-spin" /> : "Appliquer"}
-              </button>
-            </div>
-            {codeQuote && (
-              <p className="mt-1.5 text-[12.5px] font-semibold text-[#1F8A55]">
-                Code {codeQuote.code} appliqué.
-              </p>
-            )}
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  const tiles = (
+    <div
+      role="radiogroup"
+      aria-label="Offre"
+      className="mt-3.5 grid grid-cols-2 gap-2.5 lg:mt-0 lg:gap-4"
+    >
+      <OfferTile
+        tier="premium"
+        selected={choice === "premium"}
+        onSelect={() => setPicked("premium")}
+        price={formatPrice(codeQuote ? codeQuote.premium : o.prices.premium)}
+        was={
+          codeQuote && codeQuote.premium !== o.prices.premium ? formatPrice(o.prices.premium) : null
+        }
+        sub={`En ligne ${o.durations.premiumMonthsOnline} mois`}
+        promo={o.promoLabels.premium}
+      />
+      <OfferTile
+        tier="standard"
+        selected={choice === "standard"}
+        onSelect={() => setPicked("standard")}
+        price={formatPrice(codeQuote ? codeQuote.standard : o.prices.standard)}
+        was={
+          codeQuote && codeQuote.standard !== o.prices.standard
+            ? formatPrice(o.prices.standard)
+            : null
+        }
+        sub={`En ligne ${stdDur} après l'événement`}
+        promo={o.promoLabels.standard}
+      />
+    </div>
+  );
+  const codeField = (
+    <div className="mt-5 lg:mt-4">
+      {!codeOpen ? (
+        <button
+          type="button"
+          onClick={() => setCodeOpen(true)}
+          className="flex h-11 items-center text-[14px] font-bold underline underline-offset-4"
+        >
+          J'ai un code
+        </button>
+      ) : (
+        <div>
+          <label htmlFor="code" className="text-[14px] font-bold">
+            Votre code
+          </label>
+          <div className="mt-2 flex gap-2">
+            <input
+              id="code"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase());
+                setCodeQuote(null);
+              }}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-[50px] min-w-0 flex-1 rounded-[16px] border-[1.5px] border-v3-border-soft bg-white px-4 text-[16px] font-semibold tracking-wide outline-none focus:border-v3-ink"
+            />
+            <button
+              type="button"
+              onClick={applyCode}
+              disabled={busy !== null || !code.trim()}
+              className="flex h-[50px] items-center rounded-pilule border-[1.5px] border-v3-ink bg-white px-5 text-[14px] font-bold disabled:opacity-50"
+            >
+              {busy === "code" ? <Loader2 size={16} className="animate-spin" /> : "Appliquer"}
+            </button>
           </div>
-        )}
-      </div>
-
+          {codeQuote && (
+            <p className="mt-1.5 text-[12.5px] font-semibold text-[#1F8A55]">
+              Code {codeQuote.code} appliqué.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+  const notes = (
+    <>
       {o.hasPendingPayment && o.paymentsEnabled && (
         <Note>
           Un paiement a déjà été commencé pour cet événement. S'il a abouti, l'offre s'activera
@@ -522,21 +518,81 @@ function OffrePage() {
         </Note>
       )}
       {note}
+    </>
+  );
+  const dock = (
+    <Dock>
+      {desktop && (
+        <>
+          <DockRow
+            label={`Offre ${choice === "premium" ? "Premium" : "Standard"}`}
+            value={formatPrice(o.prices[choice]) ?? "—"}
+          />
+          {codeQuote && price !== null && price < o.prices[choice] && (
+            <DockRow
+              label={`Code ${codeQuote.code}`}
+              value={`− ${formatPrice(o.prices[choice] - price)}`}
+            />
+          )}
+        </>
+      )}
+      <div className="mt-0.5 mb-2.5 flex items-baseline justify-between lg:mt-3 lg:mb-5 lg:border-t lg:border-white/15 lg:pt-4">
+        <span className="font-semibold text-v3-muted lg:text-white">
+          Total<span className="lg:hidden"> · {choice === "premium" ? "Premium" : "Standard"}</span>
+        </span>
+        <b className="text-[22px] tracking-tight lg:text-[28px]">{formatPrice(price) ?? "—"}</b>
+      </div>
+      <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act(choice)}>
+        {closed ? "Paiement bientôt disponible" : cta}
+      </PrimaryButton>
+      {o.paymentsEnabled && <SecureLine text="Paiement sécurisé par Paystack · reçu par e-mail" />}
+    </Dock>
+  );
 
-      <Dock>
-        <div className="mt-0.5 mb-2.5 flex items-baseline justify-between">
-          <span className="font-semibold text-v3-muted">
-            Total · {choice === "premium" ? "Premium" : "Standard"}
-          </span>
-          <b className="text-[22px] tracking-tight">{formatPrice(price) ?? "—"}</b>
-        </div>
-        <PrimaryButton busy={busy === "action"} disabled={closed} onClick={() => act(choice)}>
-          {closed ? "Paiement bientôt disponible" : cta}
-        </PrimaryButton>
-        {o.paymentsEnabled && (
-          <SecureLine text="Paiement sécurisé par Paystack · reçu par e-mail" />
+  return (
+    <Page>
+      <Header
+        onBack={goBack}
+        title={wantsPublish ? "Publier" : "Offre"}
+        long={wantsPublish ? "Publier ma page" : "Choisissez votre offre"}
+        sub="Paiement unique · votre lien ne change pas"
+      />
+      {!desktop && (
+        <>
+          <h2 className="mt-1 text-center text-[26px] leading-[1.1] font-bold tracking-tight">
+            Choisissez votre offre
+          </h2>
+          <p className="mt-1 text-center text-[13px] text-v3-muted">
+            Paiement unique · votre lien ne change pas
+          </p>
+        </>
+      )}
+      <Columns
+        desktop={desktop}
+        label="Récapitulatif"
+        aside={
+          <div>
+            {dock}
+            {codeField}
+            {notes}
+          </div>
+        }
+        className="lg:mt-5"
+      >
+        {!desktop && table}
+        {tiles}
+        {showPremiumLoss && (
+          <Note>
+            Votre page utilise des éléments Premium : {o.premiumItems.join(", ")}. En Standard, la
+            page en ligne ne les affichera pas. Vous pourrez passer en Premium plus tard.
+          </Note>
         )}
-      </Dock>
+        {wantsPublish && <div className="mt-5">{slugField}</div>}
+        {desktop && table}
+        {!desktop && codeField}
+        {!desktop && notes}
+        {!desktop && dock}
+      </Columns>
     </Page>
   );
 }
@@ -586,12 +642,61 @@ function featureRows(family: string, d: Durations) {
 
 /* ---------------------------------------------------------- composants --- */
 
-function Page({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-dvh flex-col px-5 pt-2">{children}</div>;
+/** Ce que Premium apporte, ligne par ligne. */
+function Included({ rows }: { rows: ReturnType<typeof featureRows> }) {
+  return (
+    <ul className="mt-3 rounded-[24px] border border-v3-border bg-white px-4 py-1 lg:mt-4 lg:px-6 lg:py-2 [&>*+*]:border-t [&>*+*]:border-[#F1ECE8]">
+      {rows.map((r) => (
+        <li key={r.title} className="flex items-center gap-3 py-2 lg:gap-4 lg:py-3.5">
+          <span className="grid size-[38px] shrink-0 place-items-center rounded-[12px] bg-[#FDE8EE] text-framboise-500">
+            <r.icon size={18} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[14.5px] leading-tight">{r.title}</b>
+            <span className="text-[12.5px] text-v3-muted">{r.sub}</span>
+          </span>
+          <Check
+            size={16}
+            strokeWidth={2.6}
+            className="shrink-0 text-framboise-500"
+            aria-label="inclus"
+          />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-/** Le pied de page : prix, action principale, mention de sécurité. */
-function Dock({ children }: { children: React.ReactNode }) {
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col px-5 pt-2 lg:block lg:min-h-0 lg:px-8 lg:pt-4 lg:pb-12 xl:px-10">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Prix, action principale, mention de sécurité : collés en bas de l'écran sur
+ * mobile, dans une carte de la colonne de droite sur ordinateur.
+ */
+function Dock({
+  children,
+  plain = false,
+}: {
+  children: React.ReactNode;
+  /** Sans prix à rappeler : le bouton seul, sur ordinateur. */
+  plain?: boolean;
+}) {
+  const desktop = useIsDesktop();
+  if (desktop && plain) return <div className="mt-6 max-w-sm">{children}</div>;
+  if (desktop) {
+    return (
+      <section className="rounded-[26px] bg-v3-ink p-6 text-white">
+        <h2 className="mb-4 text-[19px] font-bold tracking-tight">Récapitulatif</h2>
+        {children}
+      </section>
+    );
+  }
   return (
     <div className="mt-auto pt-6">
       <div className="sticky bottom-0 -mx-5 rounded-t-[28px] border-t border-v3-border bg-white px-5 pt-4 pb-[calc(22px+env(safe-area-inset-bottom))]">
@@ -603,7 +708,7 @@ function Dock({ children }: { children: React.ReactNode }) {
 
 function DockRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="mt-1 flex justify-between text-[13px] text-v3-muted first:mt-0">
+    <div className="mt-1 flex justify-between text-[13px] text-v3-muted first:mt-0 lg:mt-2 lg:text-[14px] lg:text-white/70">
       <span>{label}</span>
       <span>{value}</span>
     </div>
@@ -637,8 +742,13 @@ function PrimaryButton({
 
 function SecureLine({ text }: { text: string }) {
   return (
-    <p className="mt-2 flex items-center justify-center gap-1.5 text-[11.5px] text-v3-muted">
-      <Lock size={12} strokeWidth={1.8} aria-hidden="true" />
+    <p className="mt-2 text-center text-[11.5px] text-balance text-v3-muted lg:mt-3 lg:text-[12.5px] lg:text-white/70">
+      <Lock
+        size={12}
+        strokeWidth={1.8}
+        className="mr-1.5 inline-block align-[-1.5px]"
+        aria-hidden="true"
+      />
       {text}
     </p>
   );
@@ -731,17 +841,17 @@ function OfferTile({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`relative flex min-h-[112px] flex-col items-start gap-0.5 rounded-[20px] border-2 p-3.5 text-left transition ${
+      className={`relative flex min-h-[112px] flex-col items-start gap-0.5 rounded-[20px] border-2 p-3.5 text-left transition lg:rounded-[26px] lg:p-5 xl:p-6 ${
         selected ? "border-v3-ink bg-white" : "border-v3-border bg-[#FBF9F7]"
       }`}
     >
       {selected && (
-        <span className="absolute right-2.5 bottom-2.5 grid size-5 place-items-center rounded-full bg-v3-ink text-white">
+        <span className="absolute right-2.5 bottom-2.5 xl:top-5 xl:right-5 xl:bottom-auto grid size-5 place-items-center rounded-full bg-v3-ink text-white">
           <Check size={13} strokeWidth={3} aria-hidden="true" />
         </span>
       )}
       <span className="flex items-center gap-1.5">
-        <b className="text-[15px]">{premium ? "Premium" : "Standard"}</b>
+        <b className="text-[15px] lg:text-[16px]">{premium ? "Premium" : "Standard"}</b>
         {premium && (
           <span className="inline-flex h-5 items-center rounded-pilule bg-[#FDE8EE] px-[7px] text-[10px] font-bold text-framboise-500">
             Conseillé
@@ -750,17 +860,32 @@ function OfferTile({
       </span>
       <span className="mt-0.5">
         {was && <s className="mr-1.5 text-[13px] text-v3-muted">{was}</s>}
-        <b className={`text-[23px] tracking-tight ${selected ? "" : "text-v3-muted"}`}>{price}</b>
+        <b
+          className={`text-[23px] tracking-tight lg:text-[34px] lg:leading-[42px] ${selected ? "" : "text-v3-muted"}`}
+        >
+          {price}
+        </b>
       </span>
-      <span className="text-[12px] text-v3-muted">{sub}</span>
+      <span className="text-[12px] text-v3-muted lg:text-[13.5px]">{sub}</span>
       {promo && <span className="text-[12px] font-semibold text-v3-muted">{promo}</span>}
     </button>
   );
 }
 
-function Header({ onBack, title }: { onBack: () => void; title: string }) {
+function Header({
+  onBack,
+  title,
+  long = title,
+  sub,
+}: {
+  onBack: () => void;
+  title: string;
+  /** Titre et sous-titre sur ordinateur, où la place ne manque pas. */
+  long?: string;
+  sub?: string;
+}) {
   return (
-    <div className="flex h-[52px] items-center gap-3">
+    <div className="flex h-[52px] items-center gap-3 lg:h-auto lg:min-h-[60px] lg:gap-4">
       <button
         type="button"
         onClick={onBack}
@@ -769,8 +894,14 @@ function Header({ onBack, title }: { onBack: () => void; title: string }) {
       >
         <ChevronLeft size={20} strokeWidth={1.8} />
       </button>
-      <h1 className="flex-1 text-center text-[16px] font-bold">{title}</h1>
-      <span className="w-11 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1 text-center lg:text-left">
+        <h1 className="text-[16px] font-bold lg:text-[30px] lg:leading-9 lg:tracking-tight">
+          <span className="lg:hidden">{title}</span>
+          <span className="hidden lg:inline">{long}</span>
+        </h1>
+        {sub && <p className="hidden text-[14.5px] text-v3-muted lg:block">{sub}</p>}
+      </div>
+      <span className="w-11 shrink-0 lg:hidden" aria-hidden="true" />
     </div>
   );
 }
@@ -786,7 +917,7 @@ function Note({ children }: { children: React.ReactNode }) {
 
 function OffreSkeleton() {
   return (
-    <SkeletonRegion className="px-5 pt-2">
+    <SkeletonRegion className="px-5 pt-2 lg:px-8 lg:pt-4 xl:px-10">
       <div className="flex h-16 items-center gap-3">
         <Bone className="size-11 rounded-pilule" />
         <Bone className="h-4 w-16" />

@@ -4,6 +4,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
 import { ArrowRight, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
+import { AccountShell, SideTop, Split, SplitMain } from "@/components/app/account-page";
+import { WhatsAppCard } from "@/components/app/account-ui";
+import { AsideCard, AsideLine, HeaderButton } from "@/components/app/desktop-columns";
+import { whatsappSupportUrl } from "@/lib/support-contact";
 import { CreationResumeCard } from "@/components/creation/resume-card";
 import { useWedding } from "@/lib/wedding-store";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
@@ -99,6 +103,7 @@ function MyEventsPage() {
     if (events && upcoming.length === 0 && past.length > 0) setTab("past");
   }, [events, upcoming.length, past.length]);
 
+  const online = (events ?? []).filter((e) => e.isPublished).length;
   const featured = upcoming[0] ?? null;
   const rest = tab === "upcoming" ? upcoming.slice(1) : past;
 
@@ -146,139 +151,173 @@ function MyEventsPage() {
   const initial = (firstName || account.email || "M").trim()[0]?.toUpperCase() ?? "M";
 
   return (
-    <div className="v3-app min-h-dvh bg-v3-bg font-site text-v3-ink">
-      <div
-        className="mx-auto w-full max-w-xl px-5"
+    <AccountShell>
+      <main
+        className="mx-auto w-full max-w-xl px-5 lg:max-w-[1240px] lg:px-8 lg:pt-3 xl:px-10"
         style={{
           paddingTop: "env(safe-area-inset-top)",
           paddingBottom: "max(32px, env(safe-area-inset-bottom))",
         }}
       >
-        <header className="flex items-center gap-3 pt-5 pb-4">
+        <header className="flex items-center gap-3 pt-5 pb-4 lg:pb-0">
           <div className="min-w-0 flex-1">
             <span className="block text-[13.5px] text-v3-muted">{greeting}</span>
-            <h1 className="text-[28px] leading-[34px] font-bold tracking-tight">Mes événements</h1>
+            <h1 className="text-[28px] leading-[34px] font-bold tracking-tight lg:text-[30px]">
+              Mes événements
+            </h1>
           </div>
           <Link
             to="/app/profile"
             aria-label="Mon profil"
-            className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white"
+            className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white lg:hidden"
           >
             {initial}
           </Link>
+          <HeaderButton primary disabled={busy !== null} onClick={() => void create()}>
+            {busy === "create" ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Plus size={18} strokeWidth={2.2} />
+            )}
+            {busy === "create" ? "Création…" : "Créer un événement"}
+          </HeaderButton>
         </header>
 
-        <CreationResumeCard />
+        <Split>
+          <SplitMain>
+            <CreationResumeCard />
 
-        {failed && (
-          <div className="rounded-feuille border border-v3-border bg-white px-4 py-6 text-center">
-            <b className="block text-[16px]">Impossible de charger vos événements</b>
-            <p className="mt-1 text-[14px] text-v3-muted">
-              Vérifiez votre connexion, puis réessayez.
-            </p>
-            <button
-              type="button"
-              onClick={load}
-              className="mt-4 inline-flex h-11 items-center rounded-pilule bg-v3-ink px-5 text-[14px] font-bold text-white"
-            >
-              Réessayer
-            </button>
-          </div>
-        )}
-
-        {!events && !failed && (
-          <div className="flex flex-col gap-3" aria-busy="true" aria-label="Chargement">
-            <div className="h-[268px] animate-pulse rounded-[30px] bg-white" />
-            <div className="h-[84px] animate-pulse rounded-[22px] bg-white" />
-            <div className="h-[84px] animate-pulse rounded-[22px] bg-white" />
-          </div>
-        )}
-
-        {events && (
-          <>
-            {featured && tab === "upcoming" && (
-              <FeaturedCard
-                e={featured}
-                today={today}
-                busy={busy === featured.id}
-                onOpen={() => void open(featured)}
-              />
-            )}
-
-            {past.length > 0 && (
-              <div className="mt-5 mb-3 flex gap-2" role="tablist" aria-label="Période">
-                {(
-                  [
-                    { key: "upcoming", label: `À venir · ${upcoming.length}` },
-                    { key: "past", label: `Terminés · ${past.length}` },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === t.key}
-                    onClick={() => setTab(t.key)}
-                    className={`h-11 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
-                      tab === t.key
-                        ? "border-v3-ink bg-v3-ink text-white"
-                        : "border-v3-border-soft bg-white"
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+            {failed && (
+              <div className="rounded-feuille border border-v3-border bg-white px-4 py-6 text-center">
+                <b className="block text-[16px]">Impossible de charger vos événements</b>
+                <p className="mt-1 text-[14px] text-v3-muted">
+                  Vérifiez votre connexion, puis réessayez.
+                </p>
+                <button
+                  type="button"
+                  onClick={load}
+                  className="mt-4 inline-flex h-11 items-center rounded-pilule bg-v3-ink px-5 text-[14px] font-bold text-white"
+                >
+                  Réessayer
+                </button>
               </div>
             )}
 
-            {past.length === 0 && rest.length > 0 && (
-              <span className="mt-6 mb-2.5 block px-1 text-[12px] font-bold tracking-wider text-v3-muted-light uppercase">
-                Vos autres événements
-              </span>
+            {!events && !failed && (
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Chargement">
+                <div className="h-[268px] animate-pulse rounded-[30px] bg-white" />
+                <div className="h-[84px] animate-pulse rounded-[22px] bg-white" />
+                <div className="h-[84px] animate-pulse rounded-[22px] bg-white" />
+              </div>
             )}
 
-            <div
-              className={`flex flex-col gap-2.5 ${past.length === 0 && rest.length === 0 ? "mt-4" : ""}`}
-            >
-              {tab === "upcoming" && upcoming.length === 0 && (
-                <p className="rounded-[22px] bg-white px-4 py-5 text-center text-[14px] text-v3-muted">
-                  Aucun événement à venir.
-                </p>
-              )}
-              {rest.map((e) => (
-                <EventRow
-                  key={e.id}
-                  e={e}
-                  today={today}
-                  past={tab === "past"}
-                  busy={busy === e.id}
-                  onOpen={() => void open(e)}
-                  onDelete={e.isPublished ? undefined : () => setPendingDelete(e)}
-                />
-              ))}
+            {events && (
+              <>
+                {featured && tab === "upcoming" && (
+                  <FeaturedCard
+                    e={featured}
+                    today={today}
+                    busy={busy === featured.id}
+                    onOpen={() => void open(featured)}
+                  />
+                )}
 
-              <button
-                type="button"
-                onClick={() => void create()}
-                disabled={busy !== null}
-                className="flex h-[68px] w-full items-center gap-3 rounded-[22px] border-[1.5px] border-dashed border-[#CFC6C0] px-3.5 text-left text-[15px] font-bold transition active:scale-[0.99] disabled:opacity-50"
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-v3-border bg-white">
-                  {busy === "create" ? (
-                    <Loader2 size={18} className="animate-spin" />
-                  ) : (
-                    <Plus size={19} strokeWidth={2} />
+                {past.length > 0 && (
+                  <div className="mt-5 mb-3 flex gap-2" role="tablist" aria-label="Période">
+                    {(
+                      [
+                        { key: "upcoming", label: `À venir · ${upcoming.length}` },
+                        { key: "past", label: `Terminés · ${past.length}` },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === t.key}
+                        onClick={() => setTab(t.key)}
+                        className={`h-11 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
+                          tab === t.key
+                            ? "border-v3-ink bg-v3-ink text-white"
+                            : "border-v3-border-soft bg-white"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {past.length === 0 && rest.length > 0 && (
+                  <span className="mt-6 mb-2.5 block px-1 text-[12px] font-bold tracking-wider text-v3-muted-light uppercase">
+                    Vos autres événements
+                  </span>
+                )}
+
+                <div
+                  className={`flex flex-col gap-2.5 min-[1400px]:grid min-[1400px]:grid-cols-2 min-[1400px]:gap-4 ${past.length === 0 && rest.length === 0 ? "mt-4" : ""}`}
+                >
+                  {tab === "upcoming" && upcoming.length === 0 && (
+                    <p className="col-span-full rounded-[22px] bg-white px-4 py-5 text-center text-[14px] text-v3-muted">
+                      Aucun événement à venir.
+                    </p>
                   )}
-                </span>
-                <span className="flex-1">
-                  {busy === "create" ? "Création…" : "Créer un nouvel événement"}
-                </span>
-                <span className="text-[12.5px] font-semibold text-v3-muted">10 min</span>
-              </button>
+                  {rest.map((e) => (
+                    <EventRow
+                      key={e.id}
+                      e={e}
+                      today={today}
+                      past={tab === "past"}
+                      busy={busy === e.id}
+                      onOpen={() => void open(e)}
+                      onDelete={e.isPublished ? undefined : () => setPendingDelete(e)}
+                    />
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => void create()}
+                    disabled={busy !== null}
+                    className="flex h-[68px] w-full items-center gap-3 rounded-[22px] border-[1.5px] border-dashed lg:hidden border-[#CFC6C0] px-3.5 text-left text-[15px] font-bold transition active:scale-[0.99] disabled:opacity-50"
+                  >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-[14px] border border-v3-border bg-white">
+                      {busy === "create" ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <Plus size={19} strokeWidth={2} />
+                      )}
+                    </span>
+                    <span className="flex-1">
+                      {busy === "create" ? "Création…" : "Créer un nouvel événement"}
+                    </span>
+                    <span className="text-[12.5px] font-semibold text-v3-muted">10 min</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </SplitMain>
+          {/* Le résumé n'existe que sur ordinateur : sur mobile, la liste suffit. */}
+          <SideTop>
+            <div className="hidden gap-4 lg:grid xl:gap-5">
+              {events && events.length > 0 && (
+                <AsideCard title="En bref">
+                  <dl>
+                    <AsideLine label="À venir" value={upcoming.length} />
+                    <AsideLine label="En ligne" value={online} />
+                    <AsideLine label="Brouillons" value={events.length - online} />
+                    {past.length > 0 && <AsideLine label="Terminés" value={past.length} />}
+                  </dl>
+                </AsideCard>
+              )}
+              <WhatsAppCard
+                href={whatsappSupportUrl(account.email)}
+                title="Écrire sur WhatsApp"
+                text="Une question ? L'équipe MonInvit vous répond."
+              />
             </div>
-          </>
-        )}
-      </div>
+          </SideTop>
+        </Split>
+      </main>
 
       <Drawer.Root
         open={pendingDelete !== null}
@@ -321,7 +360,7 @@ function MyEventsPage() {
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>
-    </div>
+    </AccountShell>
   );
 }
 
@@ -359,14 +398,18 @@ function FeaturedCard({
       type="button"
       onClick={onOpen}
       aria-label={`Ouvrir ${eventTitle(e)}`}
-      className="relative flex h-[268px] w-full flex-col justify-between overflow-hidden rounded-[30px] p-4 text-left text-white transition active:scale-[0.99]"
+      className="relative flex h-[268px] w-full lg:h-[320px] lg:p-6 flex-col justify-between overflow-hidden rounded-[30px] p-4 text-left text-white transition active:scale-[0.99]"
       style={{
         background: FAMILY_TINT[e.family] ?? FAMILY_TINT.entreprise,
         boxShadow: "0 20px 40px rgba(22,17,15,.14)",
       }}
     >
       {e.heroImageUrl && (
-        <img src={e.heroImageUrl} alt="" className="absolute inset-0 size-full object-cover" />
+        <img
+          src={e.heroImageUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover lg:object-[center_30%]"
+        />
       )}
       <span
         className="absolute inset-0"
@@ -387,7 +430,7 @@ function FeaturedCard({
           <span className="text-[12.5px] font-semibold tracking-wide text-white/85 uppercase">
             {familyLabel(e.family)}
           </span>
-          <b className="mt-0.5 truncate font-titre text-[30px] leading-[36px] font-semibold">
+          <b className="mt-0.5 truncate font-titre text-[30px] leading-[36px] font-semibold lg:text-[38px] lg:leading-[46px]">
             {eventTitle(e)}
           </b>
           <span className="mt-1 text-[14px] text-white/90">

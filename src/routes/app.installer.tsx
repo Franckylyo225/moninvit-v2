@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Smartphone, Share, MoreVertical, PlusSquare, Download, Check } from "lucide-react";
-import { AccountPage, Notice, primaryButton } from "@/components/app/account-ui";
+import { AccountPage } from "@/components/app/account-page";
+import { Notice, primaryButton } from "@/components/app/account-ui";
 import { Chip } from "@/components/editor/v3/ui";
 
 export const Route = createFileRoute("/app/installer")({
@@ -86,11 +87,11 @@ function InstallerPage() {
         </Chip>
       </div>
 
-      <ol className="mt-4 flex flex-col gap-2.5">
+      <ol className="mt-4 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
         {steps.map((step, i) => (
           <li
             key={step.title}
-            className="flex items-start gap-3.5 rounded-[22px] border border-v3-border bg-white p-4"
+            className="flex items-start gap-3.5 rounded-[22px] border border-v3-border bg-white p-4 lg:flex-col lg:p-5"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white">
               {i + 1}
@@ -117,7 +118,7 @@ function InstallerPage() {
         </Notice>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 lg:max-w-sm">
         {installed ? (
           <Notice tone="success" title="C'est fait">
             MonInvit est maintenant sur votre écran d'accueil.
