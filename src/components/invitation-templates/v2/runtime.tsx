@@ -26,6 +26,7 @@ import {
 import { isPreviewPaused } from "@/lib/preview-pause";
 import { useAmbientMusic } from "@/lib/music/ambient-control";
 import {
+  cityBeside,
   daysDiffer,
   mainCeremony,
   mainDate,
@@ -310,7 +311,8 @@ export function buildData(
         location.venue ||
         couple.city ||
         (infos.length > 0 && !blocks.includes("infos") ? "Infos pratiques" : ""),
-      adresse: couple.city || "",
+      // La ville, seulement si le nom ne la dit pas déjà.
+      adresse: cityBeside(location.venue, couple.city),
       // Le thème a son bloc « Infos pratiques » : elles n'y sont pas deux fois.
       infos: blocks.includes("infos") ? [] : infos,
     },
@@ -542,7 +544,7 @@ function heroFields(
     city,
     cityUpper: up(city),
     venue,
-    venueCity: [venue, city].filter(Boolean).join(", "),
+    venueCity: [venue || city, cityBeside(venue, city)].filter(Boolean).join(", "),
     dateUpper: day ? up(longDate(day)) : "",
     dateTime: [dateFr, fmtH(time)].filter(Boolean).join(" · "),
     weekdayUpper: up(weekday),
@@ -604,7 +606,7 @@ function googleCalendar(d: V2Data, couple: Couple) {
     action: "TEMPLATE",
     text: d.titre || "Invitation",
     dates,
-    location: [d.lieu?.nom, couple.city].filter(Boolean).join(", "),
+    location: d.h.venueCity,
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }

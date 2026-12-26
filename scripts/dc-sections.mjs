@@ -147,6 +147,51 @@ export function commonSections(jsx) {
     (m, done) => (done ? m : `{v.d.hommage.titre ? (${m}) : null}`),
   );
 
+  // ---------- Lieu et ville : jamais deux fois la même ----------
+  // Sans lieu saisi, `lieu.nom` est la ville ; `lieu.adresse` est vide dès que le
+  // nom suffit. Partout où la ville accompagne le lieu, c'est donc lui qui décide.
+  const beside = "v.d.lieu.adresse";
+  const only = (jsx) => `{${beside} ? (${jsx}) : null}`;
+  out = out
+    // Bloc du lieu : la ligne d'adresse entière, avec son épingle.
+    .replace(
+      /(\{v\.d\.lieu\.adresse \? \()?<div className="k-row"><svg(?:(?!<\/svg>).)*<\/svg><span>\{v\.d\.lieu\.adresse\}<\/span><\/div>/g,
+      (m, done) => (done ? m : only(m)),
+    )
+    .replace(
+      /\{v\.d\.lieu\.nom\}( · |, )\{v\.d\.(?:ville|lieu\.adresse)\}/g,
+      (_, sep) => `{v.d.lieu.nom}{${beside} ? \`${sep}\${${beside}}\` : ""}`,
+    )
+    .replace(
+      /(\{v\.d\.lieu\.adresse \? \((?:<>|<div className="k-row"><svg(?:(?!<\/svg>).)*<\/svg>)?)?((?:<br \/>\{v\.d\.lieu\.adresse\})|<span(?: style=\{sx\("[^"]*"\)\})?>\{v\.d\.lieu\.adresse\}<\/span>)/g,
+      (m, done, el) => (done ? m : only(el.startsWith("<br") ? `<>${el}</>` : el)),
+    )
+    // Fête Carmin, Monogramme, Nikah, Chiffres Photo : la ville, puis le lieu dans un autre bloc.
+    .replace(
+      /(<span>(?:◉ )?)\{v\.d\.ville\}<\/span>(?=(?:<\/div><div style=\{sx\("[^"]*"\)\}>|<span>)\{v\.d\.lieu\.nom\})/g,
+      (_, open) => only(`${open}{${beside}}</span>`),
+    )
+    // Baptême Initiale : « ville · heure », puis le lieu dessous.
+    .replace(
+      /<span>\{v\.d\.ville\}<\/span>(<span style=\{sx\("[^"]*"\)\}>·<\/span>)(?=<span>\{v\.d\.heureTxt\})/g,
+      (_, dot) => only(`<><span>{${beside}}</span>${dot}</>`),
+    )
+    // Orange Vif : la ville en gras, le lieu en petit.
+    .replace(
+      /(<strong[^>]*>)\{v\.d\.ville\}(<\/strong>)(<span style=\{sx\("[^"]*"\)\}>\{v\.d\.lieu\.nom\}<\/span>)/g,
+      (_, a, b, small) => `${a}{${beside} || v.d.lieu.nom}${b}${only(small)}`,
+    )
+    // Table Émeraude : la ville en bas de la photo, où le lieu est déjà écrit.
+    .replace(
+      /(<div style=\{sx\("position:absolute;left:0;right:0;bottom:26px;[^"]*"\)\}>)\{v\.d\.ville\}(?=<\/div><\/div><div className="k-body")/g,
+      (_, open) => `${open}{${beside}}`,
+    )
+    // Hublot : pas de case « LIEU » vide.
+    .replace(
+      /(\{v\.d\.h\.venue \? \()?<div style=\{sx\("[^"]*"\)\}><span className="k" style=\{sx\("[^"]*"\)\}>LIEU<\/span><span className="v">\{v\.d\.h\.venue\}<\/span><\/div>/g,
+      (m, done) => (done ? m : `{v.d.h.venue ? (${m}) : null}`),
+    );
+
   // ---------- Bordeaux : le jeu ne prête pas de chatte au couple ----------
   out = out
     .replace(

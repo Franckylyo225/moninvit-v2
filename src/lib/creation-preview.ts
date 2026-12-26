@@ -60,8 +60,7 @@ export function creationPreview(
             name,
             date: d.date,
             timeStart: d.time,
-            // Sans lieu, les thèmes répètent la ville : « Abidjan, Abidjan ».
-            venue: d.venue.trim() || "Lieu à préciser",
+            venue: d.venue.trim(),
             color: "#4a6741",
             status: "publiée",
             publicSlug: "",

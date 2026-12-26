@@ -82,6 +82,23 @@ export function mainTimeAndVenue(
 }
 
 /**
+ * La ville à écrire à côté du lieu : vide quand le lieu manque (la ville le
+ * remplace) ou la dit déjà. « Hôtel Ran, Bouaké » ne devient pas
+ * « Hôtel Ran, Bouaké, Bouaké ».
+ */
+export function cityBeside(venue: string | undefined, city: string | undefined): string {
+  const v = plain(venue);
+  const c = plain(city);
+  if (!v || !c) return "";
+  const parts = v.split(/\s*[,;·•()\n]\s*|\s+[-–—]\s+/);
+  const said = parts.includes(c) || new RegExp(`[^\\p{L}\\p{N}-]${escape(c)}$`, "u").test(v);
+  return said ? "" : (city ?? "").trim();
+}
+const plain = (s: string | undefined) =>
+  (s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
  * Le lieu de la page et son lien Maps, toujours pris dans la même étape : la
  * principale, sinon une autre du même jour, sinon une étape sans date. Le lieu
  * d'un autre jour n'est jamais donné pour celui du jour principal.
