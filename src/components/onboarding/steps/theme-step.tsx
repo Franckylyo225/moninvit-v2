@@ -45,7 +45,7 @@ const still = () => media("(prefers-reduced-motion: reduce)");
 const media = (q: string) => typeof window !== "undefined" && window.matchMedia(q).matches;
 
 /** Amplitude et durée du petit glissement qui montre qu'il y a d'autres thèmes. */
-const NUDGE_PX = 74;
+const NUDGE_PX = 64;
 const NUDGE_MS = 1500;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -53,9 +53,10 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 /**
  * Choix du thème dans un carrousel (maquette V3.05).
  *
- * Sur téléphone, l'écran se réduit à l'essentiel : les thèmes entiers, en
- * portrait, et le bouton qui porte le nom du thème. Catégories, flèches et
- * mentions ne reviennent qu'à partir de 1024 px, où la place ne manque pas.
+ * Sur téléphone, un seul appareil fixe au centre (celui de l'aperçu sur
+ * ordinateur) et les thèmes, sans bordure, qui défilent dans son écran chacun
+ * à leur tour. Catégories et flèches ne viennent qu'à partir de 1024 px. Partout, le
+ * nom du thème n'est écrit que dans le bouton.
  */
 export function ThemeStep({
   place,
@@ -113,23 +114,26 @@ export function ThemeStep({
   };
 
   /**
-   * La profondeur du carrousel suit le doigt : la carte du centre est droite et
-   * nette, ses voisines pivotent et reculent à mesure qu'elles s'éloignent.
+   * Sur ordinateur, les cartes voisines reculent et pâlissent. Sur téléphone,
+   * les thèmes se suivent bord à bord dans l'écran : seul le petit glissement
+   * d'accueil les déplace.
    */
   function paint() {
     const rail = railRef.current;
     if (!rail) return;
     const wide = media("(min-width: 1024px)");
-    const flat = wide || still();
     const shift = nudge.current;
-    const mid = rail.scrollLeft + rail.clientWidth / 2 + shift;
+    const mid = rail.scrollLeft + rail.clientWidth / 2;
     for (const el of Array.from(rail.children) as HTMLElement[]) {
+      if (!wide) {
+        el.style.transform = shift ? `translateX(${-shift}px)` : "";
+        el.style.opacity = "";
+        continue;
+      }
       const d = (el.offsetLeft + el.clientWidth / 2 - mid) / (el.clientWidth + 14);
-      const c = Math.max(-1, Math.min(1, d));
-      const a = Math.abs(c);
-      const turn = flat ? 0 : -c * 16;
-      el.style.transform = `translateX(${-shift - (wide ? 0 : c * 18)}px) perspective(900px) rotateY(${turn}deg) scale(${1 - a * 0.1})`;
-      el.style.opacity = String(1 - a * (wide ? 0.45 : 0.25));
+      const a = Math.min(1, Math.abs(d));
+      el.style.transform = `scale(${1 - a * 0.1})`;
+      el.style.opacity = String(1 - a * 0.45);
     }
   }
 
@@ -221,6 +225,9 @@ export function ThemeStep({
     scrollTo(Math.max(0, Math.min(list.length - 1, i)), still() ? "instant" : "smooth");
   };
 
+  // Un geste commencé à côté du téléphone change aussi de thème.
+  const swipeFrom = useRef<number | null>(null);
+
   const pickCat = (c: ThemeFamilyId | "all") => {
     setCat(c);
     setIndex(0);
@@ -232,13 +239,6 @@ export function ThemeStep({
   };
 
   const def = current ? THEMES[current] : null;
-  const premium = current ? available.tier(current) === "premium" : false;
-  const tags = def
-    ? [cats.find((c) => c.id === catalogFamilyOf(current!))?.label, def.mood].filter(Boolean)
-    : [];
-  const uniqTags = [...new Set(tags.flatMap((t) => String(t).split(" · ")))]
-    .slice(0, 2)
-    .join(" · ");
 
   return (
     <>
@@ -286,17 +286,32 @@ export function ThemeStep({
       ) : (
         <div
           className={cn(
-            "relative -mx-5 mt-1 lg:mt-4",
+            "relative -mx-5 mt-1 touch-pan-y lg:mt-4 lg:touch-auto",
             // Téléphone : la vignette entière (585 × 1266) sur toute la hauteur libre.
-            "[--h:clamp(320px,min(calc(100dvh-268px),151vw),700px)] [--w:calc(var(--h)*0.4621)]",
+            "[--h:clamp(320px,min(calc(100dvh-282px),155vw),700px)] [--w:calc(var(--h)*0.4621)]",
             // Sous 360 px, le titre passe sur deux lignes.
-            "max-[359px]:[--h:clamp(300px,calc(100dvh-302px),600px)]",
+            "max-[359px]:[--h:clamp(300px,calc(100dvh-316px),600px)]",
             "lg:[--w:280px]",
             cats.length > 1
-              ? "lg:[--h:clamp(340px,calc(100dvh-472px),480px)]"
-              : "lg:[--h:clamp(380px,calc(100dvh-410px),480px)]",
+              ? "lg:[--h:clamp(340px,calc(100dvh-376px),580px)]"
+              : "lg:[--h:clamp(380px,calc(100dvh-314px),580px)]",
           )}
+          onPointerDown={(e) => {
+            const inside = railRef.current?.contains(e.target as Node);
+            swipeFrom.current = inside || e.pointerType === "mouse" ? null : e.clientX;
+          }}
+          onPointerUp={(e) => {
+            const from = swipeFrom.current;
+            swipeFrom.current = null;
+            if (from === null || Math.abs(e.clientX - from) < 30) return;
+            go(index + (e.clientX < from ? 1 : -1));
+          }}
         >
+          {/* Le téléphone : l'écran éteint derrière les thèmes, le châssis devant. */}
+          <span
+            aria-hidden="true"
+            className="absolute top-[18px] left-1/2 h-[var(--h)] w-[var(--w)] -translate-x-1/2 rounded-[calc(var(--w)*0.14)] bg-[#0E0B0A] shadow-[0_26px_50px_-14px_rgba(22,17,15,.55)] lg:hidden"
+          />
           <div
             ref={railRef}
             onScroll={onScroll}
@@ -307,7 +322,7 @@ export function ThemeStep({
               e.preventDefault();
               go(index + (e.key === "ArrowRight" ? 1 : -1));
             }}
-            className="relative flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-[calc(50%-var(--w)/2)] pt-3 pb-8 [scrollbar-width:none] lg:pt-1 lg:pb-6 [&::-webkit-scrollbar]:hidden"
+            className="relative mx-auto mt-[18px] mb-8 flex h-[var(--h)] w-[var(--w)] snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-[calc(var(--w)*0.14)] [scrollbar-width:none] lg:m-0 lg:h-auto lg:w-auto lg:gap-3.5 lg:overscroll-x-auto lg:rounded-none lg:px-[calc(50%-var(--w)/2)] lg:pt-1 lg:pb-6 [&::-webkit-scrollbar]:hidden"
             aria-roledescription="carrousel"
             aria-label="Thèmes"
           >
@@ -318,20 +333,48 @@ export function ThemeStep({
                 onClick={() => (i === index ? setPreview(true) : go(i))}
                 aria-label={`Thème ${THEMES[id].name}`}
                 aria-pressed={i === index}
-                className="h-[var(--h)] w-[var(--w)] shrink-0 snap-center rounded-[34px] bg-[linear-gradient(150deg,#4A4643_0%,#1F1C1B_42%,#2E2A28_70%,#45413E_100%)] p-[5px] shadow-[0_10px_20px_rgba(22,17,15,.2)] will-change-transform lg:rounded-[32px] lg:bg-none lg:p-0 lg:shadow-[0_24px_50px_rgba(22,17,15,.18)]"
+                className="h-[var(--h)] w-[var(--w)] shrink-0 snap-center snap-always will-change-transform lg:snap-normal lg:rounded-[32px] lg:shadow-[0_24px_50px_rgba(22,17,15,.18)]"
               >
-                <span className="block h-full rounded-[29px] lg:rounded-[32px]">
-                  <ThemeCard
-                    id={id}
-                    family={family}
-                    couple={couple}
-                    premium={available.tier(id) === "premium"}
-                    eager={Math.abs(i - index) <= 3}
-                  />
-                </span>
+                <ThemeCard
+                  id={id}
+                  family={family}
+                  couple={couple}
+                  premium={available.tier(id) === "premium"}
+                  eager={Math.abs(i - index) <= 3}
+                />
               </button>
             ))}
           </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[18px] left-1/2 z-[1] h-[var(--h)] w-[var(--w)] -translate-x-1/2 rounded-[calc(var(--w)*0.14)] shadow-[0_0_0_1.5px_#0E0B0A,0_0_0_5.5px_#2E2A28,0_0_0_6.5px_#6B6561,0_0_0_7px_#1F1C1B] lg:hidden"
+          >
+            <span className="absolute top-[2.2%] left-1/2 h-[calc(var(--w)*0.065)] w-[24%] -translate-x-1/2 rounded-full bg-[#0E0B0A]" />
+            <span className="absolute top-[18%] -left-[9px] h-[5%] w-[3px] rounded-sm bg-[#3A3633]" />
+            <span className="absolute top-[26%] -left-[9px] h-[9%] w-[3px] rounded-sm bg-[#3A3633]" />
+            <span className="absolute top-[24%] -right-[9px] h-[11%] w-[3px] rounded-sm bg-[#3A3633]" />
+          </span>
+          {many
+            ? ([-1, 1] as const).map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => go(index + step)}
+                  disabled={step < 0 ? index === 0 : index >= list.length - 1}
+                  aria-label={step < 0 ? "Thème précédent" : "Thème suivant"}
+                  className={cn(
+                    "absolute top-[calc(4px+var(--h)/2-22px)] z-10 hidden size-11 place-items-center rounded-full border border-v3-border bg-white shadow-[0_8px_22px_rgba(22,17,15,.14)] disabled:opacity-35 lg:grid",
+                    step < 0 ? "left-5" : "right-5",
+                  )}
+                >
+                  {step < 0 ? (
+                    <ChevronLeft size={20} aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={20} aria-hidden="true" />
+                  )}
+                </button>
+              ))
+            : null}
           <button
             type="button"
             onClick={() => setPreview(true)}
@@ -359,66 +402,12 @@ export function ThemeStep({
         </div>
       )}
 
-      {def ? (
-        <div className="hidden items-center justify-between lg:flex">
-          <button
-            type="button"
-            onClick={() => go(index - 1)}
-            disabled={index === 0}
-            aria-label="Thème précédent"
-            className="grid size-11 place-items-center rounded-full border border-v3-border bg-white disabled:opacity-35"
-          >
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-          <div className="text-center">
-            <b className="text-[18px] tracking-[-0.01em]">{def.name}</b>
-            <div className="text-[13px] text-v3-muted">{uniqTags}</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => go(index + 1)}
-            disabled={index >= list.length - 1}
-            aria-label="Thème suivant"
-            className="grid size-11 place-items-center rounded-full border border-v3-border bg-white disabled:opacity-35"
-          >
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
-
-      {list.length > 1 && list.length <= 12 ? (
-        <div className="mt-3 hidden justify-center gap-1.5 lg:flex" aria-hidden="true">
-          {list.map((id, i) => (
-            <span
-              key={id}
-              className="h-1.5 rounded-full transition-all duration-300"
-              style={{
-                width: i === index ? 22 : 6,
-                background: i === index ? "#16110F" : "#D8D0CA",
-              }}
-            />
-          ))}
-        </div>
-      ) : list.length > 12 ? (
-        <p
-          className="mt-2 hidden text-center text-[12.5px] font-semibold text-v3-muted lg:block"
-          aria-hidden="true"
-        >
-          {index + 1} / {list.length}
-        </p>
-      ) : null}
-
       <WizardDock>
         <InkButton onClick={confirm} busy={busy} disabled={!current} arrow={false}>
           {def ? `Continuer avec ${def.name}` : "Continuer"}
         </InkButton>
         <p className="sr-only" aria-live="polite">
           {def ? `Thème ${def.name}, ${index + 1} sur ${list.length}` : ""}
-        </p>
-        <p className="mt-2 hidden text-center text-[12.5px] text-v3-muted lg:block">
-          {premium
-            ? "Thème Premium : essayez-le librement, vous choisirez l'offre à la publication"
-            : "Inclus dans toutes les offres, modifiable à tout moment"}
         </p>
       </WizardDock>
 

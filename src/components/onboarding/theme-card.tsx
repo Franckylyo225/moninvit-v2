@@ -63,7 +63,7 @@ export function ThemeCard({
           }
         />
         {premium ? (
-          <span className="absolute top-2.5 right-2.5 inline-flex h-6 items-center gap-1 rounded-pilule bg-v3-ink px-2 text-[11px] font-bold text-v3-gold lg:top-3.5 lg:right-3.5 lg:h-[26px] lg:gap-1.5 lg:px-2.5 lg:text-[12px]">
+          <span className="absolute top-8 right-2.5 inline-flex h-6 items-center gap-1 rounded-pilule bg-v3-ink px-2 text-[11px] font-bold text-v3-gold lg:top-3.5 lg:right-3.5 lg:h-[26px] lg:gap-1.5 lg:px-2.5 lg:text-[12px]">
             <Sparkles size={12} aria-hidden="true" />
             Premium
           </span>
