@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, ChevronsLeft, Expand } from "lucide-react";
 import type { useWedding, ThemeId } from "@/lib/wedding-store";
 import {
@@ -48,6 +49,11 @@ const media = (q: string) => typeof window !== "undefined" && window.matchMedia(
 const NUDGE_PX = 64;
 const NUDGE_MS = 1500;
 
+/** Sur téléphone, taille des thèmes qui attendent à côté de l'appareil. */
+const SIDE_SCALE = 0.84;
+/** Du bord de l'écran au thème voisin : le châssis (7 px) et un peu d'air. */
+const SIDE_GAP = 19;
+
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
@@ -55,7 +61,7 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
  *
  * Sur téléphone, un seul appareil fixe au centre (celui de l'aperçu sur
  * ordinateur) et les thèmes, sans bordure, qui défilent dans son écran chacun
- * à leur tour. Catégories et flèches ne viennent qu'à partir de 1024 px. Partout, le
+ * à leur tour ; les suivants attendent de chaque côté. Catégories et flèches ne viennent qu'à partir de 1024 px. Partout, le
  * nom du thème n'est écrit que dans le bouton.
  */
 export function ThemeStep({
@@ -100,6 +106,9 @@ export function ThemeStep({
   const [index, setIndex] = useState(0);
   const [preview, setPreview] = useState(false);
   const railRef = useRef<HTMLDivElement | null>(null);
+  const sidesRef = useRef<HTMLDivElement | null>(null);
+  const settle = useRef(0);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
 
   // L'invitation à glisser : elle disparaît au premier geste.
   const [hint, setHint] = useState(true);
@@ -115,8 +124,8 @@ export function ThemeStep({
 
   /**
    * Sur ordinateur, les cartes voisines reculent et pâlissent. Sur téléphone,
-   * les thèmes se suivent bord à bord dans l'écran : seul le petit glissement
-   * d'accueil les déplace.
+   * les thèmes se suivent bord à bord dans l'écran, et ceux qui attendent de
+   * part et d'autre glissent en même temps derrière l'appareil.
    */
   function paint() {
     const rail = railRef.current;
@@ -124,9 +133,24 @@ export function ThemeStep({
     const wide = media("(min-width: 1024px)");
     const shift = nudge.current;
     const mid = rail.scrollLeft + rail.clientWidth / 2;
+    if (!wide && sidesRef.current) {
+      const w = rail.clientWidth;
+      const card = w * SIDE_SCALE;
+      const at = (rail.scrollLeft + shift) / w - (list.length > 1 ? 1 : 0);
+      for (const el of Array.from(sidesRef.current.children) as HTMLElement[]) {
+        const d = Number(el.dataset.i) - at;
+        const far = Math.abs(d);
+        const first = w / 2 + SIDE_GAP + card / 2;
+        const x = far <= 1 ? far * first : first + (far - 1) * (card + 12);
+        el.style.transform = `translateX(calc(-50% + ${(Math.sign(d) * x).toFixed(2)}px))`;
+      }
+    }
     for (const el of Array.from(rail.children) as HTMLElement[]) {
+      // On déplace l'image, pas la case : bouger la case ferait recaler le défilement.
+      const image = el.firstElementChild as HTMLElement | null;
+      if (image) image.style.transform = !wide && shift ? `translateX(${-shift}px)` : "";
       if (!wide) {
-        el.style.transform = shift ? `translateX(${-shift}px)` : "";
+        el.style.transform = "";
         el.style.opacity = "";
         continue;
       }
@@ -141,7 +165,7 @@ export function ThemeStep({
     paint();
     window.addEventListener("resize", paint);
     return () => window.removeEventListener("resize", paint);
-  }, [list]);
+  }, [list, index]);
 
   // À l'arrivée sur téléphone, le carrousel s'écarte un instant vers le thème
   // suivant puis revient ; une seconde fois si personne n'a encore glissé.
@@ -152,12 +176,11 @@ export function ThemeStep({
     const play = () => {
       const rail = railRef.current;
       if (touched.current || !rail) return;
-      const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4;
       const t0 = performance.now();
       const tick = (now: number) => {
         if (touched.current) return;
         const t = Math.min(1, (now - t0) / NUDGE_MS);
-        nudge.current = (atEnd ? -1 : 1) * NUDGE_PX * Math.sin(Math.PI * t) ** 2;
+        nudge.current = NUDGE_PX * Math.sin(Math.PI * t) ** 2;
         if (t === 1) nudge.current = 0;
         paint();
         if (t < 1) raf = requestAnimationFrame(tick);
@@ -174,11 +197,11 @@ export function ThemeStep({
 
   // À l'arrivée, le carrousel s'ouvre sur le thème déjà choisi s'il est proposé.
   const started = useRef(false);
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     if (started.current || list.length === 0) return;
     started.current = true;
-    const at = startAt ? list.indexOf(startAt) : -1;
-    if (at > 0) requestAnimationFrame(() => scrollTo(at, "instant"));
+    scrollTo(Math.max(0, startAt ? list.indexOf(startAt) : 0), "instant");
+    paint();
   }, [list]);
 
   useEffect(() => {
@@ -194,7 +217,7 @@ export function ThemeStep({
 
   function scrollTo(i: number, behavior: ScrollBehavior = "smooth") {
     const rail = railRef.current;
-    const card = rail?.children[i] as HTMLElement | undefined;
+    const card = rail?.querySelector<HTMLElement>(`[data-i="${i}"]`);
     if (!rail || !card) return;
     rail.scrollTo({ left: card.offsetLeft - (rail.clientWidth - card.clientWidth) / 2, behavior });
   }
@@ -206,14 +229,29 @@ export function ThemeStep({
     const mid = rail.scrollLeft + rail.clientWidth / 2;
     let best = 0;
     let dist = Infinity;
-    Array.from(rail.children).forEach((el, i) => {
-      const c = el as HTMLElement;
+    for (const c of Array.from(rail.children) as HTMLElement[]) {
+      if (!c.clientWidth) continue;
       const d = Math.abs(c.offsetLeft + c.clientWidth / 2 - mid);
       if (d < dist) {
         dist = d;
-        best = i;
+        best = Number(c.dataset.i);
       }
-    });
+    }
+    window.clearTimeout(settle.current);
+    if (best < 0 || best >= list.length) {
+      // Sur le double d'un bout de liste : une fois l'image posée, on passe sans
+      // que rien ne bouge au vrai thème, à l'autre bout.
+      settle.current = window.setTimeout(() => {
+        const real = (best + list.length) % list.length;
+        flushSync(() => {
+          setIndex(real);
+          if (touched.current) setHint(false);
+        });
+        scrollTo(real, "instant");
+        paint();
+      }, 120);
+      return;
+    }
     if (best !== index) {
       setIndex(best);
       if (touched.current) setHint(false);
@@ -222,7 +260,29 @@ export function ThemeStep({
 
   const go = (i: number) => {
     touch();
-    scrollTo(Math.max(0, Math.min(list.length - 1, i)), still() ? "instant" : "smooth");
+    // Sur téléphone la liste tourne en boucle ; sur ordinateur elle a deux bouts.
+    const loop = many && !media("(min-width: 1024px)") ? 1 : 0;
+    scrollTo(Math.max(-loop, Math.min(list.length - 1 + loop, i)), still() ? "instant" : "smooth");
+  };
+
+  /** Le double d'un bout de liste, pour que les thèmes tournent en boucle. */
+  const twin = (i: number) => {
+    const id = list[(i + list.length) % list.length];
+    return (
+      <div
+        data-i={i}
+        aria-hidden="true"
+        className="h-[var(--h)] w-[var(--w)] shrink-0 snap-center snap-always lg:hidden"
+      >
+        <ThemeCard
+          id={id}
+          family={family}
+          couple={couple}
+          premium={available.tier(id) === "premium"}
+          eager
+        />
+      </div>
+    );
   };
 
   // Un geste commencé à côté du téléphone change aussi de thème.
@@ -288,7 +348,7 @@ export function ThemeStep({
           className={cn(
             "relative -mx-5 mt-1 touch-pan-y lg:mt-4 lg:touch-auto",
             // Téléphone : la vignette entière (585 × 1266) sur toute la hauteur libre.
-            "[--h:clamp(320px,min(calc(100dvh-282px),155vw),700px)] [--w:calc(var(--h)*0.4621)]",
+            "[--h:clamp(320px,min(calc(100dvh-282px),140vw),700px)] [--w:calc(var(--h)*0.4621)]",
             // Sous 360 px, le titre passe sur deux lignes.
             "max-[359px]:[--h:clamp(300px,calc(100dvh-316px),600px)]",
             "lg:[--w:280px]",
@@ -307,6 +367,32 @@ export function ThemeStep({
             go(index + (e.clientX < from ? 1 : -1));
           }}
         >
+          {/* Les autres thèmes, sans bordure, de part et d'autre du téléphone. */}
+          <div
+            ref={sidesRef}
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[calc(var(--h)+50px)] overflow-hidden lg:hidden"
+          >
+            {(many ? [-3, -2, -1, 0, 1, 2, 3] : []).map((step) => {
+              const i = index + step;
+              const id = list[((i % list.length) + list.length) % list.length];
+              return (
+                <div
+                  key={i}
+                  data-i={i}
+                  onClick={() => go(i)}
+                  className="absolute left-1/2 rounded-[calc(var(--w)*0.11)] shadow-[0_12px_26px_-6px_rgba(22,17,15,.28)] will-change-transform"
+                  style={{
+                    top: `calc(18px + var(--h) * ${(1 - SIDE_SCALE) / 2})`,
+                    width: `calc(var(--w) * ${SIDE_SCALE})`,
+                    height: `calc(var(--h) * ${SIDE_SCALE})`,
+                  }}
+                >
+                  <ThemeCard id={id} family={family} couple={couple} premium={false} eager />
+                </div>
+              );
+            })}
+          </div>
           {/* Le téléphone : l'écran éteint derrière les thèmes, le châssis devant. */}
           <span
             aria-hidden="true"
@@ -326,9 +412,11 @@ export function ThemeStep({
             aria-roledescription="carrousel"
             aria-label="Thèmes"
           >
+            {many ? twin(-1) : null}
             {list.map((id, i) => (
               <button
                 key={id}
+                data-i={i}
                 type="button"
                 onClick={() => (i === index ? setPreview(true) : go(i))}
                 aria-label={`Thème ${THEMES[id].name}`}
@@ -344,6 +432,7 @@ export function ThemeStep({
                 />
               </button>
             ))}
+            {many ? twin(list.length) : null}
           </div>
           <span
             aria-hidden="true"
