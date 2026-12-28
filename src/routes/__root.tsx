@@ -1,3 +1,4 @@
+import { OG_IMAGE_ALT, OG_IMAGE_URL } from "@/lib/og-image";
 import { markUnknownPath } from "@/lib/analytics";
 import { NotFoundPage } from "@/components/public/NotFoundPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -114,11 +115,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Créez votre invitation de mariage digitale en 10 minutes. RSVP, programme et partage WhatsApp — pensée pour l'Afrique de l'Ouest.",
       },
-      { property: "og:image", content: "https://moninvit.com/media/og-image-v3.jpg" },
+      { property: "og:image", content: OG_IMAGE_URL },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "MonInvit.com — invitations de mariage digitales" },
-      { name: "twitter:image", content: "https://moninvit.com/media/og-image-v3.jpg" },
+      { property: "og:image:alt", content: OG_IMAGE_ALT },
+      { name: "twitter:image", content: OG_IMAGE_URL },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

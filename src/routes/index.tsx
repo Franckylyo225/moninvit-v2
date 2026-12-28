@@ -2,10 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { AccueilCss, AccueilSections } from "@/components/site3/pages/Accueil";
 import { fetchSitePrices } from "@/components/site3/prices";
+import { OG_IMAGE_URL } from "@/lib/og-image";
 import { fetchHomeTestimonials } from "@/components/site3/testimonials-data";
 import { fetchCatalogueThemes, type CatalogueTheme } from "@/components/site3/ThemeCatalogue";
-
-const OG_IMAGE_URL = "https://moninvit.com/media/og-image-v3.jpg";
 
 // Les questions affichées sur la page (maquette W01), reprises pour les moteurs de recherche.
 const HOME_FAQS: { q: string; a: string }[] = [
