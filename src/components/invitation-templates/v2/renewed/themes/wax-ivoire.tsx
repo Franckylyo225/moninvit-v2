@@ -12,7 +12,7 @@ const Dots = ({ n, r, s, c }: { n: number; r: number; s: number; c: string }) =>
   </>
 );
 
-const Medal = ({ c, bg }: { c: string; bg: string }) => (
+export const Medal = ({ c, bg }: { c: string; bg: string }) => (
   <>
     <circle r="286" fill={mix(c, bg, 0.8)} />
     <Dots n={40} r={268} s={6} c={c} />

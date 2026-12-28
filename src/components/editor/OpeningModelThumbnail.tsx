@@ -26,6 +26,8 @@ import { resolveOpening } from "@/components/public/opening/config";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
 import { DcOpening } from "@/components/public/opening/dc/DcOpening";
 import { dcEventData } from "@/components/public/opening/dc/values";
+import { hasThemedOpening, THEMED_OPENING_ID } from "@/components/public/opening/themed";
+import { ThemedOpening } from "@/components/public/opening/themed/ThemedOpening";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 
 const DEMO_PHOTOS: Record<LegacyOpeningModel, string> = {
@@ -80,6 +82,19 @@ interface Props {
 }
 
 export function OpeningModelThumbnail(props: Props) {
+  const { couple, family = "mariage" } = props;
+  if (props.model === THEMED_OPENING_ID && hasThemedOpening(couple.theme))
+    return (
+      <div className="opening-model-thumbnail" aria-hidden>
+        <ThemedOpening
+          mode="thumb"
+          theme={couple.theme!}
+          couple={couple}
+          family={family}
+          photoUrl={resolveOpening(couple, family).photoUrl}
+        />
+      </div>
+    );
   if (openingModelMeta(props.model).designed) return <DesignedThumbnail {...props} />;
   return <LegacyThumbnail {...props} />;
 }

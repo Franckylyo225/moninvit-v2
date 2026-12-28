@@ -99,17 +99,24 @@ async function textColumn(c: CardContent, t: CardTheme, photo: boolean): Promise
   const kicker = fit([kickText], kick, { max: kickMax, min: 26, width, lines: 1 });
   const one = center && c.names.length > 1 ? [c.names.join(" ")] : c.names;
   const max = (MAX_SIZE[t.nameFont] ?? 108) * (thanks ? 0.74 : 1);
-  const title = fit(one.map(printable), names, { max, min: 40, width, lines: thanks ? 2 : 3 });
+  const titled = (top: number) =>
+    fit(one.map(printable), names, { max: top, min: 40, width, lines: thanks ? 2 : 3 });
+  let title = titled(max);
+  // Trois lignes dans une police étroite sortiraient de la carte par le haut.
+  if (title.lines.length > 2 && title.size > 108) title = titled(108);
   const tag = printable(c.tag);
   const lines = c.lines
     .map(printable)
     .flatMap((l) => fit([l], body, { max: 34, min: 26, width, lines: 1 }).lines);
 
   const lead = title.size * (SCRIPTS.has(t.nameFont) ? 0.94 : 1.02);
+  // Les boucles d'Allura descendent très bas : un peu d'air avant la date.
+  const tail = t.nameFont === "allura" ? title.size * 0.2 : 0;
   const height =
     kicker.size +
     24 +
     title.lines.length * lead +
+    tail +
     (tag ? 86 : 0) +
     (lines.length ? 24 + lines.length * 45 : 0);
   let y = (CARD_HEIGHT - height) / 2;
@@ -124,6 +131,7 @@ async function textColumn(c: CardContent, t: CardTheme, photo: boolean): Promise
     out += ink(linePath(l, names, title.size, x, y + title.size * 0.8, center), t.name);
     y += lead;
   }
+  y += tail;
   if (tag) {
     const small = await face(
       t.nameFont === "archivo" || t.nameFont === "unbounded" ? t.nameFont : "jakarta",

@@ -261,7 +261,7 @@ export function premiumSectionHasContent(
 export function premiumItemsInUse(
   row: AnyRow,
   isPremiumTheme: (themeId: string) => boolean,
-  extra: { storySteps?: number } = {},
+  extra: { storySteps?: number; premiumOpening?: boolean } = {},
 ): string[] {
   const out = new Set<string>();
   const family = lire(row, "family") ?? lire(row, "eventType");
@@ -277,6 +277,8 @@ export function premiumItemsInUse(
     const v = lire(row, f.key);
     if (f.label && (texte(v) || liste(v))) out.add(f.label);
   }
+  // Calculé par l'appelant : la règle dépend des réglages de l'administration.
+  if (extra.premiumOpening) out.add("Page d'ouverture Premium");
   return [...out];
 }
 

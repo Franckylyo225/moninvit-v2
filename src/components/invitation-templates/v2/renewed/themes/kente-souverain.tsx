@@ -5,7 +5,7 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
 
 /** Kente Souverain : le grand parasol des cérémonies, ouvert au-dessus des mariés. */
 const GREEN = "#0F5132";
-const threads = (acc: string): Threads => ["#14261B", acc, GREEN, "#A83C25", "#FFF7E3"];
+export const threads = (acc: string): Threads => ["#14261B", acc, GREEN, "#A83C25", "#FFF7E3"];
 
 const Parasol = () => (
   <Mark w={64}>

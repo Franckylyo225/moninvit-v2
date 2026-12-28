@@ -88,6 +88,21 @@ export const RENEWED_CSS = `
 § .k-gift{display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 24px 28px}
 § .k-gift .k-p{margin-top:6px}
 
+§ .r-spk{list-style:none;margin-bottom:0;padding:6px 20px}
+§ .r-spk li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:16px 0}
+§ .r-spk li+li{border-top:1px solid var(--line)}
+§ .r-av{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--acc);color:var(--on);font-weight:600;font-size:15px}
+§ .r-spk b{display:block;font-weight:600;font-size:17px;line-height:1.3;color:var(--ink)}
+§ .r-spk em{display:block;margin-top:2px;font-style:normal;font-size:14.5px;line-height:1.4;color:var(--mu)}
+§ .r-spk i{font-style:normal;font-weight:600;font-size:14.5px;color:var(--eb);white-space:nowrap}
+§ .r-avs{display:grid;gap:12px;width:100%;margin-top:28px}
+§ .r-avs .k-card{margin:0;display:grid;gap:6px}
+§ .r-avs b{font-family:var(--disp);font-weight:var(--dw);font-size:30px;line-height:1.1;color:var(--ink)}
+§ .r-avs span{font-size:16px;line-height:1.45;color:var(--tx)}
+§ .r-parts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:28px}
+§ .r-parts span{display:flex;align-items:center;justify-content:center;min-height:84px;padding:12px;border:1px solid var(--line);border-radius:var(--R);background:var(--card);font-weight:600;font-size:16px;line-height:1.25;color:var(--ink);text-align:center;overflow-wrap:anywhere}
+§ .r-parts img{max-width:100%;max-height:56px;object-fit:contain}
+
 § .k-rsvp{position:relative;width:100%;padding:46px 24px 32px;border-radius:calc(var(--R) + 6px);background:var(--rsb,var(--acc));color:var(--rsi,var(--on));display:flex;flex-direction:column;align-items:center;text-align:center;--acc:var(--rsb,var(--accv));--on:var(--rsi,var(--onv))}
 § .k-rsvp .r-mark,§ .k-rsvp .k-eb,§ .k-rsvp .k-h2,§ .k-rsvp .k-p{color:var(--rsi,var(--onv))}
 § .k-rsvp .k-btn{margin-top:26px;background:var(--rsi,var(--onv));color:var(--rsb,var(--accv))}

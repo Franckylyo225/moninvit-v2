@@ -8,6 +8,7 @@
  * balisage de chaque thème.
  */
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
+import { EVENT_THEME_DEFS } from "@/lib/themes-events";
 import { RENEWED_THEME_DEFS } from "@/lib/themes-renewed";
 
 export interface ThemeCapabilities {
@@ -24,7 +25,7 @@ export interface ThemeCapabilities {
   business: boolean;
 }
 
-const isRenewed = (theme: string) => theme in RENEWED_THEME_DEFS;
+const isRenewed = (theme: string) => theme in RENEWED_THEME_DEFS || theme in EVENT_THEME_DEFS;
 
 /** Thèmes dont le haut de page est purement graphique. */
 const NO_HERO_PHOTO: ReadonlySet<string> = new Set(["summit-bleu", "prune-velours"]);
@@ -42,7 +43,7 @@ const CLASSIC: ThemeCapabilities = {
 export function themeCapabilities(theme: string | null | undefined): ThemeCapabilities {
   if (!isV2Theme(theme)) return CLASSIC;
   const family = V2_THEME_DEFS[theme].eventFamilies?.[0] ?? "mariage";
-  const business = family === "entreprise";
+  const business = family === "entreprise" || family === "autres";
   return {
     // Les thèmes rénovés affichent la petite phrase saisie ; sur les autres, elle fait partie du dessin.
     caption: isRenewed(theme),

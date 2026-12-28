@@ -4,7 +4,7 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
 
 /** Mashrabiya Sable : la photo vue par l'ouverture d'un claustra de bois tourné. */
 /** Fuseaux tournés : une boule à chaque croisement, des quenouilles entre elles. */
-const Lattice = ({ c, d }: { c: string; d: string }) => (
+export const Lattice = ({ c, d }: { c: string; d: string }) => (
   <>
     <rect width="30" height="30" fill={d} />
     <path d="M15 0V30M0 15H30" stroke={c} strokeWidth="3.4" />
@@ -21,7 +21,7 @@ const Lattice = ({ c, d }: { c: string; d: string }) => (
 );
 
 /** Arc outrepassé : le cercle se referme un peu sous son centre. */
-const horseshoe = (x: number, y: number, w: number, h: number) => {
+export const horseshoe = (x: number, y: number, w: number, h: number) => {
   const r = w / 2;
   return `M${x + 20} ${y + h}V${y + r + r * 0.6}A${r} ${r} 0 1 1 ${x + w - 20} ${y + r + r * 0.6}V${y + h}Z`;
 };

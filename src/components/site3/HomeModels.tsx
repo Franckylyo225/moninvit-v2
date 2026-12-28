@@ -12,25 +12,25 @@ import type { CatalogueTheme } from "./ThemeCatalogue";
  */
 const PICKS: V2ThemeId[] = [
   "hibiscus",
-  "anniv-lys-bordeaux",
+  "anniv-affiche",
   "wax-royal",
-  "bapteme-dejeuner-marine",
+  "bapteme-nuit-douce",
   "grace",
-  "cocktail-mangue",
+  "gala-heure-bleue",
   "lagune",
-  "anniv-sceau-dore",
+  "anniv-triptyque",
   "rose-elegance-remix",
-  "bapteme-etoile-doree",
+  "bapteme-voute",
   "foret",
-  "table-emeraude",
+  "entreprise-maison",
   "wax-soleils",
-  "anniv-fete-carmin",
+  "anniv-chiffre",
   "hublot",
-  "bapteme-rose-poudre",
+  "bapteme-plein-ciel",
   "nikah",
-  "organique",
-  "rose-cinema",
-  "anniv-diner-marine",
+  "gala-decale",
+  "entreprise-grand-format",
+  "anniv-rose",
 ];
 
 const FAMILIES = [
@@ -38,7 +38,8 @@ const FAMILIES = [
   { key: "mariage", label: "Mariage" },
   { key: "anniversaire", label: "Anniversaire" },
   { key: "bapteme", label: "Baptême" },
-  { key: "entreprise", label: "Entreprise et gala" },
+  { key: "entreprise", label: "Entreprise" },
+  { key: "autres", label: "Gala et soirée" },
   { key: "hommage", label: "Hommage" },
 ] as const;
 type FamilyKey = (typeof FAMILIES)[number]["key"];
@@ -48,6 +49,7 @@ const FAMILY_LABEL: Record<string, string> = {
   anniversaire: "Anniversaire",
   bapteme: "Baptême",
   entreprise: "Entreprise",
+  autres: "Gala et soirée",
   hommage: "Hommage",
 };
 const TIERS = [
@@ -94,7 +96,7 @@ export function HomeModels({ themes }: { themes: CatalogueTheme[] }) {
               {"Trouvez la page qui vous ressemble."}
             </h2>
             <p className="lead" style={{ margin: "18px 0 0" }}>
-              {"Plus de 80 thèmes, créés pour nos cérémonies."}
+              {"Plus de 90 thèmes, créés pour nos cérémonies."}
             </p>
           </div>
           <Link to="/modeles" className="btn b-ink">

@@ -15,7 +15,7 @@ const Osram = () => (
   </Mark>
 );
 
-const Stamp = ({ c, w = 5 }: { c: string; w?: number }) => (
+export const Stamp = ({ c, w = 5 }: { c: string; w?: number }) => (
   <g fill="none" stroke={c} strokeWidth={w}>
     <circle cx="36" cy="36" r="25" />
     <circle cx="36" cy="36" r="15" />
@@ -23,7 +23,7 @@ const Stamp = ({ c, w = 5 }: { c: string; w?: number }) => (
   </g>
 );
 
-const INDIGO = "#1B2A4A";
+export const INDIGO = "#1B2A4A";
 
 export default defineTheme({
   slug: "indigo-adinkra",

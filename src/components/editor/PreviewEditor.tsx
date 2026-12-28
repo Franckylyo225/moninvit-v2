@@ -25,6 +25,7 @@ import { InfosTab } from "./v3/InfosTab";
 import type { EditorApi, EditorTab, SheetKey, StylePart } from "./v3/types";
 import { BookOpen, ChevronRight, Lock, Timer, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { START_OPENING_RULES } from "@/lib/opening-rules";
 import { importAgain } from "@/lib/import-again";
 import { Chip, ShowRow, Toggle } from "./v3/ui";
 import { familyCopy } from "@/lib/family-copy";
@@ -251,6 +252,13 @@ export function PreviewEditor({
     couple.accentColor ||
     (isV2Theme(couple.theme) ? V2_THEME_DEFS[couple.theme].defaultAccent : resolvedTheme.accent);
   const isPremium = editorCtx?.event.tier === "premium";
+  const openings = {
+    rules: editorCtx?.openings ?? START_OPENING_RULES,
+    tier: editorCtx?.event.tier,
+    standardTheme: editorCtx?.standardView.premiumThemes.includes(couple.theme ?? "")
+      ? (editorCtx.standardView.fallbackTheme ?? undefined)
+      : undefined,
+  };
   const [prices, setPrices] = useState<{ standard: number | null; premium: number | null }>({
     standard: null,
     premium: null,
@@ -330,6 +338,7 @@ export function PreviewEditor({
     openSheet,
     reveal,
     isPremium,
+    openings,
     family,
     eventId,
     prices,
@@ -1212,6 +1221,7 @@ export function PreviewEditor({
         theme={resolvedTheme}
         onPatch={(patch) => persist(patch)}
         family={family}
+        openings={openings}
       />
     </SheetHostProvider>
   );

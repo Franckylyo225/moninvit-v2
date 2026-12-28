@@ -16,7 +16,7 @@ import {
 
 /** Papier Kraft : un colis ficelé, la photo en grand timbre dentelé, le cachet de la poste. */
 /** Contour d'un timbre : dents rondes régulières sur les quatre côtés. */
-const stamp = (x: number, y: number, nx: number, ny: number, s: number) => {
+export const stamp = (x: number, y: number, nx: number, ny: number, s: number) => {
   const r = s * 0.3;
   const edge = (n: number, dx: number, dy: number) =>
     range(n)

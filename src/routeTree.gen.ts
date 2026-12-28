@@ -45,6 +45,7 @@ import { Route as AdminCohortesRouteImport } from './routes/admin.cohortes'
 import { Route as AdminEmailsRouteImport } from './routes/admin.emails'
 import { Route as AdminEngagementRouteImport } from './routes/admin.engagement'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminOuverturesRouteImport } from './routes/admin.ouvertures'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminRevenusRouteImport } from './routes/admin.revenus'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -316,6 +317,11 @@ const AdminEngagementRoute = AdminEngagementRouteImport.update({
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOuverturesRoute = AdminOuverturesRouteImport.update({
+  id: '/ouvertures',
+  path: '/ouvertures',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
@@ -812,6 +818,7 @@ export interface FileRoutesByFullPath {
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/ouvertures': typeof AdminOuverturesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -937,6 +944,7 @@ export interface FileRoutesByTo {
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/ouvertures': typeof AdminOuverturesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -1065,6 +1073,7 @@ export interface FileRoutesById {
   '/admin/emails': typeof AdminEmailsRoute
   '/admin/engagement': typeof AdminEngagementRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/ouvertures': typeof AdminOuverturesRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/revenus': typeof AdminRevenusRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -1195,6 +1204,7 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/engagement'
     | '/admin/login'
+    | '/admin/ouvertures'
     | '/admin/payments'
     | '/admin/revenus'
     | '/admin/settings'
@@ -1320,6 +1330,7 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/engagement'
     | '/admin/login'
+    | '/admin/ouvertures'
     | '/admin/payments'
     | '/admin/revenus'
     | '/admin/settings'
@@ -1447,6 +1458,7 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/engagement'
     | '/admin/login'
+    | '/admin/ouvertures'
     | '/admin/payments'
     | '/admin/revenus'
     | '/admin/settings'
@@ -1858,6 +1870,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/admin/login'
       preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/ouvertures': {
+      id: '/admin/ouvertures'
+      path: '/ouvertures'
+      fullPath: '/admin/ouvertures'
+      preLoaderRoute: typeof AdminOuverturesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/payments': {
@@ -2503,6 +2522,7 @@ interface AdminRouteChildren {
   AdminEmailsRoute: typeof AdminEmailsRoute
   AdminEngagementRoute: typeof AdminEngagementRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminOuverturesRoute: typeof AdminOuverturesRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminRevenusRoute: typeof AdminRevenusRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -2525,6 +2545,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminEmailsRoute: AdminEmailsRoute,
   AdminEngagementRoute: AdminEngagementRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminOuverturesRoute: AdminOuverturesRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminRevenusRoute: AdminRevenusRoute,
   AdminSettingsRoute: AdminSettingsRoute,

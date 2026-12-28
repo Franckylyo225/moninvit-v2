@@ -55,10 +55,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un anniversaire",
-    theme: "Fête Carmin",
+    theme: "L'Affiche",
     photo: "photo-anniversaire",
     at: "50% 40%",
-    shot: "anniv-fete-carmin",
+    shot: "anniv-affiche",
     top: {
       badge: { initials: "YK", color: "#C2183F" },
       title: "Yann sera là",
@@ -74,10 +74,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un baptême",
-    theme: "Petite Étoile",
+    theme: "Plein Ciel",
     photo: "photo-bapteme",
     at: "55% 40%",
-    shot: "bapteme-petite-etoile",
+    shot: "bapteme-plein-ciel",
     top: {
       badge: { initials: "SB", color: "#2A3B6B" },
       title: "Serge, le parrain",
@@ -93,10 +93,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un séminaire",
-    theme: "Lumière",
+    theme: "Bleu Minuit",
     photo: "photo-seminaire",
     at: "50% 40%",
-    shot: "lumiere",
+    shot: "entreprise-minuit",
     top: {
       badge: { initials: "MD", color: "#2F55D4" },
       title: "Mme Diallo a confirmé",
@@ -112,10 +112,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un gala",
-    theme: "Prune Velours",
+    theme: "Heure Bleue",
     photo: "photo-gala",
     at: "50% 35%",
-    shot: "prune-velours",
+    shot: "gala-heure-bleue",
     top: {
       badge: { icon: "table", ...OR },
       title: "Table 4 · Mécènes",
@@ -131,10 +131,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "une inauguration",
-    theme: "Cocktail Mangue",
+    theme: "Maison",
     photo: "photo-inauguration",
     at: "50% 35%",
-    shot: "cocktail-mangue",
+    shot: "entreprise-maison",
     top: {
       badge: { icon: "scissors", ...ROSE },
       title: "Coupure du ruban à 18 h",
@@ -149,10 +149,10 @@ const SCENES: Scene[] = [
   },
   {
     word: "un hommage",
-    theme: "Lys et Bougie",
+    theme: "Brume",
     photo: "photo-hommage",
     at: "72% 50%",
-    shot: "hommage-lys-bougie",
+    shot: "hommage-brume",
     top: {
       badge: { icon: "book", ...SOBRE },
       title: "86 messages de soutien",

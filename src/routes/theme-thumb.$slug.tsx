@@ -7,6 +7,7 @@ import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 import type { Ceremony, Couple, ThemeId } from "@/lib/wedding-store";
 import { V2_THEME_DEFS, type V2ThemeId } from "@/lib/themes-v2";
+import { eventThemeDemo } from "@/lib/theme-demo-events";
 import { couplePhotoForTheme, DEMO_BRIDE, DEMO_GROOM } from "@/lib/couple-photos";
 
 /**
@@ -31,6 +32,29 @@ export const Route = createFileRoute("/theme-thumb/$slug")({
 });
 
 function ThemeThumbRoute() {
+  const { slug } = Route.useParams();
+  const { photo } = Route.useSearch();
+  const demo = useMemo(() => eventThemeDemo(slug, photo), [slug, photo]);
+  return demo ? <EventThumb {...demo} /> : <WeddingThumb />;
+}
+
+/** Thèmes hors mariage : un événement d'exemple de leur type. */
+function EventThumb({ couple, ceremonies }: { couple: Couple; ceremonies: Ceremony[] }) {
+  const { Template } = useTemplate(couple.theme);
+  if (!Template) return null;
+  return (
+    <ThemeRoot couple={couple}>
+      <Template
+        couple={{ ...couple, accent: resolveTheme(couple).accent }}
+        ceremonies={ceremonies}
+        rsvpSlot={null}
+        guestbookSlot={null}
+      />
+    </ThemeRoot>
+  );
+}
+
+function WeddingThumb() {
   const { slug } = Route.useParams();
   const { photo } = Route.useSearch();
   const themeSlug = slug as ThemeId;

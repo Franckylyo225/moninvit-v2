@@ -10,7 +10,7 @@ const DROPS = range(16).map(() => [
   f(1.6 + rnd() * rnd() * 9),
 ]);
 
-const Wash = ({ d, c, o }: { d: string; c: string; o: number }) => (
+export const Wash = ({ d, c, o }: { d: string; c: string; o: number }) => (
   <>
     <path d={d} fill={c} opacity={o} />
     <path d={d} fill="none" stroke={c} strokeWidth="2.2" opacity={Math.min(0.8, o + 0.16)} />

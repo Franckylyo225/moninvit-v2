@@ -16,7 +16,7 @@ const STANDARD = [
 ];
 const PREMIUM = [
   "Tout le Standard",
-  "Thèmes Premium, ouvertures animées et musique",
+  "Thèmes et ouvertures Premium, musique",
   "Livre d'or et liste de cadeaux",
   "Plan de table et accueil QR le jour J",
   "Budget et planning de l'organisation",

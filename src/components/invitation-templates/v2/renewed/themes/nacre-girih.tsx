@@ -3,11 +3,19 @@ import { f, Mark, ngon, polar, poly, range, star, Tile } from "../art";
 import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
 
 /** Nacre & Girih : un plateau de noyer incrusté de nacre, étoile à six branches et rubans tressés. */
-const WALNUT = "#2E1F16";
-const PEARL = ["#F6F1E6", "#DCE8E6", "#F0DFDC", "#E4E0EE", "#F3E9CF"];
+export const WALNUT = "#2E1F16";
+export const PEARL = ["#F6F1E6", "#DCE8E6", "#F0DFDC", "#E4E0EE", "#F3E9CF"];
 
 /** Pavage : hexagrammes de nacre dans un réseau de rubans. */
-const Girih = ({ line, tones, ground }: { line: string; tones: string[]; ground: string }) => {
+export const Girih = ({
+  line,
+  tones,
+  ground,
+}: {
+  line: string;
+  tones: string[];
+  ground: string;
+}) => {
   const [w, h] = [104, 180];
   const at: Array<[number, number]> = [
     [52, 0],

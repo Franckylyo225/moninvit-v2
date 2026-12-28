@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Check, ChevronRight, Lock } from "lucide-react";
 import { GoldDot } from "@/components/organisation/ui";
 import { openingModelMeta } from "@/components/public/opening/types";
-import { resolveOpening } from "@/components/public/opening/config";
+import { resolveOpening, type OpeningOffer } from "@/components/public/opening/config";
 import { invitationChecklist } from "@/lib/invitation-checklist";
 import { cn } from "@/lib/utils";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
@@ -17,6 +17,7 @@ export function PageSummary({
   ceremonies,
   family,
   themeName,
+  openings,
   trial,
   editing,
   onOpen,
@@ -25,6 +26,7 @@ export function PageSummary({
   ceremonies: Ceremony[];
   family: string;
   themeName: string | null;
+  openings: OpeningOffer;
   /** Éléments Premium utilisés sans l'offre : visibles dans l'aperçu seulement. */
   trial: string[];
   /** Dans l'éditeur, l'onglet Infos montre déjà ce qui est fait : on garde le reste. */
@@ -37,7 +39,7 @@ export function PageSummary({
   );
   const done = items.filter((i) => i.done).length;
   const left = items.length - done;
-  const opening = resolveOpening(couple, family);
+  const opening = resolveOpening(couple, family, openings);
   const listed = editing ? items.filter((i) => !i.done) : items;
   const photos = couple.galleryImages?.length ?? 0;
 

@@ -6,29 +6,29 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
 const rnd = seeded(61);
 const j = (n: number, k = 2.4) => f(n + (rnd() - 0.5) * k);
 /** Un registre de 390 px de large : zigzag, croix, losanges pointés ou peigne. */
-const zig = (y: number, a: number) =>
+export const zig = (y: number, a: number) =>
   `M-4 ${y}${range(17)
     .map((i) => `L${j(i * 25)} ${j(y + (i % 2 ? a : -a))}`)
     .join("")}`;
-const cross = (y: number) =>
+export const cross = (y: number) =>
   range(11)
     .map(
       (i) =>
         `M${j(i * 38 + 6)} ${j(y - 10)}L${j(i * 38 + 26)} ${j(y + 10)}M${j(i * 38 + 26)} ${j(y - 10)}L${j(i * 38 + 6)} ${j(y + 10)}`,
     )
     .join("");
-const diamond = (y: number) =>
+export const diamond = (y: number) =>
   range(7)
     .map(
       (i) =>
         `M${j(i * 60 + 15)} ${j(y - 20)}L${j(i * 60 + 40)} ${j(y)}L${j(i * 60 + 15)} ${j(y + 20)}L${j(i * 60 - 10)} ${j(y)}Z`,
     )
     .join("");
-const comb = (y: number) =>
+export const comb = (y: number) =>
   `M-4 ${y}H394${range(27)
     .map((i) => `M${j(i * 15 + 3)} ${y}V${j(y + 17)}`)
     .join("")}`;
-const line = (y: number) => `M-4 ${j(y)}Q100 ${j(y, 6)} 200 ${j(y)}T394 ${j(y)}`;
+export const line = (y: number) => `M-4 ${j(y)}Q100 ${j(y, 6)} 200 ${j(y)}T394 ${j(y)}`;
 
 const TOP = [line(14), zig(36, 11), line(58), diamond(90), line(122)].join("");
 const DOTS_TOP = range(7).map((i) => [j(i * 60 + 15), j(90)]);

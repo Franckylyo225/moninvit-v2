@@ -5,6 +5,8 @@ import type { Ceremony, Couple } from "@/lib/wedding-store";
 import { DcOpening } from "./dc/DcOpening";
 import { dcEventData } from "./dc/values";
 import { OpeningShell } from "./OpeningShell";
+import { hasThemedOpening, THEMED_OPENING_ID } from "./themed";
+import { ThemedOpening } from "./themed/ThemedOpening";
 import type { ResolvedOpening } from "./config";
 import {
   OPENING_EFFECT_LABEL,
@@ -85,6 +87,23 @@ export function OpeningPage({
       ),
     [couple, ceremonies, family, opening.quote, partner1Name, partner2Name, eventDate, city],
   );
+
+  const slug = couple?.theme;
+  if (meta.id === THEMED_OPENING_ID && couple && slug && hasThemedOpening(slug)) {
+    return (
+      <ThemedOpening
+        mode="live"
+        theme={slug}
+        couple={couple}
+        family={family ?? "mariage"}
+        photoUrl={opening.photoUrl}
+        greeting={greeting}
+        onOpenStart={onOpenStart}
+        onDone={onDone}
+        pending={pending}
+      />
+    );
+  }
 
   if (meta.designed) {
     return (

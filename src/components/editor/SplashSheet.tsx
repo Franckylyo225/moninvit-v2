@@ -7,6 +7,7 @@ import { photoPath } from "@/lib/photo-path";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Camera, Check, Eye, ImageIcon, Info, Loader2, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GoldDot } from "@/components/organisation/ui";
 import { ensureAuthOrMessage, friendlyUploadError } from "@/lib/upload-errors";
 import { HexEditor } from "./HexEditor";
 import { OpeningPage } from "@/components/public/opening/OpeningPage";
@@ -23,8 +24,11 @@ import {
 import {
   openingPatch,
   openingGallery,
+  publishedOpening,
+  triesPremiumOpening,
   resolveOpening,
   type OpeningChange,
+  type OpeningOffer,
 } from "@/components/public/opening/config";
 import { useWedding, type Couple } from "@/lib/wedding-store";
 import { buildPageModel } from "@/lib/page-model";
@@ -43,6 +47,8 @@ interface Props {
   onPatch: (patch: Partial<Couple>) => void;
   /** Type d'événement : il fixe les modèles proposés. */
   family: string;
+  /** Pages d'ouverture proposées et offre de l'événement. */
+  openings: OpeningOffer;
 }
 
 function safeUuid(): string {
@@ -60,6 +66,7 @@ export function SplashSheet({
   theme,
   onPatch,
   family,
+  openings,
 }: Props) {
   const { ceremonies } = useWedding();
   // Mêmes date et contenus que la page publique (voir `page-model`).
@@ -85,8 +92,14 @@ export function SplashSheet({
   }, [open]);
 
   const [editingModelColor, setEditingModelColor] = useState(false);
-  const opening = resolveOpening(couple, family);
-  const gallery = openingGallery(couple, family);
+  const opening = resolveOpening(couple, family, openings);
+  const gallery = openingGallery(couple, family, openings);
+  // Ce que les invités verront si la page est publiée en Standard.
+  const standardModel = publishedOpening(
+    { ...couple, theme: openings.standardTheme ?? couple.theme },
+    family,
+    { ...openings, tier: "standard" },
+  );
   const model = opening.model;
   const effect = opening.effect;
   const modelMeta = openingModelMeta(model);
@@ -103,6 +116,8 @@ export function SplashSheet({
   const photoRev = useRef(0);
 
   const enabled = opening.enabled;
+  /** L'offre comprend-elle une ouverture à montrer, une fois l'écran activé ? */
+  const canEnable = resolveOpening({ ...couple, splashEnabled: true }, family, openings).enabled;
   const bgMode = opening.bgMode;
   const bgColor = opening.bgColor ?? "#1f3a5f";
   const showDate = opening.showDate;
@@ -182,7 +197,7 @@ export function SplashSheet({
     }
   };
 
-  const renderModel = (m: OpeningModelMeta) => {
+  const renderModel = (m: OpeningModelMeta & { premium?: boolean }) => {
     const active = model === m.id;
     return (
       <Button
@@ -194,7 +209,7 @@ export function SplashSheet({
           openPreview(m.id, m.defaultEffect);
         }}
         aria-pressed={active}
-        aria-label={`${m.label}${active ? ", sélectionné" : ""}`}
+        aria-label={`${m.label}${m.premium ? ", Premium" : ""}${active ? ", sélectionné" : ""}`}
         className={
           "group relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border-2 bg-white p-1.5 pb-2 shadow-none transition " +
           (active
@@ -209,6 +224,11 @@ export function SplashSheet({
           family={family}
           ceremonies={ceremonies}
         />
+        {m.premium ? (
+          <span className="absolute left-3 top-3">
+            <GoldDot size={20} />
+          </span>
+        ) : null}
         {active ? (
           <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-framboise-500 text-white shadow-sm">
             <Check className="size-3.5" />
@@ -247,7 +267,14 @@ export function SplashSheet({
               type="button"
               role="switch"
               aria-checked={enabled}
-              onClick={() => patchOpening({ enabled: !enabled })}
+              onClick={() =>
+                // Page sans ouverture comprise dans l'offre : on montre la première proposée.
+                patchOpening(
+                  !enabled && !canEnable && gallery.designed[0]
+                    ? { enabled: true, model: gallery.designed[0].id }
+                    : { enabled: !enabled },
+                )
+              }
               className="-my-[7px] grid h-11 w-[54px] shrink-0 place-items-center disabled:opacity-40"
             >
               <span
@@ -275,6 +302,18 @@ export function SplashSheet({
             <div>
               <p className="mb-2 text-[13px] font-bold text-[#4A423E]">Modèle</p>
               <div className="grid grid-cols-2 gap-3">{gallery.designed.map(renderModel)}</div>
+              {openings.tier !== "premium" && gallery.designed.some((m) => m.premium) && (
+                <p className="mt-2.5 flex items-start gap-2 text-[12.5px] leading-snug text-v3-muted">
+                  <GoldDot size={16} />
+                  <span>
+                    {!triesPremiumOpening(couple, family, openings)
+                      ? "La pastille dorée signale une ouverture Premium. Essayez-les librement dans l'aperçu."
+                      : standardModel
+                        ? `« ${modelMeta.label} » est une ouverture Premium. En Standard, vos invités verront « ${openingModelMeta(standardModel).label} ».`
+                        : `« ${modelMeta.label} » est une ouverture Premium. En Standard, l'invitation s'affiche directement.`}
+                  </span>
+                </p>
+              )}
               {gallery.legacy.length > 0 && (
                 <>
                   <p className="mt-4 mb-2 text-[13px] font-bold text-[#4A423E]">Anciens modèles</p>

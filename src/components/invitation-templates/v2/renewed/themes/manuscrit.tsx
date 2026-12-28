@@ -4,10 +4,10 @@ import { Art, Caption, Cta, defineTheme, Photo, Scene, Stage, type Hero, u, word
 
 /** Billet d'Envol : une affiche de voyage, et la carte d'embarquement glissée dessous. */
 const NAVY = "#182238";
-const PLANE = "M0-13 3-4 14 4V8L3 5 2 12 6 15V17L0 15.4-6 17V15L-2 12-3 5-14 8V4L-3-4Z";
+export const PLANE = "M0-13 3-4 14 4V8L3 5 2 12 6 15V17L0 15.4-6 17V15L-2 12-3 5-14 8V4L-3-4Z";
 
 /** Les trois premières lettres, comme un code d'aéroport. */
-const code = (s: string) =>
+export const code = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[^A-Za-z]/g, "")
@@ -15,7 +15,7 @@ const code = (s: string) =>
     .toUpperCase();
 
 const rnd = seeded(8);
-const BARS = range(38).map((i) => ({ x: i * 7.4, w: f(1.4 + rnd() * 3.8) }));
+export const BARS = range(38).map((i) => ({ x: i * 7.4, w: f(1.4 + rnd() * 3.8) }));
 
 const Cell = ({ k, v, grow }: { k: string; v: string; grow?: boolean }) =>
   v ? (

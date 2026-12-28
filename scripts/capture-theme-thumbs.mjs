@@ -35,6 +35,10 @@ const all = [
 const renewed = readFileSync("src/lib/themes-renewed.ts", "utf8");
 for (const m of renewed.matchAll(/: def\(\s*"([a-z0-9-]+)"/g))
   all.push({ slug: m[1], family: "mariage" });
+// Thèmes hors mariage dessinés à la main : la route a déjà un exemple et une photo par type.
+const events = readFileSync("src/lib/themes-events.ts", "utf8");
+for (const m of events.matchAll(/: def\(\s*"([a-z0-9-]+)"/g))
+  all.push({ slug: m[1], family: "événement", own: true });
 const wanted = args.length ? all.filter((t) => args.includes(t.slug)) : all;
 
 // Soirées d'entreprise (photo de gala) ; les autres thèmes entreprise prennent la photo de réception.
@@ -46,7 +50,8 @@ const SOIREE = new Set([
   "table-emeraude",
   "prune-velours",
 ]);
-const photoFor = ({ slug, family }) => {
+const photoFor = ({ slug, family, own }) => {
+  if (own) return null;
   // Mariage : la photo des mariés de la V2 (page Bienvenue, tuile du wizard).
   if (family === "mariage") return "/images/wizard/mariage.jpg";
   if (!photos) return null;
@@ -67,7 +72,8 @@ if (photos) {
     return route.fulfill({ path: join(photos, name), contentType: "image/jpeg" });
   });
 }
-for (const t of wanted) {
+const queue = [...wanted];
+const capture = async (t) => {
   const page = await ctx.newPage();
   const photo = photoFor(t);
   const url = `${base}/theme-thumb/${t.slug}${photo ? `?photo=${encodeURIComponent(photo)}` : ""}`;
@@ -94,5 +100,11 @@ for (const t of wanted) {
   ]);
   console.log(`${t.slug} (${t.family})${photo ? " · " + photo.split("/").pop() : ""}`);
   await page.close();
-}
+};
+// Trois pages à la fois.
+await Promise.all(
+  [1, 2, 3].map(async () => {
+    while (queue.length) await capture(queue.shift());
+  }),
+);
 await browser.close();

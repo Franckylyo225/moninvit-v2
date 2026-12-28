@@ -1,3 +1,4 @@
+import { EVENT_THEME_DEFS, EVENT_THEME_IDS, type EventThemeId } from "./themes-events";
 import { RENEWED_THEME_DEFS, RENEWED_THEME_IDS, type RenewedThemeId } from "./themes-renewed";
 import type { ThemeDef } from "./wedding-theme";
 
@@ -69,10 +70,14 @@ const MOCKUP_THEME_IDS = [
   "nikah",
 ] as const;
 
-export type V2ThemeId = (typeof MOCKUP_THEME_IDS)[number] | RenewedThemeId;
+export type V2ThemeId = (typeof MOCKUP_THEME_IDS)[number] | RenewedThemeId | EventThemeId;
 
 /** Tous les thèmes de la V2 : les maquettes, puis les premiers thèmes redessinés. */
-export const V2_THEME_IDS: readonly V2ThemeId[] = [...MOCKUP_THEME_IDS, ...RENEWED_THEME_IDS];
+export const V2_THEME_IDS: readonly V2ThemeId[] = [
+  ...MOCKUP_THEME_IDS,
+  ...RENEWED_THEME_IDS,
+  ...EVENT_THEME_IDS,
+];
 
 export const V2_THEME_DEFS: Record<V2ThemeId, ThemeDef> = {
   hibiscus: {
@@ -843,6 +848,7 @@ export const V2_THEME_DEFS: Record<V2ThemeId, ThemeDef> = {
     defaultText: "#0F3D33",
   },
   ...RENEWED_THEME_DEFS,
+  ...EVENT_THEME_DEFS,
 };
 
 export function isV2Theme(id: string | null | undefined): id is V2ThemeId {

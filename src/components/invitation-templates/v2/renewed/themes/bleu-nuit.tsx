@@ -6,7 +6,7 @@ import { Art, Caption, defineTheme, Names, Photo, Scene, Stage, When } from "../
 const rnd = seeded(404);
 const STARS = range(70).map(() => [f(rnd() * 390), f(rnd() * 470), f(0.7 + rnd() * rnd() * 2.2)]);
 /** Deux constellations inventées, reliées : l'une à gauche, l'autre à droite. */
-const LINKS: Array<Array<[number, number]>> = [
+export const LINKS: Array<Array<[number, number]>> = [
   [
     [28, 92],
     [74, 62],
@@ -23,7 +23,7 @@ const LINKS: Array<Array<[number, number]>> = [
     [352, 168],
   ],
 ];
-const NIGHT = "#0D1B33";
+export const NIGHT = "#0D1B33";
 const GOLD = "#E6C982";
 
 const Compass = () => (

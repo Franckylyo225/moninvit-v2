@@ -17,7 +17,7 @@ const BLADES = range(46)
   )
   .join("");
 
-const Daisy = ({ x, y, s, r, c, heart }: Pt & { c: string; heart: string }) => (
+export const Daisy = ({ x, y, s, r, c, heart }: Pt & { c: string; heart: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <path
       d={range(10)
@@ -28,7 +28,7 @@ const Daisy = ({ x, y, s, r, c, heart }: Pt & { c: string; heart: string }) => (
     <circle r="8" fill={heart} />
   </g>
 );
-const Poppy = ({ x, y, s, c, d }: Pt & { c: string; d: string }) => (
+export const Poppy = ({ x, y, s, c, d }: Pt & { c: string; d: string }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <path d="M-26-8C-28-30-6-34 0-24 6-34 28-30 26-8 24 14 10 20 0 20S-24 14-26-8Z" fill={c} />
     <path d="M-20-2C-10 8 10 8 20-2 18 12 8 18 0 18S-18 12-20-2Z" fill={d} />

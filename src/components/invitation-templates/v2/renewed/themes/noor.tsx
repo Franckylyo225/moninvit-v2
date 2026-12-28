@@ -10,7 +10,7 @@ const AMBER = "#F0C27A";
  * La lumière qui tombe de la fenêtre : un faisceau qui s'élargit, et dedans les
  * étoiles d'un claustra, de plus en plus grandes en s'approchant.
  */
-const khatam = (x: number, y: number, r: number) => star(x, y, 8, r, r * 0.765);
+export const khatam = (x: number, y: number, r: number) => star(x, y, 8, r, r * 0.765);
 const FALL = range(6).map((i) => {
   const k = 1 + i * 0.2;
   const y = 34 + 44 * (i + 0.1 * i * (i - 1));

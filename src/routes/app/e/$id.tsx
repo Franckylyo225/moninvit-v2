@@ -166,7 +166,7 @@ function AppEventLayout() {
     });
   }, [navigate]);
 
-  const { ceremonies, themes, standardView } = data;
+  const { ceremonies, themes, standardView, openings } = data;
   const event = useMemo(() => ({ ...data.event, kind: pageFamily(data.event) }), [data.event]);
   const title = eventName(event.kind, event.partner1Name, event.partner2Name) || "Mon événement";
 
@@ -253,6 +253,7 @@ function AppEventLayout() {
         ceremonies,
         themes,
         standardView,
+        openings,
         reload: () => {
           void router.invalidate();
           void queryClient.invalidateQueries({ queryKey: eventKey(id) });

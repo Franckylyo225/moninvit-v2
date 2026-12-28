@@ -4,9 +4,9 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
 
 /** Zellige Émeraude : un mur de carreaux étoilés, dont la plus grande étoile est la photo. */
 /** Le khatim : deux carrés croisés, soit une étoile à huit branches. */
-const khatim = (x: number, y: number, r: number) => star(x, y, 8, r, r * 0.765, 0);
+export const khatim = (x: number, y: number, r: number) => star(x, y, 8, r, r * 0.765, 0);
 
-const Tiles = ({ c }: { c: [string, string, string, string] }) => (
+export const Tiles = ({ c }: { c: [string, string, string, string] }) => (
   <>
     <rect width="96" height="96" fill={c[3]} />
     {[
@@ -33,7 +33,7 @@ const Tiles = ({ c }: { c: [string, string, string, string] }) => (
   </>
 );
 
-const EMERALD = "#0B4A3F";
+export const EMERALD = "#0B4A3F";
 const clip = `polygon(${range(16)
   .map((i) =>
     polar(50, 50, i % 2 ? 50 * 0.765 : 50, i * 22.5)

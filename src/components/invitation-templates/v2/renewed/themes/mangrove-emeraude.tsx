@@ -3,7 +3,7 @@ import { f, leaf, Mark, polar, range, Tile } from "../art";
 import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
 
 /** Mangrove Émeraude : la pleine lune se lève sur l'eau, entre les palétuviers. */
-const Roots = ({ flip, c }: { flip?: boolean; c: string }) => (
+export const Roots = ({ flip, c }: { flip?: boolean; c: string }) => (
   <g transform={flip ? "translate(390 0) scale(-1 1)" : undefined}>
     <path d="M-20 0C18 60 30 150 18 262 12 330 6 380 -20 470Z" fill={c} />
     <g fill="none" stroke={c} strokeLinecap="round">

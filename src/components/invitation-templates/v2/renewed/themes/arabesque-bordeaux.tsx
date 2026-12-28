@@ -35,7 +35,7 @@ const CURLS = [
   spiral(26, 286, 40, 180, 1.3, 1),
   spiral(22, 384, 38, 0, 1.3, -1),
 ];
-const Side = ({ c }: { c: string }) => (
+export const Side = ({ c }: { c: string }) => (
   <g>
     <g fill="none" stroke={c} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M54 122C50 134 38 130 34 140M26 326C28 336 20 338 22 346" />
@@ -51,9 +51,9 @@ const Side = ({ c }: { c: string }) => (
 );
 
 /** Arche à lobes : trois arcs de chaque côté d'une pointe. */
-const LOBES =
+export const LOBES =
   "M14 400V176C-10 160 -4 116 32 114C22 74 62 44 94 60C98 34 118 14 130 0C142 14 162 34 166 60C198 44 238 74 228 114C264 116 270 160 246 176V400Z";
-const PLUM = "#4A1220";
+export const PLUM = "#4A1220";
 
 export default defineTheme({
   slug: "arabesque-bordeaux",

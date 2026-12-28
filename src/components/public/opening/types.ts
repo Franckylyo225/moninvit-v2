@@ -1,4 +1,5 @@
 import { DC_CATALOG } from "./dc/catalog.gen";
+import { THEMED_OPENING_ID } from "./themed";
 
 /** Les modèles d'avant les maquettes de 2026-12 : réservés aux pages déjà publiées qui les affichent. */
 export type LegacyOpeningModel =
@@ -158,7 +159,18 @@ export const OPENING_MODELS: Array<OpeningModelMeta & { id: LegacyOpeningModel }
   },
 ];
 
+/** L'ouverture dessinée avec le thème de l'invitation : elle change avec lui. */
+export const THEMED_OPENING_META: OpeningModelMeta = {
+  id: THEMED_OPENING_ID,
+  label: "Assortie au thème",
+  description: "Dessinée avec votre thème, dans ses couleurs et ses polices.",
+  defaultEffect: "tap",
+  fields: [],
+  designed: true,
+};
+
 export function openingModelMeta(id: OpeningModel | string | null | undefined): OpeningModelMeta {
+  if (id === THEMED_OPENING_ID) return THEMED_OPENING_META;
   const dc = DC_CATALOG.find((m) => m.id === id);
   if (dc) {
     const fields: OpeningField[] = [];

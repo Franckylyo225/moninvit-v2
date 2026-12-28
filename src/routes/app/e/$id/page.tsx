@@ -51,6 +51,7 @@ import {
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { buildPageModel, pageLocation, type OfferView } from "@/lib/page-model";
 import { premiumItemsInUse } from "@/lib/offers";
+import { triesPremiumOpening } from "@/components/public/opening/config";
 import { OfferPreviewBar } from "@/components/editor/OfferPreviewBar";
 import { PageSummary } from "@/components/editor/PageSummary";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
@@ -102,7 +103,7 @@ function PageEditor() {
   const { id } = Route.useParams();
   const { edit, sheet } = Route.useSearch();
   const navigate = useNavigate();
-  const { reload, event, themes, standardView } = useEditorEvent();
+  const { reload, event, themes, standardView, openings } = useEditorEvent();
   const { couple, ceremonies, eventId } = useWedding();
   const {
     status,
@@ -137,8 +138,12 @@ function PageEditor() {
     () =>
       premiumItemsInUse({ ...couple, family: event.family }, offer.isPremiumTheme, {
         storySteps: couple.storySteps?.length ?? 0,
+        premiumOpening: triesPremiumOpening(couple, event.kind, {
+          rules: openings,
+          tier: event.tier,
+        }),
       }),
-    [couple, offer, event.family],
+    [couple, offer, openings, event.family, event.kind, event.tier],
   );
   // La barre de comparaison ne sert que s'il y a une différence à montrer ; la
   // vue Standard, elle, est toujours calculée comme le serveur la publiera.
@@ -566,6 +571,7 @@ function PageEditor() {
         ceremonies={ceremonies}
         family={event.kind}
         themeName={themes.find((t) => t.id === couple.theme)?.name ?? null}
+        openings={{ rules: openings, tier: event.tier }}
         trial={event.tier === "premium" ? [] : premiumInUse}
         editing={mode === "edit"}
         onOpen={openFromSummary}

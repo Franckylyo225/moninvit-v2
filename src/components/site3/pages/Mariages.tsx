@@ -1100,7 +1100,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Thèmes Premium et ouvertures animées"}
+                  {"Thèmes et ouvertures Premium"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontSize: "15px" }}>
                   <span className="ck" style={{ background: "#2A2421", color: "#E82050" }}>

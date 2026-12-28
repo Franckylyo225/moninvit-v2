@@ -4,7 +4,8 @@ import type { DcCatalogEntry } from "./types";
 /**
  * Quels modèles chaque type d'événement propose, dans l'ordre de la galerie,
  * et quelle variante de la maquette il utilise (anniversaire ou baptême,
- * entreprise ou gala). Le premier modèle de chaque liste est celui par défaut.
+ * entreprise ou gala). Le premier modèle proposé de chaque liste est celui par défaut
+ * (voir lib/opening-rules.ts pour ceux que l'administration retire).
  */
 const MARIAGE = [
   "o01",
@@ -48,6 +49,21 @@ const VARIANT_BY_FAMILY: Record<string, string> = {
   autres: "gala",
 };
 
+/** Les types d'événement qui ont leur propre liste, avec leur nom. */
+export const OPENING_FAMILIES: Record<string, string> = {
+  mariage: "Mariage",
+  anniversaire: "Anniversaire",
+  bapteme: "Baptême",
+  entreprise: "Entreprise",
+  inauguration: "Inauguration",
+  autres: "Gala et autres",
+  hommage: "Hommage",
+};
+
+/** Les types d'événement qui proposent ce modèle. */
+export const dcFamiliesOf = (id: string): string[] =>
+  Object.keys(BY_FAMILY).filter((f) => BY_FAMILY[f].includes(id));
+
 export function normalizeFamily(family: string | null | undefined): string {
   return family && BY_FAMILY[family] ? family : "mariage";
 }
@@ -62,10 +78,6 @@ export function dcEntry(id: string): DcCatalogEntry | undefined {
 
 export function dcModelsFor(family: string | null | undefined): DcCatalogEntry[] {
   return BY_FAMILY[normalizeFamily(family)].map((id) => dcEntry(id)!).filter(Boolean);
-}
-
-export function dcDefaultFor(family: string | null | undefined): string {
-  return BY_FAMILY[normalizeFamily(family)][0];
 }
 
 export function dcAvailableFor(id: string, family: string | null | undefined): boolean {

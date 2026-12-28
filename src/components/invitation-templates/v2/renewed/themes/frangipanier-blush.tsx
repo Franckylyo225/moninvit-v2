@@ -9,7 +9,7 @@ const bloom = (cx: number, cy: number, len: number, w: number, deg: number) => {
   return `M${cx} ${cy}C${at(len * 0.36, -w * 0.5)} ${at(len * 0.92, -w)} ${at(len, -w * 0.18)}C${at(len * 1.04, w * 0.42)} ${at(len * 0.74, w * 0.72)} ${cx} ${cy}Z`;
 };
 
-const Flower = ({ id, tint, edge }: { id: string; tint: string; edge: string }) => (
+export const Flower = ({ id, tint, edge }: { id: string; tint: string; edge: string }) => (
   <>
     <radialGradient id={`${id}-g`} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="48">
       <stop offset="0" stopColor="#F2A93B" />

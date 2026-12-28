@@ -16,6 +16,7 @@ export type ThemeFamilyId =
   | "oriental"
   | "anniversaire"
   | "bapteme"
+  | "gala"
   | "hommage";
 
 export interface ThemeDef {
@@ -69,6 +70,7 @@ export const THEME_FAMILIES: ThemeFamilyDef[] = [
   { id: "oriental", label: "Nikah et oriental", themes: v2In("oriental") },
   { id: "papier", label: "Papier et fête", themes: v2In("papier") },
   { id: "entreprise", label: "Entreprise", themes: v2In("entreprise") },
+  { id: "gala", label: "Gala et soirée", themes: v2In("gala") },
   { id: "anniversaire", label: "Anniversaire", themes: v2In("anniversaire") },
   { id: "bapteme", label: "Baptême", themes: v2In("bapteme") },
   { id: "hommage", label: "Hommage", themes: v2In("hommage") },

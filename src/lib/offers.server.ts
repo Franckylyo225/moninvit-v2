@@ -34,6 +34,8 @@ import {
   type OfferTier,
   type PriceSnapshot,
 } from "@/lib/offers";
+import { triesPremiumOpening } from "@/components/public/opening/config";
+import { readOpeningRules } from "@/lib/opening-rules.server";
 import { isReservedAddress } from "@/lib/short-address";
 
 const {
@@ -152,7 +154,7 @@ export async function getEventOffer(userId: string, eventId: string) {
   if (!ev) throw new Error(NOT_FOUND);
 
   const family = ev.family as EventFamily;
-  const [terms, quotes, premiumThemes, pending, fallback, [stories]] = await Promise.all([
+  const [terms, quotes, premiumThemes, pending, fallback, [stories], openings] = await Promise.all([
     readFamilyTerms(family),
     quoted(family),
     readPremiumThemeIds(),
@@ -166,6 +168,7 @@ export async function getEventOffer(userId: string, eventId: string) {
       .select({ n: sql<number>`count(*)::int` })
       .from(storySteps)
       .where(eq(storySteps.eventId, eventId)),
+    readOpeningRules(),
   ]);
 
   const tier = (ev.tier ?? null) as OfferTier | null;
@@ -217,7 +220,10 @@ export async function getEventOffer(userId: string, eventId: string) {
     premiumItems: premiumItemsInUse(
       ev as unknown as Record<string, unknown>,
       (t) => fallback != null && premiumThemes.has(t),
-      { storySteps: stories?.n ?? 0 },
+      {
+        storySteps: stories?.n ?? 0,
+        premiumOpening: triesPremiumOpening(ev, pageFamily(ev), { rules: openings, tier }),
+      },
     ),
     paymentsEnabled: paymentsEnabled(),
     hasPendingPayment: pending.length > 0,

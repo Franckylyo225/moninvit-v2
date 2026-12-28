@@ -565,9 +565,9 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/summit-bleu.webp"
-                alt="Thème Summit Bleu pour un événement d'entreprise"
-                bar="#F3F4EE"
+                src="/images/theme-thumbs/entreprise-signature.webp"
+                alt="Thème Signature pour un événement d'entreprise"
+                bar="#FFFFFF"
                 ink="#16110F"
               />
             </div>
@@ -595,10 +595,10 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/anniv-fete-carmin.webp"
-                alt="Thème anniversaire carmin"
-                bar="#7C0B1D"
-                ink="#FFFFFF"
+                src="/images/theme-thumbs/anniv-affiche.webp"
+                alt="Thème anniversaire L'Affiche, prénom en capitales sous la photo"
+                bar="#3A2420"
+                ink="#16110F"
               />
             </div>
             <div className="s3m">
@@ -774,10 +774,10 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/anniv-fete-carmin.webp"
-                alt="Thème anniversaire carmin"
-                bar="#7C0B1D"
-                ink="#FFFFFF"
+                src="/images/theme-thumbs/anniv-affiche.webp"
+                alt="Thème anniversaire L'Affiche, prénom en capitales sous la photo"
+                bar="#3A2420"
+                ink="#16110F"
               />
             </div>
           </div>
@@ -883,9 +883,9 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/bapteme-ivoire-dore.webp"
-                alt="Thème baptême Ivoire doré"
-                bar="#F9F3E7"
+                src="/images/theme-thumbs/bapteme-plein-ciel.webp"
+                alt="Thème baptême Plein Ciel"
+                bar="#5B4636"
                 ink="#16110F"
               />
             </div>
@@ -913,10 +913,10 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/hommage-lys-bougie.webp"
-                alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
-                bar="#0A0907"
-                ink="#FFFFFF"
+                src="/images/theme-thumbs/hommage-brume.webp"
+                alt="Thème hommage Brume, photo fondue dans un gris-bleu clair, guirlande de lys et de roses"
+                bar="#8D8A78"
+                ink="#16110F"
               />
             </div>
             <div className="s3m">
@@ -950,7 +950,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Portrait dans un cadre doré"}
+                  {"Portrait et dates de vie"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">
@@ -1029,7 +1029,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Portrait dans un cadre doré"}
+                  {"Portrait et dates de vie"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">
@@ -1092,10 +1092,10 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/hommage-lys-bougie.webp"
-                alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
-                bar="#0A0907"
-                ink="#FFFFFF"
+                src="/images/theme-thumbs/hommage-brume.webp"
+                alt="Thème hommage Brume, photo fondue dans un gris-bleu clair, guirlande de lys et de roses"
+                bar="#8D8A78"
+                ink="#16110F"
               />
             </div>
           </div>

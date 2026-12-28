@@ -12,6 +12,7 @@ import {
   Home,
   LogOut,
   Mail,
+  MailOpen,
   MessageSquare,
   Palette,
   PenLine,
@@ -45,6 +46,7 @@ function groups(support: number): { label: string; items: Item[] }[] {
         { to: "/admin/weddings", label: "Événements", Icon: CalendarDays },
         { to: "/admin/engagement", label: "Engagement invités", Icon: Heart },
         { to: "/admin/themes", label: "Thèmes", Icon: Palette },
+        { to: "/admin/ouvertures", label: "Ouvertures", Icon: MailOpen },
       ],
     },
     {

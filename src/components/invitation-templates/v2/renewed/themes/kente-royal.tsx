@@ -5,7 +5,7 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
 
 /** Kente Royal : l'étole de cérémonie, drapée sur le côté, ses bandes et ses franges d'or. */
 const GOLD = "#E2AE3A";
-const threads = (acc: string): Threads => ["#1A0D14", GOLD, acc, "#1E6B45", "#FFF1D7"];
+export const threads = (acc: string): Threads => ["#1A0D14", GOLD, acc, "#1E6B45", "#FFF1D7"];
 
 const Woven = () => (
   <Mark w={72}>

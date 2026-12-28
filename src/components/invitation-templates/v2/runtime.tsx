@@ -165,7 +165,13 @@ const hhmm = (t?: string | null) => {
   return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
 };
 
-export type V2Family = "mariage" | "entreprise" | "anniversaire" | "bapteme" | "hommage";
+export type V2Family =
+  | "mariage"
+  | "entreprise"
+  | "autres"
+  | "anniversaire"
+  | "bapteme"
+  | "hommage";
 
 export interface V2Data {
   [key: string]: any;

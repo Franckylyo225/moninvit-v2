@@ -3,7 +3,7 @@ import { f, Mark, petal, polar, range, seeded, Tile } from "../art";
 import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
 
 /** Wax Doré : un pagne à très grandes fleurs, ses craquelures, et une étiquette d'étoffe. */
-const Rosette = ({
+export const Rosette = ({
   x,
   y,
   k = 1,

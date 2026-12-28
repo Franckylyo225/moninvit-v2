@@ -10,7 +10,7 @@
  */
 import * as React from "react";
 import { captionFor, familyCopy } from "@/lib/family-copy";
-import { eventName } from "@/lib/event-family";
+import { deName, eventName, hostName, isOrganised } from "@/lib/event-family";
 import { isDark, legible, mix } from "@/lib/link-card/color";
 import { isPreviewPaused } from "@/lib/preview-pause";
 import { readableOn } from "@/lib/v2-style";
@@ -107,6 +107,31 @@ export interface NameFit {
   caps?: boolean;
   /** Les deux noms sur une même ligne s'ils tiennent à cette taille au moins. */
   inlineMin?: number;
+  /** Lignes permises à un titre d'événement (« La Nuit des Partenaires ») ; 3 par défaut. */
+  lines?: number;
+}
+
+/** La plus grande taille où un titre tient en `lines` lignes, sans couper un mot. */
+function fitTitle(title: string, { w, max, r = 0.5, caps = false, lines = 3 }: NameFit) {
+  const parts = title.split(/\s+/).filter(Boolean);
+  for (let size = max; size > 20; size -= 1) {
+    // Un titre réparti sur plusieurs lignes prend un peu moins de place en hauteur.
+    const top = max * (1 - 0.1 * (lines - 1));
+    let n = 1;
+    let x = 0;
+    let fits = true;
+    for (const word of parts) {
+      const len = r * size * units(word, caps);
+      if (len > w) fits = false;
+      const next = x ? x + r * size * 0.62 + len : len;
+      if (next > w) {
+        n += 1;
+        x = len;
+      } else x = next;
+    }
+    if (fits && n <= lines && (n < 3 || size <= top)) return size;
+  }
+  return 20;
 }
 
 /** La plus grande taille où chaque nom tient sur une ligne, ou deux s'il est long. */
@@ -127,6 +152,13 @@ function fitNames(names: string[], { w, max, r = 0.5, caps = false }: NameFit) {
 
 export interface Hero {
   p: Pal;
+  /** Type d'événement : « mariage », « anniversaire », « hommage »… */
+  type: string;
+  /** L'âge fêté, en chiffres, s'il est écrit (« Ses 40 ans » → « 40 »). */
+  age: string;
+  /** Jour de la semaine et mois en lettres, vides sans date. */
+  day: string;
+  month: string;
   photo: string;
   /** Mariage : deux prénoms. Autre événement : son nom seul, l'autre champ dessous. */
   a: string;
@@ -165,6 +197,10 @@ function heroOf(v: any, p: Pal, slug: string): Hero {
   const pair = wedding && !!a && !!b;
   return {
     p,
+    type: r.type ?? "mariage",
+    age: d.age ?? "",
+    day: d.cer?.jour ?? "",
+    month: d.hasDate ? (d.dateLong.split(" ")[2] ?? "") : "",
     photo: v.img("hero"),
     a: pair ? a : title,
     b: pair ? b : "",
@@ -179,7 +215,9 @@ function heroOf(v: any, p: Pal, slug: string): Hero {
     time: d.h.timeH,
     city: d.h.city,
     venue: d.h.venue,
-    initials: (pair ? [first(a), first(b)] : [first(title)]).filter(Boolean).join(" & "),
+    initials: (pair ? [first(a), first(b)] : [first(isOrganised(r.type) ? a || title : title)])
+      .filter(Boolean)
+      .join(" & "),
     id: `mi-${slug}`,
     href: v.show.rsvp ? "#reponse" : "#suite",
     go: v.show.rsvp ? v.goRsvp : v.goNext,
@@ -244,7 +282,11 @@ export function Names({
   const line = (0.94 * fit.w) / ((fit.r ?? 0.5) * units(joined, !!fit.caps));
   const inline = h.couple && !!fit.inlineMin && line >= fit.inlineMin;
   const tied = !!tie && !inline && !!h.b;
-  const size = inline ? Math.min(fit.max, line) : fitNames(tied ? [h.a, `W${h.b}`] : names, fit);
+  const size = inline
+    ? Math.min(fit.max, line)
+    : h.type !== "mariage"
+      ? fitTitle(h.a, fit)
+      : fitNames(tied ? [h.a, `W${h.b}`] : names, fit);
   const and = (
     <span
       className="r-amp"
@@ -515,7 +557,7 @@ export function Scene({
 /** Il ne redessine que lui-même : le reste de la page ne bouge pas chaque seconde. */
 const DAY = 86_400_000;
 
-function Countdown({
+export function Countdown({
   iso,
   date,
   mark,
@@ -613,7 +655,7 @@ export interface Ornaments {
   strip?: (p: Pal) => React.ReactNode;
 }
 
-const icon = (d: React.ReactNode) => (
+export const icon = (d: React.ReactNode) => (
   <svg
     width="20"
     height="20"
@@ -643,12 +685,51 @@ function Head({ mark, eb, title }: { mark?: React.ReactNode; eb?: string; title?
   );
 }
 
-const Figure = ({ v, k }: { v: any; k: string }) =>
+export const Figure = ({ v, k }: { v: any; k: string }) =>
   v.img(k) ? (
     <section data-editable="gallery" className="k-sec k-fig">
       <img className="k-img" src={v.img(k)} alt="" loading="lazy" decoding="async" />
     </section>
   ) : null;
+
+/** Les titres de la page dans les mots de l'événement. */
+export function phrases(type: string, name: string, host: string) {
+  const to = name ? `Un mot pour ${name}` : "Un mot pour nous";
+  const base = {
+    sign: name,
+    story: "Au fil des années",
+    programme: "Le déroulé de la journée",
+    rsvp: "Serez-vous des nôtres ?",
+    book: "Un mot pour nous",
+  };
+  switch (type) {
+    case "anniversaire":
+      return { ...base, programme: "Le déroulé de la fête", book: to };
+    case "bapteme":
+      return {
+        ...base,
+        sign: name ? `Les parents ${deName(name)}` : "",
+        story: "Ses premiers pas",
+        book: to,
+      };
+    case "entreprise":
+    case "inauguration":
+      return { ...base, sign: host, programme: "Le déroulé", story: "Notre parcours" };
+    case "autres":
+      return { ...base, sign: host, programme: "Le déroulé de la soirée" };
+    case "hommage":
+      return {
+        ...base,
+        sign: "La famille",
+        story: "Les étapes de sa vie",
+        programme: "Le déroulé de la cérémonie",
+        rsvp: "Serez-vous présent·e ?",
+        book: "Un mot pour la famille",
+      };
+    default:
+      return base;
+  }
+}
 
 function Body({
   v,
@@ -665,7 +746,9 @@ function Body({
   const type: string = d.renewed?.type ?? "mariage";
   const words = familyCopy(type);
   const wedding = type === "mariage";
+  const tribute = type === "hommage";
   const names = eventName(type, d.couple.a, d.couple.b);
+  const say = phrases(type, names, hostName(type, d.couple.a, d.couple.b));
   const same = (a: string, b: string) => a.toLocaleLowerCase("fr") === b.toLocaleLowerCase("fr");
   /** Surtitre et titre, sans répéter deux fois la même chose. */
   const head = (eb: string, title: string, mark = false) => (
@@ -678,14 +761,33 @@ function Body({
           {wedding ? (
             head(words.messageTitle, "Nous nous disons oui", true)
           ) : (
-            <Head mark={o.mark} />
+            <Head mark={o.mark} eb={words.messageTitle.replace("Votre mot", "Le mot")} />
           )}
           <p className="k-p">{d.mot.texte}</p>
-          <span className="k-sig">{d.mot.auteur || names}</span>
+          <span className="k-sig">{d.mot.auteur || say.sign}</span>
+        </section>
+      ) : null}
+      {v.show.hommage ? (
+        <section data-editable="message" className="k-sec">
+          {head("Hommage", d.hommage.titre || "Sa vie parmi nous")}
+          <p className="k-p">{d.hommage.texte}</p>
         </section>
       ) : null}
       <Figure v={v} k="fig1" />
-      {v.show.countdown ? (
+      {tribute && d.hasDate ? (
+        <section data-editable="date" className="k-band" aria-label="Date de la cérémonie">
+          {o.band ? <div className="r-bandart">{o.band(p)}</div> : null}
+          <Head mark={o.mark} eb="La cérémonie" />
+          <div className="k-cddate" style={{ fontSize: 34, lineHeight: 1.2 }}>
+            {d.dateLong}
+          </div>
+          {d.cer?.heure || d.lieu.nom ? (
+            <p style={{ margin: "14px 0 0", fontSize: 16.5, color: "var(--bmu)" }}>
+              {[d.cer?.heure, d.lieu.nom].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+        </section>
+      ) : v.show.countdown ? (
         <section data-editable="countdown" className="k-band" aria-label="Compte à rebours">
           {o.band ? <div className="r-bandart">{o.band(p)}</div> : null}
           <Countdown
@@ -699,7 +801,7 @@ function Body({
       ) : null}
       {v.show.story ? (
         <section data-editable="story" className="k-sec">
-          {head(words.storyTitle, v.storyTitle ?? "Au fil des années")}
+          {head(words.storyTitle, v.storyTitle ?? say.story)}
           {v.slots.story}
         </section>
       ) : null}
@@ -710,7 +812,7 @@ function Body({
       ) : null}
       {v.show.prog ? (
         <section data-editable="program" className="k-sec">
-          {head("Programme", "Le déroulé de la journée", true)}
+          {head("Programme", say.programme, true)}
           {v.slots.prog}
           {v.links.agenda ? (
             <a href={v.links.agenda} target="_blank" rel="noopener noreferrer" className="k-btn2">
@@ -723,6 +825,42 @@ function Body({
               Ajouter à mon agenda
             </a>
           ) : null}
+        </section>
+      ) : null}
+      {v.show.spk ? (
+        <section data-editable="speakers" className="k-sec">
+          {head("Intervenants", "Ils prendront la parole")}
+          <ul className="k-card r-spk">
+            {(d.intervenants as Array<{ nom: string; role: string; quand: string }>).map((x, i) => (
+              <li key={i}>
+                <span className="r-av" aria-hidden="true">
+                  {x.nom
+                    .split(/[\s-]+/)
+                    .map(first)
+                    .slice(0, 2)
+                    .join("")}
+                </span>
+                <span>
+                  <b>{x.nom}</b>
+                  {x.role ? <em>{x.role}</em> : null}
+                </span>
+                {x.quand ? <i>{x.quand}</i> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {v.show.perks ? (
+        <section data-editable="perks" className="k-sec">
+          {head("Vos avantages", "Ce jour\u2011là uniquement")}
+          <div className="r-avs">
+            {(d.avantages as Array<{ v: string; t: string }>).map((x, i) => (
+              <div key={i} className="k-card k-pad">
+                {x.v ? <b>{x.v}</b> : null}
+                {x.t ? <span>{x.t}</span> : null}
+              </div>
+            ))}
+          </div>
         </section>
       ) : null}
       <Figure v={v} k="fig2" />
@@ -773,6 +911,22 @@ function Body({
           </div>
         </section>
       ) : null}
+      {v.show.parts ? (
+        <section data-editable="partners" className="k-sec">
+          {head("Partenaires", "Ils nous accompagnent")}
+          <div className="r-parts">
+            {(d.partenairesNoms as string[]).map((nom, i) => (
+              <span key={i}>
+                {d.partenairesLogos[i] ? (
+                  <img src={d.partenairesLogos[i]} alt={nom} loading="lazy" decoding="async" />
+                ) : (
+                  nom
+                )}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {v.show.infos ? (
         <section data-editable="practical" className="k-sec">
           {head("Bon à savoir", "Infos pratiques")}
@@ -803,7 +957,7 @@ function Body({
             <Head
               mark={o.mark}
               eb={d.rsvpAvant ? `Réponse avant le ${d.rsvpAvant}` : undefined}
-              title="Serez-vous des nôtres ?"
+              title={say.rsvp}
             />
             <div className="mi-slot">{v.slots.rsvp}</div>
           </div>
@@ -811,7 +965,7 @@ function Body({
       ) : null}
       {v.show.guestbook ? (
         <section data-editable="guestbook" className="k-sec">
-          {head(words.guestbookTitle, "Un mot pour nous")}
+          {head(words.guestbookTitle, say.book)}
           <div className="k-card k-pad k-book">{v.slots.guestbook}</div>
         </section>
       ) : null}
@@ -853,9 +1007,23 @@ export interface RenewedSpec {
   rsvp?: "arche" | "billet" | "net" | "";
   ornaments: Ornaments;
   hero: (h: Hero) => React.ReactNode;
+  /** Corps de page propre au thème, à la place du corps commun. */
+  page?: (v: any, p: Pal) => React.ReactNode;
 }
 
-export function defineTheme(t: RenewedSpec): V2ThemeModule {
+/** Ce que la page d'ouverture reprend de son thème : couleurs, polices, formule. */
+export interface ThemeLook {
+  slug: string;
+  palette: (accent?: string | null) => Pal;
+  disp: string;
+  body: string;
+  scr: string;
+  dw: number;
+  caption: string;
+  fonts: string[];
+}
+
+export function defineTheme(t: RenewedSpec): V2ThemeModule & { look: ThemeLook } {
   const scope = `mi-${t.slug}`;
   const base = palette(t.colors(t.accent));
   const css =
@@ -864,13 +1032,19 @@ export function defineTheme(t: RenewedSpec): V2ThemeModule {
     `--R:${t.R ?? 18}px;${t.Rb ? `--Rb:${t.Rb};--ctar:${t.Rb};` : ""}--bg:${base.bg};${t.vars ?? ""}}\n` +
     (t.css ?? "").replaceAll("§", `.${scope}`);
 
+  // La fiche du catalogue porte la couleur affichée ; le thème part de sa teinte d'origine.
+  const paletteOf = (accent?: string | null) => {
+    const own = !isHex(accent) || accent!.toUpperCase() === base.acc.toUpperCase();
+    return own ? base : palette(t.colors(accent!));
+  };
+  const fonts = [
+    `https://fonts.googleapis.com/css2?family=${t.google.join("&family=")}&display=swap`,
+  ];
+
   function Logic(props: any) {
     const d = props.d as V2Data;
     const v = { ...props.app, d };
-    // La fiche du catalogue porte la couleur affichée ; le thème part de sa teinte d'origine.
-    const own = !isHex(props.accent) || props.accent.toUpperCase() === base.acc.toUpperCase();
-    const acc = own ? t.accent : props.accent;
-    const p = React.useMemo(() => palette(t.colors(acc)), [acc]);
+    const p = React.useMemo(() => paletteOf(props.accent), [props.accent]);
     const style = {
       "--bg": p.bg,
       "--ink": p.ink,
@@ -881,7 +1055,8 @@ export function defineTheme(t: RenewedSpec): V2ThemeModule {
       "--on": p.on,
       "--onv": p.on,
       "--eb": p.eb,
-      "--sig": p.sig,
+      // Une signature de moins de 24 px demande le contraste d'un texte courant.
+      "--sig": /--scrs:2[0-3]px/.test(t.vars ?? "") ? p.eb : p.sig,
       "--card": p.card,
       "--alt": p.alt,
       "--line": mix(p.bg, p.ink, 0.16),
@@ -895,7 +1070,7 @@ export function defineTheme(t: RenewedSpec): V2ThemeModule {
     return (
       <div className="r-page" style={style}>
         {t.hero(heroOf(v, p, t.slug))}
-        <Body v={v} p={p} o={t.ornaments} rsvp={t.rsvp ?? ""} />
+        {t.page ? t.page(v, p) : <Body v={v} p={p} o={t.ornaments} rsvp={t.rsvp ?? ""} />}
       </div>
     );
   }
@@ -905,7 +1080,7 @@ export function defineTheme(t: RenewedSpec): V2ThemeModule {
     scope,
     defaultAccent: t.accent,
     blocks: ["infos"],
-    fonts: [`https://fonts.googleapis.com/css2?family=${t.google.join("&family=")}&display=swap`],
+    fonts,
     css,
     fluid: true,
     extras: (_d: V2Data, couple: Couple) => ({
@@ -913,5 +1088,15 @@ export function defineTheme(t: RenewedSpec): V2ThemeModule {
     }),
     Logic,
     markup: () => null,
+    look: {
+      slug: t.slug,
+      palette: paletteOf,
+      disp: t.disp,
+      body: t.body,
+      scr: t.scr ?? t.disp,
+      dw: t.dw ?? 400,
+      caption: t.caption,
+      fonts,
+    },
   };
 }

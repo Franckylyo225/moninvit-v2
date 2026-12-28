@@ -1,6 +1,9 @@
 import type { Couple } from "@/lib/wedding-store";
-import { dcAvailableFor, dcDefaultFor, dcModelsFor, isDcModelId } from "./dc/families";
+import { dcAvailableFor, dcModelsFor, isDcModelId } from "./dc/families";
+import { hasThemedOpening, THEMED_OPENING_ID } from "./themed";
 import { OPENING_MODELS, openingModelMeta, type OpeningEffect, type OpeningModel } from "./types";
+import { isOpeningOn, isOpeningPremium, openingKey, type OpeningRules } from "@/lib/opening-rules";
+import { isPremium, type OfferTier } from "@/lib/offers";
 
 /**
  * Les réglages de la page d'ouverture vivent sur deux générations de champs :
@@ -25,6 +28,7 @@ export type OpeningCouple = Pick<
   | "heroImageUrl"
   | "isPublished"
   | "publishedAt"
+  | "theme"
 >;
 
 /**
@@ -36,20 +40,104 @@ export type OpeningCouple = Pick<
 export const LEGACY_OPENING_CUTOFF = "2026-12-24T00:00:00Z";
 
 /** Cette page affiche encore un ancien modèle et peut en changer pour un autre ancien. */
-export function legacyOpeningsAllowed(couple: OpeningCouple): boolean {
+export function legacyOpeningsAllowed(couple: OpeningChoice): boolean {
   const raw = couple.openingPageModel ?? "classique";
-  if (isDcModelId(raw) || !couple.isPublished || !couple.publishedAt) return false;
+  if (raw === THEMED_OPENING_ID || isDcModelId(raw) || !couple.isPublished || !couple.publishedAt)
+    return false;
   const at = Date.parse(couple.publishedAt);
   return Number.isFinite(at) && at < Date.parse(LEGACY_OPENING_CUTOFF);
 }
 
-/** Le modèle réellement affiché, selon le type d'événement. */
-export function effectiveOpeningModel(couple: OpeningCouple, family?: string | null): OpeningModel {
+/** Le thème de cette invitation a-t-il son ouverture assortie ? */
+export const themedOpeningFor = (couple: OpeningChoice): boolean => hasThemedOpening(couple.theme);
+
+/** Ce qu'il faut d'une page pour savoir quelle ouverture elle montre. */
+export type OpeningChoice = {
+  splashEnabled?: boolean | null;
+  openingPageModel?: string | null;
+  isPublished?: boolean | null;
+  publishedAt?: string | null;
+  theme?: string | null;
+};
+
+/** Ce que l'administration propose, et l'offre de l'événement. */
+export interface OpeningOffer {
+  rules: OpeningRules;
+  tier: OfferTier | null | undefined;
+  /** Le thème que la page aura en Standard, si le sien est Premium. */
+  standardTheme?: string;
+}
+
+/** Les ouvertures de cette invitation, l'assortie au thème d'abord. */
+const candidates = (couple: OpeningChoice, family?: string | null): OpeningModel[] => [
+  ...(themedOpeningFor(couple) ? [THEMED_OPENING_ID as OpeningModel] : []),
+  ...dcModelsFor(family).map((m) => m.id as OpeningModel),
+];
+
+/**
+ * L'ouverture d'une page qui n'en a pas choisi : la première proposée que son
+ * offre comprend. `null` quand il n'y en a aucune.
+ */
+function defaultOpening(
+  couple: OpeningChoice,
+  family: string | null | undefined,
+  offer: OpeningOffer | undefined,
+): OpeningModel | null {
+  const all = candidates(couple, family);
+  if (!offer) return all[0];
+  return (
+    all.find((m) => {
+      const key = openingKey(m, couple.theme);
+      return (
+        isOpeningOn(offer.rules, key) &&
+        (isPremium(offer.tier) || !isOpeningPremium(offer.rules, key))
+      );
+    }) ?? null
+  );
+}
+
+/** Le modèle choisi par l'organisateur, s'il existe encore pour cette page. */
+function chosenOpening(couple: OpeningChoice, family?: string | null): OpeningModel | null {
   const raw = couple.openingPageModel ?? "classique";
-  if (isDcModelId(raw))
-    return (dcAvailableFor(raw, family) ? raw : dcDefaultFor(family)) as OpeningModel;
-  if (legacyOpeningsAllowed(couple)) return openingModelMeta(raw).id;
-  return dcDefaultFor(family) as OpeningModel;
+  if (isDcModelId(raw)) return dcAvailableFor(raw, family) ? (raw as OpeningModel) : null;
+  // Le thème a pu changer depuis : une ouverture assortie n'existe que pour les thèmes redessinés.
+  if (raw === THEMED_OPENING_ID) return themedOpeningFor(couple) ? raw : null;
+  return legacyOpeningsAllowed(couple) ? openingModelMeta(raw).id : null;
+}
+
+/** L'organisateur essaie une ouverture que son offre ne comprend pas. */
+export function triesPremiumOpening(
+  couple: OpeningChoice,
+  family: string | null | undefined,
+  offer: OpeningOffer,
+): boolean {
+  if (couple.splashEnabled === false || isPremium(offer.tier)) return false;
+  const chosen = chosenOpening(couple, family);
+  return chosen != null && isOpeningPremium(offer.rules, openingKey(chosen, couple.theme));
+}
+
+/**
+ * Le modèle réellement affiché, selon le thème et le type d'événement ; `null`
+ * quand la page n'a droit à aucune ouverture. Une ouverture retirée reste sur
+ * les pages qui l'ont choisie.
+ */
+export function effectiveOpeningModel(
+  couple: OpeningChoice,
+  family?: string | null,
+  offer?: OpeningOffer,
+): OpeningModel | null {
+  return chosenOpening(couple, family) ?? defaultOpening(couple, family, offer);
+}
+
+/** L'ouverture telle que les invités la voient, une fois l'offre appliquée. */
+export function publishedOpening(
+  couple: OpeningChoice,
+  family: string | null | undefined,
+  offer: OpeningOffer,
+): OpeningModel | null {
+  return triesPremiumOpening(couple, family, offer)
+    ? defaultOpening(couple, family, offer)
+    : effectiveOpeningModel(couple, family, offer);
 }
 
 export interface ResolvedOpening {
@@ -69,13 +157,18 @@ export interface ResolvedOpening {
   textTone: "auto" | "light" | "dark";
 }
 
-export function resolveOpening(couple: OpeningCouple, family?: string | null): ResolvedOpening {
-  const model = effectiveOpeningModel(couple, family);
+export function resolveOpening(
+  couple: OpeningCouple,
+  family?: string | null,
+  offer?: OpeningOffer,
+): ResolvedOpening {
+  const found = effectiveOpeningModel(couple, family, offer);
+  const model = found ?? candidates(couple, family)[0];
   const meta = openingModelMeta(model);
   const config = couple.openingPageConfig ?? {};
 
   return {
-    enabled: couple.splashEnabled !== false,
+    enabled: found != null && couple.splashEnabled !== false,
     model: meta.id,
     // Les modèles des maquettes ont leur propre animation, ouverte d'un toucher.
     effect: meta.designed
@@ -160,12 +253,34 @@ export function openingPatch(couple: OpeningCouple, change: OpeningChange): Part
 }
 
 /**
- * Ce que la galerie de l'éditeur propose : les modèles du type d'événement,
- * puis, pour une page publiée qui affiche encore un ancien modèle, les anciens.
+ * Ce que la galerie de l'éditeur propose : l'ouverture assortie au thème, les
+ * modèles du type d'événement (Standard d'abord), puis, pour une page publiée
+ * qui affiche encore un ancien modèle, les anciens. Une ouverture retirée par
+ * l'administration n'apparaît que si la page l'a déjà choisie.
  */
-export function openingGallery(couple: OpeningCouple, family?: string | null) {
+export function openingGallery(
+  couple: OpeningChoice,
+  family: string | null | undefined,
+  offer: OpeningOffer,
+) {
+  const chosen = chosenOpening(couple, family);
+  const designed = candidates(couple, family)
+    .map((id) => {
+      const key = openingKey(id, couple.theme);
+      return {
+        ...openingModelMeta(id),
+        on: isOpeningOn(offer.rules, key) || id === chosen,
+        premium: isOpeningPremium(offer.rules, key),
+      };
+    })
+    .filter((m) => m.on);
   return {
-    designed: dcModelsFor(family).map((m) => openingModelMeta(m.id)),
+    // Le tri est stable : l'ordre du catalogue reste à l'intérieur de chaque offre.
+    designed: designed.sort(
+      (a, b) =>
+        Number(b.id === THEMED_OPENING_ID) - Number(a.id === THEMED_OPENING_ID) ||
+        Number(a.premium) - Number(b.premium),
+    ),
     legacy: legacyOpeningsAllowed(couple) ? OPENING_MODELS : [],
   };
 }

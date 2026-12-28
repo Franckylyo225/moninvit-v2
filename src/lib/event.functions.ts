@@ -258,7 +258,8 @@ export const getEditorEvent = createServerFn({ method: "GET" })
 
     // Les trois lectures sont indépendantes : en parallèle, un seul aller-retour.
     // Les cérémonies lues pour un événement d'autrui sont jetées plus bas.
-    const [[event], ceremonies, themes] = await Promise.all([
+    const { readOpeningRules } = await import("@/lib/opening-rules.server");
+    const [[event], ceremonies, themes, openings] = await Promise.all([
       db
         .select()
         .from(schema.events)
@@ -270,6 +271,7 @@ export const getEditorEvent = createServerFn({ method: "GET" })
         .where(eq(schema.ceremonies.eventId, data.eventId))
         .orderBy(schema.ceremonies.sortOrder),
       allThemes(),
+      readOpeningRules(),
     ]);
 
     if (!event) return null;
@@ -281,6 +283,8 @@ export const getEditorEvent = createServerFn({ method: "GET" })
         premiumThemes: themes.filter((t) => t.tier === "premium").map((t) => t.id),
         fallbackTheme: pickStandardFallback(themes, event.family),
       },
+      /** Pages d'ouverture proposées, et celles réservées à Premium. */
+      openings,
       event: event as unknown as EditorEvent,
       ceremonies: ceremonies as unknown as EditorCeremony[],
       themes: themes.filter((t) => t.status === "published") as unknown as EditorTheme[],

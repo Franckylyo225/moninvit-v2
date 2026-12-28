@@ -16,7 +16,7 @@ const BITS = range(54).map((i) => {
   };
 });
 
-const Bit = ({ x, y, r, k, c, s, tones }: (typeof BITS)[number] & { tones: string[] }) => (
+export const Bit = ({ x, y, r, k, c, s, tones }: (typeof BITS)[number] & { tones: string[] }) => (
   <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} fill={tones[c]}>
     {k === 0 ? <circle r="8" /> : null}
     {k === 1 ? <rect x="-9" y="-4" width="18" height="8" rx="1" /> : null}
@@ -35,7 +35,7 @@ const Bit = ({ x, y, r, k, c, s, tones }: (typeof BITS)[number] & { tones: strin
   </g>
 );
 
-const scallop = (cx: number, cy: number, r: number, n: number) =>
+export const scallop = (cx: number, cy: number, r: number, n: number) =>
   `M${polar(cx, cy, r, 0).join(" ")}${range(n)
     .map(
       (i) =>

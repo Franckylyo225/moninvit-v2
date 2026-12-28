@@ -8,7 +8,7 @@ import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from
  */
 type P = [number, number];
 /** Le trait d'une plume plate : la même arête, inclinée, posée le long du chemin. */
-function nib(path: (t: number) => P, n: number, w: number, deg: number) {
+export function nib(path: (t: number) => P, n: number, w: number, deg: number) {
   const a = (deg * Math.PI) / 180;
   const [dx, dy] = [Math.cos(a) * w, Math.sin(a) * w];
   const pts = range(n + 1).map((i) => {
@@ -27,7 +27,7 @@ function nib(path: (t: number) => P, n: number, w: number, deg: number) {
     .join("");
 }
 
-const bez =
+export const bez =
   (p: P[]) =>
   (t: number): P => {
     const n = (p.length - 1) / 3;

@@ -1,3 +1,5 @@
+import { eventCardTheme } from "./themes-events";
+
 /**
  * La fiche de chaque thème pour la carte du lien : ses couleurs, ses lettres,
  * la forme de sa photo et son décor, relevés sur le thème lui-même.
@@ -868,18 +870,24 @@ const ROWS: Record<string, Row> = {
 };
 
 const FAMILY_FALLBACK: Record<string, string> = {
-  anniversaire: "anniv-fete-carmin",
-  bapteme: "bapteme-petite-etoile",
-  hommage: "hommage-lys-bougie",
-  entreprise: "lumiere",
-  inauguration: "lumiere",
-  autres: "lumiere",
+  anniversaire: "anniv-affiche",
+  bapteme: "bapteme-plein-ciel",
+  hommage: "hommage-ivoire",
+  entreprise: "entreprise-signature",
+  inauguration: "entreprise-maison",
+  autres: "gala-heure-bleue",
 };
 
 export const CARD_THEME_IDS = Object.keys(ROWS);
 
 export function cardTheme(theme: string | null | undefined, family: string): CardTheme {
-  const id = theme && ROWS[theme] ? theme : (FAMILY_FALLBACK[family] ?? "rose-elegance");
+  const own = eventCardTheme(theme);
+  if (own) return own;
+  if (!theme || !ROWS[theme]) {
+    const fallback = eventCardTheme(FAMILY_FALLBACK[family]);
+    if (fallback) return fallback;
+  }
+  const id = theme && ROWS[theme] ? theme : "rose-elegance";
   const [bg, name, accent, sub, nameFont, kickerFont, frame, decor, more] = ROWS[id];
   return { bg, name, accent, sub, nameFont, kickerFont, frame, decor, ...more };
 }

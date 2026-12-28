@@ -80,6 +80,35 @@ export const saveTheme = createServerFn({ method: "POST" })
     return updateThemeAdmin(context.userId, data.id, { tier: data.tier, status: data.status });
   });
 
+/* ----------------------------------------------------------- ouvertures --- */
+
+export const getAdminOpenings = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .handler(async () => {
+    const { readOpeningsAdmin } = await import("@/lib/opening-rules.server");
+    return readOpeningsAdmin();
+  });
+
+export const saveOpening = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((input) =>
+    z
+      .object({
+        // « opening » et non « key » : le journal masque les champs nommés « key ».
+        opening: z.string().min(1).max(90),
+        on: z.boolean().optional(),
+        tier: z.enum(["standard", "premium"]).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { updateOpeningAdmin } = await import("@/lib/opening-rules.server");
+    return updateOpeningAdmin(context.userId, data.opening, {
+      ...(data.on !== undefined ? { on: data.on } : {}),
+      ...(data.tier ? { tier: data.tier } : {}),
+    });
+  });
+
 /* ------------------------------------------------------------ réglages --- */
 
 export const getAdminSettings = createServerFn({ method: "GET" })

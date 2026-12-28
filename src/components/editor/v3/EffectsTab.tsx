@@ -8,16 +8,17 @@ import { openingGallery, openingPatch, resolveOpening } from "@/components/publi
 import { useWedding } from "@/lib/wedding-store";
 import { OpeningModelThumbnail } from "../OpeningModelThumbnail";
 import { cn } from "@/lib/utils";
+import { GoldDot } from "@/components/organisation/ui";
 import { Chip, GroupLabel, Note, Rail } from "./ui";
 import type { EditorApi } from "./types";
 
 import { hasOpeningPage } from "@/lib/opening-pages";
 
 export function EffectsTab({ api }: { api: EditorApi }) {
-  const { couple, persist, openSheet, isPremium } = api;
+  const { couple, persist, openSheet, isPremium, openings } = api;
   const theme = resolveTheme(couple);
-  const opening = resolveOpening(couple, api.family);
-  const gallery = openingGallery(couple, api.family);
+  const opening = resolveOpening(couple, api.family, openings);
+  const gallery = openingGallery(couple, api.family, openings);
   const { ceremonies } = useWedding();
   const particle = couple.particleEffectSlug ?? null;
   const musicSlug = couple.musicEnabled ? (couple.musicSlug ?? null) : null;
@@ -49,7 +50,7 @@ export function EffectsTab({ api }: { api: EditorApi }) {
     );
   };
 
-  const renderModel = (m: OpeningModelMeta) => {
+  const renderModel = (m: OpeningModelMeta & { premium?: boolean }) => {
     const active = opening.enabled && opening.model === m.id;
     return (
       <button
@@ -72,6 +73,12 @@ export function EffectsTab({ api }: { api: EditorApi }) {
             family={api.family}
             ceremonies={ceremonies}
           />
+          {m.premium && (
+            <span className="absolute top-1.5 right-1.5">
+              <GoldDot size={18} />
+              <span className="sr-only">Premium</span>
+            </span>
+          )}
           {active && (
             <span className="absolute bottom-2 left-2 grid size-6 place-items-center rounded-pilule bg-v3-ink text-white">
               <Check size={14} strokeWidth={3} />
@@ -85,7 +92,13 @@ export function EffectsTab({ api }: { api: EditorApi }) {
 
   return (
     <div className="space-y-6">
-      {!isPremium && <Note>Les effets sont inclus en Premium. Essayez-les dans l'aperçu.</Note>}
+      {!isPremium && (
+        <Note>
+          {hasOpeningPage(api.family) && gallery.designed.some((m) => m.premium)
+            ? "Les ouvertures à pastille dorée, les particules et la musique sont incluses en Premium. Essayez-les dans l'aperçu."
+            : "Les particules et la musique sont incluses en Premium. Essayez-les dans l'aperçu."}
+        </Note>
+      )}
 
       {/* Page d'ouverture */}
       {hasOpeningPage(api.family) && (
@@ -102,7 +115,8 @@ export function EffectsTab({ api }: { api: EditorApi }) {
               </button>
             }
           >
-            Page d'ouverture · {gallery.designed.length} modèles
+            Page d'ouverture · {gallery.designed.length} modèle
+            {gallery.designed.length > 1 ? "s" : ""}
           </GroupLabel>
           <Rail className="pt-1.5 in-data-panel:grid in-data-panel:grid-cols-3">
             <button

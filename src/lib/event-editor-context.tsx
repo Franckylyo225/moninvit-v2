@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { EditorEvent, EditorCeremony, EditorTheme } from "@/lib/event.functions";
+import type { OpeningRules } from "@/lib/opening-rules";
 import type { EventFamily } from "@/server/types";
 
 // Lives outside the route file: TanStack's code splitting loads a route module
@@ -17,6 +18,8 @@ export interface EventEditorContext {
   themes: EditorTheme[];
   /** Ce que devient la page en Standard : thèmes Premium, et thème de remplacement. */
   standardView: { premiumThemes: string[]; fallbackTheme: string | null };
+  /** Pages d'ouverture retirées ou réservées à Premium par l'administration. */
+  openings: OpeningRules;
   reload: () => void;
 }
 

@@ -261,7 +261,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Thèmes Premium et ouvertures animées"}
+                  {"Thèmes et ouvertures Premium"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontSize: "15px" }}>
                   <span className="ck" style={{ background: "#2A2421", color: "#E82050" }}>
@@ -533,7 +533,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ fontWeight: "600" }}>{"Thèmes Premium et ouvertures animées"}</td>
+                  <td style={{ fontWeight: "600" }}>{"Thèmes et ouvertures Premium"}</td>
                   <td className="c">
                     <span className="no"></span>
                   </td>

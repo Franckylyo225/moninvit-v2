@@ -3,7 +3,7 @@ import { arch, leaf, Mark, polar, range } from "../art";
 import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
 
 /** Terracotta Bohème : des arches de terre cuite emboîtées, et trois grandes pampas. */
-const Pampas = ({
+export const Pampas = ({
   x,
   y,
   len,

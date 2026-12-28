@@ -3,7 +3,19 @@ import { Mark, range, Sprig, Tile } from "../art";
 import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
 
 /** Vert Sauge : une fenêtre du Sud, volets ouverts, sous un rameau d'olivier. */
-const Shutter = ({ x, w, c, d, l }: { x: number; w: number; c: string; d: string; l: string }) => (
+export const Shutter = ({
+  x,
+  w,
+  c,
+  d,
+  l,
+}: {
+  x: number;
+  w: number;
+  c: string;
+  d: string;
+  l: string;
+}) => (
   <g>
     <rect x={x} y="96" width={w} height="352" fill={c} />
     <rect x={x + 10} y="108" width={w - 20} height="156" fill={d} />

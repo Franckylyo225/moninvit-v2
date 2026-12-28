@@ -1,3 +1,4 @@
+import type { OpeningOffer } from "@/components/public/opening/config";
 import type { Couple } from "@/lib/wedding-store";
 
 export type EditorTab = "infos" | "photos" | "style" | "sections";
@@ -39,6 +40,8 @@ export interface EditorApi {
   /** Fait défiler l'aperçu jusqu'à une section (`data-editable`). */
   reveal: (key: string) => void;
   isPremium: boolean;
+  /** Pages d'ouverture proposées et offre de l'événement. */
+  openings: OpeningOffer;
   /** Famille de l'événement : les sections proposées en dépendent. */
   family: string;
   eventId: string | null;

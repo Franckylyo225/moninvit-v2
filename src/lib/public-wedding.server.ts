@@ -215,6 +215,9 @@ export async function publicWeddingExists(slug: string): Promise<boolean> {
  * quoi elle révélerait l'existence d'invitations encore privées.
  */
 export async function readPublicWedding(slug: string) {
+  // Demandés tout de suite : presque toujours en mémoire, jamais en erreur.
+  const { readOpeningRules } = await import("@/lib/opening-rules.server");
+  const openingRules = readOpeningRules();
   let [wedding] = await db
     .select(WEDDING_PUBLIC_COLUMNS)
     .from(events)
@@ -233,6 +236,31 @@ export async function readPublicWedding(slug: string) {
       readStandardFallback(wedding.event_type),
     ]);
     wedding = stripPremium(wedding, wedding.tier, (t) => premiumThemes.has(t), fallback);
+  }
+
+  // L'ouverture que cette offre comprend, parmi celles que MonInvit propose.
+  // Après l'étape ci-dessus : le thème a pu changer, et son ouverture avec lui.
+  if (wedding.splash_enabled !== false) {
+    const { publishedOpening } = await import("@/components/public/opening/config");
+    const family = pageFamily({
+      family: wedding.event_type,
+      theme: wedding.theme,
+      partner1Name: wedding.partner1_name,
+      partner2Name: wedding.partner2_name,
+    });
+    const model = publishedOpening(
+      {
+        theme: wedding.theme,
+        openingPageModel: wedding.opening_page_model,
+        isPublished: true,
+        publishedAt: wedding.published_at,
+      },
+      family,
+      { rules: await openingRules, tier: wedding.tier },
+    );
+    wedding = model
+      ? { ...wedding, opening_page_model: model }
+      : { ...wedding, splash_enabled: false };
   }
 
   // Une section masquée n'est pas envoyée au navigateur des invités.

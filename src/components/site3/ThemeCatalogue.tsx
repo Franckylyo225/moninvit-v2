@@ -46,14 +46,16 @@ const FAMILIES = [
   { key: "mariage", label: "Mariage" },
   { key: "anniversaire", label: "Anniversaire" },
   { key: "bapteme", label: "Baptême" },
-  { key: "entreprise", label: "Entreprise et gala" },
+  { key: "entreprise", label: "Entreprise" },
+  { key: "autres", label: "Gala et soirée" },
   { key: "hommage", label: "Hommage" },
 ] as const;
 const FAMILY_LABEL: Record<string, string> = {
   mariage: "Mariage",
   anniversaire: "Anniversaire",
   bapteme: "Baptême",
-  entreprise: "Entreprise et gala",
+  entreprise: "Entreprise",
+  autres: "Gala et soirée",
   inauguration: "Inauguration",
   hommage: "Hommage",
 };

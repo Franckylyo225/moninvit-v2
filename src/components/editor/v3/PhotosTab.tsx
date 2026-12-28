@@ -18,7 +18,7 @@ export function PhotosTab({ api }: { api: EditorApi }) {
   const steps = couple.storySteps ?? [];
   const storyPhotos = steps.filter((s) => s.photoUrl).length;
   const dressPhotos = (couple.dressCodeImages ?? []).filter(Boolean).length;
-  const opening = resolveOpening(couple, api.family);
+  const opening = resolveOpening(couple, api.family, api.openings);
   const openingMeta = openingModelMeta(opening.model);
   const openingTakesPhoto = openingMeta.fields.includes("photo") && hasOpeningPage(api.family);
 

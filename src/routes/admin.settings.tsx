@@ -611,6 +611,7 @@ const AUDIT_LABELS: Record<string, string> = {
   saveGridPrices: "Modification des prix",
   saveFamilySetting: "Réglage d'une famille d'événements",
   saveTheme: "Modification d'un thème",
+  saveOpening: "Modification d'une ouverture",
   upsertPromoCode: "Code promo enregistré",
   deletePromoCode: "Code promo supprimé",
   upsertSiteBanner: "Bandeau enregistré",

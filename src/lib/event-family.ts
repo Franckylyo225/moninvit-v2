@@ -54,11 +54,11 @@ export function isOrganised(family: Text): boolean {
 }
 
 /**
- * Les familles dont les thèmes conviennent. Les galas et les inaugurations
- * n'ont pas de thème à eux : ils prennent ceux des événements d'entreprise.
+ * Les familles dont les thèmes conviennent. Une inauguration partage ceux des
+ * événements d'entreprise ; les galas et soirées ont les leurs.
  */
 export function themeFamiliesFor(family: string): string[] {
-  return family === "autres" || family === "inauguration" ? [family, "entreprise"] : [family];
+  return family === "inauguration" ? [family, "entreprise"] : [family];
 }
 
 /**
