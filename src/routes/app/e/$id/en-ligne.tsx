@@ -2,6 +2,7 @@ import { eventName, shareMessage, shareTitle } from "@/lib/event-family";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
+import { LinkCardPreview } from "@/components/app/link-card-preview";
 import { useEditorEvent } from "@/lib/event-editor-context";
 
 /**
@@ -40,9 +41,6 @@ function PagePubliee() {
         month: "long",
         year: "numeric",
       })
-    : "";
-  const dateShort = day
-    ? `${String(day.getDate()).padStart(2, "0")} · ${String(day.getMonth() + 1).padStart(2, "0")} · ${day.getFullYear()}`
     : "";
   const tier = offre ?? event.tier ?? null;
   const tierName = tier === "premium" ? "Premium" : tier === "standard" ? "Standard" : "";
@@ -113,27 +111,13 @@ function PagePubliee() {
       <p className="mt-3 text-[12px] font-bold tracking-[0.08em] text-v3-muted-light uppercase">
         Ce que vos invités verront dans WhatsApp
       </p>
-      <div className="mt-2.5 rounded-[22px] p-3.5" style={{ background: "#E9E2D7" }}>
-        <div className="ml-auto max-w-[88%] overflow-hidden rounded-[16px_4px_16px_16px] bg-white shadow-sm">
-          {event.heroImageUrl ? (
-            <img src={event.heroImageUrl} alt="" className="h-[150px] w-full object-cover" />
-          ) : (
-            <div className="flex h-[120px] flex-col items-center justify-center bg-v3-ink px-4 text-center text-white">
-              <span className="text-[18px] font-bold">{names}</span>
-              {dateShort && <span className="mt-1 text-[12px] opacity-80">{dateShort}</span>}
-            </div>
-          )}
-          <div className="px-3 py-2.5" style={{ background: "#F1F8EE" }}>
-            <b className="block text-[13.5px]">{shareTitle(event.kind, p1, p2)}</b>
-            <span className="text-[12px]" style={{ color: "#5A6B57" }}>
-              {[dateLong, event.city].filter(Boolean).join(", ")}
-            </span>
-            <span className="mt-0.5 block text-[11.5px]" style={{ color: "#7A8A77" }}>
-              moninvit.com
-            </span>
-          </div>
-        </div>
-      </div>
+      <LinkCardPreview
+        eventId={id}
+        choices={false}
+        title={shareTitle(event.kind, p1, p2)}
+        thanksTitle={`Merci · ${names}`}
+        date={[dateLong, event.city].filter(Boolean).join(", ")}
+      />
 
       <div className="mt-auto flex flex-col gap-2.5 pt-7">
         <a

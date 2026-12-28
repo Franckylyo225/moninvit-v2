@@ -40,6 +40,7 @@ import { readCustomFields, readProgram, readStores, readTexts } from "@/lib/wedd
 import { isPaletteId, type PaletteId } from "@/lib/wedding-palette";
 import { ThemeRoot } from "@/components/theme/ThemeRoot";
 import { eventTypeMeta, normalizeEventType } from "@/lib/ceremony-meta";
+import { cardToken, linkPreview, type CardEvent, type CardStep } from "@/lib/link-card/model";
 import { eventName, hostName, pageFamily, shareDescription, shareTitle } from "@/lib/event-family";
 import type {
   ParticleColorMode,
@@ -56,7 +57,7 @@ const publicWeddingQuery = (slug: string) =>
   });
 
 export const Route = createFileRoute("/e/$slug")({
-  head: ({ params, loaderData }) => {
+  head: ({ params, loaderData, match }) => {
     const w = (loaderData as { wedding?: Record<string, unknown> | null } | undefined)?.wedding;
     const bride = (w?.partner1_name as string | undefined) ?? "";
     const groom = (w?.partner2_name as string | undefined) ?? "";
@@ -66,30 +67,39 @@ export const Route = createFileRoute("/e/$slug")({
       partner1Name: bride,
       partner2Name: groom,
     });
-    const title = (w?.share_title as string | undefined) || shareTitle(family, bride, groom);
-    const shareDesc =
-      (w?.share_description as string | undefined) ||
-      (w?.intro_message as string | undefined) ||
-      shareDescription(family);
-    const shareImage =
-      (w?.share_image_url as string | undefined) ||
-      (w?.hero_image_url as string | undefined) ||
-      undefined;
+    // La carte du lien (thème, enveloppe d'un invité ou merci) et ses textes.
+    const preview = linkPreview(
+      params.slug,
+      (w ?? {}) as CardEvent,
+      ((loaderData as { ceremonies?: CardStep[] } | undefined)?.ceremonies ?? []) as CardStep[],
+      {
+        title: (w?.share_title as string | undefined) || shareTitle(family, bride, groom),
+        description:
+          (w?.share_description as string | undefined) ||
+          (w?.intro_message as string | undefined) ||
+          shareDescription(family),
+        token: cardToken((match.search as { g?: unknown } | undefined)?.g),
+      },
+    );
     const url = `/e/${params.slug}`;
+    // Pas d'og:url : Facebook irait lire cette adresse-là au lieu du lien partagé.
     const meta: Array<Record<string, string>> = [
-      { title },
-      { name: "description", content: shareDesc },
-      { property: "og:title", content: title },
-      { property: "og:description", content: shareDesc },
+      { title: preview.title },
+      { name: "description", content: preview.description },
+      { property: "og:title", content: preview.title },
+      { property: "og:description", content: preview.description },
       { property: "og:type", content: "article" },
-      { property: "og:url", content: url },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: title },
-      { name: "twitter:description", content: shareDesc },
+      { name: "twitter:title", content: preview.title },
+      { name: "twitter:description", content: preview.description },
     ];
-    if (shareImage) {
-      meta.push({ property: "og:image", content: shareImage });
-      meta.push({ name: "twitter:image", content: shareImage });
+    if (w) {
+      meta.push(
+        { property: "og:image", content: preview.image },
+        { property: "og:image:type", content: "image/jpeg" },
+        { property: "og:image:alt", content: preview.alt },
+        { name: "twitter:image", content: preview.image },
+      );
     }
     return { meta, links: [{ rel: "canonical", href: url }] };
   },

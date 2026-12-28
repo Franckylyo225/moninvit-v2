@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { sharingQuery } from "@/lib/event-queries";
 import { SharingSkeleton } from "@/components/app/skeletons";
+import { LinkCardPreview } from "@/components/app/link-card-preview";
 import { BackLink } from "@/components/app/back-link";
 import { AsideCard, Columns, pageClass } from "@/components/app/desktop-columns";
 import { useIsDesktop } from "@/hooks/use-desktop";
@@ -267,41 +268,24 @@ function PartagePage() {
 
         {/* WhatsApp preview */}
         <h2 className="mt-5 text-[18px] font-bold tracking-tight">Ce que vos invités verront</h2>
-        <div
-          className="mt-2.5 overflow-hidden rounded-[22px] p-3.5 lg:p-7"
-          style={{ background: "#E9E2D7" }}
-        >
-          <div className="ml-auto max-w-[88%] overflow-hidden lg:max-w-[380px] rounded-[16px_4px_16px_16px] bg-white shadow-sm">
-            {event.heroImageUrl ? (
-              <img src={event.heroImageUrl} alt="" className="h-[150px] w-full object-cover" />
-            ) : (
-              <div className="grid h-[130px] place-items-center bg-v3-border text-[12px] font-semibold text-v3-muted">
-                Votre photo principale apparaîtra ici
-              </div>
-            )}
-            <div className="px-3 py-2.5" style={{ background: "#F1F8EE" }}>
-              <b className="block text-[13.5px]">{shareTitle(...names)}</b>
-              <span className="text-[12px]" style={{ color: "#5A6B57" }}>
-                {event.eventDate
-                  ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })
-                  : ""}
-              </span>
-              <span className="mt-0.5 block text-[11.5px]" style={{ color: "#7A8A77" }}>
-                moninvit.com
-              </span>
-            </div>
-            <div className="px-3 py-2 text-[13.5px]">
-              <span className="break-words">{shareText}</span>
-              <span className="mt-0.5 block text-right text-[10.5px]" style={{ color: "#7A8A77" }}>
-                19:42 ✓✓
-              </span>
-            </div>
-          </div>
-        </div>
+        <LinkCardPreview
+          eventId={id}
+          title={shareTitle(...names)}
+          thanksTitle={`Merci · ${title}`}
+          date={[
+            event.eventDate
+              ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })
+              : "",
+            event.city,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          message={shareText}
+        />
 
         {!desktop && qrCard}
       </Columns>

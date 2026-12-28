@@ -100,7 +100,7 @@ export function shareTitle(family: Text, p1: Text, p2: Text): string {
       return host && host !== name ? `${name} · ${host}` : `${name} — Vous êtes invité·e`;
     }
     default:
-      return `${name} — Vous êtes convié·e`;
+      return p1?.trim() && p2?.trim() ? `${name} se marient` : `${name} — Vous êtes convié·e`;
   }
 }
 

@@ -1,3 +1,5 @@
+import { getLinkCard } from "@/lib/link-card/preview.functions";
+import type { CardKind } from "@/lib/link-card/model";
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import {
@@ -56,6 +58,14 @@ export const sharingQuery = (id: string) =>
   queryOptions({
     queryKey: [...eventKey(id), "sharing"],
     queryFn: () => getSharingData({ data: { eventId: id } }),
+  });
+
+/** La carte du lien, redessinée quand l'événement change. */
+export const linkCardQuery = (id: string, kind: CardKind) =>
+  queryOptions({
+    queryKey: [...eventKey(id), "link-card", kind],
+    queryFn: () => getLinkCard({ data: { eventId: id, kind } }),
+    staleTime: 0,
   });
 
 export const guestbookQuery = (id: string) =>

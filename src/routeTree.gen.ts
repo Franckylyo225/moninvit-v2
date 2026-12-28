@@ -107,6 +107,7 @@ import { Route as DashboardGuestsIndexRouteImport } from './routes/dashboard.gue
 import { Route as DashboardGuestsNewRouteImport } from './routes/dashboard.guests.new'
 import { Route as GuestbookDiaporamaIdRouteImport } from './routes/guestbook.diaporama.$id'
 import { Route as GuestbookPrintIdRouteImport } from './routes/guestbook.print.$id'
+import { Route as ApiPublicApercuSlugRouteImport } from './routes/api/public/apercu.$slug'
 import { Route as ApiPublicBlogImageSplatRouteImport } from './routes/api/public/blog-image.$'
 import { Route as ApiPublicHooksDailySummaryRouteImport } from './routes/api/public/hooks/daily-summary'
 import { Route as ApiPublicHooksEmailAutomationsRouteImport } from './routes/api/public/hooks/email-automations'
@@ -626,6 +627,11 @@ const GuestbookPrintIdRoute = GuestbookPrintIdRouteImport.update({
   path: '/guestbook/print/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicApercuSlugRoute = ApiPublicApercuSlugRouteImport.update({
+  id: '/api/public/apercu/$slug',
+  path: '/api/public/apercu/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBlogImageSplatRoute = ApiPublicBlogImageSplatRouteImport.update({
   id: '/api/public/blog-image/$',
   path: '/api/public/blog-image/$',
@@ -863,6 +869,7 @@ export interface FileRoutesByFullPath {
   '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
+  '/api/public/apercu/$slug': typeof ApiPublicApercuSlugRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
   '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
@@ -985,6 +992,7 @@ export interface FileRoutesByTo {
   '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests': typeof DashboardGuestsIndexRoute
+  '/api/public/apercu/$slug': typeof ApiPublicApercuSlugRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
   '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
@@ -1112,6 +1120,7 @@ export interface FileRoutesById {
   '/guestbook/diaporama/$id': typeof GuestbookDiaporamaIdRoute
   '/guestbook/print/$id': typeof GuestbookPrintIdRoute
   '/dashboard/guests/': typeof DashboardGuestsIndexRoute
+  '/api/public/apercu/$slug': typeof ApiPublicApercuSlugRoute
   '/api/public/blog-image/$': typeof ApiPublicBlogImageSplatRoute
   '/api/public/hooks/daily-summary': typeof ApiPublicHooksDailySummaryRoute
   '/api/public/hooks/email-automations': typeof ApiPublicHooksEmailAutomationsRoute
@@ -1240,6 +1249,7 @@ export interface FileRouteTypes {
     | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
+    | '/api/public/apercu/$slug'
     | '/api/public/blog-image/$'
     | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
@@ -1362,6 +1372,7 @@ export interface FileRouteTypes {
     | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests'
+    | '/api/public/apercu/$slug'
     | '/api/public/blog-image/$'
     | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
@@ -1488,6 +1499,7 @@ export interface FileRouteTypes {
     | '/guestbook/diaporama/$id'
     | '/guestbook/print/$id'
     | '/dashboard/guests/'
+    | '/api/public/apercu/$slug'
     | '/api/public/blog-image/$'
     | '/api/public/hooks/daily-summary'
     | '/api/public/hooks/email-automations'
@@ -1569,6 +1581,7 @@ export interface RootRouteChildren {
   AppEIdRoute: typeof AppEIdRouteWithChildren
   GuestbookDiaporamaIdRoute: typeof GuestbookDiaporamaIdRoute
   GuestbookPrintIdRoute: typeof GuestbookPrintIdRoute
+  ApiPublicApercuSlugRoute: typeof ApiPublicApercuSlugRoute
   ApiPublicBlogImageSplatRoute: typeof ApiPublicBlogImageSplatRoute
   ApiPublicHooksDailySummaryRoute: typeof ApiPublicHooksDailySummaryRoute
   ApiPublicHooksEmailAutomationsRoute: typeof ApiPublicHooksEmailAutomationsRoute
@@ -2268,6 +2281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuestbookPrintIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/apercu/$slug': {
+      id: '/api/public/apercu/$slug'
+      path: '/api/public/apercu/$slug'
+      fullPath: '/api/public/apercu/$slug'
+      preLoaderRoute: typeof ApiPublicApercuSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/blog-image/$': {
       id: '/api/public/blog-image/$'
       path: '/api/public/blog-image/$'
@@ -2686,6 +2706,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppEIdRoute: AppEIdRouteWithChildren,
   GuestbookDiaporamaIdRoute: GuestbookDiaporamaIdRoute,
   GuestbookPrintIdRoute: GuestbookPrintIdRoute,
+  ApiPublicApercuSlugRoute: ApiPublicApercuSlugRoute,
   ApiPublicBlogImageSplatRoute: ApiPublicBlogImageSplatRoute,
   ApiPublicHooksDailySummaryRoute: ApiPublicHooksDailySummaryRoute,
   ApiPublicHooksEmailAutomationsRoute: ApiPublicHooksEmailAutomationsRoute,

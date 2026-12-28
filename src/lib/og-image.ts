@@ -6,6 +6,7 @@
  * Pour changer l'image, changer aussi le nom du fichier : WhatsApp et Facebook
  * gardent longtemps l'ancienne en mémoire.
  */
-export const OG_IMAGE_URL = "https://v2moninvit.vercel.app/media/og-image-v4.jpg";
+export const OG_ORIGIN = "https://v2moninvit.vercel.app";
+export const OG_IMAGE_URL = `${OG_ORIGIN}/media/og-image-v4.jpg`;
 export const OG_IMAGE_ALT =
   "Invitez en un lien. Sachez enfin qui vient. Trois téléphones montrent des invitations MonInvit.";
