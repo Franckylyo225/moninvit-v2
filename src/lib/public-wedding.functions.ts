@@ -12,6 +12,14 @@ export const getPublicWedding = createServerFn({ method: "GET" })
     return readPublicWedding(data.slug);
   });
 
+/** Vrai si une invitation en ligne porte ce nom. */
+export const isPublicWedding = createServerFn({ method: "GET" })
+  .validator((input) => inputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { publicWeddingExists } = await import("@/lib/public-wedding.server");
+    return publicWeddingExists(data.slug);
+  });
+
 const inviteTokenSchema = z.object({
   slug: z.string().min(1).max(120),
   token: z.string().trim().min(8).max(128),

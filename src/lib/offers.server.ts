@@ -34,6 +34,7 @@ import {
   type OfferTier,
   type PriceSnapshot,
 } from "@/lib/offers";
+import { isReservedAddress } from "@/lib/short-address";
 
 const {
   events,
@@ -246,7 +247,7 @@ function suggestSlug(a: string | null, b: string | null) {
   return toSlug([a, b].filter(Boolean).join("-et-")) || "mon-invitation";
 }
 
-/** Un lien libre, suffixé si un autre événement l'a déjà. */
+/** Un lien libre, suffixé si un autre événement ou une page du site l'a déjà. */
 async function uniqueSlug(tx: Db, base: string, eventId: string) {
   let candidat = base;
   for (let i = 2; i < 50; i++) {
@@ -255,7 +256,7 @@ async function uniqueSlug(tx: Db, base: string, eventId: string) {
       .from(events)
       .where(and(eq(events.slug, candidat), ne(events.id, eventId)))
       .limit(1);
-    if (!pris) return candidat;
+    if (!pris && !isReservedAddress(candidat)) return candidat;
     candidat = `${base}-${i}`;
   }
   return `${base}-${Date.now().toString(36)}`;

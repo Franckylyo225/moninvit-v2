@@ -197,6 +197,16 @@ async function confirmedSeats(eventId: string): Promise<number> {
   return seatsTaken(db, eventId);
 }
 
+/** Vrai si un événement publié porte ce slug. Un brouillon répond comme un inconnu. */
+export async function publicWeddingExists(slug: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(and(eq(events.slug, slug), eq(events.isPublished, true)))
+    .limit(1);
+  return !!row;
+}
+
 /**
  * Le mariage publié portant ce slug, avec ce que la page affiche autour.
  *

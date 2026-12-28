@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BienvenueRouteImport } from './routes/bienvenue'
 import { Route as CommentCaMarcheRouteImport } from './routes/comment-ca-marche'
@@ -138,6 +139,11 @@ import { Route as AppEIdPlanDeTableImpressionsRouteImport } from './routes/app/e
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugRoute = SlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -772,6 +778,7 @@ const AppEIdPlanDeTableImpressionsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/admin': typeof AdminRouteWithChildren
   '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
@@ -899,6 +906,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
   '/conditions-generales-de-vente': typeof ConditionsGeneralesDeVenteRoute
@@ -1023,6 +1031,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/admin': typeof AdminRouteWithChildren
   '/bienvenue': typeof BienvenueRoute
   '/comment-ca-marche': typeof CommentCaMarcheRoute
@@ -1152,6 +1161,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$slug'
     | '/admin'
     | '/bienvenue'
     | '/comment-ca-marche'
@@ -1279,6 +1289,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$slug'
     | '/bienvenue'
     | '/comment-ca-marche'
     | '/conditions-generales-de-vente'
@@ -1402,6 +1413,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/$slug'
     | '/admin'
     | '/bienvenue'
     | '/comment-ca-marche'
@@ -1530,6 +1542,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SlugRoute: typeof SlugRoute
   AdminRoute: typeof AdminRouteWithChildren
   BienvenueRoute: typeof BienvenueRoute
   CommentCaMarcheRoute: typeof CommentCaMarcheRoute
@@ -1600,6 +1613,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug': {
+      id: '/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof SlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -2655,6 +2675,7 @@ const AppEIdRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SlugRoute: SlugRoute,
   AdminRoute: AdminRouteWithChildren,
   BienvenueRoute: BienvenueRoute,
   CommentCaMarcheRoute: CommentCaMarcheRoute,

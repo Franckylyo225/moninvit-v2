@@ -11,6 +11,7 @@
 
 import { and, desc, eq, gte, lt, lte, sql, isNotNull, inArray } from "drizzle-orm";
 import { db, qualified, schema } from "@/db/index.server";
+import { isReservedAddress } from "@/lib/short-address";
 
 const { events, guests, rsvps, profiles, payments, emailSendLog, userRoles } = schema;
 
@@ -498,8 +499,9 @@ export async function readPublishedCount() {
   return row?.n ?? 0;
 }
 
-/** Vrai si ce slug est déjà pris par un autre événement. */
+/** Vrai si ce slug est déjà pris par un autre événement, ou par une page du site. */
 export async function slugTaken(slug: string, excludeId?: string) {
+  if (isReservedAddress(slug)) return true;
   const [row] = await db
     .select({ id: events.id })
     .from(events)
