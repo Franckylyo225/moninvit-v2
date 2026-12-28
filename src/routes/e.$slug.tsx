@@ -14,7 +14,6 @@ import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
 import { AmbientMusicPlayer } from "@/components/music/AmbientMusicPlayer";
-import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { isV2Theme } from "@/lib/themes-v2";
 import { familyOfTheme } from "@/components/invitation-v3/family";
@@ -556,18 +555,16 @@ function PublicInvitationPage() {
         ) : null}
 
         <RevealOnScroll>
-          <GuestbookSlotContext.Provider value={guestbookSlot}>
-            {Template ? (
-              <Template
-                couple={coupleTheme}
-                ceremonies={ceremonies}
-                rsvpSlot={rsvpSlot}
-                guestbookSlot={guestbookSlot}
-              />
-            ) : (
-              <TemplatePending failed={template.failed} onRetry={template.retry} />
-            )}
-          </GuestbookSlotContext.Provider>
+          {Template ? (
+            <Template
+              couple={coupleTheme}
+              ceremonies={ceremonies}
+              rsvpSlot={rsvpSlot}
+              guestbookSlot={guestbookSlot}
+            />
+          ) : (
+            <TemplatePending failed={template.failed} onRetry={template.retry} />
+          )}
         </RevealOnScroll>
         <AmbientMusicPlayer slug={coupleTheme.musicSlug} enabled={coupleTheme.musicEnabled} />
       </ThemeRoot>

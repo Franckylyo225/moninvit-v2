@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import type { Couple } from "@/lib/wedding-store";
 import { resolveTheme, themeCssVars, type ResolvedTheme } from "@/lib/wedding-theme";
-import { ThemeBackground } from "@/components/public/ThemeBackground";
 import { useWeddingFonts } from "@/hooks/use-wedding-fonts";
 
 type ThemeCouple = Pick<
@@ -52,7 +51,6 @@ export function ThemeRoot({ couple, className, style, children, dataAttrs }: Pro
       {...dataAttrs}
       style={{ backgroundColor: resolved.bg, ...vars, ...style }}
     >
-      <ThemeBackground theme={resolved.themeSlug} accent={resolved.accent} />
       <div className="relative z-10">{children}</div>
     </div>
   );

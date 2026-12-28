@@ -90,13 +90,11 @@ function GalleryPhoto({
   index,
   onOpen,
   className = "mi-gph",
-  eager = false,
 }: {
   src: string;
   index: number;
   onOpen: (i: number) => void;
   className?: string;
-  eager?: boolean;
 }) {
   return (
     <button
@@ -105,7 +103,7 @@ function GalleryPhoto({
       onClick={() => onOpen(index)}
       aria-label={`Voir la photo ${index + 1} en grand`}
     >
-      <img src={src} alt="" loading={eager ? "eager" : "lazy"} draggable={false} />
+      <img src={src} alt="" loading="lazy" decoding="async" draggable={false} />
     </button>
   );
 }
@@ -138,7 +136,6 @@ function GalleryFade({ images, onOpen }: { images: string[]; onOpen: (i: number)
             src={src}
             index={i}
             onOpen={onOpen}
-            eager={i < 2}
             className={`mi-gph mi-fd-img${i === cur ? " on" : ""}`}
           />
         ))}
@@ -215,7 +212,7 @@ function GalleryPortrait({ images, onOpen }: { images: string[]; onOpen: (i: num
   return (
     <div ref={track} className="mi-gal-pt" onPointerDown={hold} onWheel={hold} onTouchStart={hold}>
       {images.map((src, i) => (
-        <GalleryPhoto key={i} src={src} index={i} onOpen={onOpen} eager={i < 3} />
+        <GalleryPhoto key={i} src={src} index={i} onOpen={onOpen} />
       ))}
     </div>
   );
@@ -804,6 +801,7 @@ export const BLOCKS_CSS = `
 /* ---- Cadeaux : une ligne par boutique ---- */
 .mi-v2 .mi-reg-note{white-space:pre-line}
 .mi-v2 .mi-reg{list-style:none;margin:22px 0 0;padding:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mi-v2 .mi-reg:first-child{margin-top:0}
 .mi-v2 .mi-reg li{width:100%}
 .mi-v2 .mi-reg .k-btn2{height:auto;min-height:52px;margin-top:0;padding:10px 20px;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-align:center}
 .mi-v2 .mi-reg-nom{display:block;text-align:center;font-family:var(--body,inherit);font-size:15px;font-weight:600}

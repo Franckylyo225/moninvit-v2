@@ -18,7 +18,7 @@ interface ThemeSheetProps {
 export function ThemeSheet({ open, onOpenChange, couple, onPatch }: ThemeSheetProps) {
   const [tab, setTab] = useState<"theme" | "colors" | "typography">("theme");
 
-  const currentFamily: ThemeFamilyId = THEMES[couple.theme]?.family ?? "classique";
+  const currentFamily: ThemeFamilyId = THEMES[couple.theme]?.family ?? "romantique";
   const [family, setFamily] = useState<ThemeFamilyId>(currentFamily);
 
   // A theme is a layout now, so switching one keeps the chosen palette. Only

@@ -78,6 +78,13 @@ export function inferTarget(
     }
   }
 
+  // Une phrase courte au-dessus des prénoms : la petite phrase, si elle se modifie.
+  const h1 = root.querySelector(TITLE_SELECTOR);
+  const above = h1 && !!(target.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (opts.captionEditable && above && text && text.length <= 40 && !target.children.length) {
+    return { target: "caption", el: target };
+  }
+
   // La photo, même sous un voile ou un cadre décoratif.
   if (hero) {
     const under = opts.point
@@ -93,12 +100,6 @@ export function inferTarget(
     !!(target.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING);
   if (!inHeader) return null;
 
-  // Une phrase courte au-dessus des prénoms : la petite phrase, si elle se modifie.
-  const h1 = root.querySelector(TITLE_SELECTOR);
-  const above = h1 && !!(target.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING);
-  if (opts.captionEditable && above && text && text.length <= 40 && !target.children.length) {
-    return { target: "caption", el: target };
-  }
   // Pas encore de photo : son emplacement, un cadre marqué « Photo » ou vide et grand.
   if (!hero) {
     const frame = target.closest<HTMLElement>('[role="img"]');

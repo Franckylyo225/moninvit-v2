@@ -8,7 +8,7 @@ import { eventName, hostName, isOrganised, pageFamily } from "@/lib/event-family
 import { OG_ORIGIN } from "@/lib/og-image";
 
 /** À augmenter quand le dessin change : les liens partagés ensuite prennent la nouvelle carte. */
-const DESIGN = 1;
+const DESIGN = 2;
 
 export type CardKind = "carte" | "enveloppe" | "merci";
 

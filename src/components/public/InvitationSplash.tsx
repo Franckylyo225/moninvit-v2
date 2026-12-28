@@ -1,3 +1,4 @@
+import { legible } from "@/lib/link-card/color";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 import "./invitation-splash.css";
@@ -42,10 +43,11 @@ export function splashColors(theme: ResolvedTheme): SplashColors {
     bgGradient: dark
       ? `linear-gradient(160deg, ${theme.bg} 0%, ${shiftColor(theme.bg, 18)} 100%)`
       : `linear-gradient(160deg, ${theme.bg} 0%, ${shiftColor(theme.bg, -10)} 100%)`,
-    accent: theme.accent,
+    // Une couleur pâle choisie par l'organisateur doit rester lisible.
+    accent: legible(theme.accent, theme.bg, 4.5),
     accentSoft: `${theme.accent}20`,
     text: dark ? "#F7F3EE" : theme.textPrimary,
-    textSoft: dark ? "rgba(247,243,238,0.6)" : `${theme.textSecondary}B3`,
+    textSoft: dark ? "rgba(247,243,238,0.78)" : theme.textSecondary,
     gold: "#C6A15B",
     fontHeading: theme.fontHeading,
     fontBody: theme.fontBody,
@@ -111,7 +113,15 @@ const FloralOrnament = ({
 const DiamondDivider = ({ color }: { color: string }) => (
   <svg width="70" height="8" viewBox="0 0 70 8" fill="none" aria-hidden="true">
     <line x1="0" y1="4" x2="27" y2="4" stroke={color} strokeWidth="0.7" strokeOpacity="0.6" />
-    <rect x="31.5" y="0.5" width="7" height="7" transform="rotate(45 35 4)" stroke={color} strokeWidth="0.7" />
+    <rect
+      x="31.5"
+      y="0.5"
+      width="7"
+      height="7"
+      transform="rotate(45 35 4)"
+      stroke={color}
+      strokeWidth="0.7"
+    />
     <line x1="43" y1="4" x2="70" y2="4" stroke={color} strokeWidth="0.7" strokeOpacity="0.6" />
   </svg>
 );
@@ -180,7 +190,12 @@ export function InvitationSplash({
       : theme.bg;
   const base = splashColors({ ...theme, bg: baseBg });
   const t: SplashColors = useImage
-    ? { ...base, text: "#F7F3EE", textSoft: "rgba(247,243,238,0.72)" }
+    ? {
+        ...base,
+        accent: legible(theme.accent, "#3A3A3A", 4.5),
+        text: "#F7F3EE",
+        textSoft: "rgba(247,243,238,0.86)",
+      }
     : base;
 
   useEffect(() => {
@@ -217,9 +232,7 @@ export function InvitationSplash({
   const detailsIn = phase === "expand" || phase === "ready" || phase === "opening";
   const ornamentsIn = detailsIn;
   const opening = phase === "opening";
-  const dateLine = showDate
-    ? [formatWeddingDate(eventDate), city].filter(Boolean).join(" · ")
-    : "";
+  const dateLine = showDate ? [formatWeddingDate(eventDate), city].filter(Boolean).join(" · ") : "";
   const kickerText = (kicker ?? "").trim() || "Vous êtes invité(e)";
   // Le texte suit l'effet réellement actif ; le texte libre ne vaut que pour « toucher ».
   const tapText =
@@ -253,7 +266,6 @@ export function InvitationSplash({
         />
       ) : null}
 
-
       <FloralOrnament color={t.gold} position="top-left" visible={ornamentsIn} />
       <FloralOrnament color={t.gold} position="top-right" visible={ornamentsIn} />
       <FloralOrnament color={t.gold} position="bottom-left" visible={ornamentsIn} />
@@ -268,27 +280,34 @@ export function InvitationSplash({
           {kickerText}
         </p>
 
-        <h1
+        <p
           className={`splash-name${namesIn ? " visible" : ""}`}
           style={{ fontFamily: t.fontHeading, ["--delay" as string]: "0s" }}
         >
           {partner1Name}
-        </h1>
-
-        <div className={`splash-divider${namesIn ? " visible" : ""}`}>
-          <DiamondDivider color={t.gold} />
-          <span className="splash-ampersand" style={{ fontFamily: t.fontHeading, color: t.accent }}>
-            &amp;
-          </span>
-          <DiamondDivider color={t.gold} />
-        </div>
-
-        <p
-          className={`splash-name${namesIn ? " visible" : ""}`}
-          style={{ fontFamily: t.fontHeading, ["--delay" as string]: "0.22s" }}
-        >
-          {partner2Name}
         </p>
+
+        {partner2Name.trim() ? (
+          <>
+            <div className={`splash-divider${namesIn ? " visible" : ""}`}>
+              <DiamondDivider color={t.gold} />
+              <span
+                className="splash-ampersand"
+                style={{ fontFamily: t.fontHeading, color: t.accent }}
+              >
+                &amp;
+              </span>
+              <DiamondDivider color={t.gold} />
+            </div>
+
+            <p
+              className={`splash-name${namesIn ? " visible" : ""}`}
+              style={{ fontFamily: t.fontHeading, ["--delay" as string]: "0.22s" }}
+            >
+              {partner2Name}
+            </p>
+          </>
+        ) : null}
 
         {dateLine ? (
           <p className={`splash-date${detailsIn ? " visible" : ""}`} style={{ color: t.textSoft }}>

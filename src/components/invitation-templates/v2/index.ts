@@ -6,11 +6,11 @@ import type { TemplateProps } from "../types";
 import type { V2Family, V2ThemeModule } from "./runtime";
 
 const V2_THEMES: Record<string, [V2Family, () => Promise<unknown>]> = {
-  bordeaux: ["mariage", () => import("./themes/bordeaux")],
+  bordeaux: ["mariage", () => import("./renewed/themes/bordeaux")],
   "citron-vert": ["entreprise", () => import("./themes/citron-vert")],
   "fil-des-annees": ["mariage", () => import("./themes/fil-des-annees")],
   foret: ["mariage", () => import("./themes/foret")],
-  grace: ["mariage", () => import("./themes/grace")],
+  grace: ["mariage", () => import("./renewed/themes/grace")],
   hibiscus: ["mariage", () => import("./themes/hibiscus")],
   hublot: ["mariage", () => import("./themes/hublot")],
   lagune: ["mariage", () => import("./themes/lagune")],
@@ -66,10 +66,41 @@ const V2_THEMES: Record<string, [V2Family, () => Promise<unknown>]> = {
   "cocktails-olive": ["entreprise", () => import("./themes/cocktails-olive")],
   "cuvee-sable": ["entreprise", () => import("./themes/cuvee-sable")],
   "table-emeraude": ["entreprise", () => import("./themes/table-emeraude")],
-  "cadre-verre": ["mariage", () => import("./themes/cadre-verre")],
+  "cadre-verre": ["mariage", () => import("./renewed/themes/cadre-verre")],
   nikah: ["mariage", () => import("./themes/nikah")],
-  noor: ["mariage", () => import("./themes/noor")],
-  orientale: ["mariage", () => import("./themes/orientale")],
+  noor: ["mariage", () => import("./renewed/themes/noor")],
+  orientale: ["mariage", () => import("./renewed/themes/orientale")],
+  // Les premiers thèmes, redessinés (voir ./renewed).
+  "rose-elegance": ["mariage", () => import("./renewed/themes/rose-elegance")],
+  "or-antique": ["mariage", () => import("./renewed/themes/or-antique")],
+  aquarelle: ["mariage", () => import("./renewed/themes/aquarelle")],
+  "encre-aquarelle": ["mariage", () => import("./renewed/themes/encre-aquarelle")],
+  "vert-sauge": ["mariage", () => import("./renewed/themes/vert-sauge")],
+  "jardin-sauvage": ["mariage", () => import("./renewed/themes/jardin-sauvage")],
+  "terracotta-boheme": ["mariage", () => import("./renewed/themes/terracotta-boheme")],
+  "mangrove-emeraude": ["mariage", () => import("./renewed/themes/mangrove-emeraude")],
+  "frangipanier-blush": ["mariage", () => import("./renewed/themes/frangipanier-blush")],
+  bougainvillier: ["mariage", () => import("./renewed/themes/bougainvillier")],
+  "wax-dore": ["mariage", () => import("./renewed/themes/wax-dore")],
+  "kente-royal": ["mariage", () => import("./renewed/themes/kente-royal")],
+  "kente-souverain": ["mariage", () => import("./renewed/themes/kente-souverain")],
+  "sahel-dore": ["mariage", () => import("./renewed/themes/sahel-dore")],
+  "indigo-adinkra": ["mariage", () => import("./renewed/themes/indigo-adinkra")],
+  "bogolan-bordeaux": ["mariage", () => import("./renewed/themes/bogolan-bordeaux")],
+  "wax-ivoire": ["mariage", () => import("./renewed/themes/wax-ivoire")],
+  "nuit-ebene": ["mariage", () => import("./renewed/themes/nuit-ebene")],
+  "ivoire-epure": ["mariage", () => import("./renewed/themes/ivoire-epure")],
+  monochrome: ["mariage", () => import("./renewed/themes/monochrome")],
+  "bleu-nuit": ["mariage", () => import("./renewed/themes/bleu-nuit")],
+  manuscrit: ["mariage", () => import("./renewed/themes/manuscrit")],
+  "zellige-emeraude": ["mariage", () => import("./renewed/themes/zellige-emeraude")],
+  "mashrabiya-sable": ["mariage", () => import("./renewed/themes/mashrabiya-sable")],
+  "arabesque-bordeaux": ["mariage", () => import("./renewed/themes/arabesque-bordeaux")],
+  "nacre-girih": ["mariage", () => import("./renewed/themes/nacre-girih")],
+  "calligraphie-nuit": ["mariage", () => import("./renewed/themes/calligraphie-nuit")],
+  "papier-kraft": ["mariage", () => import("./renewed/themes/papier-kraft")],
+  confetti: ["mariage", () => import("./renewed/themes/confetti")],
+  "carnaval-dore": ["mariage", () => import("./renewed/themes/carnaval-dore")],
 };
 
 export const V2_LOADERS: Record<string, () => Promise<ComponentType<TemplateProps>>> =
@@ -82,7 +113,8 @@ export const V2_LOADERS: Record<string, () => Promise<ComponentType<TemplateProp
           importAgain(() => import("./runtime")),
           importAgain(() => import("./extras")),
         ]);
-        return createV2Template(mod as V2ThemeModule, family, V2_EXTRAS[slug]);
+        const theme = (mod as { default?: V2ThemeModule }).default ?? (mod as V2ThemeModule);
+        return createV2Template(theme, family, V2_EXTRAS[slug]);
       },
     ]),
   );

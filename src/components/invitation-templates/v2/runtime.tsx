@@ -10,11 +10,13 @@
  * - buildData(), qui traduit l'événement dans la forme des maquettes ;
  * - createV2Template(), qui assemble le tout en gabarit d'invitation.
  */
+import { eventName } from "@/lib/event-family";
 import { familyCopy } from "@/lib/family-copy";
 import { normalizeGalleryDisplay } from "@/lib/gallery-display";
 import { normalizeStoryMode } from "@/lib/story-mode";
 import { swapThemeFonts, v2Fonts, v2OverrideCss } from "@/lib/v2-style";
 import * as React from "react";
+import { preload } from "react-dom";
 import {
   ceremonyMapsHref,
   ceremonyTimeStart,
@@ -186,10 +188,10 @@ export function buildData(
   const day = parseDay(mainDate(couple, cers));
   const mainTime = main ? hhmm(ceremonyTimeStart(main)) : "";
   const time = mainTime || "12:00";
+  // L'heure saisie est celle d'Abidjan (UTC) : un invité à Paris voit le même
+  // instant, et le serveur écrit le même lien d'agenda que son téléphone.
   const dateISO = day
-    ? new Date(
-        `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00`,
-      ).toISOString()
+    ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}T${time}:00.000Z`
     : new Date(Date.now() + 864e5 * 60).toISOString();
   // Même instant, en heure locale de l'événement : sert à réécrire les dates des maquettes.
   const localISO = day
@@ -599,12 +601,14 @@ function googleCalendar(d: V2Data, couple: Couple) {
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
   // Sans heure connue : un événement sur la journée entière, pas un midi inventé.
-  const ymd = (x: Date) => `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}`;
-  const nextDay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  const ymd = (x: Date) => x.toISOString().slice(0, 10).replaceAll("-", "");
+  const nextDay = new Date(start.getTime() + 864e5);
   const dates = d.hasTime ? `${fmt(start)}/${fmt(end)}` : `${ymd(start)}/${ymd(nextDay)}`;
   const p = new URLSearchParams({
     action: "TEMPLATE",
-    text: d.titre || "Invitation",
+    text:
+      eventName(couple.eventType ?? "mariage", couple.partner1Name, couple.partner2Name) ||
+      "Invitation",
     dates,
     location: d.h.venueCity,
   });
@@ -686,7 +690,7 @@ export function buildApp(
       registry: <V2Registry note={d.cadeaux} stores={stores} />,
       themeBlock: (
         <V2ThemeBlock
-          eyebrow="Thème du mariage"
+          eyebrow={familyCopy(couple.eventType ?? "mariage").themeBlockTitle}
           titre={couple.themeBlockTitle ?? ""}
           texte={couple.themeBlockBody ?? ""}
           reference={couple.themeBlockReference ?? ""}
@@ -719,7 +723,11 @@ export function buildApp(
       infos: d.acces.length > 0,
       themeBlock:
         couple.themeBlockEnabled === true &&
-        (has(couple.themeBlockTitle) || has(couple.themeBlockBody)),
+        (has(couple.themeBlockBody) ||
+          // Un titre identique au surtitre ne s'affiche pas : seul, il laisserait une carte vide.
+          (has(couple.themeBlockTitle) &&
+            couple.themeBlockTitle!.trim().toLocaleLowerCase("fr") !==
+              familyCopy(couple.eventType ?? "mariage").themeBlockTitle.toLocaleLowerCase("fr"))),
       spk: d.intervenants.length > 0,
       parts: d.partenaires > 0,
       gallery: couple.galleryEnabled === true && gallery.length > 0,
@@ -780,6 +788,12 @@ export interface V2ThemeModule {
   sample?: Record<string, any>;
   Logic: React.ComponentType<any>;
   markup: (v: any) => React.ReactNode;
+  /**
+   * Thème rénové (voir ./renewed) : il s'étire de lui-même, sans mise à
+   * l'échelle, et s'affiche dès le serveur.
+   */
+  fluid?: boolean;
+  extras?: V2Extras;
 }
 
 /** Retouches propres à un thème : données décoratives (billet, monogramme…). */
@@ -908,11 +922,18 @@ function useFitZoom(ref: React.RefObject<HTMLDivElement | null>) {
   return zoom;
 }
 
-export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: V2Extras) {
+export function createV2Template(
+  mod: V2ThemeModule,
+  family: V2Family,
+  extras: V2Extras | undefined = mod.extras,
+) {
   function V2Template({ couple, ceremonies, rsvpSlot, guestbookSlot }: TemplateProps) {
+    // La feuille des polices est demandée dès l'en-tête, et posée après le montage.
+    if (mod.fluid) for (const href of mod.fonts) preload(href, { as: "style" });
     useFonts(mod.fonts);
     const outer = React.useRef<HTMLDivElement>(null);
-    const zoom = useFitZoom(outer);
+    const fit = useFitZoom(outer);
+    const zoom = mod.fluid ? 1 : fit;
     const d = React.useMemo(() => {
       const base = buildData(couple, ceremonies, family, mod.blocks ?? []);
       // Clés propres à la maquette (dates dans son format), puis les vraies données.
@@ -928,7 +949,8 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
     );
     const accent = couple.accentColor || mod.defaultAccent || undefined;
     const fonts = v2Fonts(couple.customFontTitle, couple.customFontBody);
-    const overrideCss = v2OverrideCss(mod.scope, { accent: couple.accentColor });
+    // Un thème fluide calcule lui-même la couleur posée sur l'accent.
+    const overrideCss = mod.fluid ? "" : v2OverrideCss(mod.scope, { accent: couple.accentColor });
     const themeCss = React.useMemo(
       () => swapThemeFonts(mod.css, fonts.title, fonts.body),
       [fonts.title, fonts.body],
@@ -948,8 +970,11 @@ export function createV2Template(mod: V2ThemeModule, family: V2Family, extras?: 
       >
         {fonts.href ? <link rel="stylesheet" href={fonts.href} /> : null}
         <style>{themeCss + V2_BASE_CSS + BLOCKS_CSS + V2_GUESTBOOK_CSS + overrideCss}</style>
-        <div ref={inner} style={{ width: DESIGN_WIDTH, zoom, flex: "none" }}>
-          {mounted ? (
+        <div
+          ref={inner}
+          style={mod.fluid ? { width: "100%" } : { width: DESIGN_WIDTH, zoom, flex: "none" }}
+        >
+          {mounted || mod.fluid ? (
             <Logic
               d={d}
               app={app}

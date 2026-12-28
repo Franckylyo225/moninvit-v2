@@ -8,6 +8,7 @@
  * balisage de chaque thème.
  */
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
+import { RENEWED_THEME_DEFS } from "@/lib/themes-renewed";
 
 export interface ThemeCapabilities {
   /** La petite phrase au-dessus des prénoms se modifie (sinon, elle fait partie du dessin). */
@@ -22,6 +23,8 @@ export interface ThemeCapabilities {
   /** Intervenants, avantages et partenaires. */
   business: boolean;
 }
+
+const isRenewed = (theme: string) => theme in RENEWED_THEME_DEFS;
 
 /** Thèmes dont le haut de page est purement graphique. */
 const NO_HERO_PHOTO: ReadonlySet<string> = new Set(["summit-bleu", "prune-velours"]);
@@ -41,7 +44,8 @@ export function themeCapabilities(theme: string | null | undefined): ThemeCapabi
   const family = V2_THEME_DEFS[theme].eventFamilies?.[0] ?? "mariage";
   const business = family === "entreprise";
   return {
-    caption: false,
+    // Les thèmes rénovés affichent la petite phrase saisie ; sur les autres, elle fait partie du dessin.
+    caption: isRenewed(theme),
     heroPhoto: !NO_HERO_PHOTO.has(theme),
     // Un hommage annonce la date de la cérémonie, sans compte à rebours.
     countdown: family !== "hommage",

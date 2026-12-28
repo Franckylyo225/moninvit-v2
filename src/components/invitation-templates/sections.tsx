@@ -37,11 +37,7 @@ import { ThemeIcon } from "./theme-icon";
 import dressCodeIcon from "@/assets/icons/dress-code.png.asset.json";
 import cityHallIcon from "@/assets/icons/city-hall.png.asset.json";
 
-/**
- * Info-card shape (Locations/Dress code/Registry/Practical/Contact) by theme
- * family, so the bottom third of the invitation doesn't render the exact same
- * card across all 25 themes — see TemplateBottomSections.
- */
+/** Forme des cartes (lieux, tenue, cadeaux, infos) des gabarits de démonstration. */
 interface InfoCardStyle {
   /** Outer card: replaces "rounded-2xl border border-current/10". */
   card: string;
@@ -52,38 +48,6 @@ interface InfoCardStyle {
 const CLASSIQUE_CARD: InfoCardStyle = {
   card: "rounded-2xl border border-current/10",
   badge: "rounded-full",
-};
-
-const INFO_CARD_STYLE: Record<ThemeFamilyId, InfoCardStyle> = {
-  // Catégories du catalogue 2026-12 : leurs thèmes ont leur propre rendu (v2),
-  // ces entrées ne servent que de repli.
-  romantique: CLASSIQUE_CARD,
-  heritage: CLASSIQUE_CARD,
-  entreprise: CLASSIQUE_CARD,
-  oriental: CLASSIQUE_CARD,
-  anniversaire: CLASSIQUE_CARD,
-  bapteme: CLASSIQUE_CARD,
-  hommage: CLASSIQUE_CARD,
-  classic: CLASSIQUE_CARD,
-  // Rose Élégance, Ivoire Épuré, Or Antique, Zellige Émeraude, Arabesque Bordeaux, Nacre & Girih —
-  // soft and formal, unchanged from the original look.
-  classique: { card: "rounded-2xl border border-current/10", badge: "rounded-full" },
-  // Wax Doré, Kenté Royal, Indigo Adinkra, Kenté Souverain, Bogolan Bordeaux, Wax Ivoire —
-  // bold geometric, hexagon badge evoking a woven/wax motif.
-  traditionnel: {
-    card: "rounded-2xl border-2 border-current/25",
-    badge: "rounded-none [clip-path:polygon(25%_0%,75%_0%,100%_50%,75%_100%,25%_100%,0%_50%)]",
-  },
-  // Bleu Nuit, Monochrome, Billet d'Envol, Nuit d'Ébène, Sahel Doré, Calligraphie Nuit —
-  // editorial: sharp corners, a pull-quote accent bar.
-  moderne: { card: "rounded-none border border-current/20 border-l-[3px]", badge: "rounded-none" },
-  // Vert Sauge, Jardin Sauvage, Terracotta Bohème + 3 nouveaux — organic, slightly irregular corners.
-  botanique: {
-    card: "rounded-[1.75rem_0.75rem_1.75rem_0.75rem] border border-current/15",
-    badge: "rounded-full",
-  },
-  // Aquarelle, Confetti, Papier Kraft, Mashrabiya Sable + 2 nouveaux — hand-painted/postal, dashed border.
-  illustre: { card: "rounded-2xl border border-dashed border-current/30", badge: "rounded-full" },
 };
 
 /**
@@ -104,28 +68,6 @@ function ClassicBlock({ accent, children }: { accent?: string; children: React.R
       {children}
     </div>
   );
-}
-
-/** Livre d'or de la page : posé par la page, affiché avec les dernières sections. */
-export const GuestbookSlotContext = createContext<React.ReactNode>(null);
-
-function GuestbookSection({ accent, cardStyle }: { accent?: string; cardStyle: InfoCardStyle }) {
-  const slot = useContext(GuestbookSlotContext);
-  if (!slot) return null;
-  return (
-    <section className="mt-14" data-editable="guestbook">
-      <SectionTitle eyebrow="Livre d'or" title="Un mot pour nous" accent={accent} />
-      <div className={`mt-6 ${cardStyle.card} bg-white/5 p-5`}>
-        <ClassicBlock accent={accent}>
-          <div className="k-book">{slot}</div>
-        </ClassicBlock>
-      </div>
-    </section>
-  );
-}
-
-function infoCardStyle(theme: ThemeId): InfoCardStyle {
-  return INFO_CARD_STYLE[THEMES[theme]?.family] ?? INFO_CARD_STYLE.classique;
 }
 
 function ImageLightbox({
@@ -479,7 +421,7 @@ export function LocationsSection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   const withVenue = ceremonies.filter(
     (c) => ceremonyVenue(c) || (c.program ?? []).some((it) => programItemMapsHref(it)),
   );
@@ -562,7 +504,7 @@ export function ContactSection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   // Nom et téléphone déjà affichés dans les infos pratiques : pas deux fois.
   const shownAbove = pageContact(couple).fromPractical;
   const contactName = shownAbove ? undefined : couple.contactName;
@@ -629,7 +571,7 @@ export function DressCodeSection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   if (enabled === false) return null;
   const swatches = (colors ?? []).filter((c) => c && c.trim().length > 0).slice(0, 6);
   const photos = (images ?? []).filter((u) => u && u.trim().length > 0).slice(0, 6);
@@ -696,7 +638,7 @@ export function CustomInfoSection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   if (!body) return null;
   return (
     <section className="mt-14">
@@ -720,7 +662,7 @@ export function PracticalInfoSection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   if (!couple.practicalInfoEnabled) return null;
   const parking = couple.practicalParking?.trim();
   const accommodation = couple.practicalAccommodation?.trim();
@@ -837,7 +779,7 @@ export function RegistrySection({
   accent?: string;
   cardStyle?: InfoCardStyle;
 }) {
-  const style = cardStyle ?? INFO_CARD_STYLE.classique;
+  const style = cardStyle ?? CLASSIQUE_CARD;
   if (!couple.registryEnabled) return null;
   const stores = (couple.registryStores ?? []).filter(
     (s) => s && s.name && s.name.trim().length > 0,
@@ -908,7 +850,7 @@ export function TemplateBottomSections({
   ceremonies: Ceremony[];
   accent?: string;
 }) {
-  const cardStyle = infoCardStyle(couple.theme);
+  const cardStyle = CLASSIQUE_CARD;
   return (
     <>
       <LocationsSection ceremonies={ceremonies} accent={accent} cardStyle={cardStyle} />
@@ -925,7 +867,6 @@ export function TemplateBottomSections({
       <RegistrySection couple={couple} accent={accent} cardStyle={cardStyle} />
       <PracticalInfoSection couple={couple} accent={accent} cardStyle={cardStyle} />
       <ContactSection couple={couple} accent={accent} cardStyle={cardStyle} />
-      <GuestbookSection accent={accent} cardStyle={cardStyle} />
       <CustomInfoSection
         title={couple.customInfoTitle}
         body={couple.customInfoBody}

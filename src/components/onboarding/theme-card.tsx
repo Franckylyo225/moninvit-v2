@@ -3,7 +3,7 @@ import type { Couple, ThemeId } from "@/lib/wedding-store";
 import { resolveTheme, THEMES } from "@/lib/wedding-theme";
 import { couplePhotoForTheme } from "@/lib/couple-photos";
 import { inkFor } from "@/lib/wedding-palette";
-import { THEME_THUMBNAIL_URL, thumbnailFocus } from "@/lib/theme-thumbnails";
+import { THEME_THUMBNAIL_URL } from "@/lib/theme-thumbnails";
 import type { WizardFamily } from "./wizard-ui";
 
 const KICKER: Record<WizardFamily, string> = {
@@ -57,10 +57,7 @@ export function ThemeCard({
           decoding="async"
           loading={eager ? "eager" : "lazy"}
           draggable={false}
-          className={
-            "absolute inset-0 h-full w-full object-cover " +
-            (thumbnailFocus(id) === "top" ? "object-top" : "object-center")
-          }
+          className={"absolute inset-0 h-full w-full object-cover object-top"}
         />
         {premium ? (
           <span className="absolute top-8 right-2.5 inline-flex h-6 items-center gap-1 rounded-pilule bg-v3-ink px-2 text-[11px] font-bold text-v3-gold lg:top-3.5 lg:right-3.5 lg:h-[26px] lg:gap-1.5 lg:px-2.5 lg:text-[12px]">

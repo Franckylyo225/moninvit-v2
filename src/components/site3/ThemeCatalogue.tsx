@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { THEME_THUMBNAIL_URL, thumbnailFocus } from "@/lib/theme-thumbnails";
+import { THEME_THUMBNAIL_URL } from "@/lib/theme-thumbnails";
 import type { ThemeId } from "@/lib/wedding-store";
 
 export interface CatalogueTheme {
@@ -156,7 +156,7 @@ export function ThemeCatalogue({ themes }: { themes: CatalogueTheme[] }) {
                           width: "100%",
                           height: "100%",
                           objectFit: "cover",
-                          objectPosition: thumbnailFocus(t.id) === "top" ? "top" : "center",
+                          objectPosition: "top",
                           display: "block",
                         }}
                       />

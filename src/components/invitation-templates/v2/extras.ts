@@ -31,7 +31,12 @@ export const V2_EXTRAS: Record<string, V2Extras> = {
     const date = d.hasDate ? new Date(d.dateISO) : null;
     const p2 = (n: number) => String(n).padStart(2, "0");
     const when = date
-      ? date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
+      ? date.toLocaleDateString("fr-FR", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        })
       : "";
     // Le tour du tampon tient une trentaine de lettres : sinon, les initiales.
     const stamp = (a: string, b: string) =>
@@ -43,9 +48,9 @@ export const V2_EXTRAS: Record<string, V2Extras> = {
     return {
       tampon: full.length <= 36 ? full : stamp(d.couple.a?.[0] ?? "", d.couple.b?.[0] ?? ""),
       vol: [
-        [...`${ini}${date ? date.getFullYear() : ""}`],
+        [...`${ini}${date ? date.getUTCFullYear() : ""}`],
         [...up(d.ville || "MARIAGE").slice(0, 12)],
-        ...(date ? [[...`${p2(date.getDate())}.${p2(date.getMonth() + 1)}`]] : []),
+        ...(date ? [[...`${p2(date.getUTCDate())}.${p2(date.getUTCMonth() + 1)}`]] : []),
       ],
     };
   },

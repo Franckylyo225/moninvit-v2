@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Sparkles } from "lucide-react";
-import { THEME_THUMBNAIL_URL, thumbnailFocus } from "@/lib/theme-thumbnails";
+import { THEME_THUMBNAIL_URL } from "@/lib/theme-thumbnails";
 import { THEMES, resolveTheme } from "@/lib/wedding-theme";
 import type { Couple, ThemeId } from "@/lib/wedding-store";
 import { cn } from "@/lib/utils";
@@ -66,10 +66,7 @@ export function StyleStrip({
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className={cn(
-                    "size-full object-cover",
-                    thumbnailFocus(id) === "top" ? "object-top" : "object-center",
-                  )}
+                  className={cn("size-full object-cover", "object-top")}
                 />
               ) : null}
               {premium ? (

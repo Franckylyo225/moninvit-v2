@@ -21,7 +21,6 @@ import { toast } from "sonner";
 import { takeCreationSaved } from "@/lib/creation-saved";
 import { useCalmValue } from "@/hooks/use-calm-value";
 import { usePreviewPause } from "@/hooks/use-preview-pause";
-import { GuestbookSlotContext } from "@/components/invitation-templates/sections";
 import { V2GuestbookForm } from "@/components/invitation-templates/v2/guestbook-form";
 import { findHeroPhoto, inferTarget, TITLE_SELECTOR } from "@/components/editor/preview-target";
 import { themeCapabilities } from "@/lib/theme-capabilities";
@@ -312,18 +311,14 @@ function PageEditor() {
       <div data-editable="rsvp">{rsvpForm}</div>
     );
 
-    return (
-      <GuestbookSlotContext.Provider value={guestbookSlot}>
-        {Template ? (
-          <Template
-            couple={coupleTheme}
-            ceremonies={model.ceremonies}
-            rsvpSlot={rsvpSlot}
-            guestbookSlot={guestbookSlot}
-          />
-        ) : null}
-      </GuestbookSlotContext.Provider>
-    );
+    return Template ? (
+      <Template
+        couple={coupleTheme}
+        ceremonies={model.ceremonies}
+        rsvpSlot={rsvpSlot}
+        guestbookSlot={guestbookSlot}
+      />
+    ) : null;
   }, [Template, model, resolved, event.kind, id]);
   // À part : les figer pendant une saisie ne redessine pas le modèle.
   const particles = useMemo(() => {

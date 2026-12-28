@@ -27,11 +27,14 @@ const photos = opt("--photos", null);
 const OUT = "public/images/theme-thumbs";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
 
-// Familles et thèmes, lus dans le catalogue (src/lib/themes-v2.ts).
+// Familles et thèmes, lus dans le catalogue (themes-v2.ts, puis les thèmes rénovés).
 const src = readFileSync("src/lib/themes-v2.ts", "utf8");
 const all = [
   ...src.matchAll(/"([a-z0-9-]+)": \{\s*slug: "\1",[\s\S]*?eventFamilies: \["([a-z]+)"\]/g),
 ].map((m) => ({ slug: m[1], family: m[2] }));
+const renewed = readFileSync("src/lib/themes-renewed.ts", "utf8");
+for (const m of renewed.matchAll(/: def\(\s*"([a-z0-9-]+)"/g))
+  all.push({ slug: m[1], family: "mariage" });
 const wanted = args.length ? all.filter((t) => args.includes(t.slug)) : all;
 
 // Soirées d'entreprise (photo de gala) ; les autres thèmes entreprise prennent la photo de réception.
