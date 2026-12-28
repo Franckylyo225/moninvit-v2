@@ -2,36 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./styles/admin-v3.css";
-@import "@fontsource/cormorant-garamond/400.css";
-@import "@fontsource/cormorant-garamond/400-italic.css";
-@import "@fontsource/cormorant-garamond/500-italic.css";
-@import "@fontsource/cormorant-garamond/600.css";
-@import "@fontsource/cormorant-garamond/600-italic.css";
-@import "@fontsource/cormorant-garamond/500.css";
-@import "@fontsource/playfair-display/400-italic.css";
-@import "@fontsource/playfair-display/500.css";
-@import "@fontsource/playfair-display/500-italic.css";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/quicksand/400.css";
-@import "@fontsource/quicksand/500.css";
-@import "@fontsource/quicksand/600.css";
-@import "@fontsource/quicksand/700.css";
-@import "@fontsource/nunito-sans/400.css";
-@import "@fontsource/nunito-sans/600.css";
-@import "@fontsource/nunito-sans/700.css";
-@import "@fontsource/nunito-sans/400-italic.css";
-@import "@fontsource/fraunces/500.css";
-@import "@fontsource/fraunces/600.css";
-@import "@fontsource/fraunces/700.css";
-@import "@fontsource/nunito-sans/800.css";
-@import "@fontsource/plus-jakarta-sans/500.css";
-@import "@fontsource/plus-jakarta-sans/600.css";
-@import "@fontsource/plus-jakarta-sans/700.css";
-@import "@fontsource/plus-jakarta-sans/800.css";
+@import "./styles/fonts.css";
 /*
  * Amiri, Marcellus, Pinyon Script and Special Elite are only used by a few
  * invitation themes, never by the marketing site or dashboard chrome: they're
@@ -770,6 +741,14 @@
     transform: none;
     transition: none;
   }
+}
+
+/* Téléphones modestes (src/lib/light-device.ts) : le flou derrière les barres et
+   les boutons se recalcule à chaque image du défilement. Les fonds, presque
+   opaques, suffisent. */
+.light-device [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* ---- International phone input (react-phone-number-input) ---- */

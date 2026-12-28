@@ -565,7 +565,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/summit-bleu.jpg"
+                src="/images/theme-thumbs/summit-bleu.webp"
                 alt="Thème Summit Bleu pour un événement d'entreprise"
                 bar="#F3F4EE"
                 ink="#16110F"
@@ -595,7 +595,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/anniv-fete-carmin.jpg"
+                src="/images/theme-thumbs/anniv-fete-carmin.webp"
                 alt="Thème anniversaire carmin"
                 bar="#7C0B1D"
                 ink="#FFFFFF"
@@ -774,7 +774,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/anniv-fete-carmin.jpg"
+                src="/images/theme-thumbs/anniv-fete-carmin.webp"
                 alt="Thème anniversaire carmin"
                 bar="#7C0B1D"
                 ink="#FFFFFF"
@@ -883,7 +883,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/bapteme-ivoire-dore.jpg"
+                src="/images/theme-thumbs/bapteme-ivoire-dore.webp"
                 alt="Thème baptême Ivoire doré"
                 bar="#F9F3E7"
                 ink="#16110F"
@@ -913,7 +913,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/hommage-lys-bougie.jpg"
+                src="/images/theme-thumbs/hommage-lys-bougie.webp"
                 alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
                 bar="#0A0907"
                 ink="#FFFFFF"
@@ -1092,7 +1092,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/hommage-lys-bougie.jpg"
+                src="/images/theme-thumbs/hommage-lys-bougie.webp"
                 alt="Thème hommage Lys et bougie, portrait dans un cadre doré"
                 bar="#0A0907"
                 ink="#FFFFFF"

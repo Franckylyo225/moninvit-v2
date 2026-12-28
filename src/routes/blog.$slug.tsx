@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
-import { ArticleView, articleHead } from "@/components/site3/ArticleView";
+import { ArticleView } from "@/components/site3/ArticleView";
+import { articleHead } from "@/components/site3/article-head";
 import { fetchPost, type BlogPost } from "@/lib/blog";
 
 export const Route = createFileRoute("/blog/$slug")({

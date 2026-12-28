@@ -183,7 +183,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-choisir.jpg"
+                src="/images/how-choisir.webp"
                 alt="Écran « Que célébrez-vous ? » : le choix du type d'événement"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -213,7 +213,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-personnaliser.jpg"
+                src="/images/how-personnaliser.webp"
                 alt="L'éditeur : l'aperçu de la page en haut, le réglage des couleurs en bas"
                 bar="#16120F"
                 ink="#FFFFFF"
@@ -411,7 +411,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-personnaliser.jpg"
+                src="/images/how-personnaliser.webp"
                 alt="L'éditeur : l'aperçu de la page en haut, le réglage des couleurs en bas"
                 bar="#16120F"
                 ink="#FFFFFF"
@@ -530,7 +530,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-publier.jpg"
+                src="/images/how-publier.webp"
                 alt="Écran de l'offre : Standard ou Premium, puis paiement"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -561,7 +561,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-suivre.jpg"
+                src="/images/how-suivre.webp"
                 alt="La liste des invités : qui vient, qui n'a pas encore répondu"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -759,7 +759,7 @@ export function CommentSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/how-suivre.jpg"
+                src="/images/how-suivre.webp"
                 alt="La liste des invités : qui vient, qui n'a pas encore répondu"
                 bar="#F6F3EE"
                 ink="#16110F"

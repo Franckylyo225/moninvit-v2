@@ -8,7 +8,7 @@ import { resolveRsvpDesign, type RsvpDesign } from "@/lib/rsvp-design";
 import { RsvpOrnament } from "./rsvp-ornament";
 import { RsvpHonorCard } from "./rsvp-honor-card";
 import { RsvpCalendarNote } from "./rsvp-calendar-note";
-import { PhoneField } from "@/components/ui/PhoneField";
+import { LazyPhoneField } from "@/components/ui/LazyPhoneField";
 import { readableError, rsvpStatusMessage } from "@/lib/rsvp-errors";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
 import { V2RsvpBlock } from "@/components/invitation-v3/V2RsvpBlock";
@@ -352,7 +352,7 @@ function RsvpModal({
               style={{ ...inputStyle, ...placeholderVar(d.placeholderInk) }}
             />
             {attending ? (
-              <PhoneField
+              <LazyPhoneField
                 value={phone || undefined}
                 onChange={(v: string | undefined) => setPhone(v ?? "")}
                 placeholder="Téléphone WhatsApp (optionnel)"

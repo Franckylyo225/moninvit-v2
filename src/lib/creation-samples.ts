@@ -12,10 +12,10 @@ export const NAMES_HINT: Record<CreationFamily, [string, string]> = {
 
 /** Les photos d'exemple des aperçus, par type d'événement. Jamais enregistrées dans l'événement. */
 export const SAMPLE_PHOTO: Record<CreationFamily, string> = {
-  mariage: "/media/evt-mariage.jpg",
-  anniversaire: "/media/evt-anniversaire.jpg",
-  bapteme: "/media/evt-bapteme.jpg",
-  entreprise: "/media/evt-inauguration.jpg",
-  autres: "/media/evt-gala.jpg",
-  hommage: "/images/wizard/hommage.jpg",
+  mariage: "/media/evt-mariage.webp",
+  anniversaire: "/media/evt-anniversaire.webp",
+  bapteme: "/media/evt-bapteme.webp",
+  entreprise: "/media/evt-inauguration.webp",
+  autres: "/media/evt-gala.webp",
+  hommage: "/images/wizard/hommage.webp",
 };

@@ -32,8 +32,8 @@ const TABS: {
     ],
     cta: { to: "/modeles", label: "Voir les modèles", main: false },
     shots: [
-      { src: "/images/how-personnaliser.jpg", alt: "Éditeur : le choix des couleurs de la page" },
-      { src: "/images/mar-programme.jpg", alt: "Programme d'un mariage en plusieurs cérémonies" },
+      { src: "/images/how-personnaliser.webp", alt: "Éditeur : le choix des couleurs de la page" },
+      { src: "/images/mar-programme.webp", alt: "Programme d'un mariage en plusieurs cérémonies" },
     ],
   },
   {
@@ -49,8 +49,8 @@ const TABS: {
     ],
     cta: { to: "/creer", label: "Créer mon invitation", main: true },
     shots: [
-      { src: "/images/solution-rsvp.jpg", alt: "Formulaire de réponse d'un invité" },
-      { src: "/images/how-suivre.jpg", alt: "Liste des invités et de leurs réponses" },
+      { src: "/images/solution-rsvp.webp", alt: "Formulaire de réponse d'un invité" },
+      { src: "/images/how-suivre.webp", alt: "Liste des invités et de leurs réponses" },
     ],
   },
   {
@@ -66,8 +66,8 @@ const TABS: {
     ],
     cta: { to: "/creer", label: "Préparer mon événement", main: true },
     shots: [
-      { src: "/images/solution-organisation.jpg", alt: "Page Organisation de l'organisateur" },
-      { src: "/images/mar-table.jpg", alt: "Accueil QR : l'invité trouve sa table" },
+      { src: "/images/solution-organisation.webp", alt: "Page Organisation de l'organisateur" },
+      { src: "/images/mar-table.webp", alt: "Accueil QR : l'invité trouve sa table" },
     ],
   },
 ];

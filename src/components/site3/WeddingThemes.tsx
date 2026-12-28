@@ -21,7 +21,7 @@ export function WeddingThemes() {
           <span className="s3wt-phone">
             <span className="s3wt-screen">
               <img
-                src={`/images/theme-thumbs/${id}.jpg`}
+                src={`/images/theme-thumbs/${id}.webp`}
                 alt={`Thème ${V2_THEME_DEFS[id].name}`}
                 loading="lazy"
                 decoding="async"

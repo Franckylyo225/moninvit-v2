@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { isLightDevice } from "@/lib/light-device";
 
 /**
  * Téléphone du hero : un vrai thème (Wax Soleils par défaut), avec son cercle de soleil
  * qui tourne, et la photo du visuel du hero. L'image d'attente
- * (public/images/hero-wax-soleils.jpg) est une capture de cette même page. La capture s'affiche tout de suite ; la page vivante (iframe de
+ * (public/images/hero-wax-soleils.webp) est une capture de cette même page. La capture s'affiche tout de suite ; la page vivante (iframe de
  * /theme-thumb) se charge une fois l'accueil prêt et prend le relais en fondu.
  */
 const DESIGN_WIDTH = 390;
@@ -24,8 +25,8 @@ type Props = {
 export function HeroThemePhone({
   theme = "wax-soleils",
   themeName = "Wax Soleils",
-  poster = "/images/hero-wax-soleils.jpg",
-  photo = "/media/evt-mariage.jpg",
+  poster = "/images/hero-wax-soleils.webp",
+  photo = "/media/evt-mariage.webp",
   children,
 }: Props = {}) {
   const screenRef = useRef<HTMLSpanElement>(null);
@@ -45,8 +46,8 @@ export function HeroThemePhone({
 
   // Après le chargement de la page, pendant un moment calme : le hero reste rapide.
   useEffect(() => {
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
+    // La page vivante est un second site entier : un petit téléphone garde la capture.
+    if (isLightDevice()) return;
     let idle = 0;
     let timer = 0;
     const start = () => {

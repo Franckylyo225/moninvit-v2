@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DcOpening } from "@/components/public/opening/dc/DcOpening";
 import type { DcEventData } from "@/components/public/opening/dc/values";
 
@@ -51,6 +51,25 @@ function demoData(family: string): DcEventData {
 export function OpeningsShowcase() {
   const [playing, setPlaying] = useState<(typeof PICKS)[number] | null>(null);
   const [run, setRun] = useState(0);
+  // Huit vraies ouvertures, avec leurs photos et leurs polices : elles ne se
+  // chargent qu'à l'approche de la section.
+  const listRef = useRef<HTMLUListElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "700px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const close = useCallback(() => setPlaying(null), []);
 
   useEffect(() => {
@@ -67,7 +86,7 @@ export function OpeningsShowcase() {
 
   return (
     <>
-      <ul className="s3op-grid" role="list">
+      <ul ref={listRef} className="s3op-grid" role="list">
         {PICKS.map((o) => (
           <li key={o.id}>
             <button
@@ -82,14 +101,16 @@ export function OpeningsShowcase() {
               <span className="s3op-phone">
                 <span className="s3op-screen">
                   <span className="s3op-island" />
-                  <DcOpening
-                    mode="thumb"
-                    modelId={o.id}
-                    family={o.family}
-                    data={demoData(o.family)}
-                    photoUrl={null}
-                    samplePhotos
-                  />
+                  {near ? (
+                    <DcOpening
+                      mode="thumb"
+                      modelId={o.id}
+                      family={o.family}
+                      data={demoData(o.family)}
+                      photoUrl={null}
+                      samplePhotos
+                    />
+                  ) : null}
                 </span>
                 <span className="s3op-play" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">

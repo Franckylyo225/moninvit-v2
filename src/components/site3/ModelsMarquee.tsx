@@ -31,7 +31,7 @@ function Card({ card, hidden }: { card: ModelCard; hidden?: boolean }) {
         <span className="s3mm-screen">
           <span className="s3mm-island" />
           <img
-            src={`/images/theme-thumbs/${card.id}.jpg`}
+            src={`/images/theme-thumbs/${card.id}.webp`}
             alt=""
             loading="lazy"
             decoding="async"

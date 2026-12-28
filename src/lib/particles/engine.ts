@@ -1,3 +1,4 @@
+import { isLightDevice } from "@/lib/light-device";
 import { COLOR_MODE_MAP, PARTICLE_STYLES, autoColors, luminance, shadesOf } from "./styles";
 import type {
   Particle,
@@ -209,7 +210,12 @@ export class ParticleEngine {
   resize(w: number, h: number) {
     this.w = Math.max(1, w);
     this.h = Math.max(1, h);
-    this.dpr = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    // Un petit téléphone redessine quatre fois moins de points : le décor reste
+    // le même, à peine moins net.
+    this.dpr =
+      typeof window === "undefined" || isLightDevice()
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.canvas.style.width = `${this.w}px`;
@@ -595,6 +601,6 @@ export function detectMotionConstraints(): { reduced: boolean; lowMem: boolean }
   if (typeof window === "undefined") return { reduced: false, lowMem: false };
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  const lowMem = typeof mem === "number" && mem < 4;
+  const lowMem = typeof mem === "number" && mem <= 4;
   return { reduced, lowMem };
 }

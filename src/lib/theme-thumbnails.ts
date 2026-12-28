@@ -68,7 +68,7 @@ export const THEME_THUMBNAIL_URL: Partial<Record<ThemeId, string>> = {
  * public/images/theme-thumbs par scripts/capture-theme-thumbs.mjs.
  */
 for (const id of V2_THEME_IDS) {
-  THEME_THUMBNAIL_URL[id as ThemeId] = `/images/theme-thumbs/${id}.jpg`;
+  THEME_THUMBNAIL_URL[id as ThemeId] = `/images/theme-thumbs/${id}.webp`;
 }
 
 /** Les captures V2 montrent le haut de la page : on les cadre par le haut. */

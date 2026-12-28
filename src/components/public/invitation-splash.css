@@ -298,6 +298,31 @@
   }
 }
 
+/* Couverture écrite par le serveur, le temps que l'ouverture se télécharge. */
+.invitation-cover-bar > span {
+  animation: coverBar 1.3s ease-in-out infinite;
+}
+@keyframes coverBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+.invitation-seen .invitation-cover {
+  display: none;
+}
+.invitation-seen .invitation-content {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invitation-cover {
+    display: none;
+  }
+}
+
 @media (max-width: 420px), (max-height: 640px) {
   .floral-ornament {
     display: none;

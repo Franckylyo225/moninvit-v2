@@ -14,6 +14,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { LIGHT_DEVICE_SCRIPT } from "../lib/light-device";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WeddingProvider } from "../lib/wedding-store";
 import { Toaster } from "../components/ui/sonner";
@@ -130,6 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=3" },
     ],
     scripts: [
+      { children: LIGHT_DEVICE_SCRIPT },
       {
         // La clé d'une invitation à reprendre quitte la barre d'adresse avant tout
         // le reste : ni la mesure d'audience ni le pixel ne doivent la lire.
@@ -177,7 +179,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
+    // Le script d'en-tête pose « light-device » avant React.
+    <html lang="fr" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

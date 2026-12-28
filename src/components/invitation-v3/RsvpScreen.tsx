@@ -6,7 +6,7 @@ import * as React from "react";
 import { CalendarDays, Check, Heart, Minus, Plus, Wine, Mail } from "lucide-react";
 import { submitPublicRsvp } from "@/lib/public-wedding.functions";
 import { ceremonyTimeStart, ceremonyVenue, type Ceremony } from "@/lib/wedding-store";
-import { PhoneField } from "@/components/ui/PhoneField";
+import { LazyPhoneField } from "@/components/ui/LazyPhoneField";
 import { readableError, rsvpStatusMessage } from "@/lib/rsvp-errors";
 import {
   FieldLabel,
@@ -254,7 +254,7 @@ function RsvpForm({
       </div>
       <div className="mt-4">
         <FieldLabel optional>Numéro de téléphone</FieldLabel>
-        <PhoneField
+        <LazyPhoneField
           value={a.phone || undefined}
           onChange={(v) => set({ phone: v ?? "" })}
           placeholder="07 00 00 00 00"

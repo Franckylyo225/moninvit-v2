@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { usePageView } from "@/hooks/use-page-view";
 import { InvitationNotFound } from "@/components/public/InvitationNotFound";
+import { InvitationCover } from "@/components/public/InvitationCover";
 import { OpeningPage } from "@/components/public/opening/OpeningPage";
 import { resolveOpening } from "@/components/public/opening/config";
 
@@ -154,11 +155,12 @@ function PublicInvitationPage() {
   const eventId = data.wedding?.id ?? null;
   const [showSplash, setShowSplash] = useState(false);
   const { token: inviteToken, guest: guestPrefill } = useGuestFromInviteToken(slug);
-  const [contentRevealed, setContentRevealed] = useState(false);
 
   const splashOff =
     (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false ||
     !hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type);
+  // Sans page d'ouverture, le contenu écrit par le serveur se voit tout de suite.
+  const [contentRevealed, setContentRevealed] = useState(splashOff);
 
   useEffect(() => {
     if (!eventId || typeof window === "undefined") return;
@@ -480,8 +482,21 @@ function PublicInvitationPage() {
     />
   );
 
+  const cover = (seenKey?: string) => (
+    <InvitationCover
+      // Hors mariage, le second champ n'est pas un second prénom.
+      names={(eventFamily === "mariage"
+        ? [coupleTheme.partner1Name, coupleTheme.partner2Name]
+        : [coupleTheme.partner1Name]
+      ).filter((n) => !!n?.trim())}
+      theme={resolved}
+      seenKey={seenKey}
+    />
+  );
+
   return (
     <>
+      {contentRevealed ? null : cover(eventId ? `splash_seen_${eventId}` : undefined)}
       {showSplash &&
       opening.enabled &&
       hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type) ? (
@@ -498,6 +513,7 @@ function PublicInvitationPage() {
           family={eventFamily}
           couple={coupleTheme}
           ceremonies={ceremonies}
+          pending={cover()}
         />
       ) : null}
       <ThemeRoot

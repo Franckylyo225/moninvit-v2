@@ -10,6 +10,7 @@
 // Playwright n'est pas une dépendance du projet : PLAYWRIGHT_MODULE peut
 // indiquer le chemin de son index.mjs (par exemple celui d'un cache npx).
 
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -28,11 +29,20 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright")
 
 // Familles et thèmes, lus dans le catalogue (src/lib/themes-v2.ts).
 const src = readFileSync("src/lib/themes-v2.ts", "utf8");
-const all = [...src.matchAll(/"([a-z0-9-]+)": \{\s*slug: "\1",[\s\S]*?eventFamilies: \["([a-z]+)"\]/g)].map((m) => ({ slug: m[1], family: m[2] }));
+const all = [
+  ...src.matchAll(/"([a-z0-9-]+)": \{\s*slug: "\1",[\s\S]*?eventFamilies: \["([a-z]+)"\]/g),
+].map((m) => ({ slug: m[1], family: m[2] }));
 const wanted = args.length ? all.filter((t) => args.includes(t.slug)) : all;
 
 // Soirées d'entreprise (photo de gala) ; les autres thèmes entreprise prennent la photo de réception.
-const SOIREE = new Set(["brunch-terracotta", "cocktail-mangue", "cocktails-olive", "cuvee-sable", "table-emeraude", "prune-velours"]);
+const SOIREE = new Set([
+  "brunch-terracotta",
+  "cocktail-mangue",
+  "cocktails-olive",
+  "cuvee-sable",
+  "table-emeraude",
+  "prune-velours",
+]);
 const photoFor = ({ slug, family }) => {
   // Mariage : la photo des mariés de la V2 (page Bienvenue, tuile du wizard).
   if (family === "mariage") return "/images/wizard/mariage.jpg";
@@ -44,7 +54,10 @@ const photoFor = ({ slug, family }) => {
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 });
+const ctx = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 1.5,
+});
 if (photos) {
   await ctx.route("**/__demo/*.jpg", (route) => {
     const name = new URL(route.request().url()).pathname.split("/").pop();
@@ -59,7 +72,23 @@ for (const t of wanted) {
   await page.evaluate(() => document.fonts.ready);
   // Laisse finir les animations d'entrée du haut de page.
   await page.waitForTimeout(2800);
-  await page.screenshot({ path: join(OUT, `${t.slug}.jpg`), type: "jpeg", quality: 78, clip: { x: 0, y: 0, width: 390, height: 844 } });
+  await page.screenshot({
+    path: join(OUT, `${t.slug}.jpg`),
+    type: "jpeg",
+    quality: 78,
+    clip: { x: 0, y: 0, width: 390, height: 844 },
+  });
+  // Le site sert la version WebP, deux fois plus légère ; le JPEG reste la source.
+  execFileSync("cwebp", [
+    "-quiet",
+    "-q",
+    "74",
+    "-m",
+    "6",
+    join(OUT, `${t.slug}.jpg`),
+    "-o",
+    join(OUT, `${t.slug}.webp`),
+  ]);
   console.log(`${t.slug} (${t.family})${photo ? " · " + photo.split("/").pop() : ""}`);
   await page.close();
 }

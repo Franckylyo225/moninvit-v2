@@ -147,7 +147,7 @@ export function AccueilSections({
           <div className="g c3" style={{ marginTop: "50px" }}>
             <div className="card" style={{ padding: "30px" }}>
               <HowShot
-                src="/images/how-choisir.jpg"
+                src="/images/how-choisir.webp"
                 alt="Écran « Que célébrez-vous ? » : le choix du type d'événement"
                 from={0}
               />
@@ -197,7 +197,7 @@ export function AccueilSections({
             </div>
             <div className="card" style={{ padding: "30px" }}>
               <HowShot
-                src="/images/how-personnaliser.jpg"
+                src="/images/how-personnaliser.webp"
                 alt="L'éditeur : l'aperçu de la page et le réglage des couleurs"
                 from={262}
               />

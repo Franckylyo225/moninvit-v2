@@ -18,7 +18,7 @@ export const FALLBACK_TESTIMONIALS: HomeTestimonial[] = [
       "Toute la famille a confirmé depuis le groupe WhatsApp. Pour la première fois, on savait exactement combien de plats commander.",
     authorName: "Mariam & Ibrahim",
     authorDetail: "Mariage · Yopougon",
-    photoUrl: "/media/evt-mariage.jpg",
+    photoUrl: "/media/evt-mariage.webp",
     rating: 5,
   },
   {

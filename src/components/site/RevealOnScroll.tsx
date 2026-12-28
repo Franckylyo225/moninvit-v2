@@ -1,6 +1,62 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
+ * Les décors des thèmes tournent sans fin (soleils, pétales, étoiles). Hors de
+ * l'écran, ils continuaient d'être redessinés à chaque image et faisaient
+ * saccader le défilement des petits téléphones : ils s'arrêtent quand on ne les
+ * voit pas et reprennent où ils en étaient.
+ */
+function pauseHiddenAnimations(root: HTMLElement | null) {
+  if (!root || !("getAnimations" in root) || typeof IntersectionObserver === "undefined") return;
+  const groups = new Map<Element, Set<Animation>>();
+  const visible = new WeakMap<Element, boolean>();
+  const apply = (box: Element) => {
+    const on = visible.get(box);
+    if (on === undefined) return;
+    groups.get(box)?.forEach((a) => {
+      if (on && a.playState === "paused") a.play();
+      else if (!on && a.playState === "running") a.pause();
+    });
+  };
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        visible.set(e.target, e.isIntersecting);
+        apply(e.target);
+      }
+    },
+    { rootMargin: "200px" },
+  );
+  const seen = new WeakSet<Animation>();
+  const scan = () => {
+    // `root` est en display: contents ; ses enfants portent les animations.
+    for (const a of root.getAnimations({ subtree: true })) {
+      if (seen.has(a) || a.effect?.getTiming().iterations !== Infinity) continue;
+      const el = (a.effect as KeyframeEffect).target;
+      if (!el || a.playState !== "running") continue;
+      seen.add(a);
+      // Dans un dessin SVG, c'est le dessin entier qu'on surveille.
+      const box = el.closest("svg")?.parentElement ?? el.parentElement ?? el;
+      const group = groups.get(box);
+      if (group) {
+        group.add(a);
+        apply(box);
+      } else {
+        groups.set(box, new Set([a]));
+        io.observe(box);
+      }
+    }
+  };
+  scan();
+  // Certaines animations démarrent après l'ouverture ou avec une section.
+  const timer = window.setInterval(scan, 3000);
+  return () => {
+    window.clearInterval(timer);
+    io.disconnect();
+  };
+}
+
+/**
  * Wraps children and progressively reveals descendant <section> elements
  * (and their direct children, in cascade) with an elegant fade-up animation
  * as they enter the viewport. Respects prefers-reduced-motion.
@@ -67,6 +123,8 @@ export function RevealOnScroll({ children }: { children: ReactNode }) {
     targets.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [children]);
+
+  useEffect(() => pauseHiddenAnimations(rootRef.current), []);
 
   return (
     <div ref={rootRef} className="contents">

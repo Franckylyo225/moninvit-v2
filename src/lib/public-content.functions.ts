@@ -24,7 +24,15 @@ export const getPublishedPost = createServerFn({ method: "GET" })
   .validator((input) => z.object({ slug: z.string().trim().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     const { readPublishedPost } = await import("@/lib/admin-content.server");
-    return { post: await readPublishedPost(data.slug) };
+    const post = await readPublishedPost(data.slug);
+    if (!post?.content) return { post };
+    // Nettoyé ici, et seulement ici : la page affiche ce contenu tel quel.
+    const { sanitizeBlogHtml } = await import("@/lib/sanitize-blog-html");
+    return {
+      post: /^\s*</.test(post.content)
+        ? { ...post, content: sanitizeBlogHtml(post.content) }
+        : post,
+    };
   });
 
 export const getGuidePosts = createServerFn({ method: "GET" }).handler(async () => {

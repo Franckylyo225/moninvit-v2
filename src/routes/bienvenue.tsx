@@ -39,7 +39,7 @@ function Bienvenue() {
           aria-label="Photo : des mariés sous une arche fleurie"
           className="absolute inset-x-0 top-0 h-[62dvh] min-h-[420px] bg-cover bg-no-repeat"
           style={{
-            backgroundImage: "url(/images/wizard/mariage.jpg)",
+            backgroundImage: "url(/images/wizard/mariage.webp)",
             backgroundPosition: "50% 30%",
           }}
         />

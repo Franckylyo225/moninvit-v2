@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { dcEntry, dcVariantFor } from "./families";
 import type { DcModel } from "./types";
 import { dcValues, type DcEventData } from "./values";
@@ -136,6 +144,8 @@ interface Props {
   mode: "live" | "thumb";
   onOpenStart?: () => void;
   onDone?: () => void;
+  /** Ce qu'on voit tant que le modèle se télécharge. */
+  pending?: ReactNode;
 }
 
 export function DcOpening({
@@ -147,6 +157,7 @@ export function DcOpening({
   mode,
   onOpenStart,
   onDone,
+  pending = <div className="h-full w-full bg-background" />,
 }: Props) {
   const model = useDcModel(modelId);
   useModelAssets(model);
@@ -315,7 +326,7 @@ export function DcOpening({
         pointerEvents: open ? "none" : "auto",
       }}
     >
-      {stage ?? <div className="h-full w-full bg-background" />}
+      {stage ?? pending}
     </div>
   );
 }

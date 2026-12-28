@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, type ComponentType } from "react";
+import { Suspense, lazy, useMemo, type ComponentType, type ReactNode } from "react";
 import { InvitationSplash } from "@/components/public/InvitationSplash";
 import type { ResolvedTheme } from "@/lib/wedding-theme";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
@@ -54,6 +54,8 @@ interface Props {
   ceremonies?: Ceremony[];
   /** Aperçu de l'éditeur : photos d'exemple quand l'événement n'en a pas. */
   samplePhotos?: boolean;
+  /** Ce qu'on voit tant que le modèle se télécharge. */
+  pending?: ReactNode;
 }
 
 export function OpeningPage({
@@ -70,6 +72,7 @@ export function OpeningPage({
   couple,
   ceremonies,
   samplePhotos,
+  pending,
 }: Props) {
   const meta = openingModelMeta(opening.model);
   const dcData = useMemo(
@@ -94,6 +97,7 @@ export function OpeningPage({
         samplePhotos={samplePhotos}
         onOpenStart={onOpenStart}
         onDone={onDone}
+        pending={pending}
       />
     );
   }
@@ -144,7 +148,7 @@ export function OpeningPage({
 
   return (
     <OpeningShell effect={opening.effect} onDone={onDone} onOpenStart={onOpenStart}>
-      <Suspense fallback={<div className="h-full w-full bg-background" />}>
+      <Suspense fallback={pending ?? <div className="h-full w-full bg-background" />}>
         <Model {...modelProps} />
       </Suspense>
     </OpeningShell>

@@ -77,7 +77,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <HeroThemePhone
                 theme="hibiscus"
                 themeName="Hibiscus"
-                poster="/images/hero-hibiscus.jpg"
+                poster="/images/hero-hibiscus.webp"
               />
             </div>
           </div>
@@ -343,7 +343,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-programme.jpg"
+                src="/images/mar-programme.webp"
                 alt="Le programme d'un mariage sur la page d'invitation : la dot, la mairie, la bénédiction et la réception"
                 bar="#FBF4EE"
                 ink="#16110F"
@@ -374,7 +374,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-reponse.jpg"
+                src="/images/mar-reponse.webp"
                 alt="Le formulaire de réponse : prénom, nom, présence et cérémonies"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -537,7 +537,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-reponse.jpg"
+                src="/images/mar-reponse.webp"
                 alt="Le formulaire de réponse : prénom, nom, présence et cérémonies"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -650,7 +650,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-table.jpg"
+                src="/images/mar-table.webp"
                 alt="La page « Trouvez votre table » : l'invité voit son numéro de table et le plan de la salle"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -681,7 +681,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-livre-or.jpg"
+                src="/images/mar-livre-or.webp"
                 alt="Le livre d'or : les mots des invités pour les mariés"
                 bar="#F6F3EE"
                 ink="#16110F"
@@ -866,7 +866,7 @@ export function MariagesSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/mar-livre-or.jpg"
+                src="/images/mar-livre-or.webp"
                 alt="Le livre d'or : les mots des invités pour les mariés"
                 bar="#F6F3EE"
                 ink="#16110F"
