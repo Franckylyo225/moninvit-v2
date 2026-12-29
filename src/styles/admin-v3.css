@@ -25,6 +25,18 @@
 .adm3 .sb a.on { background: #fff; color: #16110f; }
 .adm3 .sb a.on svg { opacity: 1; }
 .adm3 .sb a .n { margin-left: auto; font-size: 11px; font-weight: 700; background: #e01e4c; color: #fff; border-radius: 999px; padding: 1px 7px; }
+.adm3 .sb .gap { flex: none; height: 14px; }
+.adm3 .sb .par { display: flex; align-items: center; gap: 10px; flex: none; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #cfc7c2; font: inherit; font-weight: 600; font-size: 13.5px; text-align: left; cursor: pointer; }
+.adm3 .sb .par svg { flex: none; opacity: 0.8; }
+.adm3 .sb .par:hover { background: rgba(255, 255, 255, 0.06); }
+.adm3 .sb .par.in { color: #fff; }
+.adm3 .sb .par:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.adm3 .sb .par[aria-expanded="false"].in { background: rgba(255, 255, 255, 0.1); }
+.adm3 .sb .par .chev { margin-left: auto; transition: transform 0.18s ease; }
+.adm3 .sb .par[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.adm3 .sb .sub { display: flex; flex: none; flex-direction: column; gap: 2px; margin-left: 19px; padding-left: 8px; border-left: 1px solid #2a2421; }
+.adm3 .sb .sub[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .adm3 .sb .par .chev { transition: none; } }
 .adm3 .sb .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 14px 12px 0; border-top: 1px solid #2a2421; color: #fff; font-weight: 700; font-size: 13px; }
 .adm3 .sb .me small { display: block; color: #a39a95; font-weight: 600; font-size: 11.5px; }
 

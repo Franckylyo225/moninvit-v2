@@ -1,9 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Activity,
   Bell,
   CalendarDays,
+  ChartColumn,
+  ChevronDown,
   CircleDollarSign,
   CreditCard,
   Filter,
@@ -13,6 +15,7 @@ import {
   LogOut,
   Mail,
   MailOpen,
+  Megaphone,
   MessageSquare,
   Palette,
   PenLine,
@@ -28,23 +31,35 @@ import { useSupportUnread } from "@/hooks/use-support-unread";
 import { Avatar } from "./ui";
 
 type Item = { to: string; label: string; Icon: typeof Home; exact?: boolean; badge?: number };
+/** Un menu père : il ne mène nulle part, il déplie ses pages. */
+type Parent = { id: string; label: string; Icon: typeof Home; children: Item[] };
 
-function groups(support: number): { label: string; items: Item[] }[] {
+const isOn = (it: Item, pathname: string) =>
+  pathname === it.to || (!it.exact && pathname.startsWith(it.to + "/"));
+
+function groups(support: number): { label?: string; items: (Item | Parent)[] }[] {
   return [
     {
       label: "PILOTAGE",
       items: [
         { to: "/admin", label: "Vue d'ensemble", Icon: Home, exact: true },
-        { to: "/admin/acquisition", label: "Acquisition", Icon: Filter },
-        { to: "/admin/cohortes", label: "Cohortes et fidélité", Icon: Grid3x3 },
-        { to: "/admin/revenus", label: "Revenus", Icon: CircleDollarSign },
+        {
+          id: "analyse",
+          label: "Analyse",
+          Icon: ChartColumn,
+          children: [
+            { to: "/admin/acquisition", label: "Acquisition", Icon: Filter },
+            { to: "/admin/cohortes", label: "Cohortes et fidélité", Icon: Grid3x3 },
+            { to: "/admin/revenus", label: "Revenus", Icon: CircleDollarSign },
+            { to: "/admin/engagement", label: "Engagement invités", Icon: Heart },
+          ],
+        },
       ],
     },
     {
       label: "PRODUIT",
       items: [
         { to: "/admin/weddings", label: "Événements", Icon: CalendarDays },
-        { to: "/admin/engagement", label: "Engagement invités", Icon: Heart },
         { to: "/admin/themes", label: "Thèmes", Icon: Palette },
         { to: "/admin/ouvertures", label: "Ouvertures", Icon: MailOpen },
       ],
@@ -64,13 +79,20 @@ function groups(support: number): { label: string; items: Item[] }[] {
       ],
     },
     {
-      label: "MARKETING",
+      // Sans titre : il répéterait le nom du menu.
       items: [
-        { to: "/admin/emails", label: "E-mails", Icon: Mail },
-        { to: "/admin/campaigns", label: "Campagnes", Icon: Send },
-        { to: "/admin/automatisations", label: "Automatisations", Icon: Zap },
-        { to: "/admin/blog", label: "Blog et Guide", Icon: PenLine },
-        { to: "/admin/temoignages", label: "Témoignages", Icon: Quote },
+        {
+          id: "marketing",
+          label: "Marketing",
+          Icon: Megaphone,
+          children: [
+            { to: "/admin/emails", label: "E-mails", Icon: Mail },
+            { to: "/admin/campaigns", label: "Campagnes", Icon: Send },
+            { to: "/admin/automatisations", label: "Automatisations", Icon: Zap },
+            { to: "/admin/blog", label: "Blog et Guide", Icon: PenLine },
+            { to: "/admin/temoignages", label: "Témoignages", Icon: Quote },
+          ],
+        },
       ],
     },
     {
@@ -81,6 +103,54 @@ function groups(support: number): { label: string; items: Item[] }[] {
       ],
     },
   ];
+}
+
+function NavLink({ item, pathname }: { item: Item; pathname: string }) {
+  const on = isOn(item, pathname);
+  return (
+    <Link
+      to={item.to as "/admin"}
+      activeOptions={{ exact: !!item.exact }}
+      className={on ? "on" : ""}
+      aria-current={on ? "page" : undefined}
+    >
+      <item.Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+      {item.label}
+      {item.badge ? <span className="n">{item.badge > 99 ? "99+" : item.badge}</span> : null}
+    </Link>
+  );
+}
+
+function NavParent({ parent, pathname }: { parent: Parent; pathname: string }) {
+  const inside = parent.children.some((it) => isOn(it, pathname));
+  // Ouvert ou fermé à la main ; sinon, ouvert quand on est sur une de ses pages.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const open = choice ?? inside;
+  // En arrivant sur une de ses pages, un menu refermé se rouvre.
+  useEffect(() => {
+    if (inside) setChoice(null);
+  }, [inside, pathname]);
+  const panel = `adm-menu-${parent.id}`;
+  return (
+    <>
+      <button
+        type="button"
+        className={`par${inside ? " in" : ""}`}
+        aria-expanded={open}
+        aria-controls={panel}
+        onClick={() => setChoice(!open)}
+      >
+        <parent.Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+        {parent.label}
+        <ChevronDown className="chev" size={15} strokeWidth={2} aria-hidden="true" />
+      </button>
+      <div id={panel} className="sub" hidden={!open}>
+        {parent.children.map((it) => (
+          <NavLink key={it.to} item={it} pathname={pathname} />
+        ))}
+      </div>
+    </>
+  );
 }
 
 /** Barre latérale sombre et barre du haut du back-office (maquette A01). */
@@ -100,23 +170,25 @@ export function AdminShell({
   return (
     <div className="adm3">
       <nav className="sb" aria-label="Back-office">
-        <Link to="/admin" className="logo" aria-label="MonInvit, vue d'ensemble">
+        <Link
+          to="/admin"
+          activeOptions={{ exact: true }}
+          className="logo"
+          aria-label="MonInvit, vue d'ensemble"
+        >
           <img src="/media/logo-moninvit-blanc.png" alt="MonInvit" style={{ height: 24, width: "auto" }} />
         </Link>
         <div className="env">ADMIN · PRODUCTION</div>
-        {groups(supportUnread).map((g) => (
-          <div key={g.label} style={{ display: "contents" }}>
-            <div className="grp">{g.label}</div>
-            {g.items.map((it) => {
-              const on = it.exact ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + "/");
-              return (
-                <Link key={it.to} to={it.to as "/admin"} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
-                  <it.Icon size={16} strokeWidth={1.8} aria-hidden="true" />
-                  {it.label}
-                  {it.badge ? <span className="n">{it.badge > 99 ? "99+" : it.badge}</span> : null}
-                </Link>
-              );
-            })}
+        {groups(supportUnread).map((g, i) => (
+          <div key={g.label ?? i} style={{ display: "contents" }}>
+            {g.label ? <div className="grp">{g.label}</div> : <div className="gap" />}
+            {g.items.map((it) =>
+              "children" in it ? (
+                <NavParent key={it.id} parent={it} pathname={pathname} />
+              ) : (
+                <NavLink key={it.to} item={it} pathname={pathname} />
+              ),
+            )}
           </div>
         ))}
         <div className="me">

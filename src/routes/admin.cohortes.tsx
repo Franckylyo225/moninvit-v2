@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/cohortes")({
 
 function Cohortes() {
   return (
-    <ComingPage eyebrow="PILOTAGE" title="Cohortes et fidélité">
+    <ComingPage eyebrow="ANALYSE" title="Cohortes et fidélité">
       Rétention par mois d'inscription, revenu cumulé par cliente et deuxième événement.
     </ComingPage>
   );

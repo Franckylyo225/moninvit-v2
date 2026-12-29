@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/acquisition")({
 
 function Acquisition() {
   return (
-    <ComingPage eyebrow="PILOTAGE" title="Acquisition et conversion">
+    <ComingPage eyebrow="ANALYSE" title="Acquisition et conversion">
       D'où viennent les inscriptions, le parcours de création étape par étape et le délai avant publication.
     </ComingPage>
   );

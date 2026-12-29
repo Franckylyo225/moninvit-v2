@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/engagement")({
 
 function Engagement() {
   return (
-    <ComingPage eyebrow="PRODUIT · CE QUE VIVENT LES INVITÉS" title="Engagement des invités">
+    <ComingPage eyebrow="ANALYSE · CE QUE VIVENT LES INVITÉS" title="Engagement des invités">
       Réponses reçues, taux de réponse par famille et fonctions utilisées sur les pages en ligne.
     </ComingPage>
   );

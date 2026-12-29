@@ -127,7 +127,7 @@ function AdminRevenue() {
 
   return (
     <>
-      <PageHead eyebrow="Montants réellement encaissés, figés au paiement" title="Revenus">
+      <PageHead eyebrow="Analyse · montants réellement encaissés, figés au paiement" title="Revenus">
         <PeriodSeg value={days} onChange={setDays} />
         <button type="button" className="bt" onClick={exportCsv} disabled={!cur.length}>
           <Download size={16} aria-hidden="true" /> Exporter
