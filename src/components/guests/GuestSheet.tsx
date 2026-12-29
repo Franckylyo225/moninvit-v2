@@ -43,15 +43,49 @@ const GROUPS_FETE = [
   { value: "autre", label: "Autre" },
 ];
 
+const GROUPS_BAPTEME = [
+  { value: "famille", label: "Famille" },
+  { value: "parrain_marraine", label: "Parrain et marraine" },
+  { value: "ami", label: "Amis" },
+  { value: "collegue", label: "Collègues" },
+  { value: "autre", label: "Autre" },
+];
+
+const GROUPS_SOIREE = [
+  { value: "vip", label: "VIP" },
+  { value: "partenaire", label: "Partenaires" },
+  { value: "ami", label: "Amis" },
+  { value: "famille", label: "Famille" },
+  { value: "collegue", label: "Collègues" },
+  { value: "autre", label: "Autre" },
+];
+
+const GROUPS_HOMMAGE = [
+  { value: "famille", label: "Famille" },
+  { value: "ami", label: "Amis" },
+  { value: "collegue", label: "Collègues" },
+  { value: "voisin", label: "Voisins" },
+  { value: "autre", label: "Autre" },
+];
+
 export function guestGroupsFor(family: EventFamily) {
   if (family === "mariage") return GROUPS_MARIAGE;
   if (family === "entreprise" || family === "inauguration") return GROUPS_PRO;
+  if (family === "bapteme") return GROUPS_BAPTEME;
+  if (family === "hommage") return GROUPS_HOMMAGE;
+  if (family === "autres") return GROUPS_SOIREE;
   return GROUPS_FETE;
 }
 
 /** Libellé d'un groupe, toutes familles confondues. */
 export function guestGroupLabel(value: string): string | undefined {
-  return [...GROUPS_MARIAGE, ...GROUPS_PRO, ...GROUPS_FETE].find((g) => g.value === value)?.label;
+  return [
+    ...GROUPS_MARIAGE,
+    ...GROUPS_PRO,
+    ...GROUPS_FETE,
+    ...GROUPS_BAPTEME,
+    ...GROUPS_HOMMAGE,
+  ].find((g) => g.value === value)?.label;
 }
 
 /** Le groupe d'un invité : le nom saisi à la main, sinon celui choisi dans sa fiche. */

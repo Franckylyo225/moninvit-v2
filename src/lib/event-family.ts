@@ -91,6 +91,54 @@ export function deName(name: string): string {
   return /^[aàâäeéèêëiîïoôöuûü]/i.test(name) ? `d'${name}` : `de ${name}`;
 }
 
+/** « Mariage de… », « Anniversaire de… » : l'événement en une ligne, sur un document. */
+export function eventLabel(family: Text, name: string): string {
+  switch (family) {
+    case "mariage":
+      return `Mariage ${deName(name)}`;
+    case "anniversaire":
+      return `Anniversaire ${deName(name)}`;
+    case "bapteme":
+      return `Baptême ${deName(name)}`;
+    case "hommage":
+      return `Hommage à ${name}`;
+    default:
+      return name;
+  }
+}
+
+/** La ligne au-dessus du nom, sur l'affiche du plan de table. */
+export function posterKicker(family: Text): string {
+  switch (family) {
+    case "mariage":
+      return "Le mariage de";
+    case "anniversaire":
+      return "L'anniversaire de";
+    case "bapteme":
+      return "Le baptême de";
+    case "hommage":
+      return "En hommage à";
+    default:
+      return "";
+  }
+}
+
+/** La ligne au-dessus du nom, quand un invité cherche sa table. */
+export function welcomeKicker(family: Text): string {
+  switch (family) {
+    case "mariage":
+      return "Bienvenue au mariage de";
+    case "anniversaire":
+      return "Bienvenue à l'anniversaire de";
+    case "bapteme":
+      return "Bienvenue au baptême de";
+    case "hommage":
+      return "En hommage à";
+    default:
+      return "Bienvenue à";
+  }
+}
+
 /** Le titre de l'aperçu du lien (WhatsApp, Facebook) et de l'onglet. */
 export function shareTitle(family: Text, p1: Text, p2: Text): string {
   const name = eventName(family, p1, p2);

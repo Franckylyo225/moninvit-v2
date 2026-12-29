@@ -1,4 +1,4 @@
-import { eventName } from "@/lib/event-family";
+import { eventName, welcomeKicker } from "@/lib/event-family";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check, Clock, MapPin, Search } from "lucide-react";
@@ -137,7 +137,6 @@ function FindMyTable() {
 
   const ev = initialData.event;
   const allTables = initialData.allTables || [];
-  const isMariage = ev.family === "mariage";
   const p1 = ev.partner1Name || "";
   const p2 = ev.partner2Name || "";
   const title = eventName(ev.family, p1, p2) || "Événement";
@@ -165,7 +164,7 @@ function FindMyTable() {
     <Shell>
       <div className="text-center">
         <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-v3-muted-light">
-          {isMariage ? "Bienvenue au mariage de" : "Bienvenue à"}
+          {welcomeKicker(ev.family)}
         </p>
         <h1 className="mt-1 font-titre text-[34px] leading-[1.1] font-semibold">{title}</h1>
         <p className="mt-2 text-[14px] text-v3-muted">

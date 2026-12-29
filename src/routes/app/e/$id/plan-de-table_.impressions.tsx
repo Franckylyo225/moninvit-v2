@@ -1,4 +1,5 @@
-import { deName } from "@/lib/event-family";
+import { eventLabel, posterKicker } from "@/lib/event-family";
+import { organisationCopy } from "@/lib/organisation-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -129,7 +130,9 @@ function ImpressionsPage() {
       <div className="flex items-center gap-3 border-b border-v3-border px-4 py-3">
         <BackLink id={id} to="plan-de-table" />
         <div className="flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-v3-muted">Jour J</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-v3-muted">
+            {organisationCopy(data.family).dayTitle}
+          </p>
           <h1 className="text-[20px] font-bold tracking-tight">Impressions pour l'accueil</h1>
         </div>
         <button
@@ -228,7 +231,7 @@ function AlphabeticalPreview({
     <div>
       <div className="header">
         <p className="kicker">
-          {data.family === "mariage" ? `Mariage ${deName(data.title)}` : data.title} · {eventDate}
+          {eventLabel(data.family, data.title)} · {eventDate}
         </p>
         <h1>Trouvez votre table</h1>
       </div>
@@ -268,7 +271,7 @@ function FloorListPreview({
   return (
     <div>
       <div className="header">
-        <p className="kicker">{data.title} · {eventDate}</p>
+        <p className="kicker">{eventLabel(data.family, data.title)} · {eventDate}</p>
         <h1>Plan par table</h1>
       </div>
       {data.tables.map((t) => (
@@ -315,7 +318,7 @@ function PosterPreview({
   return (
     <div style={{ textAlign: "center", padding: "20px" }}>
       <p style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.15em", color: "#888" }}>
-        {data.family === "mariage" ? "Le mariage de" : ""}
+        {posterKicker(data.family)}
       </p>
       <h1 style={{ fontFamily: "'Fraunces', serif", fontSize: "28px", marginTop: "8px" }}>{data.title}</h1>
       <p style={{ fontSize: "13px", fontWeight: 700, marginTop: "4px" }}>

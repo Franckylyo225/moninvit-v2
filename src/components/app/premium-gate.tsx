@@ -3,6 +3,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Clock, LayoutGrid, Sparkles, Wallet } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
+import { familyCopy } from "@/lib/family-copy";
+import { organisationCopy } from "@/lib/organisation-copy";
+import { isOrganised } from "@/lib/event-family";
 import { offerQuery } from "@/lib/event-queries";
 import { formatPrice } from "@/lib/offer.functions";
 import { BackLink, type BackTarget } from "@/components/app/back-link";
@@ -111,6 +114,13 @@ const BENEFITS: Array<{
   { id: "online", icon: Clock, title: "En ligne 12 mois", sub: "Votre page devient un souvenir" },
 ];
 
+/** Un hommage se dit avec d'autres mots que « le jour J ». */
+const SOLEMN_LEADS: Partial<Record<PremiumFeature, string>> = {
+  "plan-de-table": "Placez les personnes attendues, et laissez chacune retrouver sa place.",
+  planning: "Les tâches à faire, jour après jour, jusqu'à la cérémonie.",
+  "livre-or": "Les proches laissent un mot depuis la page. Vous seuls les lisez.",
+};
+
 function PremiumPresentation({ feature, back }: { feature: PremiumFeature; back: BackTarget }) {
   const { event } = useEditorEvent();
   const id = event.id;
@@ -126,9 +136,31 @@ function PremiumPresentation({ feature, back }: { feature: PremiumFeature; back:
   const priceLabel = formatPrice(price ?? null);
   const standardLabel = !o?.tier ? formatPrice(o?.prices.standard ?? null) : null;
   const months = o?.durations.premiumMonthsOnline ?? 12;
-  const benefits = BENEFITS.map((b) =>
-    b.id === "online" ? { ...b, title: `En ligne ${months} mois` } : b,
-  );
+  const words = familyCopy(event.kind);
+  const solemn = event.kind === "hommage";
+  // Un hommage n'a pas de plan de table, sauf si c'est la page qu'on vient d'ouvrir.
+  const benefits = BENEFITS.filter(
+    (b) => !(solemn && b.id === "plan-de-table" && feature !== "plan-de-table"),
+  ).map((b) => {
+    if (b.id === "online")
+      return {
+        ...b,
+        title: `En ligne ${months} mois`,
+        sub: isOrganised(event.kind) ? "Votre page reste consultable après l'événement" : b.sub,
+      };
+    if (b.id === "themes" && event.kind !== "mariage")
+      return { ...b, sub: "Les modèles créés pour votre type d'événement" };
+    if (b.id === "livre-or")
+      return {
+        ...b,
+        sub: [words.storyTitle, "galerie", words.dressTitle, words.guestbookTitle]
+          .map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t))
+          .join(", "),
+      };
+    if (b.id === "plan-de-table" && solemn) return { ...b, sub: "Chacun trouve sa place" };
+    return b;
+  });
+  const lead = (solemn && SOLEMN_LEADS[feature]) || f.lead;
   const ordered = [
     ...benefits.filter((b) => b.id === hot),
     ...benefits.filter((b) => b.id !== hot),
@@ -155,11 +187,9 @@ function PremiumPresentation({ feature, back }: { feature: PremiumFeature; back:
           Premium
         </span>
         <h1 className="mt-3 text-[28px] leading-[1.1] font-bold tracking-tight">
-          {event.kind === "mariage"
-            ? "Tout ce qu'il faut pour un mariage inoubliable"
-            : "Tout ce qu'il faut pour réussir votre événement"}
+          {organisationCopy(event.kind).premiumTitle}
         </h1>
-        <p className="mt-2 text-[14.5px] leading-snug text-white/70">{f.lead}</p>
+        <p className="mt-2 text-[14.5px] leading-snug text-white/70">{lead}</p>
       </div>
 
       <ul className="relative mt-5 flex flex-col gap-1.5">

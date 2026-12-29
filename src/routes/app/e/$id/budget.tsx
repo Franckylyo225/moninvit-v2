@@ -13,6 +13,7 @@ import {
   todayIso,
 } from "@/lib/organisation";
 import type { BudgetData, BudgetExpense } from "@/lib/organisation";
+import { organisationCopy } from "@/lib/organisation-copy";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
   ChoiceChips,
@@ -72,14 +73,15 @@ function BudgetPage() {
   const s = summarizeBudget(budget);
   const guestCount = org.stats?.guestCount ?? 0;
   const today = todayIso();
-  const fundCard = (
+  const copy = organisationCopy(event.kind);
+  const fundCard = copy.fund && (
 <div className="mt-3 flex items-center lg:mt-0 lg:rounded-[26px] gap-3 rounded-feuille border border-v3-border bg-white px-4 py-3.5">
             <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#E6F6EC] text-[#1F8A55]">
               <HandCoins size={20} strokeWidth={1.8} />
             </span>
             <span className="min-w-0 flex-1">
-              <b className="block text-[14.5px]">Cagnotte des invités</b>
-              <span className="text-[12.5px] text-v3-muted">Les dons reçus s'ajouteront ici automatiquement</span>
+              <b className="block text-[14.5px]">{copy.fund.title}</b>
+              <span className="text-[12.5px] text-v3-muted">{copy.fund.text}</span>
             </span>
             <span className="inline-flex h-[22px] shrink-0 items-center rounded-pilule bg-[#F1ECE8] px-2 text-[11px] font-bold text-v3-muted">
               Bientôt
@@ -257,6 +259,7 @@ function BudgetPage() {
             budget={budget}
             expense={sheet?.kind === "expense" && sheet.expenseId ? budget.expenses.find((e) => e.id === sheet.expenseId) : undefined}
             defaultCategoryId={sheet?.kind === "expense" ? sheet.categoryId : undefined}
+            placeholder={copy.expensePlaceholder}
             onSave={org.setBudget}
           />
           <CategorySheet
@@ -265,6 +268,7 @@ function BudgetPage() {
             onClose={() => setSheet(null)}
             budget={budget}
             categoryId={sheet?.kind === "category" ? sheet.categoryId : undefined}
+            placeholder={copy.budgetItemPlaceholder}
             onSave={org.setBudget}
             onOpenExpense={(expenseId, categoryId) => setSheet({ kind: "expense", expenseId, categoryId })}
           />
@@ -448,6 +452,7 @@ function ExpenseSheet({
   budget,
   expense,
   defaultCategoryId,
+  placeholder,
   onSave,
 }: {
   open: boolean;
@@ -455,6 +460,7 @@ function ExpenseSheet({
   budget: BudgetData;
   expense?: BudgetExpense;
   defaultCategoryId?: string;
+  placeholder: string;
   onSave: (b: BudgetData) => void;
 }) {
   const [label, setLabel] = useState(expense?.label ?? "");
@@ -505,7 +511,7 @@ function ExpenseSheet({
           className={inputClass}
           value={label}
           maxLength={80}
-          placeholder="Acompte traiteur"
+          placeholder={placeholder}
           onChange={(e) => setLabel(e.target.value)}
         />
       </Field>
@@ -569,6 +575,7 @@ function CategorySheet({
   onClose,
   budget,
   categoryId,
+  placeholder,
   onSave,
   onOpenExpense,
 }: {
@@ -576,6 +583,7 @@ function CategorySheet({
   onClose: () => void;
   budget: BudgetData;
   categoryId?: string;
+  placeholder: string;
   onSave: (b: BudgetData) => void;
   onOpenExpense: (expenseId: string | undefined, categoryId: string) => void;
 }) {
@@ -629,7 +637,7 @@ function CategorySheet({
           className={inputClass}
           value={label}
           maxLength={60}
-          placeholder="Transport des invités"
+          placeholder={placeholder}
           onChange={(e) => setLabel(e.target.value)}
         />
       </Field>

@@ -152,7 +152,7 @@ function OrganisationPage() {
         <h1 className="flex-1 text-[28px] font-bold tracking-tight lg:text-[30px]">Organisation</h1>
         {daysLeft !== null && daysLeft >= 0 && (
           <span className="inline-flex h-[30px] items-center rounded-pilule bg-v3-ink px-3 text-[13px] font-bold text-white">
-            {daysLeft === 0 ? "Jour J" : `J-${daysLeft}`}
+            {daysLeft === 0 ? (event.kind === "hommage" ? "Aujourd'hui" : "Jour J") : `J-${daysLeft}`}
           </span>
         )}
       </div>

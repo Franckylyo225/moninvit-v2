@@ -4,7 +4,6 @@ import { Check, Info, ListChecks, Plus, Sparkles } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { useOrganisation } from "@/lib/use-organisation";
 import {
-  TASK_CATEGORIES,
   addDays,
   daysBetween,
   newId,
@@ -13,6 +12,7 @@ import {
   todayIso,
 } from "@/lib/organisation";
 import type { PlanningData, PlanningTask, TaskAssignee } from "@/lib/organisation";
+import { organisationCopy, taskCategories } from "@/lib/organisation-copy";
 import { milestoneLink, milestones, type Milestone } from "@/lib/preparation";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
@@ -81,6 +81,7 @@ function PlanningPage() {
 
   const isPremium = event.tier === "premium";
   const today = todayIso();
+  const copy = organisationCopy(event.kind);
   const planning = org.planning;
   const stats = org.stats;
   // Les étapes MonInvit, les mêmes que sur le tableau de bord. « Créer votre
@@ -118,8 +119,11 @@ function PlanningPage() {
   const lateCount = planning.tasks.filter((t) => !t.done && t.dueDate && t.dueDate < today).length;
 
   const hasPartner = event.kind === "mariage" && !!event.partner2Name;
+  // Seul un mariage a pour premier nom celui d'un organisateur : ailleurs c'est
+  // l'enfant, l'entreprise ou la personne à qui l'on rend hommage.
+  const myName = event.kind === "mariage" ? event.partner1Name : null;
   const people = {
-    moi: { initials: initialsOf(event.partner1Name) || "M", bg: "#E82050" },
+    moi: { initials: initialsOf(myName) || "M", bg: "#E82050" },
     partenaire: { initials: initialsOf(event.partner2Name) || "P", bg: "#3E66B0" },
   };
 
@@ -133,7 +137,7 @@ function PlanningPage() {
           .filter((t) => filter === "toutes" || t.assignee === filter)
           .map((t) => ({ kind: "user" as const, task: t }))),
   ];
-  const groups = groupRows(rows, today, event.eventDate);
+  const groups = groupRows(rows, today, event.eventDate, copy.lastDays);
 
   const openSheet = (taskId?: string) => {
     setSheet({ taskId });
@@ -149,10 +153,8 @@ function PlanningPage() {
   const status =
     daysLeft === null
       ? "Ajoutez la date de l'événement pour dater les tâches."
-      : `${daysLeft > 0 ? `Jour J dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""}.` : daysLeft === 0 ? "C'est le jour J." : "L'événement est passé."} ${
-          lateCount > 0
-            ? `${lateCount} tâche${lateCount > 1 ? "s" : ""} en retard.`
-            : "Vous êtes dans les temps."
+      : `${daysLeft > 0 ? copy.dayIn(`${daysLeft} jour${daysLeft > 1 ? "s" : ""}`) : daysLeft === 0 ? copy.dayToday : "L'événement est passé."} ${
+          lateCount > 0 ? `${lateCount} tâche${lateCount > 1 ? "s" : ""} en retard.` : copy.onTime
         }`;
 
   // Colonne de droite, sur ordinateur : les mêmes tâches, comptées par échéance
@@ -165,7 +167,7 @@ function PlanningPage() {
   const laterCount = todo.length - lateCount - weekCount - undatedCount;
   const shares = (
     [
-      { key: "moi", name: event.partner1Name || "Moi", ...people.moi },
+      { key: "moi", name: myName || "Moi", ...people.moi },
       ...(hasPartner
         ? [{ key: "partenaire", name: event.partner2Name, ...people.partenaire }]
         : []),
@@ -315,8 +317,8 @@ function PlanningPage() {
                   <span className="min-w-0 flex-1">
                     <b className="block text-[14.5px]">Partir d'une liste conseillée</b>
                     <span className="text-[12.5px] text-v3-muted">
-                      Lieu, traiteur, tenues, musique… datés à partir du jour J. Vous pourrez tout
-                      modifier.
+                      {copy.tasksIntro} Les dates se calculent à partir de celle de l'événement.
+                      Vous pourrez tout modifier.
                     </span>
                   </span>
                 </span>
@@ -387,6 +389,7 @@ function PlanningPage() {
             onClose={() => setSheetOpen(false)}
             planning={planning}
             task={sheet?.taskId ? planning.tasks.find((t) => t.id === sheet.taskId) : undefined}
+            family={event.kind}
             partnerName={hasPartner ? event.partner2Name : null}
             onSave={org.setPlanning}
           />
@@ -404,7 +407,7 @@ function longDate(iso: string): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 }
 
-function groupRows(rows: Row[], today: string, eventDate: string | null) {
+function groupRows(rows: Row[], today: string, eventDate: string | null, lastDays: string) {
   const buckets = new Map<string, { key: string; label: string; order: number; rows: Row[] }>();
   const put = (key: string, label: string, order: number, r: Row) => {
     if (!buckets.has(key)) buckets.set(key, { key, label, order, rows: [] });
@@ -423,7 +426,7 @@ function groupRows(rows: Row[], today: string, eventDate: string | null) {
     else if (j30 && j7) {
       if (due <= j30) put("j30", `Avant le ${longDate(j30)} · J-30`, 2, r);
       else if (due <= j7) put("j7", `Avant le ${longDate(j7)} · J-7`, 3, r);
-      else put("last", "Dernière ligne droite · J-7", 4, r);
+      else put("last", `${lastDays} · J-7`, 4, r);
     } else put("later", "Plus tard", 5, r);
   }
 
@@ -612,6 +615,7 @@ function TaskSheet({
   onClose,
   planning,
   task,
+  family,
   partnerName,
   onSave,
 }: {
@@ -619,6 +623,7 @@ function TaskSheet({
   onClose: () => void;
   planning: PlanningData;
   task?: PlanningTask;
+  family: string;
   partnerName: string | null;
   onSave: (p: PlanningData) => void;
 }) {
@@ -659,7 +664,7 @@ function TaskSheet({
           className={inputClass}
           value={title}
           maxLength={120}
-          placeholder="Confirmer le menu avec le traiteur"
+          placeholder={organisationCopy(family).taskPlaceholder}
           onChange={(e) => setTitle(e.target.value)}
         />
       </Field>
@@ -685,7 +690,7 @@ function TaskSheet({
         label="Catégorie"
         value={category}
         onChange={setCategory}
-        options={TASK_CATEGORIES.map((c) => ({ value: c, label: c }))}
+        options={taskCategories(family, task?.category).map((c) => ({ value: c, label: c }))}
       />
       {task && (
         <button

@@ -265,6 +265,16 @@ const TOOL_COPY: Record<PremiumTool, { title: string; text: string }> = {
   },
 };
 
+/** Le texte d'un outil, avec les mots de l'événement. */
+function toolCopy(tool: PremiumTool, family: string) {
+  if (family === "hommage" && tool === "planning")
+    return {
+      title: "Le planning, jour après jour",
+      text: "Une liste de tâches datées jusqu'à la cérémonie, à cocher au fur et à mesure.",
+    };
+  return TOOL_COPY[tool];
+}
+
 /** L'outil le plus utile à ce moment, selon le temps qu'il reste. */
 function toolForMoment(f: PrepFacts, today: string): PremiumTool {
   const days = f.eventDate ? daysBetween(today, f.eventDate) : null;
@@ -280,7 +290,7 @@ function toolForMoment(f: PrepFacts, today: string): PremiumTool {
 export function premiumSuggestion(f: PrepFacts, today: string) {
   if (f.tier !== "standard" || isPast(f.eventDate, today)) return null;
   const tool = toolForMoment(f, today);
-  return { tool, ...TOOL_COPY[tool] };
+  return { tool, ...toolCopy(tool, f.family) };
 }
 
 /**
@@ -299,7 +309,7 @@ export function premiumFirstStep(f: PrepFacts, today: string) {
   const others = (["planning", "plan-de-table", "budget"] as PremiumTool[]).filter(
     (t) => t !== tool && !(t === "plan-de-table" && f.family === "hommage"),
   );
-  return { tool, cta: cta[tool], ...TOOL_COPY[tool], others };
+  return { tool, cta: cta[tool], ...toolCopy(tool, f.family), others };
 }
 
 export const TOOL_LABEL: Record<PremiumTool, string> = {

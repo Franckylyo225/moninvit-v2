@@ -7,11 +7,18 @@ import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
 interface Props {
   table: SeatingTableWithGuests;
   allTables: SeatingTableWithGuests[];
+  namePlaceholder?: string;
   onClose: () => void;
   onSaved: () => void;
 }
 
-export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
+export function TableSheet({
+  table,
+  allTables,
+  namePlaceholder = "Ex : Les Baobabs",
+  onClose,
+  onSaved,
+}: Props) {
   const [name, setName] = useState(table.name);
   const [capacity, setCapacity] = useState(table.capacity);
   const [shape, setShape] = useState(table.shape);
@@ -81,7 +88,7 @@ export function TableSheet({ table, allTables, onClose, onSaved }: Props) {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Les Baobabs"
+                placeholder={namePlaceholder}
                 className="h-[44px] w-full rounded-[18px] border border-v3-border-soft bg-white px-3 font-site text-[14px] text-v3-ink outline-none transition placeholder:text-v3-muted-light focus:border-v3-ink"
               />
             </div>

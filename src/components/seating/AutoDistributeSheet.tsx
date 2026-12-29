@@ -7,11 +7,12 @@ interface Props {
   unplacedCount: number;
   groups: string[];
   lockedCount: number;
+  groupHint?: string;
   onClose: () => void;
   onDone: () => void;
 }
 
-export function AutoDistributeSheet({ eventId, unplacedCount, groups, lockedCount, onClose, onDone }: Props) {
+export function AutoDistributeSheet({ eventId, unplacedCount, groups, lockedCount, groupHint = "Les amis avec les amis, la famille avec la famille", onClose, onDone }: Props) {
   const [keepTogether, setKeepTogether] = useState(true);
   const [groupByGroup, setGroupByGroup] = useState(true);
   const [respectLocked, setRespectLocked] = useState(true);
@@ -67,7 +68,7 @@ export function AutoDistributeSheet({ eventId, unplacedCount, groups, lockedCoun
             />
             <ToggleRow
               label="Regrouper par groupe d'invités"
-              desc="Les amis avec les amis, la famille avec la famille"
+              desc={groupHint}
               value={groupByGroup}
               onChange={setGroupByGroup}
             />

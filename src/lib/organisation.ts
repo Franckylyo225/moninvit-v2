@@ -5,6 +5,7 @@
  * de table dédiée, donc pas de migration. Ce module ne contient que des types
  * et des calculs purs, utilisables côté client comme côté serveur.
  */
+import { organisationCopy } from "@/lib/organisation-copy";
 
 // ---------------------------------------------------------------------------
 // Budget
@@ -45,39 +46,8 @@ export const BUDGET_COLORS = [
   "#B5552E",
 ];
 
-const BUDGET_PRO = [
-  "Lieu",
-  "Traiteur",
-  "Technique et son",
-  "Décoration",
-  "Communication",
-  "Photo et vidéo",
-];
-
-/** Postes de départ des événements qui ne sont pas une fête de famille. */
-const BUDGET_LABELS: Record<string, string[]> = {
-  hommage: [
-    "Cérémonie",
-    "Lieu de réception",
-    "Repas",
-    "Fleurs",
-    "Impression et photos",
-    "Transport",
-  ],
-  entreprise: BUDGET_PRO,
-  inauguration: BUDGET_PRO,
-};
-
 export function defaultBudget(family: string): BudgetData {
-  const labels = BUDGET_LABELS[family] ?? [
-    "Lieu et réception",
-    "Traiteur",
-    "Tenues et beauté",
-    ...(family === "mariage" ? ["Dot et coutumier"] : []),
-    "Photo et vidéo",
-    "Décoration",
-    "Musique et DJ",
-  ];
+  const labels = organisationCopy(family).budget;
   return {
     categories: labels.map((label, i) => ({
       id: `c${i + 1}`,
@@ -143,19 +113,6 @@ export interface PlanningData {
   tasks: PlanningTask[];
 }
 
-export const TASK_CATEGORIES = [
-  "Lieu",
-  "Traiteur",
-  "Tenues",
-  "Dot",
-  "Photo",
-  "Musique",
-  "Décoration",
-  "Prestataires",
-  "Budget",
-  "Autre",
-];
-
 export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + days);
@@ -168,52 +125,22 @@ export function todayIso(): string {
   return local.toISOString().slice(0, 10);
 }
 
-const SUGGESTED_PRO: Array<[string, string, number]> = [
-  ["Fixer le budget global", "Budget", 90],
-  ["Réserver le lieu", "Lieu", 90],
-  ["Confirmer les intervenants", "Programme", 60],
-  ["Choisir le traiteur", "Traiteur", 45],
-  ["Réserver la technique et le son", "Technique", 30],
-  ["Préparer les supports et la signalétique", "Communication", 21],
-  ["Confirmer l'horaire de chaque prestataire", "Prestataires", 7],
-];
-
-/** Listes propres à certains événements : [tâche, catégorie, jours avant]. */
-const SUGGESTED: Record<string, Array<[string, string, number]>> = {
-  hommage: [
-    ["Confirmer le lieu et l'horaire de la cérémonie", "Cérémonie", 10],
-    ["Prévenir la famille et les proches", "Proches", 10],
-    ["Choisir la photo et les textes", "Hommage", 7],
-    ["Commander les fleurs", "Fleurs", 5],
-    ["Organiser le repas", "Repas", 5],
-    ["Prévoir le transport des proches", "Transport", 3],
-  ],
-  entreprise: SUGGESTED_PRO,
-  inauguration: SUGGESTED_PRO,
-};
-
-/** Liste conseillée, en jours avant le jour J. */
+/**
+ * Liste conseillée, datée à partir du jour J. Une échéance déjà passée est
+ * ramenée à aujourd'hui : commencer tard ne doit pas ouvrir sur des retards.
+ */
 export function suggestedTasks(family: string, eventDate: string | null): PlanningTask[] {
-  const rows: Array<[string, string, number]> = SUGGESTED[family] ?? [
-    ["Fixer le budget global", "Budget", 180],
-    ["Réserver le lieu de réception", "Lieu", 180],
-    ["Choisir le traiteur", "Traiteur", 120],
-    ["Réserver le photographe", "Photo", 120],
-    ["Choisir les tenues", "Tenues", 90],
-    ...(family === "mariage"
-      ? ([["Préparer la dot et le coutumier", "Dot", 60]] as Array<[string, string, number]>)
-      : []),
-    ["Réserver le DJ et la sono", "Musique", 45],
-    ["Confirmer le menu avec le traiteur", "Traiteur", 30],
-    ["Essayage des tenues", "Tenues", 21],
-    ["Préparer la décoration", "Décoration", 14],
-    ["Confirmer l'horaire de chaque prestataire", "Prestataires", 7],
-  ];
-  return rows.map(([title, category, days], i) => ({
+  const today = todayIso();
+  const due = (days: number) => {
+    if (!eventDate) return null;
+    const d = addDays(eventDate, -days);
+    return d < today && eventDate >= today ? today : d;
+  };
+  return organisationCopy(family).tasks.map(([title, category, days], i) => ({
     id: `s${Date.now().toString(36)}${i}`,
     title,
     category,
-    dueDate: eventDate ? addDays(eventDate, -days) : null,
+    dueDate: due(days),
     assignee: null,
     done: false,
   }));

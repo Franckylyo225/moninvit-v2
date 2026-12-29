@@ -18,6 +18,7 @@ import {
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { createSeatingTable, assignGuestToTable, updateSeatingOpenAt } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
+import { organisationCopy } from "@/lib/organisation-copy";
 import { guestGroupOf } from "@/components/guests/GuestSheet";
 import { TableSheet } from "@/components/seating/TableSheet";
 import { AutoDistributeSheet } from "@/components/seating/AutoDistributeSheet";
@@ -150,7 +151,9 @@ function PlanDeTable() {
   );
   const dayBlock = tables.length > 0 && (
     <div className="mt-6 lg:mt-0">
-      <h2 className="text-[18px] font-bold lg:text-[17px] tracking-tight">Le jour J</h2>
+      <h2 className="text-[18px] font-bold lg:text-[17px] tracking-tight">
+        {organisationCopy(event.kind).dayTitle}
+      </h2>
       <div className="mt-2.5 overflow-hidden rounded-feuille border border-v3-border bg-white">
         <Link
           to={"/app/e/$id/plan-de-table/impressions" as const}
@@ -281,7 +284,7 @@ function PlanDeTable() {
 
       <Columns
         desktop={desktop}
-        label="Invités à placer et jour J"
+        label="Invités à placer et accueil"
         className="mt-4"
         aside={
           <>
@@ -430,6 +433,7 @@ function PlanDeTable() {
         <TableSheet
           table={editTable}
           allTables={tables}
+          namePlaceholder={organisationCopy(event.kind).tablePlaceholder}
           onClose={() => setEditTable(null)}
           onSaved={() => {
             setEditTable(null);
@@ -444,6 +448,7 @@ function PlanDeTable() {
           unplacedCount={unplaced.length}
           groups={groups}
           lockedCount={lockedCount}
+          groupHint={organisationCopy(event.kind).groupHint}
           onClose={() => setShowAuto(false)}
           onDone={() => {
             setShowAuto(false);
