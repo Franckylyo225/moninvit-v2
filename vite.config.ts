@@ -4,6 +4,8 @@
 //     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -14,8 +16,21 @@ import { VitePWA } from "vite-plugin-pwa";
 // and on direct link opens from WhatsApp).
 const isVercel = !!process.env.VERCEL;
 
+// Une vignette refaite garde son nom de fichier, et les navigateurs la gardent
+// une semaine : son empreinte, ajoutée à l'adresse, fait paraître la nouvelle.
+const THUMBS = "public/images/theme-thumbs";
+const themeThumbs = Object.fromEntries(
+  readdirSync(THUMBS)
+    .filter((name) => name.endsWith(".webp"))
+    .map((name) => [
+      name.slice(0, -5),
+      createHash("sha1").update(readFileSync(`${THUMBS}/${name}`)).digest("hex").slice(0, 6),
+    ]),
+);
+
 export default defineConfig({
   vite: {
+    define: { __THEME_THUMBS__: JSON.stringify(themeThumbs) },
     plugins: [
       VitePWA({
         strategies: "generateSW",

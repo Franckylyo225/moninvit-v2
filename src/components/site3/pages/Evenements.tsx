@@ -1,6 +1,7 @@
 // Généré par scripts/convert-site-page.mjs depuis les maquettes du site vitrine V3.
 // Les retouches à la main sont possibles, mais une nouvelle conversion les écrase.
 /* eslint-disable */
+import { themeThumbUrl } from "@/lib/theme-thumb-url";
 import { jumpTo } from "@/components/site3/jump";
 import { SolutionPhone } from "@/components/site3/SolutionPhone";
 import { Link } from "@tanstack/react-router";
@@ -565,7 +566,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/entreprise-signature.webp"
+                src={themeThumbUrl("entreprise-signature")}
                 alt="Thème Signature pour un événement d'entreprise"
                 bar="#FFFFFF"
                 ink="#16110F"
@@ -595,7 +596,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/anniv-affiche.webp"
+                src={themeThumbUrl("anniv-affiche")}
                 alt="Thème anniversaire L'Affiche, prénom en capitales sous la photo"
                 bar="#3A2420"
                 ink="#16110F"
@@ -774,7 +775,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/anniv-affiche.webp"
+                src={themeThumbUrl("anniv-affiche")}
                 alt="Thème anniversaire L'Affiche, prénom en capitales sous la photo"
                 bar="#3A2420"
                 ink="#16110F"
@@ -883,7 +884,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/bapteme-plein-ciel.webp"
+                src={themeThumbUrl("bapteme-plein-ciel")}
                 alt="Thème baptême Plein Ciel"
                 bar="#5B4636"
                 ink="#16110F"
@@ -913,7 +914,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
             >
               <SolutionPhone
                 full
-                src="/images/theme-thumbs/hommage-brume.webp"
+                src={themeThumbUrl("hommage-brume")}
                 alt="Thème hommage Brume, photo fondue dans un gris-bleu clair, guirlande de lys et de roses"
                 bar="#8D8A78"
                 ink="#16110F"
@@ -1092,7 +1093,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
               <SolutionPhone
                 full
                 small
-                src="/images/theme-thumbs/hommage-brume.webp"
+                src={themeThumbUrl("hommage-brume")}
                 alt="Thème hommage Brume, photo fondue dans un gris-bleu clair, guirlande de lys et de roses"
                 bar="#8D8A78"
                 ink="#16110F"

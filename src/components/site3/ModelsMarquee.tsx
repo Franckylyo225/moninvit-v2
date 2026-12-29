@@ -1,3 +1,4 @@
+import { themeThumbUrl } from "@/lib/theme-thumb-url";
 import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 import type { V2ThemeId } from "@/lib/themes-v2";
@@ -31,7 +32,7 @@ function Card({ card, hidden }: { card: ModelCard; hidden?: boolean }) {
         <span className="s3mm-screen">
           <span className="s3mm-island" />
           <img
-            src={`/images/theme-thumbs/${card.id}.webp`}
+            src={themeThumbUrl(card.id)}
             alt=""
             loading="lazy"
             decoding="async"

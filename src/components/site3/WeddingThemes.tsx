@@ -1,3 +1,4 @@
+import { themeThumbUrl } from "@/lib/theme-thumb-url";
 import { Link } from "@tanstack/react-router";
 import { V2_THEME_DEFS, type V2ThemeId } from "@/lib/themes-v2";
 
@@ -21,7 +22,7 @@ export function WeddingThemes() {
           <span className="s3wt-phone">
             <span className="s3wt-screen">
               <img
-                src={`/images/theme-thumbs/${id}.webp`}
+                src={themeThumbUrl(id)}
                 alt={`Thème ${V2_THEME_DEFS[id].name}`}
                 loading="lazy"
                 decoding="async"
