@@ -3,6 +3,7 @@ import { Check, ChevronRight, Lock } from "lucide-react";
 import { GoldDot } from "@/components/organisation/ui";
 import { openingModelMeta } from "@/components/public/opening/types";
 import { resolveOpening, type OpeningOffer } from "@/components/public/opening/config";
+import { hasMusic } from "@/lib/event-family";
 import { invitationChecklist } from "@/lib/invitation-checklist";
 import { cn } from "@/lib/utils";
 import type { Ceremony, Couple } from "@/lib/wedding-store";
@@ -50,11 +51,15 @@ export function PageSummary({
       value: opening.enabled ? openingModelMeta(opening.model).label : "Aucune",
       target: "effects",
     },
-    {
-      label: "Musique",
-      value: couple.musicEnabled && couple.musicSlug ? "Activée" : "Aucune",
-      target: "music",
-    },
+    ...(hasMusic(family)
+      ? [
+          {
+            label: "Musique",
+            value: couple.musicEnabled && couple.musicSlug ? "Activée" : "Aucune",
+            target: "music",
+          },
+        ]
+      : []),
     // Les pages d'entreprise n'ont pas de galerie.
     ...(family === "entreprise"
       ? []

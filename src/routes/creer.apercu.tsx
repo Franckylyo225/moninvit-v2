@@ -21,7 +21,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { creationSteps, firstMissing } from "@/lib/creation-flow";
 import { creationPreview } from "@/lib/creation-preview";
-import { eventName } from "@/lib/event-family";
+import { eventName, hasMusic } from "@/lib/event-family";
 import { THEMES } from "@/lib/wedding-theme";
 import type { ThemeId } from "@/lib/wedding-store";
 import { cn } from "@/lib/utils";
@@ -123,8 +123,7 @@ function Result({ draft }: { draft: CreationDraft }) {
             Voici votre invitation
           </h1>
           <p className="mt-3 max-w-[44ch] text-[16px] leading-[1.5] text-v3-muted">
-            Faites-la défiler dans le téléphone. Vos photos, le programme et la musique s'ajoutent
-            ensuite, dans l'éditeur.
+            Faites-la défiler dans le téléphone. {laterText(draft)} ensuite, dans l'éditeur.
           </p>
           <div className="mt-7 border-y border-v3-border">{infos}</div>
           <h2 className="mt-7 mb-2 text-[17px] font-bold tracking-[-0.015em]">
@@ -158,6 +157,12 @@ function Result({ draft }: { draft: CreationDraft }) {
     </>
   );
 }
+
+/** Ce qui reste à ajouter dans l'éditeur, selon le type d'événement. */
+const laterText = (d: CreationDraft) =>
+  hasMusic(d.family ?? "mariage")
+    ? "Vos photos, le programme et la musique s'ajoutent"
+    : "Vos photos et le programme s'ajoutent";
 
 function whenWhere(d: CreationDraft): string {
   const date = d.date
@@ -272,7 +277,7 @@ function MobileResult({
           ceremonies={view.ceremonies}
         />
         <p className="bg-v3-bg px-6 py-5 text-center text-[13px] leading-[1.5] text-v3-muted">
-          La photo est un exemple. Vos photos, le programme et la musique s'ajoutent ensuite.
+          La photo est un exemple. {laterText(draft)} ensuite.
         </p>
       </main>
 

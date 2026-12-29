@@ -633,7 +633,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Compte à rebours et musique"}
+                  {"Compte à rebours"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">
@@ -712,7 +712,7 @@ export function EvenementsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Compte à rebours et musique"}
+                  {"Compte à rebours"}
                 </span>
                 <span className="row" style={{ gap: "10px", fontWeight: "600" }}>
                   <span className="ck">

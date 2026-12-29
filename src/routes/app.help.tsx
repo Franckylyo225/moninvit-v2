@@ -119,7 +119,7 @@ const CATEGORIES = [
     faqs: [
       {
         q: "Comment ajouter une musique d'ambiance ?",
-        a: "Dans l'éditeur, activez « Musique d'ambiance » et choisissez un morceau. La lecture démarre manuellement sur la page publique.",
+        a: "La musique est proposée pour les mariages. Dans l'éditeur, activez « Musique d'ambiance » et choisissez un morceau. La lecture démarre manuellement sur la page publique.",
       },
     ],
   },

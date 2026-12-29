@@ -13,7 +13,6 @@ const STANDARD = [
   "Invités illimités",
   "Programme en plusieurs cérémonies",
   "Itinéraire et partage WhatsApp",
-  "Ouverture animée et musique",
 ];
 const PREMIUM = [
   "Tout le Standard",
@@ -96,7 +95,9 @@ export function HomePricing({ P }: { P: SitePrices }) {
             <div className="mut s3pr-note">
               {"Paiement unique · en ligne jusqu'à 3 semaines après l'événement"}
             </div>
-            <Points items={STANDARD} />
+            <Points
+              items={[...STANDARD, wedding ? "Ouverture animée et musique" : "Ouverture animée"]}
+            />
             <Link to="/creer" search={search} className="btn b-line full">
               {"Commencer en Standard"}
             </Link>

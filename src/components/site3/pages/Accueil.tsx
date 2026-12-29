@@ -240,7 +240,7 @@ export function AccueilSections({
                 {"Personnalisez votre page"}
               </h3>
               <p className="mut" style={{ margin: "10px 0 0" }}>
-                {"Noms, date, programme, lieux, photos, musique. Le résultat s'affiche en direct."}
+                {"Noms, date, programme, lieux, photos. Le résultat s'affiche en direct."}
               </p>
             </div>
             <div className="card" style={{ padding: "30px" }}>

@@ -16,6 +16,7 @@ import { useWedding, type ThemeId } from "@/lib/wedding-store";
 import { ONBOARDING_STEP_COUNT } from "@/lib/onboarding-steps";
 import { WizardDock, wizardQuery, type WizardFamily } from "@/components/onboarding/wizard-ui";
 import { ThemeCard } from "@/components/onboarding/theme-card";
+import { hasMusic } from "@/lib/event-family";
 import { useWizardFamily } from "@/components/onboarding/wizard-family";
 
 export const Route = createFileRoute("/onboarding/pret")({
@@ -74,13 +75,17 @@ function StepPret() {
       title: "Ajoutez vos invités",
       sub: "Importez vos contacts en 1 minute",
     },
-    {
-      to: "/app/e/$id/page",
-      search: { edit: true, sheet: "music" },
-      icon: Music,
-      title: "Choisissez la musique",
-      sub: "Elle joue à l'ouverture de la page",
-    },
+    ...(hasMusic(family)
+      ? [
+          {
+            to: "/app/e/$id/page",
+            search: { edit: true, sheet: "music" },
+            icon: Music,
+            title: "Choisissez la musique",
+            sub: "Elle joue à l'ouverture de la page",
+          },
+        ]
+      : []),
   ];
 
   return (

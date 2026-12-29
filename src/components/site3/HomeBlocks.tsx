@@ -114,7 +114,7 @@ const EVERY: { icon: SiteIconName; label: string }[] = [
   { icon: "edit", label: "Modifiable à tout moment" },
   { icon: "heart", label: "Invités illimités" },
   { icon: "mail", label: "Ouverture animée" },
-  { icon: "music", label: "Musique au choix" },
+  { icon: "music", label: "Musique pour les mariages" },
 ];
 const PREMIUM: { icon: SiteIconName; title: string; text: string; dark?: boolean }[] = [
   {

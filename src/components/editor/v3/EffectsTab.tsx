@@ -12,6 +12,7 @@ import { GoldDot } from "@/components/organisation/ui";
 import { Chip, GroupLabel, Note, Rail } from "./ui";
 import type { EditorApi } from "./types";
 
+import { hasMusic } from "@/lib/event-family";
 import { hasOpeningPage } from "@/lib/opening-pages";
 
 export function EffectsTab({ api }: { api: EditorApi }) {
@@ -193,85 +194,89 @@ export function EffectsTab({ api }: { api: EditorApi }) {
       </section>
 
       {/* Musique */}
-      <section>
-        <GroupLabel>Musique d'ambiance · {MUSIC_TRACKS.length} morceaux</GroupLabel>
-        <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
-          {MUSIC_TRACKS.map((t) => {
-            const selected = musicSlug === t.slug;
-            const isPlaying = playing === t.slug;
-            return (
-              <div
-                key={t.slug}
-                className={cn(
-                  "flex min-h-[60px] items-center gap-3 pr-3 pl-2",
-                  selected && "bg-v3-bg",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => togglePlay(t.slug, t.url)}
-                  aria-label={
-                    isPlaying ? `Arrêter l'extrait de ${t.name}` : `Écouter un extrait de ${t.name}`
-                  }
+      {hasMusic(api.family) && (
+        <section>
+          <GroupLabel>Musique d'ambiance · {MUSIC_TRACKS.length} morceaux</GroupLabel>
+          <div className="mx-4 overflow-hidden rounded-[20px] border border-v3-border bg-white [&>*+*]:border-t [&>*+*]:border-v3-border">
+            {MUSIC_TRACKS.map((t) => {
+              const selected = musicSlug === t.slug;
+              const isPlaying = playing === t.slug;
+              return (
+                <div
+                  key={t.slug}
                   className={cn(
-                    "grid size-11 shrink-0 place-items-center rounded-pilule transition active:scale-95",
-                    isPlaying ? "bg-v3-ink text-white" : "bg-v3-bg text-v3-ink",
+                    "flex min-h-[60px] items-center gap-3 pr-3 pl-2",
+                    selected && "bg-v3-bg",
                   )}
                 >
-                  {isPlaying ? (
-                    <Pause size={16} strokeWidth={2.2} />
-                  ) : (
-                    <Play size={16} strokeWidth={2.2} className="translate-x-px" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => persist({ musicSlug: t.slug, musicEnabled: true })}
-                  aria-pressed={selected}
-                  className="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate text-[14.5px] leading-tight">{t.name}</b>
-                    {t.mood && (
-                      <span className="block truncate text-[12.5px] font-semibold text-v3-muted">
-                        {t.mood}
+                  <button
+                    type="button"
+                    onClick={() => togglePlay(t.slug, t.url)}
+                    aria-label={
+                      isPlaying
+                        ? `Arrêter l'extrait de ${t.name}`
+                        : `Écouter un extrait de ${t.name}`
+                    }
+                    className={cn(
+                      "grid size-11 shrink-0 place-items-center rounded-pilule transition active:scale-95",
+                      isPlaying ? "bg-v3-ink text-white" : "bg-v3-bg text-v3-ink",
+                    )}
+                  >
+                    {isPlaying ? (
+                      <Pause size={16} strokeWidth={2.2} />
+                    ) : (
+                      <Play size={16} strokeWidth={2.2} className="translate-x-px" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => persist({ musicSlug: t.slug, musicEnabled: true })}
+                    aria-pressed={selected}
+                    className="flex min-h-[52px] min-w-0 flex-1 items-center gap-2 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate text-[14.5px] leading-tight">{t.name}</b>
+                      {t.mood && (
+                        <span className="block truncate text-[12.5px] font-semibold text-v3-muted">
+                          {t.mood}
+                        </span>
+                      )}
+                    </span>
+                    {selected && (
+                      <span className="grid size-6 shrink-0 place-items-center rounded-pilule bg-v3-ink text-white">
+                        <Check size={14} strokeWidth={3} />
                       </span>
                     )}
-                  </span>
-                  {selected && (
-                    <span className="grid size-6 shrink-0 place-items-center rounded-pilule bg-v3-ink text-white">
-                      <Check size={14} strokeWidth={3} />
-                    </span>
-                  )}
-                </button>
-              </div>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => {
-              audioRef.current?.pause();
-              setPlaying(null);
-              persist({ musicEnabled: false });
-            }}
-            aria-pressed={!musicSlug}
-            className={cn(
-              "flex min-h-[56px] w-full items-center gap-3 pr-3 pl-2 text-left",
-              !musicSlug && "bg-v3-bg",
-            )}
-          >
-            <span className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-muted">
-              <VolumeX size={16} strokeWidth={2} />
-            </span>
-            <b className="flex-1 text-[14.5px]">Aucune musique</b>
-            {!musicSlug && (
-              <span className="grid size-6 shrink-0 place-items-center rounded-pilule bg-v3-ink text-white">
-                <Check size={14} strokeWidth={3} />
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                audioRef.current?.pause();
+                setPlaying(null);
+                persist({ musicEnabled: false });
+              }}
+              aria-pressed={!musicSlug}
+              className={cn(
+                "flex min-h-[56px] w-full items-center gap-3 pr-3 pl-2 text-left",
+                !musicSlug && "bg-v3-bg",
+              )}
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-pilule bg-v3-bg text-v3-muted">
+                <VolumeX size={16} strokeWidth={2} />
               </span>
-            )}
-          </button>
-        </div>
-      </section>
+              <b className="flex-1 text-[14.5px]">Aucune musique</b>
+              {!musicSlug && (
+                <span className="grid size-6 shrink-0 place-items-center rounded-pilule bg-v3-ink text-white">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+              )}
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

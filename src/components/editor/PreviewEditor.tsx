@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { START_OPENING_RULES } from "@/lib/opening-rules";
 import { importAgain } from "@/lib/import-again";
 import { Chip, ShowRow, Toggle } from "./v3/ui";
+import { hasMusic } from "@/lib/event-family";
 import { familyCopy } from "@/lib/family-copy";
 import { isV2Theme, V2_THEME_DEFS } from "@/lib/themes-v2";
 import { readableOn } from "@/lib/v2-style";
@@ -298,7 +299,8 @@ export function PreviewEditor({
         setFocusCaption((n) => n + 1);
         return;
       }
-      const to = TARGETS[target] ?? {
+      // Un ancien lien vers la musique, là où elle n'est pas proposée : les effets.
+      const to = TARGETS[target === "music" && !hasMusic(family) ? "effects" : target] ?? {
         tab: (TABS as string[]).includes(target) ? (target as EditorTab) : undefined,
         sheet: (SHEETS as string[]).includes(target) ? (target as SheetKey) : undefined,
       };
@@ -314,7 +316,7 @@ export function PreviewEditor({
       if (to.part) setStylePart(to.part);
       setCollapsed(false);
     },
-    [openSheet, drafts],
+    [openSheet, drafts, family],
   );
 
   // Lien profond depuis une autre page (?sheet=…), une fois au montage.

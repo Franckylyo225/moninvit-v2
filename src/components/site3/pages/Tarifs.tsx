@@ -193,7 +193,7 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                       <path d="M5 12l5 5L20 7" />
                     </svg>
                   </span>
-                  {"Ouverture animée et musique"}
+                  {fam === "mariage" ? "Ouverture animée et musique" : "Ouverture animée"}
                 </span>
               </div>
               <Link to="/creer" className="btn b-ink full" style={{ width: "100%" }}>
@@ -528,7 +528,9 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   </td>
                 </tr>
                 <tr>
-                  <td style={{ fontWeight: "600" }}>{"Ouverture animée et musique"}</td>
+                  <td style={{ fontWeight: "600" }}>
+                    {"Ouverture animée, musique pour les mariages"}
+                  </td>
                   <td className="c">
                     <span className="yes">
                       <svg

@@ -48,6 +48,15 @@ export function pageFamily(e: {
   return family;
 }
 
+/**
+ * La musique d'ambiance n'est proposée que pour les mariages : les morceaux du
+ * catalogue ont tous été choisis pour eux. Le choix déjà enregistré est gardé en
+ * base ; ajouter une famille ici suffit à rouvrir l'option partout.
+ */
+export function hasMusic(family: Text): boolean {
+  return family === "mariage";
+}
+
 /** Entreprise, inauguration, gala : un organisateur et un nom d'événement. */
 export function isOrganised(family: Text): boolean {
   return family === "entreprise" || family === "inauguration" || family === "autres";

@@ -67,9 +67,9 @@ const SCENES: Scene[] = [
     },
     count: { label: "Seront là", n: 64, total: 80 },
     bottom: {
-      badge: { icon: "music", ...ROSE },
-      title: "Sa chanson préférée",
-      text: "joue à l'ouverture de la page",
+      badge: { icon: "calendar", ...ROSE },
+      title: "Compte à rebours",
+      text: "plus que 12 jours avant la fête",
     },
   },
   {
