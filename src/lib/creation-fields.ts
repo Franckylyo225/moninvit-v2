@@ -144,3 +144,21 @@ export function nextRsvpDeadline(
   if (!auto && current && current >= today && (!to || current <= to)) return current;
   return firstRsvpDeadline(to, today);
 }
+
+/**
+ * La date limite quand la date d'un événement déjà créé change. `saved` est la
+ * date enregistrée, `shown` celle que la page affiche (à défaut de date
+ * enregistrée, celle de la première étape). Même calcul dans l'éditeur et sur
+ * le serveur.
+ */
+export function followedRsvpDeadline(
+  event: { deadline?: string | null; saved?: string | null; shown?: string | null },
+  to: string,
+  today: string,
+): string {
+  const { deadline, saved, shown } = event;
+  if ((shown ?? "") === to) return deadline ?? "";
+  // Retirée par l'organisateur : elle ne revient pas toute seule.
+  if (!deadline && saved && saved >= today) return "";
+  return nextRsvpDeadline(deadline, shown, to, today);
+}

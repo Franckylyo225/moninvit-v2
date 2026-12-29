@@ -40,7 +40,7 @@ export function ProgrammeSheet({
         refreshActiveWedding();
         return;
       }
-      const { step: saved, removedId, eventDate } = change;
+      const { step: saved, removedId, eventDate, rsvpDeadline } = change;
       if (removedId) previewCeremonies((l) => l.filter((c) => c.id !== removedId));
       if (saved) {
         previewCeremonies((l) =>
@@ -51,6 +51,7 @@ export function ProgrammeSheet({
       }
       // Déplacer une étape peut déplacer la date de la page (voir le serveur).
       if (eventDate !== undefined) previewCouple({ eventDate: eventDate ?? "" });
+      if (rsvpDeadline !== undefined) previewCouple({ rsvpDeadline: rsvpDeadline ?? "" });
     },
     [isShown, previewCeremonies, previewCouple, refreshActiveWedding],
   );

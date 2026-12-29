@@ -32,6 +32,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db/index.server";
 import type { Json, Row } from "@/lib/dashboard.server";
 import { pageFamily, themeFamiliesFor } from "@/lib/event-family";
+import { followedRsvpDeadline } from "@/lib/creation-fields";
 
 const {
   events,
@@ -56,8 +57,15 @@ const day = (v: unknown): string | null =>
  * suivent (une dot la veille garde sa date). Sans aucune date avant, la seule
  * étape du programme, si elle n'a pas de date, prend la nouvelle. Même règle
  * que `followMainDateInList` (aperçu de l'éditeur).
+ *
+ * Rend la date que la page affichait avant.
  */
-async function followMainDate(tx: Tx, eventId: string, saved: string | null, after: string | null) {
+async function followMainDate(
+  tx: Tx,
+  eventId: string,
+  saved: string | null,
+  after: string | null,
+): Promise<string | null> {
   // Sans date enregistrée, la page affiche celle de la première étape datée
   // (voir `mainDate`) : c'est elle qui change.
   let before = saved;
@@ -76,15 +84,15 @@ async function followMainDate(tx: Tx, eventId: string, saved: string | null, aft
       .limit(1);
     before = day(first?.date);
   }
-  if (before === after) return;
+  if (before === after) return before;
   if (before) {
     await tx
       .update(ceremonies)
       .set({ date: after } as never)
       .where(and(eq(ceremonies.eventId, eventId), eq(ceremonies.date, before)));
-    return;
+    return before;
   }
-  if (!after) return;
+  if (!after) return before;
   const rows = await tx
     .select({ id: ceremonies.id, date: ceremonies.date })
     .from(ceremonies)
@@ -96,7 +104,10 @@ async function followMainDate(tx: Tx, eventId: string, saved: string | null, aft
       .set({ date: after } as never)
       .where(and(eq(ceremonies.id, rows[0].id), eq(ceremonies.eventId, eventId)));
   }
+  return before;
 }
+
+const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 /** Les dates des étapes annoncées aux invités (jamais un brouillon). */
 async function publishedDates(tx: Tx, eventId: string) {
@@ -113,7 +124,8 @@ async function publishedDates(tx: Tx, eventId: string) {
  * - la page n'en a pas : la toute première date annoncée devient la sienne.
  * Une date effacée ne vide jamais la date de la page.
  *
- * Rend la date de la page après ce calcul.
+ * Rend la date de la page après ce calcul et, quand elle a bougé, la date limite
+ * de réponse qui la suit.
  */
 async function mainDateFollowsStep(
   tx: Tx,
@@ -121,20 +133,31 @@ async function mainDateFollowsStep(
   stepId: string,
   eventDate: string | null,
   before: Map<string, string | null>,
-): Promise<string | null> {
+): Promise<{ eventDate: string | null; rsvpDeadline?: string | null }> {
   const after = (await publishedDates(tx, eventId)).get(stepId);
-  if (!after) return eventDate;
+  if (!after) return { eventDate };
   const others = [...before].filter(([id, d]) => id !== stepId && d);
   const old = before.get(stepId) ?? null;
   const follows = eventDate
     ? old === eventDate && old !== after && !others.some(([, d]) => d === eventDate)
     : !old && others.length === 0;
-  if (!follows) return eventDate;
+  if (!follows) return { eventDate };
+  const [cur] = await tx
+    .select({ deadline: events.rsvpDeadline })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  const rsvpDeadline =
+    followedRsvpDeadline(
+      { deadline: day(cur?.deadline), saved: eventDate, shown: eventDate },
+      after,
+      todayUtc(),
+    ) || null;
   await tx
     .update(events)
-    .set({ eventDate: after } as never)
+    .set({ eventDate: after, rsvpDeadline } as never)
     .where(eq(events.id, eventId));
-  return after;
+  return { eventDate: after, rsvpDeadline };
 }
 
 /** Les mariages de l'utilisateur, comme sous-requête réutilisable. */
@@ -285,23 +308,34 @@ export async function updateOwnWedding(
     // Ni un type changé pendant qu'une offre s'active.
     "family" in values ? isNull(events.tier) : undefined,
   );
-  // La date principale change : les étapes de ce jour-là la suivent, dans la
-  // même transaction.
+  // La date principale change : les étapes de ce jour-là et la date limite de
+  // réponse la suivent, dans la même transaction.
   if ("eventDate" in values) {
     return db.transaction(async (tx) => {
       const [cur] = await tx
-        .select({ d: events.eventDate })
+        .select({ d: events.eventDate, deadline: events.rsvpDeadline })
         .from(events)
         .where(own)
         .for("update")
         .limit(1);
       if (!cur) return resultat(0);
+      const saved = day(cur.d);
+      const after = day(values.eventDate);
+      const shown = await followMainDate(tx, eventId, saved, after);
+      // Une date limite envoyée avec la date est celle que l'organisateur a choisie.
+      if (!("rsvpDeadline" in values)) {
+        values.rsvpDeadline =
+          followedRsvpDeadline(
+            { deadline: day(cur.deadline), saved, shown },
+            after ?? "",
+            todayUtc(),
+          ) || null;
+      }
       const rows = await tx
         .update(events)
         .set(values as never)
         .where(own)
         .returning({ id: events.id });
-      await followMainDate(tx, eventId, day(cur.d), day(values.eventDate));
       return resultat(rows.length);
     });
   }
@@ -486,6 +520,8 @@ const NON_COPIABLES = [
   "is_locked",
   "paywall_reached_at",
   "event_date",
+  // Sans date, la date limite de l'original n'a plus de sens.
+  "rsvp_deadline",
   // Les droits se paient par événement : une copie repart sans offre.
   "tier",
   "price_paid",
@@ -585,14 +621,8 @@ export async function createOwnCeremony(
       .insert(ceremonies)
       .values({ ...values, eventId } as never)
       .returning();
-    const eventDate = await mainDateFollowsStep(
-      tx,
-      eventId,
-      created.id,
-      day(owned.eventDate),
-      before,
-    );
-    return { ceremony: toSnake(created), eventDate };
+    const moved = await mainDateFollowsStep(tx, eventId, created.id, day(owned.eventDate), before);
+    return { ceremony: toSnake(created), ...moved };
   });
 }
 
@@ -600,7 +630,7 @@ export async function updateOwnCeremony(
   userId: string,
   ceremonyId: string,
   patch: Record<string, Json>,
-): Promise<WriteResult & { eventDate?: string | null }> {
+): Promise<WriteResult & { eventDate?: string | null; rsvpDeadline?: string | null }> {
   const values = sanitizePatch(ceremonies, patch, ["id", "event_id", "created_at"]);
   if (!Object.keys(values).length) return resultat(0);
   if ("date" in values || "status" in values) {
@@ -627,14 +657,14 @@ export async function updateOwnCeremony(
         .set(values as never)
         .where(and(eq(ceremonies.id, ceremonyId), eq(ceremonies.eventId, step.eventId)))
         .returning({ id: ceremonies.id });
-      const eventDate = await mainDateFollowsStep(
+      const moved = await mainDateFollowsStep(
         tx,
         step.eventId,
         ceremonyId,
         day(owned.eventDate),
         before,
       );
-      return { ...resultat(rows.length), eventDate };
+      return { ...resultat(rows.length), ...moved };
     });
   }
   const rows = await db

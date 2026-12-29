@@ -25,6 +25,26 @@ export const Route = createFileRoute("/payment/callback")({
   component: PaymentCallbackPage,
 });
 
+/** Encaissé sans rien activer : pourquoi, dans les mots de l'organisateur. */
+const REFUND: Record<string, { title: string; lead: string }> = {
+  family_changed: {
+    title: "Votre offre n'est pas activée",
+    lead: "Le type de votre événement a changé pendant le paiement, et le prix n'est plus le même.",
+  },
+  already_owned: {
+    title: "Cette offre était déjà active",
+    lead: "Elle avait déjà été acquise pour cet événement, qui ne change pas.",
+  },
+  event_deleted: {
+    title: "Cet événement n'existe plus",
+    lead: "Il a été supprimé avant la confirmation du paiement.",
+  },
+};
+const REFUND_DEFAULT = {
+  title: "Votre offre n'est pas activée",
+  lead: "Votre événement a changé pendant le paiement.",
+};
+
 type Phase = "loading" | "success" | "failed" | "pending";
 
 interface OfferInfo {
@@ -45,19 +65,20 @@ function PaymentCallbackPage() {
   const [offer, setOffer] = useState<OfferInfo | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
   const [refund, setRefund] = useState(false);
+  const [refundReason, setRefundReason] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   const started = useRef(false);
 
   // Conversion : achat confirmé.
   useEffect(() => {
-    if (phase === "success" && amount) {
+    if (phase === "success" && amount && !refund) {
       fbq("track", "Purchase", {
         value: amount / 655.957, // valeur approximative en EUR pour le pixel
         currency: "XOF",
         content_type: offer?.target ?? "publication",
       });
     }
-  }, [phase, amount, offer]);
+  }, [phase, amount, offer, refund]);
 
   // Pour Google Analytics : une seule fois par paiement, même page rechargée.
   useEffect(() => {
@@ -103,6 +124,7 @@ function PaymentCallbackPage() {
           if (res.offer) setOffer(res.offer);
           if (res.eventId) setEventId(res.eventId);
           setRefund(res.needsRefund);
+          setRefundReason(res.refundReason);
           if (res.status === "success") {
             setPhase("success");
             return;
@@ -132,10 +154,11 @@ function PaymentCallbackPage() {
 
   // Confirmé : la page publiée s'ouvre tout de suite ; sinon un court message, puis retour.
   useEffect(() => {
-    if (phase !== "success") return;
+    // À rembourser : le message doit être lu, rien ne s'enchaîne tout seul.
+    if (phase !== "success" || refund) return;
     const t = setTimeout(() => window.location.replace(next), goesOnline ? 400 : 2500);
     return () => clearTimeout(t);
-  }, [phase, next, goesOnline]);
+  }, [phase, next, goesOnline, refund]);
 
   const checkAgain = () => {
     setPhase("loading");
@@ -143,6 +166,40 @@ function PaymentCallbackPage() {
   };
 
   const offerName = offer?.target === "premium" ? "Premium" : "Standard";
+
+  if (phase === "success" && refund) {
+    const home = eventId ? `/app/e/${eventId}/accueil` : "/app";
+    const paid = amount
+      ? `Votre paiement de ${amount.toLocaleString("fr-FR")} F`
+      : "Votre paiement";
+    const text = REFUND[refundReason ?? ""] ?? REFUND_DEFAULT;
+    return (
+      <Screen
+        closeTo={home}
+        icon={<X size={32} strokeWidth={2.4} />}
+        iconTone="error"
+        title={text.title}
+        lead={`${text.lead} ${paid} est à vous rembourser : écrivez-nous avec la référence ci-dessous.`}
+        actions={
+          <>
+            <a
+              href={whatsappSupportUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={primary}
+            >
+              Demander le remboursement
+            </a>
+            <a href={home} className={secondary}>
+              Revenir à mon événement
+            </a>
+          </>
+        }
+      >
+        {reference && <ReferenceCard reference={reference} />}
+      </Screen>
+    );
+  }
 
   if (phase === "success") {
     return (

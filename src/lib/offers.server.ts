@@ -444,6 +444,8 @@ export async function startOfferCheckout(
   const metadata = {
     event_id: ev.id,
     user_id: userId,
+    // Le type dont vient le prix : il peut changer avant la confirmation.
+    family,
     payment_type: "publication",
     target_tier: input.target,
     publish_after: input.publishAfter,

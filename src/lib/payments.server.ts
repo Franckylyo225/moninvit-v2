@@ -27,6 +27,7 @@ import { eventName, pageFamily } from "@/lib/event-family";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db/index.server";
 import type { Json } from "@/lib/dashboard.server";
+import type { EventFamily } from "@/server/types";
 import { verifySecret } from "@/lib/app-secrets.server";
 
 const { payments, events, notifications } = schema;
@@ -318,7 +319,8 @@ async function activateOfferPayment(
   meta: Record<string, unknown>,
   charge: ChargeData,
 ): Promise<ActivationResult> {
-  const { grantTierLocked, publishLockedEvent } = await import("@/lib/offers.server");
+  const { grantTierLocked, publishLockedEvent, readFamilyTerms } =
+    await import("@/lib/offers.server");
   const { readSnapshot, tierRank } = await import("@/lib/offers");
   const target = meta["target_tier"] as "standard" | "premium";
   const attendu = paiement.amountFcfa;
@@ -387,15 +389,49 @@ async function activateOfferPayment(
     return "already";
   }
 
-  await noter("success", {});
-  const granted = await grantTierLocked(tx, ev, {
-    target,
-    amount: attendu,
-    snapshot: readSnapshot(meta["snapshot"]),
-  });
+  // Le type a changé pendant le paiement : le prix payé est celui d'un autre
+  // événement. L'offre n'est accordée que si le nouveau type ne coûte pas plus
+  // cher ; l'instantané des prix est alors celui du nouveau type.
+  let snapshot = readSnapshot(meta["snapshot"]);
+  const typeChanged = typeof meta["family"] === "string" && meta["family"] !== ev.family;
+  if (typeChanged) {
+    const terms = await readFamilyTerms(ev.family as EventFamily, tx);
+    if (!snapshot || terms.gridId !== snapshot.gridId) {
+      if (!snapshot || terms[target] > snapshot[target]) {
+        console.error(
+          "[paystack] type changé pendant le paiement, à rembourser",
+          paiement.paystackReference,
+        );
+        await noter("success", { needs_refund: true, reason: "family_changed" });
+        if (paiement.userId) {
+          await tx.insert(notifications).values({
+            userId: paiement.userId,
+            eventId: ev.id,
+            type: "offer_refund",
+            title: "Votre offre n'est pas activée",
+            body: "Le type de votre événement a changé pendant le paiement, et le prix n'est plus le même. Votre paiement est à vous rembourser : écrivez-nous avec sa référence.",
+            data: { reference: paiement.paystackReference, tier: target } as Json,
+          } as never);
+        }
+        return "already";
+      }
+      snapshot = {
+        gridId: terms.gridId,
+        standard: terms.standard,
+        premium: terms.premium,
+        capturedAt: new Date().toISOString(),
+      };
+    }
+  }
 
+  await noter("success", typeChanged ? { family_changed: true } : {});
+  const granted = await grantTierLocked(tx, ev, { target, amount: attendu, snapshot });
+
+  // Un type changé a vidé les noms et le thème : l'offre est acquise, mais la
+  // page n'est plus celle que l'organisateur voulait mettre en ligne.
   let slug = ev.slug;
-  if (meta["publish_after"] === true && !ev.isPublished) {
+  const publish = meta["publish_after"] === true && !typeChanged && !!ev.partner1Name?.trim();
+  if (publish && !ev.isPublished) {
     slug = (
       await publishLockedEvent(tx, granted, { slug: (meta["slug"] as string | null) ?? null })
     ).slug;
@@ -408,7 +444,7 @@ async function activateOfferPayment(
       type: "offer_activated",
       title: target === "premium" ? "Premium est actif" : "Standard est actif",
       body:
-        meta["publish_after"] === true
+        publish || ev.isPublished
           ? "Le paiement est confirmé : votre invitation est en ligne."
           : "Le paiement est confirmé : votre offre est active sur cet événement.",
       data: { reference: paiement.paystackReference, tier: target, slug } as Json,

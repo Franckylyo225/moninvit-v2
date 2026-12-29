@@ -619,7 +619,12 @@ export function PreviewEditor({
         <InvitationSettingsSheet
           open={sheet === "replies"}
           onClose={() => setSheet(null)}
-          event={{ ...editorCtx.event, ...replies }}
+          event={{
+            ...editorCtx.event,
+            ...replies,
+            // Elle a pu suivre un changement de date depuis l'ouverture de l'éditeur.
+            rsvpDeadline: couple.rsvpDeadline || null,
+          }}
           onSaved={(saved) => {
             setReplies(saved);
             previewCouple({

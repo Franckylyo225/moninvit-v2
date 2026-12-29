@@ -133,6 +133,8 @@ export interface StepChange {
   removedId?: string;
   /** La date principale de la page, si l'écriture a pu la déplacer. */
   eventDate?: string | null;
+  /** La date limite de réponse, quand elle a suivi la date principale. */
+  rsvpDeadline?: string | null;
 }
 
 interface Props {
@@ -259,7 +261,11 @@ function StepSheetInner({
         ) as Partial<typeof row>;
         const res = await saveOwnCeremony({ data: { ceremonyId: initial.id, patch } });
         if (!res?.ok) throw new Error("not-saved");
-        change = { step: { id: initial.id, ...fieldsOfRow(patch) }, eventDate: res.eventDate };
+        change = {
+          step: { id: initial.id, ...fieldsOfRow(patch) },
+          eventDate: res.eventDate,
+          rsvpDeadline: res.rsvpDeadline,
+        };
       } else {
         const publicSlug = slugify(d.name) || newId();
         const res = await createOwnCeremonyFn({
@@ -283,6 +289,7 @@ function StepSheetInner({
             sortOrder: nextSortOrder,
           },
           eventDate: res.eventDate,
+          rsvpDeadline: res.rsvpDeadline,
         };
       }
       await onSaved(change);

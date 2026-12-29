@@ -256,14 +256,17 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
     // revérifié ici, il ne sert qu'à une navigation interne.
     const meta = (row.metadata ?? {}) as Record<string, unknown>;
     const { safeReturnTo } = await import("@/lib/offers");
+    const home = row.event_id ? `/app/e/${row.event_id}/accueil` : "/app";
+    const afterPayment = () => {
+      const to = safeReturnTo(meta["return_to"], home);
+      // « Votre page est en ligne » ne s'ouvre que si elle l'est.
+      return to.includes("/en-ligne") && !row?.is_published ? home : to;
+    };
     const offer =
       meta["target_tier"] === "standard" || meta["target_tier"] === "premium"
         ? {
             target: meta["target_tier"] as "standard" | "premium",
-            returnTo: safeReturnTo(
-              meta["return_to"],
-              row.event_id ? `/app/e/${row.event_id}/accueil` : "/app",
-            ),
+            returnTo: afterPayment(),
             published: !!row.is_published,
           }
         : null;
@@ -277,6 +280,7 @@ export const getPaymentStatus = createServerFn({ method: "POST" })
       amountFcfa: (row.amount_fcfa as number | null) ?? null,
       // Encaissé mais à rembourser (offre déjà acquise…) : ce n'est pas une vente.
       needsRefund: meta["needs_refund"] === true,
+      refundReason: typeof meta["reason"] === "string" ? meta["reason"] : null,
       wedding,
     };
   });

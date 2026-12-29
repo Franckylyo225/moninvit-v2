@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useAutosaveContext } from "@/lib/autosave-context";
 import { ceremonyMeta } from "@/lib/ceremony-meta";
+import { followedRsvpDeadline } from "@/lib/creation-fields";
 import { createOwnCeremonyFn, saveOwnCeremony, saveOwnWedding } from "@/lib/dashboard.functions";
 import { familyCopy } from "@/lib/family-copy";
 import { followMainDateInList, mainCeremony, mainDate, pageProgramme } from "@/lib/page-model";
@@ -29,6 +30,7 @@ const shortDay = (iso: string) => {
 
 interface PageState {
   eventDate: string;
+  rsvpDeadline: string;
   ceremonies: Ceremony[];
 }
 /** Un changement, rejouable sur n'importe quel état de la page. */
@@ -39,6 +41,12 @@ const setMainDate =
   (next: string): Change =>
   (s) => ({
     eventDate: next,
+    // Même calcul que le serveur à l'enregistrement.
+    rsvpDeadline: followedRsvpDeadline(
+      { deadline: s.rsvpDeadline, saved: s.eventDate, shown: mainDate(s, s.ceremonies) },
+      next,
+      new Date().toISOString().slice(0, 10),
+    ),
     ceremonies: followMainDateInList(s.ceremonies, mainDate(s, s.ceremonies), next),
   });
 const patchStep =
@@ -121,11 +129,16 @@ export function MainDateSheet({
 
   const [s] = useState(() => session("main-date", newSession));
 
+  const saved = (): PageState => ({
+    eventDate: couple.eventDate,
+    rsvpDeadline: (couple.rsvpDeadline ?? "").slice(0, 10),
+    ceremonies,
+  });
   const begin = () => {
-    s.confirmed ??= { eventDate: couple.eventDate, ceremonies };
+    s.confirmed ??= saved();
   };
   const current = (withDrafts = true): PageState => {
-    let p = s.confirmed ?? { eventDate: couple.eventDate, ceremonies };
+    let p = s.confirmed ?? saved();
     for (const change of s.sending) p = change(p);
     if (!withDrafts) return p;
     if (s.dateDraft && isRealDate(s.dateDraft)) p = setMainDate(s.dateDraft)(p);
@@ -134,7 +147,7 @@ export function MainDateSheet({
   };
   const show = () => {
     const p = current();
-    previewCouple({ eventDate: p.eventDate });
+    previewCouple({ eventDate: p.eventDate, rsvpDeadline: p.rsvpDeadline });
     previewCeremonies(() => p.ceremonies);
   };
   const settle = () => {
@@ -315,7 +328,7 @@ export function MainDateSheet({
             },
       async () => {
         // Les envois précédents ont répondu : la date confirmée est la bonne.
-        const now = s.confirmed ?? { eventDate: couple.eventDate, ceremonies };
+        const now = s.confirmed ?? saved();
         if (exists(now)) {
           const done = await saveOwnCeremony({ data: { ceremonyId: newId, patch } });
           return !!done?.ok;
@@ -401,6 +414,11 @@ export function MainDateSheet({
             onBlur={commitDate}
             className={input}
           />
+          {couple.rsvpEnabled !== false && couple.rsvpDeadline && (
+            <p className="mt-2 text-[12.5px] leading-snug font-semibold text-v3-muted">
+              Réponses des invités attendues avant le {shortDay(couple.rsvpDeadline.slice(0, 10))}.
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,10fr)] gap-3">
