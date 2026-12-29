@@ -177,6 +177,24 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                   </span>
                   {"Itinéraire et partage WhatsApp"}
                 </span>
+                <span className="row" style={{ gap: "10px", fontSize: "15px" }}>
+                  <span className="ck">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7" />
+                    </svg>
+                  </span>
+                  {"Ouverture animée et musique"}
+                </span>
               </div>
               <Link to="/creer" className="btn b-ink full" style={{ width: "100%" }}>
                 {"Commencer en Standard"}
@@ -474,6 +492,43 @@ export function TarifsSections({ P }: { P: SitePrices }) {
                 </tr>
                 <tr>
                   <td style={{ fontWeight: "600" }}>{"Programme en plusieurs cérémonies"}</td>
+                  <td className="c">
+                    <span className="yes">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12l5 5L20 7" />
+                      </svg>
+                    </span>
+                  </td>
+                  <td className="c" style={{ background: "#FFF5F7" }}>
+                    <span className="yes">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12l5 5L20 7" />
+                      </svg>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style={{ fontWeight: "600" }}>{"Ouverture animée et musique"}</td>
                   <td className="c">
                     <span className="yes">
                       <svg
