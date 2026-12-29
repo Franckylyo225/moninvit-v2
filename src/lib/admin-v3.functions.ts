@@ -22,6 +22,24 @@ export const getAdminAcquisition = createServerFn({ method: "GET" })
     return readAcquisition(data.days);
   });
 
+export const getAdminCohorts = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .validator((input) =>
+    z.object({ months: z.union([z.literal(6), z.literal(12), z.null()]) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { readCohorts } = await import("@/lib/cohorts.server");
+    return readCohorts(data.months);
+  });
+
+export const getAdminEngagement = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .validator((input) => periodSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { readEngagement } = await import("@/lib/engagement.server");
+    return readEngagement(data.days);
+  });
+
 export const getAdminEmailStats = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
   .validator((input) => periodSchema.parse(input))

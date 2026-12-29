@@ -263,6 +263,23 @@ export function Spark({ values, color = "#E82050", height = 40 }: { values: numb
   );
 }
 
+/**
+ * Un graphique se dessine à la largeur réelle de sa carte : sinon il flotte au
+ * milieu sur ordinateur et ses dates deviennent illisibles sur téléphone.
+ */
+function useWidth() {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(700);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [box, width] as const;
+}
+
 export function LineChart({
   series,
   labels,
@@ -276,17 +293,7 @@ export function LineChart({
   yFormat?: (n: number) => string;
   area?: boolean;
 }) {
-  // La courbe se dessine à la largeur réelle de sa carte : sinon elle flotte au
-  // milieu sur ordinateur et ses dates deviennent illisibles sur téléphone.
-  const box = useRef<HTMLDivElement>(null);
-  const [W, setW] = useState(700);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const [box, W] = useWidth();
   const H = height;
   const pad = { l: 44, r: 20, t: 10, b: 24 };
   const n = Math.max(2, ...series.map((s) => s.values.length));
@@ -365,15 +372,16 @@ export function Bars({
   color?: string;
   yFormat?: (n: number) => string;
 }) {
-  const W = 700;
+  const [box, W] = useWidth();
   const H = height;
   const pad = { l: 44, r: 8, t: 10, b: 24 };
   const max = Math.max(1, ...values);
   const bw = (W - pad.l - pad.r) / Math.max(1, values.length);
   const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
-  const every = Math.max(1, Math.ceil(labels.length / 8));
+  const every = Math.max(1, Math.ceil(labels.length / Math.min(8, Math.max(2, Math.floor(W / 48)))));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Histogramme">
+    <div ref={box}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ display: "block" }} role="img" aria-label="Histogramme">
       {[0, 0.5, 1].map((t) => (
         <g key={t}>
           <line x1={pad.l} x2={W - pad.r} y1={y(t * max)} y2={y(t * max)} stroke="#F1ECE8" />
@@ -393,6 +401,7 @@ export function Bars({
         </g>
       ))}
     </svg>
+    </div>
   );
 }
 
