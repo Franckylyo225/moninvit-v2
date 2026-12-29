@@ -31,8 +31,10 @@ import {
   saveOwnCeremony,
   saveOwnGuest,
   saveOwnWedding,
+  saveOwnDateStepFn,
   setActiveWeddingFn,
 } from "@/lib/dashboard.functions";
+import { randomId } from "@/lib/utils";
 import type { GuestType } from "./guest-meta";
 import { normalizeEventType } from "./ceremony-meta";
 import { isPaletteId, type PaletteId } from "./wedding-palette";
@@ -450,7 +452,21 @@ interface WeddingState {
   deleteWedding: (id: string) => Promise<boolean>;
   duplicateWedding: (id: string) => Promise<string | null>;
   signOut: () => Promise<void>;
-  setOnboardingStep: (n: Account["onboardingStep"]) => Promise<void>;
+  /**
+   * Une réponse du wizard et son avancement, en une seule écriture : tout est
+   * enregistré, ou rien, et l'écran ne change qu'ensuite. Rejette en cas d'échec.
+   */
+  saveWizardStep: (
+    patch: Partial<Couple>,
+    step: Account["onboardingStep"],
+    extra?: Record<string, unknown>,
+  ) => Promise<void>;
+  /** La même chose pour la date, avec l'étape du programme qui la porte. */
+  saveDateStep: (
+    patch: Partial<Couple>,
+    step: Account["onboardingStep"],
+    ceremony: { id: string; alone: boolean; patch: Partial<Ceremony> } | null,
+  ) => Promise<void>;
   updateCouple: (patch: Partial<Couple>) => Promise<void>;
   /** Applique un changement à l'aperçu sans l'enregistrer (édition en direct). */
   previewCouple: (patch: Partial<Couple>) => void;
@@ -489,10 +505,7 @@ export const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-const uid = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2);
+const uid = randomId;
 
 const defaultCouple = (): Couple => ({
   partner1Name: "Aïcha",
@@ -535,7 +548,8 @@ const emptyCouple = (): Couple => ({
   partner1Name: "",
   partner2Name: "",
   eventDate: "",
-  city: "Abidjan",
+  // Vide : la ville se demande, elle ne se devine pas.
+  city: "",
   introMessage: "",
   templateId: "terracotta",
   theme: "rose-elegance",
@@ -627,7 +641,7 @@ type WeddingRow = {
   hero_image_url: string | null;
   template_id: string;
   theme: string;
-  event_type: string;
+  family: string;
 
   accent: string | null;
   accent_color: string | null;
@@ -705,7 +719,8 @@ function rowToCouple(w: WeddingRow): Couple {
     heroImageUrl: w.hero_image_url ?? undefined,
     templateId: (w.template_id as TemplateId) ?? "terracotta",
     theme: (w.theme as ThemeId) ?? "rose-elegance",
-    eventType: normalizeEventType(w.event_type),
+    // La famille en base est la seule source : l'éditeur lit les mêmes mots que la page.
+    eventType: normalizeEventType(w.family),
 
     palette: isPaletteId((w as { palette?: string | null }).palette)
       ? ((w as { palette?: string | null }).palette as PaletteId)
@@ -850,7 +865,6 @@ export function coupleToRow(p: Partial<Couple>): Record<string, unknown> {
   if (p.heroImageUrl !== undefined) r.hero_image_url = p.heroImageUrl || null;
   if (p.templateId !== undefined) r.template_id = p.templateId;
   if (p.theme !== undefined) r.theme = p.theme;
-  if (p.eventType !== undefined) r.event_type = p.eventType;
 
   if (p.palette !== undefined) r.palette = p.palette || null;
   if (p.accent !== undefined) r.accent = p.accent;
@@ -1097,7 +1111,7 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     partner1Name: w.partner1_name ?? "",
     partner2Name: w.partner2_name ?? "",
     eventDate: w.event_date ?? null,
-    eventType: (w.event_type as EventType) ?? "mariage",
+    eventType: normalizeEventType(w.family),
     isPublished: !!w.is_published,
     slug: w.slug ?? null,
   });
@@ -1238,14 +1252,57 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }, []);
 
-  const setOnboardingStep = useCallback<WeddingState["setOnboardingStep"]>(
-    async (n) => {
-      setAccount((a) => ({ ...a, onboardingStep: n }));
-      if (eventId) {
-        await saveOwnWedding({ data: { eventId, patch: { onboarding_step: n } } });
+  // L'événement affiché en ce moment : une réponse tardive ne touche pas un autre.
+  const shownId = useRef(activeEventId);
+  shownId.current = activeEventId;
+
+  const saveWizardStep = useCallback<WeddingState["saveWizardStep"]>(
+    async (patch, step, extra) => {
+      if (!eventId) throw new Error("Événement non chargé");
+      const row = { ...coupleToRow(patch), ...extra, onboarding_step: step };
+      const res = await saveOwnWedding({
+        data: { eventId, patch: row as Record<string, unknown> },
+      });
+      if (shownId.current !== eventId) return;
+      if (!res?.ok) {
+        // Publié ou modifié dans un autre onglet : on relit avant de continuer.
+        refreshActiveWedding();
+        throw new Error("Réponse non enregistrée");
       }
+      setCouple((c) => ({ ...c, ...patch }));
+      setAccount((a) => ({ ...a, onboardingStep: step }));
     },
-    [eventId],
+    [eventId, refreshActiveWedding],
+  );
+
+  const saveDateStep = useCallback<WeddingState["saveDateStep"]>(
+    async (patch, step, ceremony) => {
+      if (!eventId) throw new Error("Événement non chargé");
+      const res = await saveOwnDateStepFn({
+        data: {
+          eventId,
+          patch: { ...coupleToRow(patch), onboarding_step: step } as Record<string, unknown>,
+          step: ceremony && {
+            id: ceremony.id,
+            alone: ceremony.alone,
+            row: ceremonyToRow(ceremony.patch) as Record<string, unknown>,
+          },
+        },
+      });
+      if (shownId.current !== eventId) return;
+      if (!res?.ok) {
+        refreshActiveWedding();
+        throw new Error("Date non enregistrée");
+      }
+      setCeremonies(
+        res.ceremonies
+          .map((c) => rowToCeremony(c as unknown as CeremonyRow))
+          .sort(compareCeremonies),
+      );
+      setCouple((c) => ({ ...c, ...patch }));
+      setAccount((a) => ({ ...a, onboardingStep: step }));
+    },
+    [eventId, refreshActiveWedding],
   );
 
   const previewCouple = useCallback<WeddingState["previewCouple"]>((patch) => {
@@ -1523,7 +1580,9 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
     async (id) => {
       if (!session) return;
       if (id === activeEventId) return;
-      await setActiveWeddingFn({ data: { eventId: id } });
+      const res = await setActiveWeddingFn({ data: { eventId: id } });
+      // Supprimé entre-temps, dans un autre onglet.
+      if (res.activeEventId !== id) throw new Error("Événement introuvable");
       loadedWeddingId.current = null;
       setActiveWeddingId(id);
     },
@@ -1650,7 +1709,8 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       deleteWedding,
       duplicateWedding,
       signOut,
-      setOnboardingStep,
+      saveWizardStep,
+      saveDateStep,
       updateCouple,
       previewCouple,
       previewCeremonies,
@@ -1682,7 +1742,8 @@ export function WeddingProvider({ children }: { children: ReactNode }) {
       deleteWedding,
       duplicateWedding,
       signOut,
-      setOnboardingStep,
+      saveWizardStep,
+      saveDateStep,
       updateCouple,
       previewCouple,
       previewCeremonies,

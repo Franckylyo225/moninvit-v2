@@ -7,7 +7,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { fbq } from "@/lib/facebook-pixel";
 import { notifyAdminNewUser } from "@/lib/notify-admin.functions";
 import { checkEmailAvailability } from "@/lib/auth.functions";
-import { parkCreation, pendingCreationPath, awaitAccount, bindAwait } from "@/lib/creation-draft";
+import {
+  parkCreation,
+  pendingCreationPath,
+  awaitAccount,
+  bindAwait,
+  cancelAwait,
+  readCreation,
+} from "@/lib/creation-draft";
 import { GoogleAuthButton } from "@/components/auth/google-button";
 
 /**
@@ -67,8 +74,9 @@ export function SignupForm({ submitLabel = "Créer mon compte" }: { submitLabel?
     setLoading(true);
     // Une invitation attend ce compte : sa clé part avec l'inscription, pour la
     // retrouver même si l'adresse est confirmée dans un autre navigateur.
-    const waiting = !!pendingCreationPath();
-    const draft = waiting ? await parkCreation() : null;
+    // Notée avant tout envoi : un autre onglet peut la remplacer entre-temps.
+    const waiting = pendingCreationPath() ? readCreation() : null;
+    const draft = waiting ? await parkCreation(waiting) : null;
     const { data, error: err } = await supabase.auth.signUp({
       email,
       password,
@@ -91,14 +99,14 @@ export function SignupForm({ submitLabel = "Créer mon compte" }: { submitLabel?
       () => {},
     );
     if (data.session) {
-      if (waiting) {
+      if (waiting && readCreation()?.id === waiting.id) {
         awaitAccount();
         bindAwait(data.session.user.id);
-      }
+      } else cancelAwait();
       navigate({ to: pendingCreationPath() ?? "/onboarding/evenement" });
     } else {
       // Pas dans l'adresse de la page : la mesure d'audience la lirait.
-      keepPendingEmail(email, waiting && !draft);
+      keepPendingEmail(email, !!waiting && !draft, waiting?.id);
       navigate({ to: "/verify-email", search: { email: "" } });
     }
   };

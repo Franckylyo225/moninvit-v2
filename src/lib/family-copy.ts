@@ -222,8 +222,8 @@ const COPY: Record<string, FamilyCopy> = {
   },
   autres: {
     namesTitle: "Noms affichés",
-    first: "Nom de la soirée ou de l'organisateur",
-    second: "Sous-titre (facultatif)",
+    first: "Nom de l'organisateur",
+    second: "Nom de la soirée (facultatif)",
     dateLabel: "Date de l'événement",
     firstStep: "La soirée",
     registryTitle: "Liste de cadeaux",

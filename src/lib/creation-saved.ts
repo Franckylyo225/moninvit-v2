@@ -1,21 +1,22 @@
 const KEY = "mi-creation-enregistree";
 
 /** Passe un mot d'une page à l'autre : l'invitation vient d'être enregistrée. */
-export function markCreationSaved() {
+export function markCreationSaved(themeReplaced = false) {
   try {
-    sessionStorage.setItem(KEY, "1");
+    sessionStorage.setItem(KEY, themeReplaced ? "theme" : "1");
   } catch {
     /* sans message d'accueil */
   }
 }
 
-/** Vrai une seule fois. */
-export function takeCreationSaved(): boolean {
+/** Une seule fois ; `theme` : le thème choisi n'existait plus, un autre l'a remplacé. */
+export function takeCreationSaved(): "saved" | "theme" | null {
   try {
-    if (sessionStorage.getItem(KEY) !== "1") return false;
+    const v = sessionStorage.getItem(KEY);
+    if (!v) return null;
     sessionStorage.removeItem(KEY);
-    return true;
+    return v === "theme" ? "theme" : "saved";
   } catch {
-    return false;
+    return null;
   }
 }

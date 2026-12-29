@@ -52,6 +52,30 @@ export function onboardingStepAfter(path: OnboardingStepPath): OnboardingStepCou
   return (indexOf(path) + 1) as OnboardingStepCount;
 }
 
+/** Revenir corriger une réponse ne fait pas perdre les étapes déjà franchies. */
+export function furthest(
+  step: OnboardingStepCount,
+  done: number | null | undefined,
+): OnboardingStepCount {
+  return Math.max(step, Math.min(done ?? 0, ONBOARDING_STEP_COUNT)) as OnboardingStepCount;
+}
+
+/**
+ * Le wizard d'un brouillon laissé en route se rouvre depuis la liste des
+ * événements. Un événement publié, ou rempli avant ce wizard (compteur à zéro
+ * mais déjà des noms), s'ouvre normalement.
+ */
+export function unfinishedStep(e: {
+  onboardingStep: number | null;
+  isPublished: boolean;
+  partner1Name: string;
+}): OnboardingStepPath | null {
+  if (e.isPublished) return null;
+  const hasNames = !!e.partner1Name.trim();
+  if (!e.onboardingStep && hasNames) return null;
+  return onboardingResumePath(e.onboardingStep, { hasNames });
+}
+
 /**
  * L'étape sur laquelle rouvrir le wizard, ou `null` quand il est terminé et
  * que la destination est le tableau de bord.

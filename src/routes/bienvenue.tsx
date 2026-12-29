@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { GoogleAuthButton } from "@/components/auth/google-button";
+import { CreationResumeCard } from "@/components/creation/resume-card";
+import { keepSiteChoice } from "@/lib/site-choice";
 import { useWedding } from "@/lib/wedding-store";
 
 /**
@@ -9,6 +11,10 @@ import { useWedding } from "@/lib/wedding-store";
  * événements.
  */
 export const Route = createFileRoute("/bienvenue")({
+  validateSearch: (s: Record<string, unknown>): { type?: string; theme?: string } => ({
+    type: typeof s.type === "string" ? s.type : undefined,
+    theme: typeof s.theme === "string" ? s.theme : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Bienvenue — MonInvit" },
@@ -24,8 +30,12 @@ export const Route = createFileRoute("/bienvenue")({
 
 function Bienvenue() {
   const { loading, account } = useWedding();
+  const { type, theme } = Route.useSearch();
   const navigate = useNavigate();
   const [googleError, setGoogleError] = useState<string | null>(null);
+
+  // Avant toute redirection : le choix attend la création de l'événement.
+  useEffect(() => keepSiteChoice(type, theme), [type, theme]);
 
   useEffect(() => {
     if (!loading && account.isAuthenticated) navigate({ to: "/app", replace: true });
@@ -68,6 +78,7 @@ function Bienvenue() {
           <p className="mb-2.5 text-[15.5px] leading-[1.45] text-v3-muted">
             Une page d'invitation élégante, prête en 10 minutes, partagée en un lien sur WhatsApp.
           </p>
+          <CreationResumeCard />
           <GoogleAuthButton onError={setGoogleError} />
           {googleError && (
             <p role="alert" className="text-[13px] leading-[1.4] text-erreur">

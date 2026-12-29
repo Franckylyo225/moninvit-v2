@@ -92,7 +92,8 @@ l'interrupteur y serait figé.
 - Une copie serveur non rattachée expire après 7 jours.
 - Un invité ajouté à un événement vide à l'instant précis où une invitation s'y enregistre (quelques
   millisecondes) se retrouverait dans celle-ci.
-- Baptême, hommage et entreprise n'ont que des thèmes Premium.
+- Un thème retiré du catalogue entre l'aperçu et l'inscription est remplacé par le premier thème
+  disponible du même type ; l'éditeur le signale.
 
 ## Risques à surveiller
 

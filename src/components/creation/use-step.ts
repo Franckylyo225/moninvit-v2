@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { updateCreation, useCreation, type CreationDraft } from "@/lib/creation-draft";
-import { nextPath, stepPlace, type CreationStep } from "@/lib/creation-flow";
+import { missingBefore, nextPath, stepPlace, type CreationStep } from "@/lib/creation-flow";
 
 /** « ?retour » : l'écran a été ouvert depuis l'aperçu, on y revient ensuite. */
 export const editSearch = (s: Record<string, unknown>): { retour?: true } => ({
@@ -13,14 +13,14 @@ export function useStep(step: CreationStep, editing: boolean) {
   const draft = useCreation();
   const navigate = useNavigate();
   const family = draft?.family;
+  const before = draft ? missingBefore(step, draft) : null;
   useEffect(() => {
     // Adresse ouverte directement, ou brouillon effacé dans un autre onglet.
     if (draft === null) void navigate({ to: "/creer", replace: true });
-    else if (draft && !family && step !== "/creer/evenement")
-      void navigate({ to: "/creer/evenement", replace: true });
-  }, [draft, family, step, navigate]);
+    else if (before) void navigate({ to: before, replace: true });
+  }, [draft, before, navigate]);
 
-  if (!draft || (!family && step !== "/creer/evenement")) return null;
+  if (!draft || before || (!family && step !== "/creer/evenement")) return null;
   return {
     draft,
     place: stepPlace(step, draft, editing),

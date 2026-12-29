@@ -13,7 +13,7 @@ import { useWedding } from "@/lib/wedding-store";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
 import { myEventsQuery } from "@/lib/event-queries";
 import { getOwnProfile } from "@/lib/dashboard.functions";
-import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
+import { FIRST_ONBOARDING_STEP, unfinishedStep } from "@/lib/onboarding-steps";
 import { daysBetween, todayIso } from "@/lib/organisation";
 import { eventTitle, familyLabel, FAMILY_TINT } from "@/components/app/EventSwitcher";
 
@@ -75,7 +75,8 @@ function MyEventsPage() {
 
   // Liste et prénom en cache : revenir ici depuis un événement est instantané.
   const queryClient = useQueryClient();
-  const eventsQuery = useQuery({ ...myEventsQuery(), enabled: ready });
+  // Toujours relue : un événement a pu être créé ou avancer entre-temps.
+  const eventsQuery = useQuery({ ...myEventsQuery(), enabled: ready, refetchOnMount: "always" });
   const events = eventsQuery.data ?? null;
   const failed = eventsQuery.isError && !events;
   const load = () => void eventsQuery.refetch();
@@ -110,11 +111,24 @@ function MyEventsPage() {
   const open = async (e: SwitcherEvent) => {
     if (busy) return;
     setBusy(e.id);
+    const resume = unfinishedStep(e);
     try {
       await switchActiveWedding(e.id);
+      // Création laissée en route : on reprend à la question où elle s'est arrêtée.
+      if (resume) {
+        navigate({ to: resume });
+        return;
+      }
     } catch (err) {
-      // L'événement actif n'est qu'une préférence : on ouvre quand même.
       console.error(err);
+      // Le wizard écrit dans l'événement actif : jamais dans un autre que celui choisi.
+      if (resume) {
+        setBusy(null);
+        toast.error("Cet événement n'a pas pu s'ouvrir. Réessayez dans un instant.");
+        void queryClient.invalidateQueries({ queryKey: myEventsQuery().queryKey });
+        return;
+      }
+      // Ailleurs, l'événement actif n'est qu'une préférence : on ouvre quand même.
     }
     navigate({ to: "/app/e/$id/accueil", params: { id: e.id } });
   };
@@ -438,7 +452,7 @@ function FeaturedCard({
           </span>
           <span className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex h-[26px] items-center rounded-pilule bg-white/20 px-2.5 text-[12.5px] font-bold backdrop-blur-sm">
-              {countdown(e, today)}
+              {unfinishedStep(e) ? "À terminer" : countdown(e, today)}
             </span>
             {answers && (
               <span className="inline-flex h-[26px] items-center rounded-pilule bg-white/20 px-2.5 text-[12.5px] font-bold backdrop-blur-sm">
@@ -474,7 +488,7 @@ function EventRow({
   onOpen: () => void;
   onDelete?: () => void;
 }) {
-  const hint = responses(e) ?? countdown(e, today);
+  const hint = !past && unfinishedStep(e) ? "À terminer" : (responses(e) ?? countdown(e, today));
   return (
     <div className="flex items-center rounded-[22px] border border-v3-border bg-white pr-1.5">
       <button

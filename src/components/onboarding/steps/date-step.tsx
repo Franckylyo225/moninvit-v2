@@ -74,11 +74,13 @@ export function DateStep({
     d.setHours(12, 0, 0, 0);
     return d;
   }, []);
-  const [date, setDate] = useState(initial.date);
+  // Un brouillon repris après le jour prévu : cette date ne peut plus servir.
+  const outdated = !!initial.date && initial.date < iso(today);
+  const [date, setDate] = useState(outdated ? "" : initial.date);
   const [time, setTime] = useState(initial.time);
   const [venue, setVenue] = useState(initial.venue);
   const [month, setMonth] = useState(() => {
-    const d = parseIso(initial.date) ?? today;
+    const d = (outdated ? null : parseIso(initial.date)) ?? today;
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [city, setCity] = useState(initial.city);
@@ -111,6 +113,14 @@ export function DateStep({
     <>
       <WizardTop {...place} />
       <WizardTitle title="Quand et où ?" lead={LEAD[family]} />
+      {outdated && !date ? (
+        <p
+          role="status"
+          className="mt-3 rounded-[16px] bg-[#FFF4E0] px-4 py-3 text-[14px] leading-[1.4] font-semibold text-[#7A4E0B]"
+        >
+          La date choisie est passée. Indiquez-en une nouvelle.
+        </p>
+      ) : null}
 
       <div className="mt-[18px] rounded-[24px] border border-v3-border bg-white px-3.5 pt-4 pb-3">
         <div className="flex items-center justify-between px-1 pb-2.5">
@@ -159,8 +169,10 @@ export function DateStep({
                 type="button"
                 disabled={past}
                 onClick={() => {
-                  setDate(value);
-                  onChange?.({ date: value, time, venue, city });
+                  // Toucher le jour choisi le retire, comme pour l'heure.
+                  const next = on ? "" : value;
+                  setDate(next);
+                  onChange?.({ date: next, time, venue, city });
                 }}
                 aria-pressed={on}
                 aria-label={d.toLocaleDateString("fr-FR", {
@@ -241,7 +253,7 @@ export function DateStep({
                 onChange?.({ date, time, venue, city: e.target.value });
               }}
               maxLength={CITY_MAX}
-              placeholder="Abidjan"
+              placeholder="Abidjan, Bouaké, Dakar…"
               autoComplete="address-level2"
               className="h-[58px] w-full rounded-[18px] border-[1.5px] border-v3-border-soft bg-white px-[18px] text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-v3-muted-light focus:border-v3-ink"
             />

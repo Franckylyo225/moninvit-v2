@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { toast } from "sonner";
@@ -279,7 +280,7 @@ export function MainDateSheet({
     }
     // Une création sans réponse (abandonnée puis reprise) garde son identité : si
     // elle aboutit, on complète cette étape au lieu d'en ajouter une seconde.
-    const newId = s.creating ?? crypto.randomUUID();
+    const newId = s.creating ?? randomId();
     s.creating = newId;
     const exists = (p: PageState) => p.ceremonies.some((c) => c.id === newId);
     const patch = {

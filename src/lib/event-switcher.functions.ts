@@ -14,6 +14,8 @@ export interface SwitcherEvent {
   partner2Name: string;
   eventDate: string | null;
   isPublished: boolean;
+  /** Étapes du wizard franchies ; 4 : terminé. */
+  onboardingStep: number | null;
   heroImageUrl: string | null;
   responseCount: number;
 }
@@ -33,6 +35,7 @@ export const listMyEvents = createServerFn({ method: "GET" })
         partner2Name: schema.events.partner2Name,
         eventDate: schema.events.eventDate,
         isPublished: schema.events.isPublished,
+        onboardingStep: schema.events.onboardingStep,
         heroImageUrl: schema.events.heroImageUrl,
       })
       .from(schema.events)

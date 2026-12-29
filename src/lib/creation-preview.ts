@@ -21,7 +21,7 @@ export function creationPreview(
     partner2Name: second || (first && family !== "mariage" ? "" : hintB),
     eventDate: d.date,
     rsvpDeadline: firstRsvpDeadline(d.date, new Date().toISOString().slice(0, 10)) || undefined,
-    city: d.city.trim() || "Abidjan",
+    city: d.city.trim(),
     introMessage: FIRST_MESSAGE[family],
     templateId: "terracotta",
     theme,

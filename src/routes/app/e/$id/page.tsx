@@ -120,8 +120,16 @@ function PageEditor() {
   const fromCreation = useRef(false);
   // Arrivée depuis la création sans compte : l'invitation est bien là.
   useEffect(() => {
-    if (!takeCreationSaved()) return;
+    const saved = takeCreationSaved();
+    if (!saved) return;
     fromCreation.current = true;
+    if (saved === "theme") {
+      toast.info(
+        "Votre invitation est enregistrée. Le thème choisi n'est plus proposé : un autre l'a remplacé, changez-le dans Style.",
+        { duration: 10_000 },
+      );
+      return;
+    }
     toast.success("Votre invitation est enregistrée. Ajoutez vos photos pour la rendre unique.");
   }, []);
   // Aperçu plein écran : la page telle qu'elle sera publiée en Standard ou en

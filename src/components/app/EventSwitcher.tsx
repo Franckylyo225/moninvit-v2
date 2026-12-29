@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { eventName } from "@/lib/event-family";
 import { useEffect, useState } from "react";
 import { Drawer } from "vaul";
@@ -7,13 +8,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { myEventsQuery } from "@/lib/event-queries";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
 import { useWedding } from "@/lib/wedding-store";
-import { FIRST_ONBOARDING_STEP } from "@/lib/onboarding-steps";
+import { FIRST_ONBOARDING_STEP, unfinishedStep } from "@/lib/onboarding-steps";
 import { daysBetween, todayIso } from "@/lib/organisation";
 
 /** Rubriques qu'on retrouve d'un événement à l'autre en changeant d'événement. */
 const SECTIONS = new Set([
-  "accueil", "organisation", "invites", "page", "programme", "partage",
-  "plan-de-table", "livre-or", "budget", "planning", "statistiques",
+  "accueil",
+  "organisation",
+  "invites",
+  "page",
+  "programme",
+  "partage",
+  "plan-de-table",
+  "livre-or",
+  "budget",
+  "planning",
+  "statistiques",
 ]);
 
 const FAMILY_LABEL: Record<string, string> = {
@@ -119,16 +129,31 @@ export function EventSwitcher({
     if (!pickedEvent) return;
     if (pickedEvent.id === currentId) return onOpenChange(false);
     setBusy("open");
+    const resume = unfinishedStep(pickedEvent);
     try {
       await switchActiveWedding(pickedEvent.id);
     } catch (e) {
-      // L'événement actif n'est qu'une préférence : on ouvre quand même.
       console.error(e);
+      // Le wizard écrit dans l'événement actif : jamais dans un autre que celui choisi.
+      if (resume) {
+        setBusy(null);
+        toast.error("Cet événement n'a pas pu s'ouvrir. Réessayez dans un instant.");
+        return;
+      }
+      // Ailleurs, l'événement actif n'est qu'une préférence : on ouvre quand même.
+    }
+    if (resume) {
+      onOpenChange(false);
+      navigate({ to: resume });
+      return;
     }
     const section = pathname.split("/")[4] ?? "accueil";
     const target = SECTIONS.has(section) ? section : "accueil";
     onOpenChange(false);
-    navigate({ to: `/app/e/$id/${target}` as "/app/e/$id/accueil", params: { id: pickedEvent.id } });
+    navigate({
+      to: `/app/e/$id/${target}` as "/app/e/$id/accueil",
+      params: { id: pickedEvent.id },
+    });
   };
 
   const create = async () => {
@@ -154,7 +179,9 @@ export function EventSwitcher({
         >
           <div className="mx-auto mb-3.5 h-[5px] w-10 rounded-[5px] bg-[#D8D0CA]" />
           <div className="flex items-center gap-2.5">
-            <Drawer.Title className="flex-1 text-[22px] font-bold tracking-tight">Mes événements</Drawer.Title>
+            <Drawer.Title className="flex-1 text-[22px] font-bold tracking-tight">
+              Mes événements
+            </Drawer.Title>
             <button
               type="button"
               onClick={() => onOpenChange(false)}
@@ -179,7 +206,9 @@ export function EventSwitcher({
                 aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
                 className={`h-11 rounded-pilule border-[1.5px] px-4 text-[14px] font-semibold transition ${
-                  tab === t.key ? "border-v3-ink bg-v3-ink text-white" : "border-v3-border-soft bg-white"
+                  tab === t.key
+                    ? "border-v3-ink bg-v3-ink text-white"
+                    : "border-v3-border-soft bg-white"
                 }`}
               >
                 {t.label}
@@ -191,7 +220,9 @@ export function EventSwitcher({
             {failed && (
               <div className="rounded-feuille border border-v3-border bg-white px-4 py-5 text-center">
                 <b className="block text-[15px]">Action impossible pour l'instant</b>
-                <p className="mt-1 text-[13px] text-v3-muted">Vérifiez votre connexion, puis réessayez.</p>
+                <p className="mt-1 text-[13px] text-v3-muted">
+                  Vérifiez votre connexion, puis réessayez.
+                </p>
                 <button
                   type="button"
                   onClick={load}
@@ -211,7 +242,11 @@ export function EventSwitcher({
             )}
 
             {events && (
-              <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Choisir un événement">
+              <div
+                className="flex flex-col gap-2.5"
+                role="radiogroup"
+                aria-label="Choisir un événement"
+              >
                 {shown.length === 0 && (
                   <p className="py-4 text-center text-[13.5px] text-v3-muted">
                     {tab === "upcoming" ? "Aucun événement à venir." : "Aucun événement terminé."}
@@ -235,7 +270,9 @@ export function EventSwitcher({
                         style={{ background: FAMILY_TINT[e.family] ?? FAMILY_TINT.entreprise }}
                         aria-hidden="true"
                       >
-                        {e.heroImageUrl && <img src={e.heroImageUrl} alt="" className="size-full object-cover" />}
+                        {e.heroImageUrl && (
+                          <img src={e.heroImageUrl} alt="" className="size-full object-cover" />
+                        )}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                         <b className="truncate text-[15.5px]">{eventTitle(e)}</b>
@@ -246,12 +283,16 @@ export function EventSwitcher({
                         <span className="flex items-center gap-2">
                           <span
                             className={`inline-flex h-[22px] items-center rounded-pilule px-2 text-[11.5px] font-bold ${
-                              e.isPublished ? "bg-[#E6F6EC] text-[#1F8A55]" : "bg-[#FFF4E0] text-[#9A6512]"
+                              e.isPublished
+                                ? "bg-[#E6F6EC] text-[#1F8A55]"
+                                : "bg-[#FFF4E0] text-[#9A6512]"
                             }`}
                           >
                             {e.isPublished ? "En ligne" : "Brouillon"}
                           </span>
-                          <span className="text-[11.5px] font-semibold text-v3-muted">{hint(e, today)}</span>
+                          <span className="text-[11.5px] font-semibold text-v3-muted">
+                            {hint(e, today)}
+                          </span>
                         </span>
                       </span>
                       <span
@@ -260,7 +301,9 @@ export function EventSwitcher({
                         }`}
                         aria-hidden="true"
                       >
-                        <i className={`size-2.5 rounded-pilule bg-v3-ink transition ${on ? "opacity-100" : "opacity-0"}`} />
+                        <i
+                          className={`size-2.5 rounded-pilule bg-v3-ink transition ${on ? "opacity-100" : "opacity-0"}`}
+                        />
                       </span>
                     </button>
                   );
@@ -289,7 +332,11 @@ export function EventSwitcher({
             className="mt-4 flex h-[54px] w-full items-center justify-center rounded-pilule bg-v3-ink px-5 text-[15.5px] font-bold text-white transition active:scale-[0.98] disabled:opacity-40"
           >
             <span className="truncate">
-              {busy === "open" ? "Ouverture…" : pickedEvent ? `Ouvrir ${eventTitle(pickedEvent)}` : "Choisissez un événement"}
+              {busy === "open"
+                ? "Ouverture…"
+                : pickedEvent
+                  ? `Ouvrir ${eventTitle(pickedEvent)}`
+                  : "Choisissez un événement"}
             </span>
           </button>
         </Drawer.Content>

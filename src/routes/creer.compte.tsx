@@ -7,6 +7,8 @@ import { useSignedIn } from "@/components/creation/use-signed-in";
 import { SignupForm } from "@/components/auth/signup-form";
 import { awaitAccount, awaitsAccount, creationFields, useCreation } from "@/lib/creation-draft";
 
+import { firstMissing } from "@/lib/creation-flow";
+
 export const Route = createFileRoute("/creer/compte")({ component: AccountScreen });
 
 /** Le compte vient après l'invitation, pour la garder. */
@@ -14,7 +16,8 @@ function AccountScreen() {
   const draft = useCreation();
   const signedIn = useSignedIn();
   const navigate = useNavigate();
-  const ready = !!creationFields(draft ?? null) && !!draft?.theme;
+  // Rien ne se saute, la question de la date comprise.
+  const ready = !!draft && !!creationFields(draft) && !firstMissing(draft);
 
   useEffect(() => {
     if (draft === undefined) return;

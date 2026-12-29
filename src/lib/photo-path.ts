@@ -1,3 +1,4 @@
+import { randomId } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -14,5 +15,5 @@ export async function photoPath(eventId: string, folder: string, ext = "jpg"): P
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
   if (!userId) throw new Error("Votre session a expiré. Reconnectez-vous pour envoyer une photo.");
-  return `${userId}/${eventId}/${folder}/${crypto.randomUUID()}.${ext}`;
+  return `${userId}/${eventId}/${folder}/${randomId()}.${ext}`;
 }

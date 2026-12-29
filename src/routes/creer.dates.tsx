@@ -22,7 +22,7 @@ function DateScreen() {
       initial={{ date: draft.date, time: draft.time, venue: draft.venue, city: draft.city }}
       onChange={(f) => updateCreation({ ...f, city: f.city ?? "" })}
       onSubmit={(f) => {
-        s.submit({ ...f, city: f.city ?? "" });
+        s.submit({ ...f, city: f.city ?? "", dated: true });
         if (!retour) trackCreation("event_details_completed", { step: "details" });
       }}
     />

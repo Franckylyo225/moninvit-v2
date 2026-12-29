@@ -43,7 +43,7 @@ function RecoverScreen() {
         const { fields } = await openCreationDraft({ data: { key } });
         if (!fields) return fail("link_expired");
         const open = () => {
-          startCreation({ ...fields, look: fields.theme, revealed: true }, key);
+          startCreation({ ...fields, look: fields.theme, dated: true, revealed: true }, key);
           void navigate({ to: "/creer/compte", replace: true });
         };
         // Une autre invitation est en cours ici : on ne la remplace pas sans demander.

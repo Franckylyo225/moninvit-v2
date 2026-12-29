@@ -2,6 +2,16 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { parkCreation, pendingCreationPath } from "@/lib/creation-draft";
 import { androidBrowserUrl, type InAppBrowser } from "@/lib/in-app-browser";
+import { readSiteChoice } from "@/lib/site-choice";
+
+/** Le type et le modèle cliqués sur le site suivent dans l'autre navigateur. */
+function chosenPath(path: string): string {
+  const c = readSiteChoice();
+  const q = new URLSearchParams();
+  if (c?.family) q.set("type", c.family);
+  if (c?.theme) q.set("theme", c.theme);
+  return q.size ? `/bienvenue?${q}` : path;
+}
 
 /**
  * À la place du bouton Google dans Facebook, Instagram ou TikTok, où Google
@@ -21,7 +31,9 @@ export function InAppGoogle({ browser }: { browser: InAppBrowser }) {
     const key = waiting ? await parkCreation() : null;
     // Sans copie, le lien ouvrirait un parcours vide : mieux vaut le dire.
     if (waiting && !key) return null;
-    const url = key ? `${here.origin}/creer/reprendre#${key}` : `${here.origin}${here.pathname}`;
+    const url = key
+      ? `${here.origin}/creer/reprendre#${key}`
+      : `${here.origin}${chosenPath(here.pathname)}`;
     setLink(url);
     return url;
   };

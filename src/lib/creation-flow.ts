@@ -1,4 +1,5 @@
 import { cleanLine } from "@/lib/creation-fields";
+import { todayIso } from "@/lib/organisation";
 import type { CreationDraft } from "@/lib/creation-draft";
 import type { WizardPlace } from "@/components/onboarding/wizard-ui";
 
@@ -32,11 +33,22 @@ export function nextPath(step: CreationStep, d: CreationDraft, editing: boolean)
   return after ?? firstMissing(d) ?? "/creer/apercu";
 }
 
+/** Un écran ouvert avant son tour : celui à remplir d'abord. */
+export function missingBefore(step: CreationStep, d: CreationDraft): CreationStep | null {
+  const missing = firstMissing(d);
+  return missing && STEPS.indexOf(missing) < STEPS.indexOf(step) ? missing : null;
+}
+
 /** L'écran à remplir avant de pouvoir montrer l'invitation. */
 export function firstMissing(d: CreationDraft): CreationStep | null {
   if (!d.family) return "/creer/evenement";
   if (!cleanLine(d.first) || (d.family === "mariage" && !cleanLine(d.second)))
     return "/creer/prenoms";
+  // Question jamais posée. Un brouillon d'avant ce repère y a répondu s'il a déjà
+  // choisi son thème ici.
+  const dated = d.dated ?? (!!d.theme && !d.preset.theme);
+  // Ou un brouillon repris après le jour prévu.
+  if (d.date ? d.date < todayIso() : !dated) return "/creer/dates";
   if (!d.theme) return "/creer/theme";
   return null;
 }

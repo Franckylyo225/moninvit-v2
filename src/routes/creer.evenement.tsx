@@ -28,8 +28,11 @@ function TypeScreen() {
       }
       onSubmit={(family) => {
         const fits = themesForFamily(themes, family).list.includes(s.draft.theme as ThemeId);
+        // Un autre type : une mariée n'est pas un nom d'entreprise, on redemande.
+        const changed = !!s.draft.family && s.draft.family !== family;
         s.submit({
           family,
+          ...(changed ? { first: "", second: "" } : {}),
           lookFamily: undefined,
           theme: fits ? s.draft.theme : "",
           preset: { theme: fits && s.draft.preset.theme },

@@ -8,6 +8,7 @@ import {
   type CreationFields,
   type CreationKey,
 } from "@/lib/creation-fields";
+import { randomId } from "@/lib/utils";
 
 /**
  * L'invitation d'un visiteur qui n'a pas encore de compte, gardée dans son
@@ -28,6 +29,8 @@ export interface CreationDraft extends Omit<CreationFields, "family"> {
   look?: string;
   /** Le type cliqué avant d'être validé : l'aperçu en prend la photo et les mots. */
   lookFamily?: CreationFamily;
+  /** La question de la date a eu sa réponse, même « Je n'ai pas encore la date ». */
+  dated?: boolean;
   /** La révélation a déjà été jouée. */
   revealed?: boolean;
   /** D'où venait le visiteur (« facebook », « google.com »), pour la mesure. */
@@ -116,15 +119,6 @@ function randomToken(): string {
     .replace(/=+$/, "");
 }
 
-function randomId(): string {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
 /** Une nouvelle invitation, à la place de celle en cours. */
 export function startCreation(init: Partial<CreationDraft> = {}, key?: CreationKey): CreationDraft {
   const draft: CreationDraft = {
@@ -133,10 +127,11 @@ export function startCreation(init: Partial<CreationDraft> = {}, key?: CreationK
     date: "",
     time: "",
     venue: "",
-    city: "Abidjan",
+    city: "",
     theme: "",
     family: null,
     preset: {},
+    dated: false,
     ...init,
     v: 1,
     at: Date.now(),
@@ -282,8 +277,7 @@ export function pendingCreationPath(): "/creer/enregistrement" | null {
  * dans un lien), ou `null` si la copie n'a pas pu se faire : le brouillon du
  * navigateur suffit alors dans la plupart des cas.
  */
-export async function parkCreation(): Promise<string | null> {
-  const d = readCreation();
+export async function parkCreation(d = readCreation()): Promise<string | null> {
   const fields = creationFields(d);
   if (!d || !fields) return null;
   for (let attempt = 0; attempt < 2; attempt++) {

@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { queryOptions } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import type { EventType } from "@/lib/wedding-store";
 import { getWizardData } from "@/lib/onboarding.functions";
 import { ONBOARDING_STEP_COUNT } from "@/lib/onboarding-steps";
 import { cn } from "@/lib/utils";
@@ -72,16 +71,6 @@ export type WizardFamily = (typeof WIZARD_FAMILIES)[number]["family"];
 
 export function isWizardFamily(v: string | null | undefined): v is WizardFamily {
   return WIZARD_FAMILIES.some((f) => f.family === v);
-}
-
-/**
- * Le vocabulaire des écrans suit encore le type d'événement du store (titres,
- * prénoms d'exemple). La famille, elle, est la vérité en base.
- */
-export function eventTypeForFamily(family: WizardFamily): EventType {
-  if (family === "mariage") return "mariage";
-  if (family === "anniversaire") return "anniversaire";
-  return "autre";
 }
 
 export function formatPrice(amount: number): string {

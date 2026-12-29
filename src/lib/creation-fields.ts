@@ -18,6 +18,20 @@ export const CREATION_FAMILIES = [
 ] as const;
 export type CreationFamily = (typeof CREATION_FAMILIES)[number];
 
+/** Les mots des liens du site et des anciens événements, vers un type proposé. */
+const FAMILY_ALIAS: Record<string, CreationFamily> = {
+  inauguration: "entreprise",
+  gala: "autres",
+  soiree: "autres",
+};
+
+/** Le type à proposer pour cette valeur, ou `null` si elle ne dit rien. */
+export function creationFamily(v: string | null | undefined): CreationFamily | null {
+  if (!v) return null;
+  if ((CREATION_FAMILIES as readonly string[]).includes(v)) return v as CreationFamily;
+  return FAMILY_ALIAS[v] ?? null;
+}
+
 export const NAME_MAX = 40;
 export const VENUE_MAX = 120;
 export const CITY_MAX = 60;
@@ -95,11 +109,38 @@ export const FIRST_STEP_NAME: Record<CreationFamily, string> = {
   hommage: "La cérémonie",
 };
 
+/** Un mot d'accueil posé d'office, que personne n'a encore réécrit. */
+export const isFirstMessage = (v: string | null | undefined) =>
+  !v?.trim() || Object.values(FIRST_MESSAGE).includes(v.trim());
+
+/** Un nom d'étape posé d'office. */
+export const isFirstStepName = (v: string | null | undefined) =>
+  Object.values(FIRST_STEP_NAME).includes((v ?? "").trim());
+
+const daysBefore = (date: string, n: number) =>
+  new Date(Date.parse(`${date}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
 /** Réponses attendues 30 jours avant ; la veille quand l'événement est plus proche. */
 export function firstRsvpDeadline(date: string, today: string): string {
-  if (!isDay(date)) return "";
-  const minus = (n: number) =>
-    new Date(Date.parse(`${date}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
-  if (minus(30) > today) return minus(30);
-  return minus(1) >= today ? minus(1) : date;
+  // Un jour passé n'attend plus de réponse.
+  if (!isDay(date) || date < today) return "";
+  if (daysBefore(date, 30) > today) return daysBefore(date, 30);
+  return daysBefore(date, 1) >= today ? daysBefore(date, 1) : date;
+}
+
+/**
+ * La date limite quand la date de l'événement passe de `from` à `to`. Celle que
+ * l'organisateur a choisie lui-même reste, tant qu'elle précède l'événement.
+ */
+export function nextRsvpDeadline(
+  current: string | null | undefined,
+  from: string | null | undefined,
+  to: string,
+  today: string,
+): string {
+  const auto =
+    !current ||
+    (!!from && isDay(from) && [from, daysBefore(from, 1), daysBefore(from, 30)].includes(current));
+  if (!auto && current && current >= today && (!to || current <= to)) return current;
+  return firstRsvpDeadline(to, today);
 }

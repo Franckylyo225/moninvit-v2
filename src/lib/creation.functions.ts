@@ -26,18 +26,15 @@ export const getCreationCatalog = createServerFn({ method: "GET" })
 
 export type CreationCatalog = Awaited<ReturnType<typeof getCreationCatalog>>;
 
-async function assertOpen() {
-  const { readCreationMode } = await import("@/lib/creation.server");
-  if ((await readCreationMode()) === "off") throw new Error("Parcours fermé.");
-}
-
 /** Copie temporaire du brouillon, au moment de s'inscrire ou de changer de navigateur. */
 export const parkCreationDraft = createServerFn({ method: "POST" })
   .validator((input) =>
     z.object({ key: creationKeySchema, fields: creationFieldsSchema }).parse(input),
   )
   .handler(async ({ data }) => {
-    await assertOpen();
+    // Ouverte même parcours coupé : une invitation commencée avant doit pouvoir se
+    // finir sur un autre appareil. Seule la variable d'environnement ferme tout.
+    if (process.env.CREATION_SANS_COMPTE === "off") throw new Error("Parcours fermé.");
     const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
     await rateLimit(RULES.creationDraft);
     const { parkDraft } = await import("@/lib/creation.server");
@@ -83,12 +80,14 @@ export const claimCreationDraft = createServerFn({ method: "POST" })
  */
 export const claimAccountDraft = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .handler(async ({ context }): Promise<{ eventId: string | null }> => {
+  .handler(async ({ context }): Promise<{ eventId: string | null; themeReplaced?: boolean }> => {
     const meta = (context.claims as { user_metadata?: Record<string, unknown> }).user_metadata;
     const key = unpackKey(meta?.creation_draft);
     if (!key) return { eventId: null };
     const { claimDraft } = await import("@/lib/creation.server");
     const res = await claimDraft(context.userId, key, null);
     // Déjà rattaché lors d'une visite précédente : la connexion suit son cours normal.
-    return { eventId: res.status === "ok" && res.created ? res.eventId : null };
+    return res.status === "ok" && res.created
+      ? { eventId: res.eventId, themeReplaced: res.themeReplaced }
+      : { eventId: null };
   });

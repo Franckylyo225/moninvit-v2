@@ -1,16 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWedding } from "@/lib/wedding-store";
 import {
+  furthest,
   onboardingNextDestination,
   onboardingStepAfter,
   onboardingStepNumber,
   onboardingStepTitle,
   ONBOARDING_STEPS,
 } from "@/lib/onboarding-steps";
-import { isWizardFamily, wizardQuery, type WizardFamily } from "@/components/onboarding/wizard-ui";
+import { useOnScreen, useWizardFamily } from "@/components/onboarding/wizard-family";
 import { NamesStep } from "@/components/onboarding/steps/names-step";
 
 const STEP = "/onboarding/prenoms";
@@ -21,20 +21,24 @@ export const Route = createFileRoute("/onboarding/prenoms")({
 });
 
 function StepPrenoms() {
-  const { eventId, couple, updateCouple, setOnboardingStep } = useWedding();
+  const { account, couple, saveWizardStep } = useWedding();
   const navigate = useNavigate();
-  const wizard = useQuery({ ...wizardQuery(eventId ?? ""), enabled: !!eventId });
-  const family: WizardFamily = isWizardFamily(wizard.data?.family) ? wizard.data.family : "mariage";
+  const family = useWizardFamily();
   const [saving, setSaving] = useState(false);
+  const onScreen = useOnScreen();
 
   const submit = async (partner1Name: string, partner2Name: string) => {
     if (saving) return;
     setSaving(true);
     try {
-      await updateCouple({ partner1Name, partner2Name });
-      await setOnboardingStep(onboardingStepAfter(STEP));
+      await saveWizardStep(
+        { partner1Name, partner2Name },
+        furthest(onboardingStepAfter(STEP), account.onboardingStep),
+      );
+      if (!onScreen.current) return;
       navigate({ to: onboardingNextDestination(STEP) });
     } catch {
+      if (!onScreen.current) return;
       setSaving(false);
       toast.error("Les noms n'ont pas pu être enregistrés. Réessayez dans un instant.");
     }

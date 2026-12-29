@@ -5,7 +5,9 @@ import { useCallback } from "react";
 import { getOwnWeddings } from "@/lib/dashboard.functions";
 import { claimAccountDraft, claimCreationDraft } from "@/lib/creation.functions";
 import {
+  awaitsAccount,
   bindAwait,
+  cancelAwait,
   hasStarted,
   pendingCreationPath,
   readCreation,
@@ -14,7 +16,8 @@ import {
 } from "@/lib/creation-draft";
 import { supabase } from "@/integrations/supabase/client";
 import { markCreationSaved } from "@/lib/creation-saved";
-import { FIRST_ONBOARDING_STEP, onboardingResumePath } from "@/lib/onboarding-steps";
+import { FIRST_ONBOARDING_STEP, unfinishedStep } from "@/lib/onboarding-steps";
+import { signupDraftOf } from "@/lib/pending-email";
 
 /** La copie temporaire d'une invitation vit 7 jours : au-delà, inutile de la chercher. */
 const PARKED_MS = 7 * 24 * 3600 * 1000;
@@ -23,7 +26,7 @@ const PARKED_MS = 7 * 24 * 3600 * 1000;
  * L'invitation rangée au moment de l'inscription. Réessaie en cas de coupure :
  * si rien n'aboutit, la prochaine connexion la cherchera encore.
  */
-async function claimParked(): Promise<string | null> {
+async function claimParked(): Promise<{ eventId: string; themeReplaced?: boolean } | null> {
   const { data } = await supabase.auth.getSession();
   const user = data.session?.user;
   const key = unpackKey(user?.user_metadata?.creation_draft);
@@ -36,15 +39,15 @@ async function claimParked(): Promise<string | null> {
       const here = readCreation();
       const fields = here?.id === key.id ? creationFields(here) : null;
       if (!fields) {
-        const { eventId } = await claimAccountDraft();
+        const { eventId, themeReplaced } = await claimAccountDraft();
         // Reprise pendant une retouche inachevée : celle-ci devient une autre invitation.
         settleCreation(key, null);
-        return eventId;
+        return eventId ? { eventId, themeReplaced } : null;
       }
       const res = await claimCreationDraft({ data: { key, fields, userId: user.id } });
       if (res.status !== "ok") return null;
       settleCreation(key, res.same ? fields : null);
-      return res.eventId;
+      return { eventId: res.eventId, themeReplaced: res.themeReplaced };
     } catch (e) {
       console.error("[creation] reprise depuis le compte", e);
     }
@@ -68,7 +71,18 @@ export function usePostAuthNavigate() {
   // `userId` : la personne qui vient de se connecter dans cet onglet. Absent, la
   // session vient d'ailleurs, et l'invitation en attente sera proposée.
   return useCallback(
-    async (userId?: string) => {
+    async (userId?: string, opts: { confirmed?: string } = {}) => {
+      // Adresse confirmée ici : l'invitation de ce navigateur ne va dans ce compte
+      // que si l'inscription à cette adresse l'a demandé. Sinon elle est seulement
+      // proposée.
+      if (opts.confirmed) {
+        const { data } = await supabase.auth.getSession();
+        const own = unpackKey(data.session?.user.user_metadata?.creation_draft);
+        const here = readCreation();
+        // La clé du compte fait foi ; sans elle (copie impossible), la note de l'onglet.
+        const asked = own?.id ?? signupDraftOf(opts.confirmed);
+        if (awaitsAccount(here) && here.id !== asked) cancelAwait();
+      }
       if (userId) bindAwait(userId);
       // Une invitation créée avant la connexion attend d'être enregistrée.
       const pending = pendingCreationPath();
@@ -81,8 +95,8 @@ export function usePostAuthNavigate() {
       const parked = await claimParked();
       if (parked) {
         trackCreation("draft_recovered", { step: "account" });
-        markCreationSaved();
-        window.location.replace(`/app/e/${parked}/page?edit=true`);
+        markCreationSaved(parked.themeReplaced);
+        window.location.replace(`/app/e/${parked.eventId}/page?edit=true`);
         return;
       }
       let events: Awaited<ReturnType<typeof getOwnWeddings>>["events"] = [];
@@ -109,10 +123,11 @@ export function usePostAuthNavigate() {
         return;
       }
       const row = events[0];
-      const resume = onboardingResumePath(row.onboarding_step as number | null, {
-        hasNames: Boolean(
-          String(row.partner1_name ?? "").trim() && String(row.partner2_name ?? "").trim(),
-        ),
+      // La même règle que dans « Mes événements ».
+      const resume = unfinishedStep({
+        onboardingStep: row.onboarding_step as number | null,
+        isPublished: !!row.is_published,
+        partner1Name: String(row.partner1_name ?? ""),
       });
       if (resume) {
         await navigate({ to: resume, replace: true });

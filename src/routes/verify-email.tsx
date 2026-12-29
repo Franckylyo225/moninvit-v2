@@ -83,7 +83,7 @@ function VerifyEmailPage() {
     void sendWelcomeEmail().catch(() => {});
     // Le bouton reste en attente jusqu'à l'écran suivant.
     setLoading(true);
-    await routeAfterAuth(data.user?.id);
+    await routeAfterAuth(data.user?.id, { confirmed: email.trim() });
   };
 
   const resend = async () => {

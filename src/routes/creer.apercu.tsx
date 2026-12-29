@@ -31,7 +31,9 @@ export const Route = createFileRoute("/creer/apercu")({ component: PreviewScreen
 function PreviewScreen() {
   const draft = useCreation();
   const navigate = useNavigate();
-  const missing = draft ? firstMissing(draft) : null;
+  // Un thème inconnu de cette version du site se redemande, au lieu d'une page vide.
+  const known = !!draft && !!THEMES[draft.theme as ThemeId];
+  const missing = draft ? (firstMissing(draft) ?? (known ? null : "/creer/theme")) : null;
 
   useEffect(() => {
     if (draft === null) void navigate({ to: "/creer", replace: true });
@@ -41,7 +43,7 @@ function PreviewScreen() {
   // Revenir ici, c'est renoncer pour l'instant à créer le compte.
   useEffect(() => cancelAwait(), []);
 
-  if (!draft || missing || !THEMES[draft.theme as ThemeId]) return null;
+  if (!draft || missing) return null;
   return <Result draft={draft} />;
 }
 

@@ -1,5 +1,5 @@
 import { trackCreation } from "@/lib/creation-analytics";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useCreationCatalog } from "@/components/creation/catalog-context";
 import { editSearch, useStep } from "@/components/creation/use-step";
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/creer/theme")({
 function ThemeScreen() {
   const { retour } = Route.useSearch();
   const { themes } = useCreationCatalog();
+  const router = useRouter();
   const s = useStep("/creer/theme", !!retour);
   const draft = s?.draft;
   const view = useMemo(
@@ -30,6 +31,7 @@ function ThemeScreen() {
       place={s.place}
       family={draft.family}
       themes={themes}
+      onRetry={() => void router.invalidate()}
       couple={view.couple}
       ceremonies={view.ceremonies}
       startAt={(draft.theme || null) as ThemeId | null}

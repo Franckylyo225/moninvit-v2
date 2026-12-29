@@ -150,8 +150,10 @@ export function usePreviewCouple(
       ...emptyPreviewCouple(),
       partner1Name: partner1Name || first,
       partner2Name: partner2Name || (partner1Name && family !== "mariage" ? "" : second),
-      eventDate: eventDate || "2027-02-14",
-      city: city || "Abidjan",
+      // Une fois les noms saisis, on ne montre plus que la vérité : pas de date
+      // ni de ville inventées.
+      eventDate: eventDate || (partner1Name ? "" : "2027-02-14"),
+      city: city || (partner1Name ? "" : "Abidjan"),
       introMessage: introMessage || FIRST_MESSAGE[family],
       // La page lit la famille dans ce champ (voir `page-model`).
       eventType: family as unknown as EventType,

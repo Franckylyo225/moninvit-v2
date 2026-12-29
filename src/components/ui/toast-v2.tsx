@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, randomId } from "@/lib/utils";
 
 interface Toast {
   id: string;
@@ -27,7 +27,7 @@ export function ToastProvider() {
   }, []);
 
   const addToast = useCallback((toast: Omit<Toast, "id">) => {
-    const id = crypto.randomUUID();
+    const id = randomId();
     const duration = toast.duration ?? (toast.undoAction ? 10000 : 4000);
     setToasts((prev) => [...prev, { ...toast, id }]);
     const timer = setTimeout(() => removeToast(id), duration);

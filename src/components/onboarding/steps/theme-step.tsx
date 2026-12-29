@@ -37,7 +37,9 @@ export function themesForFamily(themes: readonly WizardTheme[], family: WizardFa
     return themeFitsFamily(id, family);
   };
   const list = THEME_ORDER.filter(
-    (id) => THEMES[id] && (byId.size === 0 || byId.has(id)) && fits(id),
+    // Seulement les thèmes en ligne : sans catalogue, mieux vaut n'en proposer aucun
+    // que des thèmes retirés.
+    (id) => THEMES[id] && byId.has(id) && fits(id),
   );
   return { list, tier: (id: ThemeId) => byId.get(id)?.tier ?? "standard" };
 }
@@ -71,6 +73,7 @@ export function ThemeStep({
   family,
   themes,
   loading,
+  onRetry,
   couple,
   ceremonies,
   startAt,
@@ -82,6 +85,8 @@ export function ThemeStep({
   family: WizardFamily;
   themes: readonly WizardTheme[];
   loading?: boolean;
+  /** Le catalogue n'a pas pu être lu : relancer. */
+  onRetry?: () => void;
   couple: ReturnType<typeof useWedding>["couple"];
   ceremonies: ReturnType<typeof useWedding>["ceremonies"];
   /** Le thème déjà choisi : le carrousel s'ouvre dessus. */
@@ -380,9 +385,23 @@ export function ThemeStep({
 
       {list.length === 0 ? (
         <div className="mt-6 rounded-[24px] border border-v3-border bg-white px-4 py-10 text-center text-[14px] text-v3-muted">
-          {loading
-            ? "Chargement des thèmes…"
-            : "Aucun thème n'est encore disponible pour ce type d'événement."}
+          {loading ? (
+            "Chargement des thèmes…"
+          ) : themes.length === 0 && onRetry ? (
+            <div role="alert">
+              <b className="block text-[16px] text-v3-ink">Les thèmes ne se chargent pas</b>
+              <p className="mt-1">Vérifiez votre connexion, puis réessayez.</p>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="mt-4 inline-flex h-11 items-center rounded-pilule bg-v3-ink px-5 text-[14px] font-bold text-white"
+              >
+                Réessayer
+              </button>
+            </div>
+          ) : (
+            "Aucun thème n'est encore disponible pour ce type d'événement."
+          )}
         </div>
       ) : (
         <div

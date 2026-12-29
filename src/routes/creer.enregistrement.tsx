@@ -15,6 +15,7 @@ import {
   awaitedUser,
   settleCreation,
 } from "@/lib/creation-draft";
+import { firstMissing } from "@/lib/creation-flow";
 import { markCreationSaved } from "@/lib/creation-saved";
 
 export const Route = createFileRoute("/creer/enregistrement")({ component: SavingScreen });
@@ -39,6 +40,11 @@ function SavingScreen() {
     const fields = creationFields(d);
     if (!d || !fields) {
       void navigate({ to: "/creer", replace: true });
+      return;
+    }
+    // Le jour prévu est passé entre l'aperçu et l'inscription : on redemande la date.
+    if (firstMissing(d) === "/creer/dates") {
+      void navigate({ to: "/creer/dates", search: { retour: true }, replace: true });
       return;
     }
     running.current = true;
@@ -69,7 +75,7 @@ function SavingScreen() {
       if (res.status === "ok") {
         trackCreation("draft_recovered", { step: "browser" }, { once: true, draft: d });
         settleCreation(d, res.same ? fields : null);
-        markCreationSaved();
+        markCreationSaved(res.themeReplaced);
         // Déjà enregistrée, puis retouchée ici : la liste montre les deux.
         if (!res.same) {
           window.location.replace("/app");

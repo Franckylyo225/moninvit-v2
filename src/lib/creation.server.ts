@@ -108,7 +108,14 @@ export async function openDraft(key: CreationKey): Promise<CreationFields | null
 
 export type ClaimResult =
   /** `same` : l'événement contient bien les champs envoyés, et pas une version d'avant. */
-  | { status: "ok"; eventId: string; created: boolean; same: boolean }
+  /** `themeReplaced` : le thème choisi n'est plus en ligne, un autre l'a remplacé. */
+  | {
+      status: "ok";
+      eventId: string;
+      created: boolean;
+      same: boolean;
+      themeReplaced?: boolean;
+    }
   /** Rattaché à un autre compte, jeton faux, expiré ou introuvable. */
   | { status: "unavailable" }
   /** Déjà rattaché, puis l'événement a été supprimé. */
@@ -161,7 +168,9 @@ async function usableTheme(tx: Tx, fields: CreationFields): Promise<string | nul
   const rows = await tx
     .select({ id: themes.id, tier: themes.tier, families: themes.families })
     .from(themes)
-    .where(eq(themes.status, "published"));
+    .where(eq(themes.status, "published"))
+    // Toujours le même remplaçant : le premier du catalogue.
+    .orderBy(themes.position, themes.id);
   const fams = themeFamiliesFor(fields.family);
   const fits = rows.filter((t) => (t.families ?? []).some((f) => fams.includes(f)));
   // Un thème Premium se garde sans rien donner : l'offre est exigée à la publication.
@@ -223,14 +232,20 @@ export async function claimDraft(
     }
 
     const today = new Date().toISOString().slice(0, 10);
-    const theme = await usableTheme(tx, data);
+    // Sans aucun thème en ligne pour ce type, celui du visiteur reste : le thème
+    // par défaut de la base est un thème de mariage.
+    const theme = (await usableTheme(tx, data)) ?? (data.theme || null);
+    // Retrouvée après le jour prévu : la date redevient « à fixer ». Un jour de
+    // marge : à l'ouest de Greenwich, « aujourd'hui » finit plus tard qu'ici.
+    if (data.date && data.date < inDays(-1).slice(0, 10)) data = { ...data, date: "" };
     const values = {
       family: data.family,
       partner1Name: data.first,
       partner2Name: data.second,
       eventDate: data.date || null,
       rsvpDeadline: firstRsvpDeadline(data.date, today) || null,
-      ...(data.city ? { city: data.city } : {}),
+      // Vide aussi : sans cela la base écrirait « Abidjan ».
+      city: data.city,
       ...(theme ? { theme } : {}),
       introMessage: FIRST_MESSAGE[data.family],
       // Le parcours est fait : l'éditeur s'ouvre, l'ancien wizard ne revient pas.
@@ -277,6 +292,12 @@ export async function claimDraft(
         expiresAt: inDays(CLAIMED_DAYS),
       })
       .where(eq(creationDrafts.id, key.id));
-    return { status: "ok", eventId: event.id, created: true, same: true };
+    return {
+      status: "ok",
+      eventId: event.id,
+      created: true,
+      same: true,
+      themeReplaced: !!data.theme && theme !== data.theme,
+    };
   });
 }

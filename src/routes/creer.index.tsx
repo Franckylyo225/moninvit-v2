@@ -10,7 +10,6 @@ import {
   InkButton,
   WIZARD_FAMILIES,
   WizardDock,
-  isWizardFamily,
   type WizardFamily,
 } from "@/components/onboarding/wizard-ui";
 import { themesForFamily } from "@/components/onboarding/steps/theme-step";
@@ -22,6 +21,7 @@ import {
   useCreation,
 } from "@/lib/creation-draft";
 import { creationSteps, firstMissing } from "@/lib/creation-flow";
+import { creationFamily } from "@/lib/creation-fields";
 import { eventName } from "@/lib/event-family";
 import type { ThemeId } from "@/lib/wedding-store";
 
@@ -47,8 +47,8 @@ function CreationEntry() {
   /** Ce que le lien d'entrée a déjà choisi, s'il est valable. */
   const wanted = () => {
     const row = themes.find((t) => t.id === theme);
-    const own = row?.families.find((f) => isWizardFamily(f)) as WizardFamily | undefined;
-    const family = isWizardFamily(type) ? type : own;
+    const own = row?.families.map(creationFamily).find((f): f is WizardFamily => f !== null);
+    const family = creationFamily(type) ?? own;
     const fits =
       !!row && !!family && themesForFamily(themes, family).list.includes(row.id as ThemeId);
     return {
@@ -102,7 +102,8 @@ function CreationEntry() {
   if (!asking || !hasStarted(draft)) return null;
 
   const name = eventName(draft.family, draft.first, draft.second);
-  const other = isWizardFamily(type) && type !== draft.family ? type : null;
+  const asked = creationFamily(type);
+  const other = asked && asked !== draft.family ? asked : null;
   const label = WIZARD_FAMILIES.find((f) => f.family === draft.family)?.label;
 
   return (

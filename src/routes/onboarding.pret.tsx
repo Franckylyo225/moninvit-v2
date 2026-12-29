@@ -14,13 +14,9 @@ import {
 import { useEffect, type ComponentType } from "react";
 import { useWedding, type ThemeId } from "@/lib/wedding-store";
 import { ONBOARDING_STEP_COUNT } from "@/lib/onboarding-steps";
-import {
-  WizardDock,
-  isWizardFamily,
-  wizardQuery,
-  type WizardFamily,
-} from "@/components/onboarding/wizard-ui";
+import { WizardDock, wizardQuery, type WizardFamily } from "@/components/onboarding/wizard-ui";
 import { ThemeCard } from "@/components/onboarding/theme-card";
+import { useWizardFamily } from "@/components/onboarding/wizard-family";
 
 export const Route = createFileRoute("/onboarding/pret")({
   head: () => ({ meta: [{ title: "Votre page est prête — MonInvit" }] }),
@@ -40,7 +36,7 @@ const PROGRAMME_HINT: Record<WizardFamily, string> = {
 function StepPret() {
   const { eventId, couple } = useWedding();
   const wizard = useQuery({ ...wizardQuery(eventId ?? ""), enabled: !!eventId });
-  const family: WizardFamily = isWizardFamily(wizard.data?.family) ? wizard.data.family : "mariage";
+  const family = useWizardFamily();
   const id = eventId ?? "";
   const known = !!eventId && !wizard.isPending;
   useEffect(() => {

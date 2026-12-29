@@ -1,3 +1,4 @@
+import { useWedding } from "@/lib/wedding-store";
 import { trackEvent } from "@/lib/analytics";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -74,6 +75,7 @@ function OffrePage() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
   const { reload } = useEditorEvent();
+  const { refreshActiveWedding } = useWedding();
   const router = useRouter();
   const desktop = useIsDesktop();
   const queryClient = useQueryClient();
@@ -115,6 +117,8 @@ function OffrePage() {
 
   const done = async (to: string) => {
     await queryClient.invalidateQueries({ queryKey: eventKey(id) });
+    // Le reste du site doit savoir que la page est en ligne (wizard, éditeur).
+    refreshActiveWedding();
     reload();
     router.history.push(to);
   };

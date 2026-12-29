@@ -31,6 +31,7 @@ import { and, eq, inArray, isNull, sql, getTableColumns } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db/index.server";
 import type { Json, Row } from "@/lib/dashboard.server";
+import { pageFamily, themeFamiliesFor } from "@/lib/event-family";
 
 const {
   events,
@@ -41,6 +42,7 @@ const {
   rsvps,
   notifications,
   profiles,
+  themes,
 } = schema;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -244,11 +246,15 @@ export async function updateOwnWedding(
   // reviendrait à payer le prix d'une famille et publier dans une autre.
   if ("family" in values) {
     const [row] = await db
-      .select({ tier: events.tier })
+      .select({ tier: events.tier, family: events.family })
       .from(events)
       .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
       .limit(1);
-    if (row?.tier) delete values.family;
+    if (row?.tier) {
+      // Rien n'est écrit : le reste du patch (noms vidés, étape) va avec le type.
+      if (values.family !== row.family) return resultat(0);
+      delete values.family;
+    }
     if (!Object.keys(values).length) return rienSiAVous();
   }
   // Intervenants, avantages et partenaires : réservés aux événements
@@ -267,10 +273,18 @@ export async function updateOwnWedding(
       );
     }
   }
+  if (!(await wizardStepHolds(userId, eventId, values))) return resultat(0);
   // `updated_at` était entretenu par un déclencheur sur Supabase ; il n'existe
   // pas sur Neon, donc on le pose ici.
   values.updatedAt = sql`now()`;
-  const own = and(eq(events.id, eventId), eq(events.ownerId, userId));
+  const own = and(
+    eq(events.id, eventId),
+    eq(events.ownerId, userId),
+    // Un wizard resté ouvert dans un autre onglet ne réécrit pas une page en ligne.
+    "onboardingStep" in values ? eq(events.isPublished, false) : undefined,
+    // Ni un type changé pendant qu'une offre s'active.
+    "family" in values ? isNull(events.tier) : undefined,
+  );
   // La date principale change : les étapes de ce jour-là la suivent, dans la
   // même transaction.
   if ("eventDate" in values) {
@@ -297,6 +311,111 @@ export async function updateOwnWedding(
     .where(own)
     .returning({ id: events.id });
   return resultat(rows.length);
+}
+
+/**
+ * Une réponse du wizard envoyée d'un onglet resté en arrière : le type a pu
+ * changer et les noms s'effacer entre-temps, ou le thème quitter le catalogue.
+ */
+async function wizardStepHolds(
+  userId: string,
+  eventId: string,
+  values: Record<string, unknown>,
+): Promise<boolean> {
+  const step = Number(values.onboardingStep ?? 0);
+  if (step < 2) return true;
+  const [e] = await db
+    .select({ family: events.family, p1: events.partner1Name, p2: events.partner2Name })
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+    .limit(1);
+  if (!e) return false;
+  if (!("partner1Name" in values) && !e.p1.trim()) return false;
+  if (typeof values.theme !== "string") return true;
+  const [t] = await db
+    .select({ families: themes.families })
+    .from(themes)
+    .where(and(eq(themes.id, values.theme), eq(themes.status, "published")))
+    .limit(1);
+  if (!t) return false;
+  const family = pageFamily({
+    family: String(values.family ?? e.family),
+    theme: values.theme,
+    partner1Name: String(values.partner1Name ?? e.p1),
+    partner2Name: String(values.partner2Name ?? e.p2),
+  });
+  const fits: string[] = themeFamiliesFor(family);
+  return !t.families?.length || t.families.some((f) => fits.includes(f));
+}
+
+/** Ce que l'écran « Quand et où ? » a le droit d'écrire, et rien d'autre. */
+const DATE_FIELDS = ["event_date", "rsvp_deadline", "city", "onboarding_step"];
+const DATE_STEP_FIELDS = [
+  "type",
+  "label",
+  "name",
+  "public_slug",
+  "date",
+  "time_start",
+  "venue",
+  "color",
+  "status",
+];
+const only = (patch: Record<string, Json>, keys: string[]) =>
+  Object.fromEntries(Object.entries(patch).filter(([k]) => keys.includes(k)));
+
+/**
+ * L'écran « Quand et où ? » du wizard : la date de la page, sa première étape et
+ * l'avancement, ensemble ou pas du tout. Un essai interrompu ne laisse donc ni
+ * étape en double, ni date limite d'une ancienne date.
+ */
+export async function saveOwnDateStep(
+  userId: string,
+  eventId: string,
+  patch: Record<string, Json>,
+  // `alone` : l'écran ne connaissait encore aucune étape.
+  step: { id: string; alone: boolean; row: Record<string, Json> } | null,
+) {
+  const values = sanitizePatch(events, only(patch, DATE_FIELDS), COLONNES_SERVEUR);
+  return db.transaction(async (tx) => {
+    const [cur] = await tx
+      .select({ d: events.eventDate, published: events.isPublished, p1: events.partner1Name })
+      .from(events)
+      .where(and(eq(events.id, eventId), eq(events.ownerId, userId)))
+      .for("update")
+      .limit(1);
+    // Sans nom, le type vient de changer dans un autre onglet.
+    if (!cur || cur.published || !cur.p1.trim()) return { ok: false, ceremonies: [] as Row[] };
+    // Les autres étapes du même jour suivent la date de la page.
+    const after = day(values.eventDate);
+    if (day(cur.d) !== after) await followMainDate(tx, eventId, day(cur.d), after);
+    if (step) {
+      const row = sanitizePatch(ceremonies, only(step.row, DATE_STEP_FIELDS));
+      const list = await tx
+        .select({ id: ceremonies.id })
+        .from(ceremonies)
+        .where(eq(ceremonies.eventId, eventId));
+      // Un autre onglet vient de créer la première étape : on complète la sienne.
+      const twin = step.alone && list.length === 1 && list[0].id !== step.id ? list[0].id : null;
+      if (twin || list.some((c) => c.id === step.id))
+        await tx
+          .update(ceremonies)
+          .set(
+            (twin ? { date: row.date, timeStart: row.timeStart, venue: row.venue } : row) as never,
+          )
+          .where(and(eq(ceremonies.id, twin ?? step.id), eq(ceremonies.eventId, eventId)));
+      else
+        await tx
+          .insert(ceremonies)
+          .values({ ...row, id: step.id, eventId, sortOrder: list.length } as never);
+    }
+    await tx
+      .update(events)
+      .set({ ...values, updatedAt: sql`now()` } as never)
+      .where(eq(events.id, eventId));
+    const list = await tx.select().from(ceremonies).where(eq(ceremonies.eventId, eventId));
+    return { ok: true, ceremonies: list.map((c) => toSnake(c)) };
+  });
 }
 
 /**
