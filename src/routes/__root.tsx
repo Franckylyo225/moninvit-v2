@@ -206,13 +206,32 @@ function RootComponent() {
   useGaPageView();
 
   useEffect(() => {
+    // Déconnexion : on quitte d'abord l'espace privé. Recharger la page en cours
+    // sans session afficherait une erreur le temps que la connexion s'ouvre.
+    // Ensuite seulement, le cache est vidé : il ne garde rien du compte précédent.
+    const leave = async () => {
+      const path = router.state.location.pathname;
+      const to = /^\/admin(\/|$)/.test(path)
+        ? "/admin/login"
+        : /^\/(app|dashboard)(\/|$)/.test(path)
+          ? "/login"
+          : null;
+      try {
+        if (to && path !== to) await router.navigate({ to, replace: true });
+      } finally {
+        queryClient.clear();
+        if (!to) router.invalidate();
+      }
+    };
     import("@/integrations/supabase/client").then(({ supabase }) => {
       const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-        if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+        if (event === "SIGNED_OUT") {
+          void leave();
+          return;
+        }
+        if (event !== "SIGNED_IN" && event !== "USER_UPDATED") return;
         router.invalidate();
-        // À la déconnexion, le cache ne doit rien garder du compte précédent.
-        if (event === "SIGNED_OUT") queryClient.clear();
-        else queryClient.invalidateQueries();
+        queryClient.invalidateQueries();
       });
       return () => sub.subscription.unsubscribe();
     });
