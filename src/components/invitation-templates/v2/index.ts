@@ -20,7 +20,7 @@ const V2_THEMES: Record<string, [V2Family, () => Promise<unknown>]> = {
   "orange-vif": ["entreprise", () => import("./themes/orange-vif")],
   organique: ["entreprise", () => import("./themes/organique")],
   "prune-velours": ["entreprise", () => import("./themes/prune-velours")],
-  "rose-cinema": ["mariage", () => import("./themes/rose-cinema")],
+  "rose-cinema": ["mariage", () => import("./renewed/themes/rose-cinema")],
   "rose-elegance-remix": ["mariage", () => import("./themes/rose-elegance-remix")],
   "summit-bleu": ["entreprise", () => import("./themes/summit-bleu")],
   vague: ["mariage", () => import("./themes/vague")],

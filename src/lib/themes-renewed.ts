@@ -1,5 +1,5 @@
 /**
- * Les thèmes redessinés à la main en décembre 2026 : les trente premiers et cinq maquettes de la V2 sous la direction
+ * Les thèmes redessinés à la main en décembre 2026 : les trente premiers et six maquettes de la V2 sous la direction
  * « Un lieu, une matière » (components/invitation-templates/v2/renewed). Leurs
  * identifiants n'ont pas changé : les invitations déjà créées les portent.
  *
@@ -251,6 +251,17 @@ export const RENEWED_THEME_DEFS = {
     "#1A1A1A",
     "#FFFFFF",
     "#111111",
+  ),
+  "rose-cinema": def(
+    "rose-cinema",
+    "Rose Cinéma",
+    "moderne",
+    "Grande affiche, nuit rosée",
+    "'Bodoni Moda',serif",
+    "'Manrope',sans-serif",
+    "#EC6F98",
+    "#100C10",
+    "#FFF8F5",
   ),
   "bleu-nuit": def(
     "bleu-nuit",

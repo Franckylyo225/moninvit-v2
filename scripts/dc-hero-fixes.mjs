@@ -19,10 +19,6 @@ export default {
     "✈ DÉPARTS · ABIDJAN": "`✈ DÉPARTS · ${v.d.h.cityUpper}`",
     "16:30": "v.d.h.time",
   },
-  "rose-cinema": {
-    "CE SAMEDI · SÉANCE UNIQUE": "`CE ${v.d.h.weekdayUpper} · SÉANCE UNIQUE`",
-    "15:30": "v.d.h.time",
-  },
   "wax-korhogo": { "LES FAMILLES COULIBALY ET SORO": "v.d.h.families" },
   "wax-royal": {
     "LES FAMILLES VOUS INVITENT": "v.d.h.families",

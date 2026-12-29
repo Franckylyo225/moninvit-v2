@@ -83,16 +83,7 @@ const ROWS: Record<string, Row> = {
   ],
   vague: ["#FCE3D8", "#7A2633", "#C0803A", "#7A2633", "pinyon", "bodoni", "hexagon", "flowers"],
   lagune: ["#FCEBE2", "#23181A", "#8E3A2C", "#6A4A44", "gilda", "pinyon", "arch", "flowers"],
-  "rose-cinema": [
-    "#1E0B12",
-    "#FFFFFF",
-    "#FFE8A8",
-    "#E8A6B8",
-    "cinzel-deco",
-    "cinzel",
-    "square",
-    "film",
-  ],
+  "rose-cinema": ["#100C10", "#FFF8F5", "#EC6F98", "#E6DDE1", "bodoni", "manrope", "fade", "none"],
   grace: ["#15120F", "#E6CC93", "#DDBE7C", "#F6EFE1", "bodoni", "figtree", "square", "border"],
   "rose-elegance-remix": [
     "#FBF1F0",

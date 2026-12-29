@@ -183,6 +183,10 @@ export interface Hero {
   /** Destination du bouton, valable avant même que la page soit interactive. */
   href: string;
   cta: string;
+  /** Rubriques présentes dans la page, pour un haut de page qui y renvoie. */
+  show?: Record<string, boolean>;
+  /** Lien « Ajouter à mon agenda », vide sans date. */
+  agenda?: string;
 }
 
 const first = (s: string) => (s.trim()[0] ?? "").toLocaleUpperCase("fr-FR");
@@ -222,6 +226,8 @@ function heroOf(v: any, p: Pal, slug: string): Hero {
     href: v.show.rsvp ? "#reponse" : "#suite",
     go: v.show.rsvp ? v.goRsvp : v.goNext,
     cta: v.show.rsvp ? "Confirmer ma présence" : "Découvrir l'invitation",
+    show: v.show,
+    agenda: v.links.agenda,
   };
 }
 

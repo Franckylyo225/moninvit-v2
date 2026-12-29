@@ -36,6 +36,7 @@ const SCENES: Record<string, () => Promise<{ default: OpeningScene }>> = {
   "or-antique": () => import("./scenes/or-antique"),
   orientale: () => import("./scenes/orientale"),
   "papier-kraft": () => import("./scenes/papier-kraft"),
+  "rose-cinema": () => import("./scenes/rose-cinema"),
   "rose-elegance": () => import("./scenes/rose-elegance"),
   "sahel-dore": () => import("./scenes/sahel-dore"),
   "terracotta-boheme": () => import("./scenes/terracotta-boheme"),
