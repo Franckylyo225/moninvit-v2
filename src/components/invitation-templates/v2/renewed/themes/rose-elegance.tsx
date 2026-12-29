@@ -1,10 +1,10 @@
 import { isDark, legible, mix } from "@/lib/link-card/color";
 import { alongArch, arch, Mark, RoseSymbol, Tile, Use } from "../art";
-import { Art, Caption, Cta, defineTheme, Names, Photo, Scene, Stage, When } from "../kit";
+import { Art, Caption, defineTheme, Names, Photo, Scene, Stage, u, When } from "../kit";
 
 /** Rose Élégance : une arche de broderie anglaise sur un velours rose profond. */
 const IVORY = "#FBF3EA";
-const LACE = alongArch(49, 26, 292, 420, 23.6);
+const LACE = alongArch(27, 26, 336, 504, 23.6);
 
 const Rosebud = () => (
   <Mark w={64}>
@@ -81,14 +81,9 @@ export default defineTheme({
           style={{ position: "relative", margin: "14px 0 16px" }}
         />
         <When h={h} style={{ position: "relative" }} />
-        <Cta
-          h={h}
-          bg={IVORY}
-          ink={legible(mix(acc, "#1C0A12", 0.45), IVORY, 5)}
-          style={{ position: "relative", margin: "20px 0 26px" }}
-        />
-        <Stage h={446} style={{ marginTop: "auto" }}>
-          <Art h={446}>
+        <div style={{ height: u(20), flex: "none" }} />
+        <Stage h={530} style={{ marginTop: "auto" }}>
+          <Art h={530}>
             <defs>
               <RoseSymbol
                 id={rose}
@@ -103,19 +98,19 @@ export default defineTheme({
             {LACE.map(([x, y], i) => (
               <circle key={i} cx={x} cy={y} r="17" fill={IVORY} />
             ))}
-            <path d={arch(49, 26, 292, 420)} fill={IVORY} />
+            <path d={arch(27, 26, 336, 504)} fill={IVORY} />
             {LACE.map(([x, y], i) => (
               <circle key={i} cx={x} cy={y} r="5" fill={deep} />
             ))}
           </Art>
-          <Photo h={h} at={[66, 43, 258, 403]} style={{ borderRadius: "999px 999px 0 0" }} />
-          <Art h={446} z={1}>
-            <Use id={rose} x={62} y={392} s={104} />
-            <Use id={rose} x={20} y={336} s={76} r={40} />
-            <Use id={rose} x={6} y={424} s={92} r={100} />
-            <Use id={rose} x={330} y={398} s={96} r={70} />
-            <Use id={rose} x={374} y={342} s={70} r={20} />
-            <Use id={rose} x={388} y={424} s={84} r={140} />
+          <Photo h={h} at={[43, 42, 304, 488]} style={{ borderRadius: "999px 999px 0 0" }} />
+          <Art h={530} z={1}>
+            <Use id={rose} x={58} y={480} s={104} />
+            <Use id={rose} x={16} y={424} s={76} r={40} />
+            <Use id={rose} x={4} y={510} s={92} r={100} />
+            <Use id={rose} x={334} y={486} s={96} r={70} />
+            <Use id={rose} x={377} y={430} s={70} r={20} />
+            <Use id={rose} x={390} y={510} s={84} r={140} />
           </Art>
         </Stage>
       </Scene>
