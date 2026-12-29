@@ -29,6 +29,7 @@ export const RULES = {
   pageView: { name: "page-view", limit: 300, windowSec: 60 },
   articleView: { name: "article-view", limit: 1, windowSec: 21600 },
   creationDraft: { name: "creation-draft", limit: 60, windowSec: 600 },
+  creationStep: { name: "creation-step", limit: 400, windowSec: 600 },
   adminNotify: { name: "admin-notify", limit: 3, windowSec: 3600 },
 } satisfies Record<string, RateRule>;
 

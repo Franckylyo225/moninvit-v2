@@ -115,6 +115,8 @@ export type ClaimResult =
       created: boolean;
       same: boolean;
       themeReplaced?: boolean;
+      /** Le type de l'événement créé, pour le comptage. */
+      family?: string;
     }
   /** Rattaché à un autre compte, jeton faux, expiré ou introuvable. */
   | { status: "unavailable" }
@@ -298,6 +300,7 @@ export async function claimDraft(
       created: true,
       same: true,
       themeReplaced: !!data.theme && theme !== data.theme,
+      family: data.family,
     };
   });
 }

@@ -1,7 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth-middleware";
-import { creationFieldsSchema, creationKeySchema, unpackKey } from "@/lib/creation-fields";
+import {
+  CREATION_FAMILIES,
+  creationFieldsSchema,
+  creationKeySchema,
+  unpackKey,
+} from "@/lib/creation-fields";
+import { CREATION_STEPS } from "@/lib/creation-steps";
 import type { WizardTheme } from "@/lib/onboarding.functions";
 
 /** Ce que le parcours public affiche : prix et thèmes publiés, rien d'autre. */
@@ -25,6 +31,34 @@ export const getCreationCatalog = createServerFn({ method: "GET" })
   });
 
 export type CreationCatalog = Awaited<ReturnType<typeof getCreationCatalog>>;
+
+/**
+ * Ajoute un aux étapes franchies (Admin > Acquisition). Public et anonyme : ni
+ * identifiant, ni texte saisi. « saved » n'est pas accepté d'ici.
+ */
+export const countCreationSteps = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        steps: z
+          .array(z.enum(CREATION_STEPS).exclude(["saved"]))
+          .min(1)
+          .max(CREATION_STEPS.length),
+        family: z.enum(CREATION_FAMILIES).nullish(),
+        source: z.string().max(40).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { rateLimit, RULES } = await import("@/lib/rate-limit.server");
+    await rateLimit(RULES.creationStep);
+    const { countSteps } = await import("@/lib/acquisition.server");
+    await countSteps(data.steps, data.family, data.source);
+    return { ok: true };
+  });
+
+/** Compter l'enregistrement, sauf refus de la mesure ; et d'où venait le visiteur. */
+const countedSchema = z.object({ source: z.string().max(40).optional() }).optional();
 
 /** Copie temporaire du brouillon, au moment de s'inscrire ou de changer de navigateur. */
 export const parkCreationDraft = createServerFn({ method: "POST" })
@@ -64,6 +98,7 @@ export const claimCreationDraft = createServerFn({ method: "POST" })
         fields: creationFieldsSchema,
         /** La personne qui a demandé l'enregistrement. */
         userId: z.string().uuid(),
+        counted: countedSchema,
       })
       .parse(input),
   )
@@ -71,7 +106,12 @@ export const claimCreationDraft = createServerFn({ method: "POST" })
     // Le compte a changé dans un autre onglet pendant l'envoi : rien n'est rattaché.
     if (context.userId !== data.userId) return { status: "switched" as const };
     const { claimDraft } = await import("@/lib/creation.server");
-    return claimDraft(context.userId, data.key, data.fields);
+    const res = await claimDraft(context.userId, data.key, data.fields);
+    if (data.counted && res.status === "ok" && res.created) {
+      const { countSteps } = await import("@/lib/acquisition.server");
+      await countSteps(["saved"], data.fields.family, data.counted.source);
+    }
+    return res;
   });
 
 /**
@@ -80,14 +120,21 @@ export const claimCreationDraft = createServerFn({ method: "POST" })
  */
 export const claimAccountDraft = createServerFn({ method: "POST" })
   .middleware([requireAuth])
-  .handler(async ({ context }): Promise<{ eventId: string | null; themeReplaced?: boolean }> => {
-    const meta = (context.claims as { user_metadata?: Record<string, unknown> }).user_metadata;
-    const key = unpackKey(meta?.creation_draft);
-    if (!key) return { eventId: null };
-    const { claimDraft } = await import("@/lib/creation.server");
-    const res = await claimDraft(context.userId, key, null);
-    // Déjà rattaché lors d'une visite précédente : la connexion suit son cours normal.
-    return res.status === "ok" && res.created
-      ? { eventId: res.eventId, themeReplaced: res.themeReplaced }
-      : { eventId: null };
-  });
+  .validator((input) => z.object({ counted: countedSchema }).parse(input ?? {}))
+  .handler(
+    async ({ data, context }): Promise<{ eventId: string | null; themeReplaced?: boolean }> => {
+      const meta = (context.claims as { user_metadata?: Record<string, unknown> }).user_metadata;
+      const key = unpackKey(meta?.creation_draft);
+      if (!key) return { eventId: null };
+      const { claimDraft } = await import("@/lib/creation.server");
+      const res = await claimDraft(context.userId, key, null);
+      if (data.counted && res.status === "ok" && res.created) {
+        const { countSteps } = await import("@/lib/acquisition.server");
+        await countSteps(["saved"], res.family, data.counted.source);
+      }
+      // Déjà rattaché lors d'une visite précédente : la connexion suit son cours normal.
+      return res.status === "ok" && res.created
+        ? { eventId: res.eventId, themeReplaced: res.themeReplaced }
+        : { eventId: null };
+    },
+  );

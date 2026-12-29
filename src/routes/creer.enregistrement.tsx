@@ -1,4 +1,5 @@
 import { trackCreation } from "@/lib/creation-analytics";
+import { reachStep, savedCount } from "@/lib/creation-count";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MiniInvite } from "@/components/creation/mini-invite";
@@ -61,7 +62,11 @@ function SavingScreen() {
     setTrouble(null);
     try {
       const send = () =>
-        claimCreationDraft({ data: { key: creationKey(d), fields, userId: userId! } });
+        claimCreationDraft({
+          data: { key: creationKey(d), fields, userId: userId!, counted: savedCount(d) },
+        });
+      // Déjà connecté, l'écran d'inscription est sauté : la demande compte quand même.
+      reachStep("account", d);
       // Un second essai sans rien demander : l'envoi est répétable sans doublon.
       const res = await send().catch(async () => {
         await new Promise((r) => setTimeout(r, 900));

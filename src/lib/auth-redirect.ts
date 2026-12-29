@@ -1,5 +1,6 @@
 import { unpackKey } from "@/lib/creation-fields";
 import { trackCreation } from "@/lib/creation-analytics";
+import { savedCount } from "@/lib/creation-count";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { getOwnWeddings } from "@/lib/dashboard.functions";
@@ -39,12 +40,21 @@ async function claimParked(): Promise<{ eventId: string; themeReplaced?: boolean
       const here = readCreation();
       const fields = here?.id === key.id ? creationFields(here) : null;
       if (!fields) {
-        const { eventId, themeReplaced } = await claimAccountDraft();
+        const { eventId, themeReplaced } = await claimAccountDraft({
+          data: { counted: savedCount(here?.id === key.id ? here : null) },
+        });
         // Reprise pendant une retouche inachevée : celle-ci devient une autre invitation.
         settleCreation(key, null);
         return eventId ? { eventId, themeReplaced } : null;
       }
-      const res = await claimCreationDraft({ data: { key, fields, userId: user.id } });
+      const res = await claimCreationDraft({
+        data: {
+          key,
+          fields,
+          userId: user.id,
+          counted: savedCount(here?.id === key.id ? here : null),
+        },
+      });
       if (res.status !== "ok") return null;
       settleCreation(key, res.same ? fields : null);
       return { eventId: res.eventId, themeReplaced: res.themeReplaced };

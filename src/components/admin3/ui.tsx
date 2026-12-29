@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
 /* ------------------------------------------------------------ formats --- */
@@ -276,44 +276,79 @@ export function LineChart({
   yFormat?: (n: number) => string;
   area?: boolean;
 }) {
-  const W = 700;
+  // La courbe se dessine à la largeur réelle de sa carte : sinon elle flotte au
+  // milieu sur ordinateur et ses dates deviennent illisibles sur téléphone.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(700);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = height;
-  const pad = { l: 44, r: 8, t: 10, b: 24 };
+  const pad = { l: 44, r: 20, t: 10, b: 24 };
   const n = Math.max(2, ...series.map((s) => s.values.length));
   const max = Math.max(1, ...series.flatMap((s) => s.values));
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / (n - 1);
   const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
-  const every = Math.max(1, Math.ceil(labels.length / 7));
+  const last = labels.length - 1;
+  const every = Math.max(
+    1,
+    Math.ceil(labels.length / Math.min(7, Math.max(2, Math.floor(W / 80)))),
+  );
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={series.map((s) => s.name).join(", ")}>
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#F1ECE8" />
-          <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#8A807B">
-            {yFormat(t)}
-          </text>
-        </g>
-      ))}
-      {labels.map((l, i) =>
-        i % every === 0 || i === labels.length - 1 ? (
-          <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#8A807B">
-            {l}
-          </text>
-        ) : null,
-      )}
-      {series.map((s, si) => {
-        const d = s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-        return (
-          <g key={si}>
-            {area && !s.dashed ? (
-              <path d={`${d} L${x(s.values.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill={s.color} opacity={0.1} />
-            ) : null}
-            <path d={d} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1.5 : 2.2} strokeDasharray={s.dashed ? "4 4" : undefined} />
+    <div ref={box}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
+        style={{ display: "block" }}
+        role="img"
+        aria-label={series.map((s) => s.name).join(", ")}
+      >
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#F1ECE8" />
+            <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#8A807B">
+              {yFormat(t)}
+            </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        {labels.map((l, i) =>
+          i === last || (i % every === 0 && x(last) - x(i) > 56) ? (
+            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#8A807B">
+              {l}
+            </text>
+          ) : null,
+        )}
+        {series.map((s, si) => {
+          const d = s.values
+            .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+            .join(" ");
+          return (
+            <g key={si}>
+              {area && !s.dashed ? (
+                <path
+                  d={`${d} L${x(s.values.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`}
+                  fill={s.color}
+                  opacity={0.1}
+                />
+              ) : null}
+              <path
+                d={d}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={s.dashed ? 1.5 : 2.2}
+                strokeDasharray={s.dashed ? "4 4" : undefined}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

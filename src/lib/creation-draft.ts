@@ -35,6 +35,9 @@ export interface CreationDraft extends Omit<CreationFields, "family"> {
   revealed?: boolean;
   /** D'où venait le visiteur (« facebook », « google.com »), pour la mesure. */
   source?: string;
+  /** Étapes faites, et combien sont déjà comptées (voir `creation-count`). */
+  done?: string[];
+  counted?: number;
 }
 
 const KEY = "mi-creation";
@@ -94,6 +97,8 @@ function parse(raw: string | null): CreationDraft | null {
       theme: str(d.theme, 60),
       source: str(d.source, 40) || undefined,
       preset: d.preset && typeof d.preset === "object" ? d.preset : {},
+      done: Array.isArray(d.done) ? d.done : undefined,
+      counted: Number.isInteger(d.counted) ? d.counted : undefined,
     };
   } catch {
     return null;

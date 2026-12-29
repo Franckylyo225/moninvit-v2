@@ -186,6 +186,8 @@ export function gtag(...args: unknown[]) {
 
 /** `null` : le visiteur n'a pas encore répondu. */
 let allowed: boolean | null = null;
+/** Le visiteur a dit non : rien n'est mesuré, pas même un simple nombre. */
+export const analyticsRefused = () => allowed === false;
 let loaded = false;
 let lastPath: string | null = null;
 type Waiting = { name: AnalyticsEvent; params: Record<string, unknown>; once?: string };

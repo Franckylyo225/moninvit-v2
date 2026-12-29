@@ -426,6 +426,18 @@ export const creationDrafts = pgTable("creation_drafts", {
 	check("creation_drafts_payload_size", sql`payload IS NULL OR pg_column_size(payload) < 4096`),
 ]);
 
+/** Nombre d'étapes franchies par jour dans la création sans compte. Anonyme. */
+export const creationStepsDaily = pgTable("creation_steps_daily", {
+	day: date().default(sql`CURRENT_DATE`).notNull(),
+	step: text().notNull(),
+	family: text().default("").notNull(),
+	source: text().default("").notNull(),
+	n: integer().default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.day, table.step, table.family, table.source] }),
+	check("creation_steps_daily_step_check", sql`step = ANY (ARRAY['started'::text, 'type'::text, 'details'::text, 'theme'::text, 'preview'::text, 'account'::text, 'saved'::text])`),
+]);
+
 export const blogPosts = pgTable("blog_posts", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	slug: text().notNull(),

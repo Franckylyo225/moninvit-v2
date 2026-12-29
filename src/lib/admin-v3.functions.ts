@@ -14,6 +14,14 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     return readOverview(data.days);
   });
 
+export const getAdminAcquisition = createServerFn({ method: "GET" })
+  .middleware([requireAdminMiddleware])
+  .validator((input) => periodSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { readAcquisition } = await import("@/lib/acquisition.server");
+    return readAcquisition(data.days);
+  });
+
 export const getAdminEmailStats = createServerFn({ method: "GET" })
   .middleware([requireAdminMiddleware])
   .validator((input) => periodSchema.parse(input))
