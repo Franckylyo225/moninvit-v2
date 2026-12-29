@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
+import { HeroConfetti, useHeroPointer } from "./HeroConfetti";
 import { HeroThemePhone } from "./HeroThemePhone";
 import { HeroTypes } from "./HeroTypes";
 import { SiteIcon, WhatsAppIcon, type SiteIconName } from "./SiteIcon";
@@ -18,6 +19,8 @@ type Note = { badge: Badge; title: string; text: string; check?: boolean };
 
 type Scene = {
   word: string;
+  /** Teinte du fond de la section pendant la scène. */
+  tint: string;
   theme: string;
   photo: string;
   /** Cadrage de la photo. */
@@ -37,6 +40,7 @@ const SOBRE = { bg: "#F1ECE8", color: "#4A423E" };
 const SCENES: Scene[] = [
   {
     word: "un mariage",
+    tint: "#DFE8D3",
     theme: "Wax Soleils",
     photo: "photo-mariage",
     at: "50% 35%",
@@ -55,6 +59,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "un anniversaire",
+    tint: "#F9D3DC",
     theme: "L'Affiche",
     photo: "photo-anniversaire",
     at: "50% 40%",
@@ -74,6 +79,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "un baptême",
+    tint: "#D6E3F4",
     theme: "Plein Ciel",
     photo: "photo-bapteme",
     at: "55% 40%",
@@ -93,6 +99,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "un séminaire",
+    tint: "#D7E0F4",
     theme: "Bleu Minuit",
     photo: "photo-seminaire",
     at: "50% 40%",
@@ -112,6 +119,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "un gala",
+    tint: "#E9D3E5",
     theme: "Heure Bleue",
     photo: "photo-gala",
     at: "50% 35%",
@@ -131,6 +139,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "une inauguration",
+    tint: "#F9DDB9",
     theme: "Maison",
     photo: "photo-inauguration",
     at: "50% 35%",
@@ -149,6 +158,7 @@ const SCENES: Scene[] = [
   },
   {
     word: "un hommage",
+    tint: "#E6E1DB",
     theme: "Brume",
     photo: "photo-hommage",
     at: "72% 50%",
@@ -215,6 +225,7 @@ export function HomeHero() {
   const [loaded, setLoaded] = React.useState<Record<string, true>>({});
   const [ended, setEnded] = React.useState(false);
   const stage = React.useRef<HTMLDivElement>(null);
+  const pointer = useHeroPointer();
 
   React.useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -267,7 +278,21 @@ export function HomeHero() {
     n === i ? `${base} on` : n === prev ? `${base} was` : base;
 
   return (
-    <section className="s3hh">
+    <section
+      className="s3hh"
+      {...pointer}
+      style={{ "--s3hh-play": paused ? "paused" : "running" } as React.CSSProperties}
+    >
+      <div className="s3hh-decor" aria-hidden="true">
+        {SCENES.map((s, n) => (
+          <span
+            key={s.word}
+            className={n === i ? "s3hh-tint on" : "s3hh-tint"}
+            style={{ "--tint": s.tint } as React.CSSProperties}
+          />
+        ))}
+        <span className="s3hh-grain" />
+      </div>
       <div className="wrap">
         <div className="g s3hh-grid">
           <div className="mcenter">
@@ -299,7 +324,6 @@ export function HomeHero() {
           <div
             ref={stage}
             className="s3hh-stage"
-            style={{ "--s3hh-play": paused ? "paused" : "running" } as React.CSSProperties}
             onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
             onPointerLeave={() => setHeld(false)}
           >
@@ -407,6 +431,7 @@ export function HomeHero() {
           </div>
         </div>
       </div>
+      <HeroConfetti />
     </section>
   );
 }

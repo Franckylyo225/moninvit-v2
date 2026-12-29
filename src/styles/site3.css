@@ -429,7 +429,22 @@
 .site3 .s3h-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 /* Hero : une horloge (le segment en cours) fait avancer photo, thème, cartes et mot. */
-.site3 .s3hh{padding:40px 0 96px}
+.site3 .s3hh{position:relative;isolation:isolate;overflow:hidden;padding:40px 0 96px}
+.site3 .s3hh>.wrap{position:relative;z-index:1}
+/* Fond : une teinte par événement, puis un grain de papier. */
+.site3 .s3hh-decor{position:absolute;inset:0;pointer-events:none;background:#F6F3EF;-webkit-mask-image:linear-gradient(transparent,#000 90px,#000 calc(100% - 130px),transparent);mask-image:linear-gradient(transparent,#000 90px,#000 calc(100% - 130px),transparent)}
+.site3 .s3hh-tint{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;background:radial-gradient(ellipse 65% 90% at 80% 40%,var(--tint) 0%,rgba(246,243,239,0) 70%)}
+.site3 .s3hh-tint.on{opacity:1}
+.site3 .s3hh-grain{position:absolute;inset:0;opacity:.22;mix-blend-mode:multiply;background-size:180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E")}
+/* Confettis : dehors la souris (--mx, --my), dedans la dérive. */
+.site3 .s3hh-confetti{position:absolute;inset:0;z-index:2;pointer-events:none}
+.site3 .s3hh-conf{position:absolute;transform:translate(calc(var(--mx,0)*var(--d)*36px),calc(var(--my,0)*var(--d)*36px));transition:transform .5s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.site3 .s3hh-conf i{display:block;opacity:.85;transform:rotate(var(--r));animation:s3conf 6s ease-in-out infinite alternate;animation-play-state:var(--s3hh-play,running);will-change:transform}
+.site3 .s3hh-conf .rect{width:8px;height:14px;border-radius:2px}
+.site3 .s3hh-conf .rond{width:9px;height:9px;border-radius:50%}
+.site3 .s3hh-conf .ruban{width:4px;height:18px;border-radius:4px}
+@media (max-width:1240px){.site3 .s3hh-conf.wide{display:none}}
+@keyframes s3conf{0%{transform:translate(0,0) rotate(var(--r))}50%{transform:translate(6px,-10px) rotate(calc(var(--r) + 90deg))}100%{transform:translate(-5px,6px) rotate(calc(var(--r) + 180deg))}}
 .site3 .s3hh-grid{grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
 .site3 .s3hh-checks{margin-top:26px;gap:10px 18px;flex-wrap:wrap;font-size:14px;font-weight:600;color:#4A423E}
 .site3 .s3hh-people{margin-top:28px}
@@ -476,6 +491,7 @@
 @media (max-width:980px) and (min-width:761px){.site3 .s3hh-grid{grid-template-columns:1fr}.site3 .s3hh-stage{width:100%;max-width:620px;margin:0 auto}}
 @media (max-width:760px){
   .site3 .s3hh{padding:20px 0 72px}
+  .site3 .s3hh-tint{background:radial-gradient(ellipse 120% 60% at 50% 75%,var(--tint) 0%,rgba(246,243,239,0) 70%)}
   .site3 .s3hh-grid{grid-template-columns:minmax(0,1fr);gap:28px}
   .site3 .s3hh-stage{height:590px}
   .site3 .s3hh-photo{left:0;height:430px;bottom:auto}
@@ -494,6 +510,8 @@
   .site3 :is(.s3hh-photo img,.s3hh-photo img.on,.s3hh-shot,.s3hh-set,.s3hh-set.on){transform:none;transition:none}
   .site3 .s3hh-chip b{animation:none}
   .site3 .s3hh-seg.on i{animation:none;transform:none}
+  .site3 .s3hh-conf{transform:none;transition:none}
+  .site3 .s3hh-conf i{animation:none}
 }
 
 /* Bande d'assurances, à cheval sur les deux fonds. */
