@@ -19,7 +19,7 @@ import { useEditorEvent } from "@/lib/event-editor-context";
 import { createSeatingTable, assignGuestToTable, updateSeatingOpenAt } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
 import { organisationCopy } from "@/lib/organisation-copy";
-import { guestGroupOf } from "@/components/guests/GuestSheet";
+import { guestGroupOf } from "@/lib/guest-groups";
 import { TableSheet } from "@/components/seating/TableSheet";
 import { AutoDistributeSheet } from "@/components/seating/AutoDistributeSheet";
 import { BackLink } from "@/components/app/back-link";
@@ -85,7 +85,8 @@ function PlanDeTable() {
     const all = [...unplaced, ...tables.flatMap((t) => t.guests)];
     const set = new Set<string>();
     for (const g of all) {
-      if (g.groupName) set.add(g.groupName);
+      const group = guestGroupOf(g);
+      if (group) set.add(group);
     }
     return Array.from(set).sort();
   }, [unplaced, tables]);

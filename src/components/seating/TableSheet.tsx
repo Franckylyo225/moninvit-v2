@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { guestGroupOf } from "@/components/guests/GuestSheet";
+import { guestGroupOf } from "@/lib/guest-groups";
 import { X, Trash2, Lock, ArrowRightLeft } from "lucide-react";
 import { updateSeatingTable, deleteSeatingTable, assignGuestToTable } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";

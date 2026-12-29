@@ -9,7 +9,7 @@ import type { Guest, RsvpRow, EditorCeremony } from "@/lib/event.functions";
 import type { OpenEvent } from "@/lib/event-editor-context";
 import { buildGuestInviteUrl, createWhatsAppInviteUrl } from "@/lib/whatsapp-invite";
 import { effectiveInviteTemplate, renderInviteMessage } from "@/lib/invite-message";
-import { guestGroupLabel } from "@/components/guests/GuestSheet";
+import { guestGroupLabel } from "@/lib/guest-groups";
 import { cn } from "@/lib/utils";
 
 interface Props {

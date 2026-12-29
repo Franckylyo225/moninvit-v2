@@ -15,6 +15,7 @@ import {
 } from "@/lib/event.functions";
 import type { SeatingTableWithGuests, Guest } from "@/lib/event.functions";
 import { TableSheet } from "@/components/seating/TableSheet";
+import { guestGroupOf } from "@/lib/guest-groups";
 import { AutoDistributeSheet } from "@/components/seating/AutoDistributeSheet";
 
 interface Props {
@@ -52,7 +53,8 @@ export function SeatingPanel({ eventId }: Props) {
     const all = [...unplaced, ...tables.flatMap((t) => t.guests)];
     const set = new Set<string>();
     for (const g of all) {
-      if (g.groupName) set.add(g.groupName);
+      const group = guestGroupOf(g);
+      if (group) set.add(group);
     }
     return Array.from(set).sort();
   }, [unplaced, tables]);

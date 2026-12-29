@@ -1,5 +1,7 @@
 import { tallyReplies, type ReplyTally } from "@/lib/replies";
 import { eventName, pageFamily } from "@/lib/event-family";
+import { guestGroupOf } from "@/lib/guest-groups";
+import { planSeating } from "@/lib/seating-plan";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/lib/auth-middleware";
@@ -1091,102 +1093,69 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { db, schema } = await import("@/db/index.server");
-    const { eq } = await import("drizzle-orm");
+    const { and, eq, inArray } = await import("drizzle-orm");
     await assertOwnsEvent(data.eventId, context.userId, { premium: true });
 
-    const tables = await db
-      .select()
-      .from(schema.seatingTables)
-      .where(eq(schema.seatingTables.eventId, data.eventId))
-      .orderBy(schema.seatingTables.sortOrder);
+    const [tables, guests, rsvps] = await Promise.all([
+      db
+        .select()
+        .from(schema.seatingTables)
+        .where(eq(schema.seatingTables.eventId, data.eventId))
+        .orderBy(schema.seatingTables.sortOrder),
+      db.select().from(schema.guests).where(eq(schema.guests.eventId, data.eventId)),
+      db.select().from(schema.rsvps).where(eq(schema.rsvps.eventId, data.eventId)),
+    ]);
 
-    const allGuests = await db
-      .select()
-      .from(schema.guests)
-      .where(eq(schema.guests.eventId, data.eventId));
+    const { byGuest } = tallyReplies(guests, rsvps);
+    const plan = planSeating(
+      tables.map((t) => ({ id: t.id, capacity: t.capacity, locked: t.isLocked })),
+      guests.map((g) => ({
+        id: g.id,
+        name: g.name,
+        group: guestGroupOf(g) ?? null,
+        size: Math.max(1, byGuest.get(g.id)?.heads ?? 1),
+        tableId: g.tableId,
+      })),
+      {
+        byGroup: data.groupByGuestGroup,
+        respectLocked: data.respectLocked,
+        createIfNeeded: data.createIfNeeded,
+        priority: data.groupPriority,
+      },
+    );
+    if (plan.assignments.length === 0) return { placed: 0, created: 0 };
 
-    const unplaced = allGuests.filter((g) => !g.tableId);
-    if (unplaced.length === 0) return { placed: 0 };
-
-    const rsvps = await db
-      .select()
-      .from(schema.rsvps)
-      .where(eq(schema.rsvps.eventId, data.eventId));
-
-    const rsvpByName = new Map<string, (typeof rsvps)[0]>();
-    for (const r of rsvps) {
-      rsvpByName.set(r.guestName.toLowerCase(), r);
-    }
-
-    // Sort unplaced by group priority
-    const priorityMap = new Map(data.groupPriority.map((g, i) => [g.toLowerCase(), i]));
-    const sorted = [...unplaced].sort((a, b) => {
-      const pa = priorityMap.get((a.groupName || "").toLowerCase()) ?? 999;
-      const pb = priorityMap.get((b.groupName || "").toLowerCase()) ?? 999;
-      if (pa !== pb) return pa - pb;
-      return (a.name || "").localeCompare(b.name || "");
+    await db.transaction(async (tx) => {
+      const ids = new Map<string, string>();
+      let number = Math.max(0, ...tables.map((t) => t.number));
+      for (const t of plan.newTables) {
+        number += 1;
+        const [row] = await tx
+          .insert(schema.seatingTables)
+          .values({
+            eventId: data.eventId,
+            name: `Table ${number}`,
+            number,
+            capacity: t.capacity,
+            sortOrder: number,
+          })
+          .returning({ id: schema.seatingTables.id });
+        ids.set(t.id, row.id);
+      }
+      const byTable = new Map<string, string[]>();
+      for (const a of plan.assignments) {
+        const tableId = ids.get(a.tableId) ?? a.tableId;
+        byTable.set(tableId, [...(byTable.get(tableId) ?? []), a.guestId]);
+      }
+      for (const [tableId, guestIds] of byTable) {
+        await tx
+          .update(schema.guests)
+          .set({ tableId })
+          .where(and(eq(schema.guests.eventId, data.eventId), inArray(schema.guests.id, guestIds)));
+      }
     });
 
-    // Build table occupancy
-    const occupancy = new Map<string, number>();
-    for (const t of tables) {
-      const seated = allGuests.filter((g) => g.tableId === t.id);
-      let count = 0;
-      for (const g of seated) {
-        const r = rsvpByName.get(g.name.toLowerCase());
-        count += 1 + (r?.companions ?? 0);
-      }
-      occupancy.set(t.id, count);
-    }
-
-    const assignments: { guestId: string; tableId: string }[] = [];
-
-    for (const guest of sorted) {
-      const r = rsvpByName.get(guest.name.toLowerCase());
-      const personCount = 1 + (r?.companions ?? 0);
-
-      let bestTable: (typeof tables)[0] | null = null;
-      let bestSpace = Infinity;
-
-      for (const t of tables) {
-        if (data.respectLocked && t.isLocked) continue;
-        const occ = occupancy.get(t.id) ?? 0;
-        const remaining = t.capacity - occ;
-        if (remaining >= personCount && remaining < bestSpace) {
-          // If grouping, prefer tables that already have same group
-          if (data.groupByGuestGroup && guest.groupName) {
-            const tableGuests = allGuests.filter((g) => g.tableId === t.id);
-            const sameGroup = tableGuests.some(
-              (g) => (g.groupName || "").toLowerCase() === (guest.groupName || "").toLowerCase(),
-            );
-            if (sameGroup) {
-              bestTable = t;
-              bestSpace = remaining;
-              break;
-            }
-          }
-          if (!bestTable || remaining < bestSpace) {
-            bestTable = t;
-            bestSpace = remaining;
-          }
-        }
-      }
-
-      if (bestTable) {
-        assignments.push({ guestId: guest.id, tableId: bestTable.id });
-        occupancy.set(bestTable.id, (occupancy.get(bestTable.id) ?? 0) + personCount);
-      }
-    }
-
-    // Batch update
-    for (const a of assignments) {
-      await db
-        .update(schema.guests)
-        .set({ tableId: a.tableId })
-        .where(eq(schema.guests.id, a.guestId));
-    }
-
-    return { placed: assignments.length };
+    return { placed: plan.assignments.length, created: plan.newTables.length };
   });
 
 export const findGuestTable = createServerFn({ method: "GET" })

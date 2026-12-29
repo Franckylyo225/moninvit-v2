@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { guestsQuery } from "@/lib/event-queries";
 import { guestsCsv, downloadText } from "@/lib/guests-csv";
-import { guestGroupLabel } from "@/components/guests/GuestSheet";
+import { guestGroupLabel } from "@/lib/guest-groups";
 import { Download, Lock } from "lucide-react";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { statsQuery } from "@/lib/event-queries";
