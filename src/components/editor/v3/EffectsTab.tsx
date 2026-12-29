@@ -95,8 +95,8 @@ export function EffectsTab({ api }: { api: EditorApi }) {
       {!isPremium && (
         <Note>
           {hasOpeningPage(api.family) && gallery.designed.some((m) => m.premium)
-            ? "Les ouvertures à pastille dorée, les particules et la musique sont incluses en Premium. Essayez-les dans l'aperçu."
-            : "Les particules et la musique sont incluses en Premium. Essayez-les dans l'aperçu."}
+            ? "Les ouvertures à pastille dorée et les particules sont incluses en Premium. Essayez-les dans l'aperçu."
+            : "Les particules sont incluses en Premium. Essayez-les dans l'aperçu."}
         </Note>
       )}
 

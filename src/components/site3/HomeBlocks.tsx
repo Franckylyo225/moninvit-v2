@@ -113,13 +113,10 @@ const EVERY: { icon: SiteIconName; label: string }[] = [
   { icon: "pin", label: "Itinéraire en un geste" },
   { icon: "edit", label: "Modifiable à tout moment" },
   { icon: "heart", label: "Invités illimités" },
+  { icon: "mail", label: "Ouverture animée" },
+  { icon: "music", label: "Musique au choix" },
 ];
 const PREMIUM: { icon: SiteIconName; title: string; text: string; dark?: boolean }[] = [
-  {
-    icon: "music",
-    title: "Ouverture et musique",
-    text: "Une enveloppe à ouvrir, votre chanson, et la page se dévoile.",
-  },
   {
     icon: "book",
     title: "Livre d'or",

@@ -13,10 +13,11 @@ const STANDARD = [
   "Invités illimités",
   "Programme en plusieurs cérémonies",
   "Itinéraire et partage WhatsApp",
+  "Ouverture animée et musique",
 ];
 const PREMIUM = [
   "Tout le Standard",
-  "Thèmes et ouvertures Premium, musique",
+  "Thèmes et ouvertures Premium",
   "Livre d'or et liste de cadeaux",
   "Plan de table et accueil QR le jour J",
   "Budget et planning de l'organisation",

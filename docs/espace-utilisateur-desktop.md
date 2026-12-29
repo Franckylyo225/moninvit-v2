@@ -98,7 +98,8 @@ Tous ces réglages sont conservés, avec les mêmes textes et les mêmes règles
 | Style, Modèle | modèles inclus et Premium, retour au modèle précédent | P pour les modèles à pastille dorée, essai libre |
 | Style, Couleurs et polices | accent | toutes |
 | Style, Couleurs et polices | couleurs avancées, polices | P, essai libre |
-| Style, Effets | ouverture, particules, musique | P, essai libre |
+| Style, Effets | ouvertures Premium, particules | P, essai libre |
+| Style, Effets | musique | toutes |
 | Sections | compte à rebours, infos pratiques | toutes |
 | Sections | histoire, livre d'or, galerie, dress code, liste de cadeaux, thème ou verset | P, essai libre |
 | Sections, entreprise | intervenants, avantages, partenaires | P |

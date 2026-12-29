@@ -147,7 +147,6 @@ export const PREMIUM_FLAGS = [
   { key: "themeBlockEnabled", label: "Bloc thème" },
   { key: "hasOpeningEffect", label: "Effet d'ouverture" },
   { key: "hasEnvelopeAnimation", label: "Enveloppe animée" },
-  { key: "musicEnabled", label: "Musique" },
 ] as const;
 
 /** Les mêmes sections, nommées comme sur une page d'hommage. */

@@ -590,17 +590,17 @@
 /* Tout est inclus. */
 .site3 .s3h-every{margin-top:40px;padding:24px 28px}
 .site3 .s3h-every h3{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6B625E}
-.site3 .s3h-every ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.site3 .s3h-every ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 16px}
 .site3 .s3h-every li{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:700;line-height:1.3}
 .site3 .s3h-every li>span{width:38px;height:38px;border-radius:13px;background:#F6F3EF;display:flex;align-items:center;justify-content:center;flex:none}
 .site3 .s3h-prem{margin-top:20px;gap:20px}
 .site3 .s3h-feat{padding:26px}
 .site3 .s3h-feat h3{margin-top:18px;font-size:22px;line-height:1.2;font-weight:700}
 .site3 .s3h-feat p{margin:8px 0 0;color:#6B625E}
-.site3 .s3h-feat.dark{border-color:#16110F}
+.site3 .s3h-feat.dark{border-color:#16110F;grid-column:span 2}
 .site3 .s3h-feat.dark .s3h-ic{background:#2A2421;color:#FF5C82}
 .site3 .s3h-feat.dark p{color:#CFC7C2}
-@media (max-width:1180px){.site3 .s3h-every ul{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1180px){.site3 .s3h-every ul{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){
   .site3 .s3h-every{margin-top:28px;padding:20px 18px}
   .site3 .s3h-every ul{grid-template-columns:1fr 1fr;gap:14px 10px}
@@ -611,6 +611,10 @@
   .site3 .s3h-feat .pill{height:24px;font-size:11.5px;padding:0 9px}
   .site3 .s3h-feat h3{margin-top:12px;font-size:16px}
   .site3 .s3h-feat p{font-size:13px;line-height:1.45}
+}
+@media (max-width:350px){
+  .site3 .s3h-every li{font-size:12.5px;gap:8px}
+  .site3 .s3h-every li>span{width:32px;height:32px}
 }
 
 /* Tarifs. */
