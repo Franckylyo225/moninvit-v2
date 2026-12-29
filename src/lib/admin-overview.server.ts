@@ -90,7 +90,9 @@ export async function readOverview(days: number) {
       (select count(*) from payments where status = 'success' and created_at >= now() - interval '7 days') as success7,
       (select count(*) from events where not is_published and updated_at < now() - interval '14 days'
          and event_date between current_date and current_date + 60) as dormant,
-      (select count(*) from support_tickets where status <> 'resolved' and status <> 'closed') as tickets
+      (select count(*) from support_tickets where status <> 'resolved' and status <> 'closed') as tickets,
+      (select count(*) from profiles where deletion_requested_at is not null) as deletions,
+      (select count(*) from profiles where deletion_requested_at < now() - interval '30 days') as deletions_late
   `);
 
   const [today] = await rows<Row>(sql`
@@ -154,6 +156,8 @@ export async function readOverview(days: number) {
       success7: num(watch.success7),
       dormant: num(watch.dormant),
       tickets: num(watch.tickets),
+      deletions: num(watch.deletions),
+      deletionsLate: num(watch.deletions_late),
     },
     today: {
       rsvps: num(today.rsvps),

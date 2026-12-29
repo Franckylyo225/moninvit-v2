@@ -601,6 +601,7 @@ const AUDIT_LABELS: Record<string, string> = {
   setCreationMode: "Création sans compte réglée",
   recordAdminLogin: "Connexion au back-office",
   adminDeleteUser: "Suppression d'un compte",
+  adminCancelDeletion: "Demande de suppression annulée",
   adminSetUserDisabled: "Blocage ou réactivation d'un compte",
   adminResetUserMfa: "Réinitialisation d'une double authentification",
   sendPasswordResetEmail: "Envoi d'un lien de réinitialisation",

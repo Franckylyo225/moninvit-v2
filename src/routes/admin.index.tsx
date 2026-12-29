@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Clock, Coins, Gem, LifeBuoy, Percent, Send, ShoppingBag } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock, Coins, Gem, LifeBuoy, Percent, Send, ShoppingBag, UserX } from "lucide-react";
 import { getAdminOverview } from "@/lib/admin-v3.functions";
 import {
   Avatar,
@@ -102,6 +102,15 @@ function Body({ o }: { o: Awaited<ReturnType<typeof getAdminOverview>> }) {
   const fMax = Math.max(1, ...steps.map((s) => s.v));
 
   const watch: { icon: React.ReactNode; title: string; text: string; to: string }[] = [];
+  if (o.watch.deletions > 0)
+    watch.push({
+      icon: <UserX size={15} />,
+      title: `${fmtN(o.watch.deletions)} demande${o.watch.deletions > 1 ? "s" : ""} de suppression de compte`,
+      text: o.watch.deletionsLate
+        ? `Dont ${fmtN(o.watch.deletionsLate)} au-delà des 30 jours annoncés.`
+        : "À traiter sous 30 jours.",
+      to: "/admin/users",
+    });
   if (o.watch.pending7 > 0)
     watch.push({
       icon: <AlertTriangle size={15} />,

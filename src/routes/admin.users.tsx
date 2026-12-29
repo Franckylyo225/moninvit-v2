@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Ban, Download, ExternalLink, Mail, Search, Shield, Trash } from "lucide-react";
 import { toast } from "sonner";
 import {
+  adminCancelDeletion,
   adminDeleteUser,
   adminResetUserMfa,
   adminSetUserDisabled,
@@ -13,6 +14,13 @@ import {
   sendPasswordResetEmail,
   setUserRole,
 } from "@/lib/admin.functions";
+import {
+  DeleteAccountDialog,
+  DeletionRequests,
+  deletionDue,
+  deletionLate,
+  type DeletionAccount,
+} from "@/components/admin3/DeletionRequests";
 import { familyLabel } from "@/components/admin3/families";
 import {
   Avatar,
@@ -56,6 +64,17 @@ function relative(d: string | null) {
   return fmtDate(d, { day: "numeric", month: "short" });
 }
 
+const asDeletion = (u: Row): DeletionAccount => ({
+  id: u.id,
+  name: nameOf(u),
+  email: u.email,
+  requestedAt: u.deletion_requested_at,
+  lastSignInAt: u.last_sign_in_at,
+  events: u.weddings_total,
+  published: u.weddings_published,
+  paid: u.paid_count,
+});
+
 const isTeam = (u: Row) => u.roles.some((r) => r === "admin" || r === "owner" || r === "moderator");
 const active30 = (u: Row) =>
   !!u.last_sign_in_at && Date.now() - new Date(u.last_sign_in_at).getTime() < 30 * DAY;
@@ -84,7 +103,16 @@ function AdminUsers() {
   const [page, setPage] = useState(0);
   const [selId, setSelId] = useState<string | null>(null);
 
+  const [toDelete, setToDelete] = useState<DeletionAccount | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const cancelDeletion = useServerFn(adminCancelDeletion);
+
   const users = data ?? [];
+  // La demande la plus ancienne d'abord.
+  const requests = users
+    .filter((u) => u.deletion_requested_at)
+    .map(asDeletion)
+    .sort((a, b) => (a.requestedAt ?? "").localeCompare(b.requestedAt ?? ""));
   const authKnown = users.some((u) => u.auth_status_available);
 
   const counts = useMemo(
@@ -190,17 +218,33 @@ function AdminUsers() {
     }
   }
 
-  async function handleDelete(u: Row) {
-    if (!confirm(`Supprimer définitivement le compte ${u.email ?? ""} et ses données ?`)) return;
-    if (!confirm("Cette action est irréversible. Confirmer la suppression ?")) return;
+  async function handleDelete(a: DeletionAccount) {
+    setDeleting(a.id);
     try {
-      await deleteUser({ data: { userId: u.id } });
-      toast.success("Compte supprimé.");
+      await deleteUser({ data: { userId: a.id } });
+      toast.success("Compte et données supprimés.");
+      setToDelete(null);
       setSelId(null);
-      await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Suppression impossible");
+    } finally {
+      setDeleting(null);
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      void qc.invalidateQueries({ queryKey: ["admin-overview"] });
     }
+  }
+
+  async function handleCancelDeletion(a: DeletionAccount) {
+    if (!confirm(`Garder le compte ${a.email ?? a.name} et retirer sa demande de suppression ?`))
+      return;
+    try {
+      await cancelDeletion({ data: { userId: a.id } });
+      toast.success("Demande annulée. Le compte est conservé.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Action impossible");
+    }
+    void qc.invalidateQueries({ queryKey: ["admin"] });
+    void qc.invalidateQueries({ queryKey: ["admin-overview"] });
   }
 
   const exportCsv = () =>
@@ -216,6 +260,7 @@ function AdminUsers() {
         "Rôles",
         "E-mail confirmé",
         "Bloqué",
+        "Suppression demandée",
       ],
       ...filtered.map((u) => [
         nameOf(u),
@@ -228,6 +273,9 @@ function AdminUsers() {
         u.roles.join(" "),
         u.email_confirmed_at ? "oui" : "non",
         u.is_disabled ? "oui" : "non",
+        u.deletion_requested_at
+          ? new Date(u.deletion_requested_at).toLocaleDateString("fr-FR")
+          : "",
       ]),
     ]);
 
@@ -305,6 +353,22 @@ function AdminUsers() {
           foot={authKnown ? "comptes créés avec Google" : "indisponible"}
         />
       </div>
+
+      <DeletionRequests
+        accounts={requests}
+        busyId={deleting}
+        onDelete={setToDelete}
+        onCancel={(a) => void handleCancelDeletion(a)}
+      />
+      {toDelete ? (
+        <DeleteAccountDialog
+          key={toDelete.id}
+          account={toDelete}
+          busy={deleting !== null}
+          onConfirm={() => void handleDelete(toDelete)}
+          onClose={() => setToDelete(null)}
+        />
+      ) : null}
 
       <div
         className="g"
@@ -442,6 +506,26 @@ function AdminUsers() {
                 ))}
                 {sel.provider === "google" ? <Pill tone="gy">Google</Pill> : null}
               </div>
+              {sel.deletion_requested_at ? (
+                <div
+                  style={{
+                    background: "#FBEDED",
+                    borderRadius: 14,
+                    padding: "10px 12px",
+                    marginBottom: 14,
+                    fontSize: 13,
+                  }}
+                >
+                  <b style={{ color: "#A32F2F" }}>Suppression demandée</b>
+                  <div>
+                    Le {fmtDate(sel.deletion_requested_at)}.{" "}
+                    {deletionLate(sel.deletion_requested_at)
+                      ? "Délai dépassé depuis le"
+                      : "À effacer avant le"}{" "}
+                    {fmtDate(deletionDue(sel.deletion_requested_at))}.
+                  </div>
+                </div>
+              ) : null}
               <div className="g c3" style={{ gap: 8, marginBottom: 16 }}>
                 <MiniStat label="Dépensé" value={sel.spent_fcfa ? fmtF(sel.spent_fcfa) : "0 F"} />
                 <MiniStat label="Pages" value={`${fmtN(sel.weddings_total)}`} />
@@ -533,7 +617,7 @@ function AdminUsers() {
                     type="button"
                     className="bt"
                     style={{ flex: 1, color: "#C23B3B" }}
-                    onClick={() => void handleDelete(sel)}
+                    onClick={() => setToDelete(asDeletion(sel))}
                   >
                     <Trash size={15} aria-hidden="true" /> Supprimer
                   </button>
@@ -588,6 +672,12 @@ function AdminUsers() {
 }
 
 function StatusPill({ u }: { u: Row }) {
+  if (u.deletion_requested_at)
+    return (
+      <Pill tone={deletionLate(u.deletion_requested_at) ? "rd" : "am"} dot>
+        {deletionLate(u.deletion_requested_at) ? "Suppression en retard" : "Suppression demandée"}
+      </Pill>
+    );
   if (u.is_disabled)
     return (
       <Pill tone="rd" dot>

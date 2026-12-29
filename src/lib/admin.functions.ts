@@ -293,10 +293,19 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
     if (data.userId === context.userId.toLowerCase()) {
       throw new Error("Vous ne pouvez pas supprimer votre propre compte.");
     }
-    const { runAdminAuthAction } = await import("@/lib/admin-auth-actions.server");
-    await runAdminAuthAction({ action: "delete_user", userId: data.userId });
+    const { deleteAccount } = await import("@/lib/account-deletion.server");
+    return deleteAccount(data.userId);
+  });
+
+export const adminCancelDeletion = createServerFn({ method: "POST" })
+  .middleware([requireAdminMiddleware])
+  .validator((data) => z.object({ userId: z.string().uuid() }).parse(data))
+  .handler(async ({ data }) => {
+    const { cancelDeletionRequest } = await import("@/lib/account-deletion.server");
+    await cancelDeletionRequest(data.userId);
     return { ok: true };
   });
+
 /* ------------------------------------------------------- campagnes email --- */
 
 interface CampaignInput {

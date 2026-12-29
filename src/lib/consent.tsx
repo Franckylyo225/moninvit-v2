@@ -75,7 +75,7 @@ function applyConsent(categories: ConsentCategories) {
     ad_personalization: categories.marketing ? "granted" : "denied",
   });
   setAnalyticsConsent(categories.analytics);
-  updateFacebookConsent(categories.analytics || categories.marketing);
+  updateFacebookConsent(categories.marketing);
 }
 
 type ConsentContextValue = {

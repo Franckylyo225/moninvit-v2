@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Accent, LegalBody, Meta, Section, SitePage } from "@/components/site3/SitePage";
+import { openConsentPreferences } from "@/lib/consent";
 import { LEGAL_ENTITY } from "@/lib/legal-entity";
 
 export const Route = createFileRoute("/politique-de-confidentialite")({
@@ -34,7 +35,7 @@ function PrivacyPage() {
       intro="Vos données et celles de vos invités sont précieuses. Voici comment nous les protégeons, en toute transparence."
     >
       <LegalBody>
-        <Meta>Dernière mise à jour&nbsp;: 11 juillet 2026</Meta>
+        <Meta>Dernière mise à jour&nbsp;: 29 décembre 2026</Meta>
 
         <Section title="1. Qui sommes-nous ?">
           <p>
@@ -47,50 +48,101 @@ function PrivacyPage() {
         <Section title="2. Données que nous collectons">
           <ul>
             <li>
-              <strong>Compte :</strong> adresse e-mail, nom, mot de passe (chiffré).
+              <strong>Compte :</strong> adresse e-mail, nom et mot de passe chiffré. Si vous vous
+              connectez avec Google, Google nous transmet votre nom et votre adresse e-mail.
             </li>
             <li>
-              <strong>Invitation :</strong> prénoms des mariés, date, lieu, photos, programme, thème
-              choisi.
+              <strong>Événement :</strong> noms, dates, lieux, textes, photos et programme que vous
+              ajoutez.
             </li>
             <li>
-              <strong>Invités :</strong> noms et numéros de téléphone que vous ajoutez à votre
-              liste.
+              <strong>Invités :</strong> noms, numéros de téléphone et adresses e-mail ajoutés par
+              l'organisateur, ou indiqués par l'invité dans sa réponse. La réponse peut aussi
+              contenir un message et des précisions alimentaires.
             </li>
             <li>
-              <strong>Paiement :</strong> traité par notre prestataire ; nous ne stockons jamais vos
-              coordonnées bancaires.
+              <strong>Livre d'or :</strong> nom et message laissés par les invités.
             </li>
             <li>
-              <strong>Usage :</strong> pages visitées, appareil, pour améliorer le service.
+              <strong>Assistance :</strong> les messages que vous nous envoyez.
+            </li>
+            <li>
+              <strong>Paiement :</strong> montant, date et référence. Le paiement est traité par
+              notre prestataire ; nous ne conservons jamais vos coordonnées bancaires.
+            </li>
+            <li>
+              <strong>Données techniques :</strong> adresse IP, utilisée pour protéger le site
+              contre les abus.
+            </li>
+            <li>
+              <strong>Statistiques :</strong> nombre de visites des invitations et étapes franchies
+              lors d'une création, sans identité. Les étapes ne sont pas comptées si vous refusez la
+              mesure d'audience.
             </li>
           </ul>
         </Section>
 
         <Section title="3. Comment nous utilisons vos données">
           <ul>
-            <li>Vous permettre de créer et publier votre invitation.</li>
-            <li>Envoyer les liens WhatsApp / SMS à vos invités à votre demande.</li>
-            <li>Enregistrer les RSVP et vous en tenir informés.</li>
-            <li>Améliorer nos modèles et notre service.</li>
-            <li>Vous contacter en cas de problème technique ou de facturation.</li>
+            <li>Créer, enregistrer et publier votre invitation.</li>
+            <li>Préparer les messages WhatsApp ou SMS que vous envoyez vous-même à vos invités.</li>
+            <li>Enregistrer les réponses et en informer l'organisateur.</li>
+            <li>Envoyer les e-mails liés à votre compte et à votre événement.</li>
+            <li>Répondre à vos demandes et traiter vos paiements.</li>
+            <li>Protéger et améliorer le service.</li>
+            <li>
+              Avec votre accord, mesurer l'audience du site et l'efficacité de nos publicités.
+            </li>
           </ul>
         </Section>
 
         <Section title="4. Partage des données">
-          <p>Nous ne vendons jamais vos données. Nous les partageons uniquement avec&nbsp;:</p>
+          <p>
+            Nous ne vendons jamais vos données. Une invitation publiée est visible par toute
+            personne qui en possède le lien.
+          </p>
+          <p>Nous faisons appel à ces prestataires, chacun pour son rôle&nbsp;:</p>
           <ul>
-            <li>Notre hébergeur, pour stocker et servir la plateforme.</li>
-            <li>Notre prestataire de paiement, pour traiter votre publication.</li>
-            <li>Les autorités, uniquement si la loi ivoirienne l'exige.</li>
+            <li>
+              <strong>Vercel et Supabase :</strong> hébergement du site et des données, en Irlande.
+            </li>
+            <li>
+              <strong>Resend :</strong> envoi des e-mails.
+            </li>
+            <li>
+              <strong>Google :</strong> connexion avec Google, polices d'écriture et cartes. Pour
+              afficher ces polices et ces cartes, votre navigateur communique votre adresse IP à
+              Google. Avec votre accord, Google mesure aussi l'audience.
+            </li>
+            <li>
+              <strong>Meta (Facebook) :</strong> mesure de nos publicités, uniquement avec votre
+              accord.
+            </li>
+            <li>
+              <strong>Notre prestataire de paiement :</strong> traitement de votre achat.
+            </li>
           </ul>
+          <p>
+            Certains de ces prestataires traitent des données hors de Côte d'Ivoire. Nous pouvons
+            aussi communiquer des données aux autorités lorsque la loi l'exige.
+          </p>
         </Section>
 
         <Section title="5. Conservation">
-          <p>
-            Vos données sont conservées tant que votre compte est actif. Après suppression, elles
-            sont effacées sous 30 jours, sauf obligation légale de conservation (facturation).
-          </p>
+          <ul>
+            <li>
+              <strong>Compte et événements :</strong> tant que votre compte existe. Si vous demandez
+              sa suppression, vos données sont effacées sous 30 jours.
+            </li>
+            <li>
+              <strong>Invitation commencée sans compte :</strong> 30 jours sur votre appareil. Si
+              vous demandez à l'enregistrer, une copie est gardée 7 jours sur nos serveurs, le temps
+              de votre inscription.
+            </li>
+            <li>
+              <strong>Factures et paiements :</strong> pendant la durée imposée par la loi.
+            </li>
+          </ul>
         </Section>
 
         <Section title="6. Vos droits">
@@ -102,13 +154,15 @@ function PrivacyPage() {
             <li>Retirer votre consentement.</li>
           </ul>
           <p>
-            Les mariés peuvent également supprimer à tout moment, depuis leur tableau de bord, les
-            données de leurs invités&nbsp;: une confirmation en particulier ou l'ensemble des
-            confirmations reçues. La suppression est immédiate et définitive.
+            Les organisateurs peuvent également supprimer à tout moment, depuis leur tableau de
+            bord, les données de leurs invités&nbsp;: une confirmation en particulier ou l'ensemble
+            des confirmations reçues. La suppression est immédiate et définitive.
           </p>
           <p>
             Pour exercer ces droits, écrivez-nous à{" "}
-            <a href="mailto:contact@moninvit.com">contact@moninvit.com</a>.
+            <a href="mailto:contact@moninvit.com">contact@moninvit.com</a>. Vous pouvez aussi saisir
+            l'Autorité de régulation des télécommunications/TIC de Côte d'Ivoire (ARTCI), chargée de
+            la protection des données personnelles.
           </p>
         </Section>
 
@@ -120,17 +174,40 @@ function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="8. Cookies">
+        <Section title="8. Cookies et mémoire du navigateur">
           <p>
-            Nous utilisons uniquement les cookies techniques nécessaires au fonctionnement du site
-            (session, préférences). Aucun cookie publicitaire.
+            <strong>Nécessaires, toujours actifs.</strong> Ils gardent votre connexion, vos choix et
+            votre invitation en cours.
+          </p>
+          <p>
+            <strong>Mesure d'audience, avec votre accord.</strong> Google Analytics nous aide à
+            comprendre l'usage du site. Ses cookies (_ga) durent deux ans au plus. Les prénoms
+            contenus dans l'adresse d'une invitation sont masqués.
+          </p>
+          <p>
+            <strong>Publicité, avec votre accord.</strong> Le pixel Facebook mesure l'efficacité de
+            nos publicités&nbsp;: pages vues, inscriptions, prises de contact et achats. Il est à
+            l'arrêt sur les pages d'invitation. Son cookie (_fbp) dure trois mois.
+          </p>
+          <p>
+            Si vous refusez, aucun de ces deux outils n'est chargé. Vous pouvez{" "}
+            <button
+              type="button"
+              onClick={openConsentPreferences}
+              style={{ font: "inherit", color: "inherit", textDecoration: "underline" }}
+            >
+              changer d'avis à tout moment
+            </button>
+            , ici ou avec le lien «&nbsp;Cookies&nbsp;» en bas de page.
           </p>
         </Section>
 
         <Section title="9. Enfants">
           <p>
-            Le Service n'est pas destiné aux mineurs de moins de 16 ans. Nous ne collectons pas
-            sciemment leurs données.
+            Les comptes sont réservés aux personnes de 16 ans et plus. Un baptême ou un anniversaire
+            peut présenter le prénom et la photo d'un enfant&nbsp;: l'organisateur doit avoir
+            l'accord de ses parents ou de son représentant légal. Ceux-ci peuvent nous demander le
+            retrait de ces informations à tout moment.
           </p>
         </Section>
 

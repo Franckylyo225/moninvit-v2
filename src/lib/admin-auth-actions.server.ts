@@ -1,5 +1,5 @@
 /**
- * Actions d'administration des comptes (blocage, suppression, e-mail de
+ * Actions d'administration des comptes (blocage, e-mail de
  * réinitialisation). Elles exigent la clé de service Supabase, lue côté
  * serveur uniquement. Un administrateur ne peut jamais choisir le mot de
  * passe d'un autre compte : il envoie un lien de réinitialisation.
@@ -7,7 +7,6 @@
 
 export type AdminAuthAction =
   | { action: "set_disabled"; userId: string; disabled: boolean }
-  | { action: "delete_user"; userId: string }
   | { action: "reset_email"; email: string }
   | { action: "reset_mfa"; userId: string };
 
@@ -19,9 +18,6 @@ export async function executeAdminAuthAction(input: AdminAuthAction): Promise<vo
       ({ error } = await supabaseAdmin.auth.admin.updateUserById(input.userId, {
         ban_duration: input.disabled ? "876000h" : "none",
       }));
-      break;
-    case "delete_user":
-      ({ error } = await supabaseAdmin.auth.admin.deleteUser(input.userId));
       break;
     case "reset_mfa": {
       const { data, error: listError } = await supabaseAdmin.auth.admin.mfa.listFactors({
