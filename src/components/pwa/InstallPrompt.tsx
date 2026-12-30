@@ -119,7 +119,7 @@ export function InstallPrompt() {
           ) : (
             <>
               <p className="mt-1 text-[12px] leading-snug text-muted-foreground">
-                Un accès rapide à votre espace mariés, comme une vraie application.
+                Un accès rapide à votre espace, comme une vraie application.
               </p>
               <button
                 onClick={install}

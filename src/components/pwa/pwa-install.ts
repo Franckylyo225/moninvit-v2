@@ -6,11 +6,7 @@ export type BeforeInstallPromptEvent = Event & {
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
 
-const PREVIEW_HOSTS = [
-  "lovableproject.com",
-  "lovableproject-dev.com",
-  "beta.lovable.dev",
-];
+const PREVIEW_HOSTS = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
 
 function isPreviewHost(hostname: string) {
   return (
@@ -20,20 +16,21 @@ function isPreviewHost(hostname: string) {
   );
 }
 
-async function removeDashboardWorker() {
+/** Portée actuelle, puis celles de la V1. */
+const SCOPES = ["/app", "/dashboard/", "/"];
+
+async function removeAppWorkers() {
   if (!("serviceWorker" in navigator)) return;
   const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.all(
     registrations
-      .filter((registration) => {
-        const path = new URL(registration.scope).pathname;
-        return path === "/dashboard/" || path === "/";
-      })
+      .filter((registration) => SCOPES.includes(new URL(registration.scope).pathname))
       .map((registration) => registration.unregister()),
   );
 }
 
-export async function registerDashboardServiceWorker() {
+/** Démarre le service worker de l'espace client (écran hors connexion). */
+export async function registerAppServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   const disabled = new URLSearchParams(window.location.search).get("sw") === "off";
   const refused =
@@ -43,12 +40,12 @@ export async function registerDashboardServiceWorker() {
     disabled;
 
   if (refused) {
-    await removeDashboardWorker();
+    await removeAppWorkers();
     return;
   }
 
   try {
-    await navigator.serviceWorker.register("/sw.js", { scope: "/dashboard/" });
+    await navigator.serviceWorker.register("/sw.js", { scope: "/app" });
   } catch (error) {
     console.warn("PWA registration unavailable", error);
   }
@@ -68,6 +65,17 @@ if (typeof window !== "undefined") {
 
 export function getDeferredPrompt() {
   return deferredPrompt;
+}
+
+/** Ouvre la fenêtre d'installation du navigateur. Elle ne sert qu'une fois. */
+export async function promptInstall(): Promise<"accepted" | "dismissed" | "unavailable"> {
+  const prompt = deferredPrompt;
+  if (!prompt) return "unavailable";
+  deferredPrompt = null;
+  await prompt.prompt();
+  const { outcome } = await prompt.userChoice;
+  listeners.forEach((l) => l());
+  return outcome;
 }
 
 export function subscribeInstallPrompt(cb: () => void) {

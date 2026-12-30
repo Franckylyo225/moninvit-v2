@@ -24,6 +24,13 @@ import { ConsentProvider } from "../lib/consent";
 import { ConsentManager } from "../components/consent/ConsentManager";
 import { useFacebookPixelPageView } from "../hooks/use-facebook-pixel";
 import { useGaPageView } from "../hooks/use-ga-page-view";
+import { registerAppServiceWorker } from "../components/pwa/pwa-install";
+
+/** Les pages qui proposent d'installer MonInvit : jamais celles des invités. */
+const INSTALLABLE = /^\/(app|login|dashboard)(\/|$)/;
+
+/** Les pages ouvertes par les invités gardent leur propre couleur de barre. */
+const GUEST_PAGE = /^\/(\$slug|e\/|livre-or\/|table\/)/;
 
 function NotFoundComponent() {
   useEffect(() => markUnknownPath(window.location.pathname), []);
@@ -70,7 +77,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -87,7 +94,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "invitation mariage digitale, faire-part mariage en ligne, RSVP mariage, invitation dot Afrique, invitation mariage Côte d'Ivoire, invitation mariage Sénégal, invitation mariage Bénin, invitation mariage Togo, invitation mariage Mali, invitation mariage Burkina Faso, invitation mariage Afrique de l'Ouest, faire-part digital, invitation WhatsApp",
       },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { name: "theme-color", content: "#993556" },
+      {
+        name: "theme-color",
+        content: GUEST_PAGE.test(matches.at(-1)?.fullPath ?? "") ? "#993556" : "#E82050",
+      },
       // Geo targeting — Afrique de l'Ouest
       { name: "geo.region", content: "CI" },
       { name: "geo.placename", content: "Abidjan, Côte d'Ivoire" },
@@ -131,6 +141,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16.png?v=3" },
       { rel: "shortcut icon", href: "/favicon.ico?v=3" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=3" },
+      ...(INSTALLABLE.test(matches.at(-1)?.fullPath ?? "")
+        ? [{ rel: "manifest", href: "/manifest.webmanifest" }]
+        : []),
     ],
     scripts: [
       { children: LIGHT_DEVICE_SCRIPT },
@@ -209,6 +222,12 @@ function RootComponent() {
       s.location.pathname.startsWith("/e/") &&
       "design" in (s.location.search as Record<string, unknown>),
   });
+  const inClientSpace = useRouterState({
+    select: (s) => /^\/app(\/|$)/.test(s.location.pathname),
+  });
+  useEffect(() => {
+    if (inClientSpace) void registerAppServiceWorker();
+  }, [inClientSpace]);
   useFacebookPixelPageView();
   useGaPageView();
 

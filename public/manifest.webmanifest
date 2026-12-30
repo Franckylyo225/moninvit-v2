@@ -1,10 +1,10 @@
 {
   "name": "MonInvit.com",
   "short_name": "MonInvit",
-  "description": "Espace mariés MonInvit.com : programme, invités et page d'invitation.",
+  "description": "Votre espace MonInvit.com : invités, programme et page d'invitation.",
   "id": "/dashboard/",
-  "start_url": "/dashboard/",
-  "scope": "/dashboard/",
+  "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "fr",

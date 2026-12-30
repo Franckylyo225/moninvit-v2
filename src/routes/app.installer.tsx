@@ -1,9 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Smartphone, Share, MoreVertical, PlusSquare, Download, Check } from "lucide-react";
 import { AccountPage } from "@/components/app/account-page";
 import { Notice, primaryButton } from "@/components/app/account-ui";
 import { Chip } from "@/components/editor/v3/ui";
+import {
+  getDeferredPrompt,
+  isStandalone,
+  promptInstall,
+  subscribeInstallPrompt,
+} from "@/components/pwa/pwa-install";
 
 export const Route = createFileRoute("/app/installer")({
   head: () => ({
@@ -62,7 +68,23 @@ function InstallerPage() {
       : "android",
   );
   const [installed, setInstalled] = useState(false);
+  // Le navigateur sait installer MonInvit lui-même : un bouton remplace les étapes.
+  const [canInstall, setCanInstall] = useState(false);
   const steps = STEPS[platform];
+  const oneTap = platform === "android" && canInstall && !installed;
+
+  useEffect(() => {
+    if (isStandalone()) setInstalled(true);
+    const sync = () => setCanInstall(getDeferredPrompt() !== null);
+    sync();
+    const unsubscribe = subscribeInstallPrompt(sync);
+    const onInstalled = () => setInstalled(true);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
 
   return (
     <AccountPage
@@ -74,7 +96,11 @@ function InstallerPage() {
           <Smartphone size={22} strokeWidth={1.8} />
         </span>
         <span className="text-[14px] leading-[1.45] text-v3-muted">
-          Choisissez votre téléphone, puis suivez les trois étapes.
+          {installed
+            ? "Ouvrez MonInvit depuis son icône, sur votre écran d'accueil."
+            : oneTap
+              ? "Votre téléphone peut installer MonInvit directement, sans passer par un magasin d'applications."
+              : "Choisissez votre téléphone, puis suivez les trois étapes."}
         </span>
       </div>
 
@@ -87,34 +113,36 @@ function InstallerPage() {
         </Chip>
       </div>
 
-      <ol className="mt-4 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
-        {steps.map((step, i) => (
-          <li
-            key={step.title}
-            className="flex items-start gap-3.5 rounded-[22px] border border-v3-border bg-white p-4 lg:flex-col lg:p-5"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white">
-              {i + 1}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="flex items-center gap-2">
-                <b className="text-[15.5px]">{step.title}</b>
-                <span className="text-v3-muted" aria-hidden="true">
-                  {step.icon}
+      {!oneTap && !installed && (
+        <ol className="mt-4 flex flex-col gap-2.5 lg:grid lg:grid-cols-3 lg:gap-4">
+          {steps.map((step, i) => (
+            <li
+              key={step.title}
+              className="flex items-start gap-3.5 rounded-[22px] border border-v3-border bg-white p-4 lg:flex-col lg:p-5"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-pilule bg-v3-ink text-[15px] font-bold text-white">
+                {i + 1}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex items-center gap-2">
+                  <b className="text-[15.5px]">{step.title}</b>
+                  <span className="text-v3-muted" aria-hidden="true">
+                    {step.icon}
+                  </span>
+                </span>
+                <span className="mt-0.5 text-[14px] leading-[1.45] text-v3-muted">
+                  {step.description}
                 </span>
               </span>
-              <span className="mt-0.5 text-[14px] leading-[1.45] text-v3-muted">
-                {step.description}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      )}
 
       <div className="mt-4">
         <Notice>
-          Vos listes d'invités restent consultables hors connexion. Les nouvelles réponses arrivent
-          dès que vous êtes en ligne.
+          Vos invités n'ont rien à installer. MonInvit a besoin d'une connexion pour afficher vos
+          réponses à jour.
         </Notice>
       </div>
 
@@ -123,6 +151,11 @@ function InstallerPage() {
           <Notice tone="success" title="C'est fait">
             MonInvit est maintenant sur votre écran d'accueil.
           </Notice>
+        ) : oneTap ? (
+          <button type="button" onClick={() => void promptInstall()} className={primaryButton}>
+            <Download size={18} strokeWidth={2.2} />
+            Installer
+          </button>
         ) : (
           <button type="button" onClick={() => setInstalled(true)} className={primaryButton}>
             <Check size={18} strokeWidth={2.2} />

@@ -24,9 +24,22 @@ const themeThumbs = Object.fromEntries(
     .filter((name) => name.endsWith(".webp"))
     .map((name) => [
       name.slice(0, -5),
-      createHash("sha1").update(readFileSync(`${THUMBS}/${name}`)).digest("hex").slice(0, 6),
+      createHash("sha1")
+        .update(readFileSync(`${THUMBS}/${name}`))
+        .digest("hex")
+        .slice(0, 6),
     ]),
 );
+
+// Écran « Connexion indisponible » : gardé sur le téléphone, et renouvelé dès
+// que l'un de ces fichiers change.
+const offlineFiles = ["/offline-dashboard.html", "/icons/icon-192.png"].map((url) => ({
+  url,
+  revision: createHash("sha1")
+    .update(readFileSync(`public${url}`))
+    .digest("hex")
+    .slice(0, 8),
+}));
 
 // Le domaine principal du projet, donné par Vercel. Sert aux adresses d'images des
 // liens partagés, qui doivent toujours mener à ce site-ci, jamais à l'ancien.
@@ -53,25 +66,19 @@ export default defineConfig({
           clientsClaim: true,
           skipWaiting: true,
           navigateFallback: null,
-          additionalManifestEntries: [
-            { url: "/offline-dashboard.html", revision: "1" },
-          ],
-          globPatterns: ["**/*.{js,css,woff2,png,svg,webp,avif,ico}"],
-          globIgnores: ["media/**"],
+          additionalManifestEntries: offlineFiles,
+          // Rien d'autre n'est téléchargé d'avance : trop lourd en données mobiles.
+          globPatterns: [],
           runtimeCaching: [
             {
+              // Les pages viennent toujours du réseau, sans délai maximum : une
+              // connexion lente ne doit pas passer pour une coupure. Le service
+              // worker ne voit que l'espace client (portée `/app`).
               urlPattern: ({ request, url }) =>
-                request.mode === "navigate" &&
-                url.origin === self.location.origin &&
-                url.pathname.startsWith("/dashboard") &&
-                !url.pathname.startsWith("/~oauth"),
-              handler: "NetworkFirst",
+                request.mode === "navigate" && url.origin === self.location.origin,
+              handler: "NetworkOnly",
               options: {
-                cacheName: "moninvit-dashboard-pages",
-                networkTimeoutSeconds: 4,
                 precacheFallback: { fallbackURL: "/offline-dashboard.html" },
-                expiration: { maxEntries: 12, maxAgeSeconds: 24 * 60 * 60 },
-                cacheableResponse: { statuses: [0, 200] },
               },
             },
             {
