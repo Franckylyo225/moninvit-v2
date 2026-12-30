@@ -73,7 +73,7 @@ function PaymentCallbackPage() {
   useEffect(() => {
     if (phase === "success" && amount && !refund) {
       fbq("track", "Purchase", {
-        value: amount / 655.957, // valeur approximative en EUR pour le pixel
+        value: amount,
         currency: "XOF",
         content_type: offer?.target ?? "publication",
       });

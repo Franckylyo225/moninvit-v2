@@ -339,6 +339,12 @@ export async function readAllPayments(limite = 1000) {
       payer_name: payments.payerName,
       family: events.family,
       owner_first_name: profiles.userFirstName,
+      // Argent reçu sans offre accordée : doublon, événement supprimé, montant faux.
+      to_refund: sql<boolean>`(
+        (${payments.status} = 'success' and ${payments.metadata} ->> 'needs_refund' = 'true')
+        or (${payments.status} = 'failed' and ${payments.metadata} ->> 'amount_mismatch' = 'true')
+      ) is true`,
+      refund_reason: sql<string | null>`${payments.metadata} ->> 'reason'`,
     })
     .from(payments)
     .leftJoin(events, eq(events.id, payments.eventId))
@@ -369,6 +375,8 @@ export async function readAllPayments(limite = 1000) {
     receipt_number: p.receipt_number,
     payer_name: p.payer_name ?? p.owner_first_name ?? null,
     family: p.family,
+    to_refund: p.to_refund,
+    refund_reason: p.refund_reason,
   }));
 }
 

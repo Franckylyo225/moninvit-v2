@@ -62,6 +62,14 @@ function StatusPill({ s }: { s: string }) {
   return <Pill tone="gy">{s}</Pill>;
 }
 
+const REFUND_REASON: Record<string, string> = {
+  already_owned: "offre déjà active",
+  offer_changed: "offre changée entre-temps",
+  family_changed: "type d'événement changé",
+  event_deleted: "événement supprimé",
+};
+const refundReason = (r: string | null) => REFUND_REASON[r ?? ""] ?? "montant non conforme";
+
 const maskRef = (r: string | null) => (r ? `••••${r.slice(-5).toUpperCase()}` : "—");
 const when = (d: string | null) =>
   d
@@ -103,6 +111,7 @@ function AdminPayments() {
   const cur = stats(inPeriod);
   const prev = stats(inPrev);
   const delta = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
+  const toRefund = inPeriod.filter((p) => p.to_refund);
   const pendingOld = all.filter((p) => p.status === "pending" && p.created_at && Date.now() - new Date(p.created_at).getTime() > 2 * DAY);
 
   // Encaissé par jour sur la période (12 mois : par mois).
@@ -179,7 +188,7 @@ function AdminPayments() {
 
   const exportCsv = () =>
     downloadCsv("paiements.csv", [
-      ["Date", "Événement", "Famille", "Type", "Offre", "Montant (F)", "Moyen", "Statut", "Référence", "Reçu", "E-mail"],
+      ["Date", "Événement", "Famille", "Type", "Offre", "Montant (F)", "Moyen", "Statut", "À rembourser", "Référence", "Reçu", "E-mail"],
       ...list.map((p) => [
         p.created_at ? new Date(p.created_at).toLocaleString("fr-FR") : "",
         p.couple,
@@ -189,6 +198,7 @@ function AdminPayments() {
         p.amount_xof,
         methodLabel(p.method),
         p.status,
+        p.to_refund ? refundReason(p.refund_reason) : "",
         p.reference ?? "",
         p.receipt_number ?? "",
         p.owner_email ?? "",
@@ -232,6 +242,23 @@ function AdminPayments() {
         />
         <Kpi label="Panier moyen" value={cur.ok ? fmtF(cur.cash / cur.ok) : "—"} foot="par paiement réussi" />
       </div>
+
+      {toRefund.length > 0 ? (
+        <div className="card tint ins" style={{ marginBottom: 16 }} role="status">
+          <span className="ic" aria-hidden="true">
+            !
+          </span>
+          <div>
+            <b>
+              {fmtN(toRefund.length)} paiement{toRefund.length > 1 ? "s" : ""} à rembourser
+            </b>
+            <div style={{ fontWeight: 500 }}>
+              Paystack a encaissé, mais aucune offre n'a été accordée. Remboursez depuis le tableau de bord Paystack :{" "}
+              {toRefund.map((p) => `${p.reference ?? "sans référence"} (${fmtF(p.amount_xof)})`).join(", ")}.
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {pendingOld.length > 0 ? (
         <div className="card tint ins" style={{ marginBottom: 16 }}>
@@ -350,6 +377,14 @@ function AdminPayments() {
                     <td>{methodLabel(p.method)}</td>
                     <td>
                       <StatusPill s={p.status} />
+                      {p.to_refund ? (
+                        <div style={{ marginTop: 4 }}>
+                          <Pill tone="rd">À rembourser</Pill>
+                          <div className="mut" style={{ fontSize: 12 }}>
+                            {refundReason(p.refund_reason)}
+                          </div>
+                        </div>
+                      ) : null}
                     </td>
                     <td className="mut" style={{ fontVariantNumeric: "tabular-nums" }} title={p.reference ?? undefined}>
                       {maskRef(p.reference)}
