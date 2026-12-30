@@ -22,7 +22,6 @@ export function AutoDistributeSheet({
   onClose,
   onDone,
 }: Props) {
-  const [keepTogether, setKeepTogether] = useState(true);
   const [groupByGroup, setGroupByGroup] = useState(true);
   const [respectLocked, setRespectLocked] = useState(true);
   const [createIfNeeded, setCreateIfNeeded] = useState(false);
@@ -36,7 +35,6 @@ export function AutoDistributeSheet({
       const res = await autoDistributeGuests({
         data: {
           eventId,
-          keepResponsesTogether: keepTogether,
           groupByGuestGroup: groupByGroup,
           respectLocked,
           createIfNeeded,
@@ -85,17 +83,11 @@ export function AutoDistributeSheet({
             Placer {unplacedCount} personne{unplacedCount > 1 ? "s" : ""}
           </h3>
           <p className="mt-1 text-[14px] text-v3-muted">
-            MonInvit remplit les places libres en respectant vos groupes. Vous pourrez tout ajuster
-            ensuite.
+            Chaque invité reste à la même table que ses accompagnants. Ceux qui ont décliné ne sont
+            pas placés. Vous pourrez tout ajuster ensuite.
           </p>
 
           <div className="mt-5 flex flex-col gap-3">
-            <ToggleRow
-              label="Garder chaque réponse ensemble"
-              desc="L'invité et ses accompagnants restent à la même table"
-              value={keepTogether}
-              onChange={setKeepTogether}
-            />
             <ToggleRow
               label="Regrouper par groupe d'invités"
               desc={groupHint}

@@ -1,6 +1,6 @@
 /**
- * Bloc « Serez-vous des nôtres ? » des thèmes V2 : les boutons de la maquette
- * du thème, qui ouvrent le parcours V3 en plein écran (V3.31, V3.32), puis le
+ * Bloc « Serez-vous des nôtres ? » des thèmes V2 : le bouton de la maquette
+ * du thème, qui ouvre le parcours V3 en plein écran (V3.31, V3.32), puis le
  * remerciement à la place du titre.
  */
 import * as React from "react";
@@ -59,32 +59,17 @@ export function V2RsvpBlock({
   const family = familyOfTheme(theme);
   const published = ceremonies.filter((c) => c.status === "publiée");
   const [screen, setScreen] = React.useState<null | "rsvp" | "gbWrite" | "gbRead">(null);
-  const [answer, setAnswer] = React.useState<RsvpAnswer>(() => emptyAnswer(true, published));
+  const [answer, setAnswer] = React.useState<RsvpAnswer>(() => emptyAnswer(published));
   const [sent, setSent] = React.useState(false);
   const hosts = owners || "vos hôtes";
 
-  const open = (attending: boolean) => {
-    if (!sent) setAnswer({ ...answer, attending });
-    setScreen("rsvp");
-  };
-
   const first = answer.firstName.trim();
-  const thTitle = answer.attending
-    ? first
-      ? `Merci ${first}`
-      : "Merci pour votre réponse"
-    : "Merci de nous avoir prévenus";
+  const thTitle = first ? `Merci ${first}` : "Merci pour votre réponse";
   const thText = !eventId
     ? "Aperçu : la réponse n'a pas été enregistrée."
-    : answer.attending
-      ? family === "entreprise"
-        ? "Votre inscription est bien enregistrée."
-        : "Votre réponse est bien enregistrée."
-      : family === "hommage"
-        ? "Votre soutien compte pour la famille."
-        : family === "entreprise"
-          ? "À une prochaine fois."
-          : "Nous penserons à vous ce jour-là.";
+    : family === "entreprise"
+      ? "Votre inscription est bien enregistrée."
+      : "Votre réponse est bien enregistrée.";
 
   return (
     <div className={`mi-rsvp-v2${sent ? " mi-rsvp-done" : ""}`}>
@@ -100,15 +85,10 @@ export function V2RsvpBlock({
           </button>
         </>
       ) : (
-        <>
-          <button type="button" className="k-btn" onClick={() => open(true)}>
-            {check}
-            {family === "entreprise" ? "Confirmer ma présence" : "Je serai là"}
-          </button>
-          <button type="button" className="k-btn2" onClick={() => open(false)}>
-            Je ne pourrai pas venir
-          </button>
-        </>
+        <button type="button" className="k-btn" onClick={() => setScreen("rsvp")}>
+          {check}
+          {family === "entreprise" ? "Confirmer ma présence" : "Je serai là"}
+        </button>
       )}
 
       {screen === "rsvp" ? (
@@ -128,7 +108,7 @@ export function V2RsvpBlock({
           onSent={(a) => {
             setAnswer(a);
             setSent(true);
-            if (a.attending) onConfirmed?.();
+            onConfirmed?.();
           }}
           onClose={() => setScreen(null)}
           onOpenGuestbook={guestbook ? () => setScreen("gbWrite") : undefined}

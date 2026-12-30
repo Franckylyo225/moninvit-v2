@@ -911,7 +911,7 @@ export const getSeatingTables = createServerFn({ method: "GET" })
     const { db, schema } = await import("@/db/index.server");
     const { eq, asc } = await import("drizzle-orm");
 
-    const [, tables, guests] = await Promise.all([
+    const [, tables, guests, rsvps] = await Promise.all([
       assertOwnsEvent(data.eventId, context.userId, { premium: true }),
       db
         .select()
@@ -923,6 +923,7 @@ export const getSeatingTables = createServerFn({ method: "GET" })
         .from(schema.guests)
         .where(eq(schema.guests.eventId, data.eventId))
         .orderBy(schema.guests.name),
+      db.select().from(schema.rsvps).where(eq(schema.rsvps.eventId, data.eventId)),
     ]);
 
     const tablesWithGuests: SeatingTableWithGuests[] = tables.map((t) => ({
@@ -930,9 +931,14 @@ export const getSeatingTables = createServerFn({ method: "GET" })
       guests: guests.filter((g) => g.tableId === t.id) as unknown as Guest[],
     }));
 
-    const unplacedGuests = guests.filter((g) => !g.tableId) as unknown as Guest[];
+    // Un invité qui a décliné n'a pas besoin de place : il est rendu à part.
+    const { byGuest } = tallyReplies(guests, rsvps);
+    const without = guests.filter((g) => !g.tableId);
+    const declined = (g: { id: string }) => byGuest.get(g.id)?.status === "declined";
+    const unplacedGuests = without.filter((g) => !declined(g)) as unknown as Guest[];
+    const declinedGuests = without.filter(declined) as unknown as Guest[];
 
-    return { tables: tablesWithGuests, unplacedGuests };
+    return { tables: tablesWithGuests, unplacedGuests, declinedGuests };
   });
 
 const tableFields = {
@@ -1074,7 +1080,6 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
   .validator(
     (data: {
       eventId: string;
-      keepResponsesTogether: boolean;
       groupByGuestGroup: boolean;
       respectLocked: boolean;
       createIfNeeded: boolean;
@@ -1083,7 +1088,6 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
       z
         .object({
           eventId: uuid,
-          keepResponsesTogether: z.boolean(),
           groupByGuestGroup: z.boolean(),
           respectLocked: z.boolean(),
           createIfNeeded: z.boolean(),
@@ -1109,13 +1113,16 @@ export const autoDistributeGuests = createServerFn({ method: "POST" })
     const { byGuest } = tallyReplies(guests, rsvps);
     const plan = planSeating(
       tables.map((t) => ({ id: t.id, capacity: t.capacity, locked: t.isLocked })),
-      guests.map((g) => ({
-        id: g.id,
-        name: g.name,
-        group: guestGroupOf(g) ?? null,
-        size: Math.max(1, byGuest.get(g.id)?.heads ?? 1),
-        tableId: g.tableId,
-      })),
+      guests
+        // Ceux qui ont décliné ne sont pas placés ; déjà à une table, ils y restent.
+        .filter((g) => g.tableId || byGuest.get(g.id)?.status !== "declined")
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          group: guestGroupOf(g) ?? null,
+          size: Math.max(1, byGuest.get(g.id)?.heads ?? 1),
+          tableId: g.tableId,
+        })),
       {
         byGroup: data.groupByGuestGroup,
         respectLocked: data.respectLocked,

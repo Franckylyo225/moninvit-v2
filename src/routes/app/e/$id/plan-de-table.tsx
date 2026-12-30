@@ -57,6 +57,7 @@ function PlanDeTable() {
   const openAtQuery = useQuery(seatingOpenAtQuery(id));
   const tables: SeatingTableWithGuests[] = seating.data?.tables ?? EMPTY_TABLES;
   const unplaced: Guest[] = seating.data?.unplacedGuests ?? EMPTY_GUESTS;
+  const declined: Guest[] = seating.data?.declinedGuests ?? EMPTY_GUESTS;
   const loading = seating.isPending;
   const invalidate = useInvalidateEvent(id);
   const [search, setSearch] = useState("");
@@ -94,12 +95,14 @@ function PlanDeTable() {
   const lockedCount = useMemo(() => tables.filter((t) => t.isLocked).length, [tables]);
 
   const filteredUnplaced = useMemo(() => {
-    if (!search.trim()) return unplaced;
+    // Ceux qui ont décliné ferment la liste : on peut encore les placer à la main.
+    const all = [...unplaced, ...declined];
+    if (!search.trim()) return all;
     const q = search.toLowerCase();
-    return unplaced.filter(
+    return all.filter(
       (g) => g.name.toLowerCase().includes(q) || (guestGroupOf(g) ?? "").toLowerCase().includes(q),
     );
-  }, [unplaced, search]);
+  }, [unplaced, declined, search]);
 
   const handleCreateTable = async () => {
     setCreating(true);
@@ -120,7 +123,7 @@ function PlanDeTable() {
   const isPremium = event.tier === "premium";
 
   // À droite sur ordinateur, à la suite du plan sur mobile.
-  const unplacedBlock = unplaced.length > 0 && (
+  const unplacedBlock = unplaced.length + declined.length > 0 && (
     <div className="mt-6 lg:mt-0 lg:rounded-[26px] lg:border lg:border-v3-border lg:bg-white lg:p-5">
       <h2 className="text-[18px] font-bold lg:text-[17px] tracking-tight">
         À placer <span className="text-v3-muted">· {unplaced.length}</span>
@@ -140,6 +143,7 @@ function PlanDeTable() {
           <UnplacedGuestRow
             key={g.id}
             guest={g}
+            declined={declined.includes(g)}
             tables={tables}
             onAssign={(tableId) => handleQuickAssign(g.id, tableId)}
           />
@@ -597,9 +601,11 @@ function FloorPlanView({
 function UnplacedGuestRow({
   guest,
   tables,
+  declined,
   onAssign,
 }: {
   guest: Guest;
+  declined: boolean;
   tables: SeatingTableWithGuests[];
   onAssign: (tableId: string) => void;
 }) {
@@ -612,7 +618,9 @@ function UnplacedGuestRow({
       <div className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
           <b className="block truncate text-[14.5px]">{guest.name}</b>
-          <span className="text-[12px] text-v3-muted">{guestGroupOf(guest) ?? "Sans groupe"}</span>
+          <span className="text-[12px] text-v3-muted">
+            {declined ? "A décliné" : (guestGroupOf(guest) ?? "Sans groupe")}
+          </span>
         </span>
         <button
           type="button"

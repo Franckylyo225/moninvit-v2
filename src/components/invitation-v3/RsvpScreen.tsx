@@ -1,9 +1,10 @@
 /**
  * Réponse de l'invité (maquettes V3.31 et V3.32) : le formulaire complet en
- * plein écran, puis le récapitulatif de la réponse envoyée.
+ * plein écran, puis le récapitulatif de la réponse envoyée. Remplir ce
+ * formulaire, c'est venir : on n'y demande ni oui ni non.
  */
 import * as React from "react";
-import { CalendarDays, Check, Heart, Minus, Plus, Wine, Mail } from "lucide-react";
+import { CalendarDays, Check, Heart, Minus, Plus } from "lucide-react";
 import { submitPublicRsvp } from "@/lib/public-wedding.functions";
 import { ceremonyTimeStart, ceremonyVenue, type Ceremony } from "@/lib/wedding-store";
 import { LazyPhoneField } from "@/components/ui/LazyPhoneField";
@@ -24,7 +25,6 @@ export interface RsvpAnswer {
   firstName: string;
   lastName: string;
   phone: string;
-  attending: boolean;
   people: number;
   companionNames: string;
   ceremonyIds: string[];
@@ -32,11 +32,10 @@ export interface RsvpAnswer {
   message: string;
 }
 
-export const emptyAnswer = (attending: boolean, ceremonies: Ceremony[]): RsvpAnswer => ({
+export const emptyAnswer = (ceremonies: Ceremony[]): RsvpAnswer => ({
   firstName: "",
   lastName: "",
   phone: "",
-  attending,
   people: 1,
   companionNames: "",
   ceremonyIds: ceremonies.map((c) => c.id),
@@ -143,7 +142,7 @@ function RsvpForm({
   const canSend =
     a.firstName.trim().length > 0 &&
     name.length > 1 &&
-    (!a.attending || ceremonies.length <= 1 || a.ceremonyIds.length > 0) &&
+    (ceremonies.length <= 1 || a.ceremonyIds.length > 0) &&
     !busy;
 
   async function send() {
@@ -159,11 +158,11 @@ function RsvpForm({
           slug,
           name,
           phone: a.phone || null,
-          attending: a.attending,
-          companions: a.attending ? a.people - 1 : 0,
-          ceremonyIds: a.attending ? a.ceremonyIds : undefined,
-          companionNames: a.attending && a.people > 1 ? a.companionNames : null,
-          dietaryNotes: a.attending ? a.dietaryNotes : null,
+          attending: true,
+          companions: a.people - 1,
+          ceremonyIds: a.ceremonyIds,
+          companionNames: a.people > 1 ? a.companionNames : null,
+          dietaryNotes: a.dietaryNotes || null,
           message: a.message || null,
         },
       });
@@ -176,12 +175,10 @@ function RsvpForm({
     }
   }
 
-  // Entreprise et hommage : des mots sobres.
-  const sober = family === "entreprise" || family === "hommage";
   return (
     <V3Screen
-      label="Votre réponse"
-      title="Votre réponse"
+      label="Confirmer votre présence"
+      title="Votre présence"
       onClose={onClose}
       right={
         deadline ? (
@@ -205,7 +202,7 @@ function RsvpForm({
             </p>
           ) : null}
           <PrimaryButton disabled={!canSend} onClick={send}>
-            {busy ? "Envoi…" : "Envoyer ma réponse"}
+            {busy ? "Envoi…" : "Confirmer ma présence"}
           </PrimaryButton>
         </>
       }
@@ -260,155 +257,118 @@ function RsvpForm({
           placeholder="07 00 00 00 00"
         />
         <p className="mt-2 text-[13px] leading-snug text-v3-muted">
-          Seuls vos hôtes le voient, pour vous joindre si besoin. Jamais affiché sur la page.
+          Vous pouvez laisser ce champ vide. Seuls vos hôtes voient votre numéro.
         </p>
       </div>
 
-      <div className="my-7 h-px bg-v3-border" />
-      <p className="mb-3 text-[12px] font-extrabold uppercase tracking-[0.12em] text-v3-muted">
-        {sober ? "Serez-vous présent·e ?" : "Serez-vous des nôtres ?"}
-      </p>
-      <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Votre présence">
-        {(
-          [
-            [
-              true,
-              sober ? "Je serai présent·e" : "Oui, avec joie",
-              family === "hommage" ? Check : Wine,
-            ],
-            [false, "Je ne pourrai pas", Mail],
-          ] as const
-        ).map(([val, label, Icon]) => {
-          const on = a.attending === val;
-          return (
-            <button
-              key={String(val)}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => set({ attending: val })}
-              className={`flex min-h-[92px] flex-col items-start justify-between rounded-feuille border-[1.5px] bg-white p-4 text-left text-[16px] font-extrabold transition ${
-                on ? "border-v3-ink shadow-[0_0_0_1px_#16110F]" : "border-v3-border"
-              }`}
-            >
-              <Icon size={22} aria-hidden="true" style={{ color: on ? FRAMBOISE : "#8A807B" }} />
-              {label}
-            </button>
-          );
-        })}
+      <div className="mt-7 h-px bg-v3-border" />
+      {ceremonies.length > 1 ? (
+        <div className="mt-6">
+          <FieldLabel>
+            {family === "mariage" ? "À quelles cérémonies ?" : "À quelles étapes ?"}
+          </FieldLabel>
+          <div className="rounded-feuille border border-v3-border bg-white px-4">
+            {ceremonies.map((c, i) => {
+              const on = a.ceremonyIds.includes(c.id);
+              return (
+                <label
+                  key={c.id}
+                  className={`flex min-h-[64px] cursor-pointer items-center gap-3.5 py-3 ${i ? "border-t border-v3-border" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={on}
+                    onChange={() =>
+                      set({
+                        ceremonyIds: on
+                          ? a.ceremonyIds.filter((x) => x !== c.id)
+                          : [...a.ceremonyIds, c.id],
+                      })
+                    }
+                  />
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-[7px] border-[1.5px] ${on ? "border-v3-ink bg-v3-ink text-white" : "border-v3-border-soft"}`}
+                    aria-hidden="true"
+                  >
+                    {on ? <Check size={15} strokeWidth={3} /> : null}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[16px] font-bold">{c.name || c.label}</span>
+                    <span className="block text-[13px] text-v3-muted">
+                      {[dayLabel(c), ceremonyVenue(c)].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mt-6">
+        <FieldLabel>Combien serez-vous ?</FieldLabel>
+        <div className="flex items-center rounded-feuille border border-v3-border bg-white p-3">
+          <button
+            type="button"
+            aria-label="Une personne de moins"
+            disabled={a.people <= 1}
+            onClick={() => set({ people: a.people - 1 })}
+            className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-40"
+          >
+            <Minus size={16} aria-hidden="true" />
+          </button>
+          <div className="flex-1 text-center" aria-live="polite">
+            <div className="text-[26px] font-extrabold leading-none">{a.people}</div>
+            <div className="mt-1 text-[12px] text-v3-muted">
+              {a.people === 1 ? "vous seul·e" : `vous + ${a.people - 1}`}
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Une personne de plus"
+            disabled={a.people >= MAX_PEOPLE}
+            onClick={() => set({ people: a.people + 1 })}
+            className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-40"
+          >
+            <Plus size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {a.attending ? (
-        <>
-          {ceremonies.length > 1 ? (
-            <div className="mt-6">
-              <FieldLabel>
-                {family === "mariage" ? "À quelles cérémonies ?" : "À quelles étapes ?"}
-              </FieldLabel>
-              <div className="rounded-feuille border border-v3-border bg-white px-4">
-                {ceremonies.map((c, i) => {
-                  const on = a.ceremonyIds.includes(c.id);
-                  return (
-                    <label
-                      key={c.id}
-                      className={`flex min-h-[64px] cursor-pointer items-center gap-3.5 py-3 ${i ? "border-t border-v3-border" : ""}`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={on}
-                        onChange={() =>
-                          set({
-                            ceremonyIds: on
-                              ? a.ceremonyIds.filter((x) => x !== c.id)
-                              : [...a.ceremonyIds, c.id],
-                          })
-                        }
-                      />
-                      <span
-                        className={`grid size-6 shrink-0 place-items-center rounded-[7px] border-[1.5px] ${on ? "border-v3-ink bg-v3-ink text-white" : "border-v3-border-soft"}`}
-                        aria-hidden="true"
-                      >
-                        {on ? <Check size={15} strokeWidth={3} /> : null}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[16px] font-bold">{c.name || c.label}</span>
-                        <span className="block text-[13px] text-v3-muted">
-                          {[dayLabel(c), ceremonyVenue(c)].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="mt-6">
-            <FieldLabel>Combien serez-vous ?</FieldLabel>
-            <div className="flex items-center rounded-feuille border border-v3-border bg-white p-3">
-              <button
-                type="button"
-                aria-label="Une personne de moins"
-                disabled={a.people <= 1}
-                onClick={() => set({ people: a.people - 1 })}
-                className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-40"
-              >
-                <Minus size={16} aria-hidden="true" />
-              </button>
-              <div className="flex-1 text-center" aria-live="polite">
-                <div className="text-[26px] font-extrabold leading-none">{a.people}</div>
-                <div className="mt-1 text-[12px] text-v3-muted">
-                  {a.people === 1 ? "vous seul·e" : `vous + ${a.people - 1}`}
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Une personne de plus"
-                disabled={a.people >= MAX_PEOPLE}
-                onClick={() => set({ people: a.people + 1 })}
-                className="grid size-11 place-items-center rounded-full border border-v3-border-soft disabled:opacity-40"
-              >
-                <Plus size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {a.people > 1 ? (
-            <div className="mt-6">
-              <FieldLabel htmlFor="rsvp-comp">
-                {a.people === 2
-                  ? "Prénom et nom de la personne qui vous accompagne"
-                  : "Prénoms et noms des personnes qui vous accompagnent"}
-              </FieldLabel>
-              <input
-                id="rsvp-comp"
-                className={inputCls}
-                value={a.companionNames}
-                onChange={(e) => set({ companionNames: e.target.value })}
-                maxLength={300}
-              />
-              <p className="mt-2 text-[13px] text-v3-muted">
-                Pour leur réserver une place au plan de table.
-              </p>
-            </div>
-          ) : null}
-
-          <div className="mt-6">
-            <FieldLabel htmlFor="rsvp-diet" optional>
-              Régime ou remarque
-            </FieldLabel>
-            <textarea
-              id="rsvp-diet"
-              className={textareaCls}
-              value={a.dietaryNotes}
-              onChange={(e) => set({ dietaryNotes: e.target.value })}
-              maxLength={500}
-              placeholder="Allergie, régime, mobilité réduite…"
-            />
-          </div>
-        </>
+      {a.people > 1 ? (
+        <div className="mt-6">
+          <FieldLabel htmlFor="rsvp-comp">
+            {a.people === 2
+              ? "Prénom et nom de la personne qui vous accompagne"
+              : "Prénoms et noms des personnes qui vous accompagnent"}
+          </FieldLabel>
+          <input
+            id="rsvp-comp"
+            className={inputCls}
+            value={a.companionNames}
+            onChange={(e) => set({ companionNames: e.target.value })}
+            maxLength={300}
+          />
+          <p className="mt-2 text-[13px] text-v3-muted">
+            Pour leur réserver une place au plan de table.
+          </p>
+        </div>
       ) : null}
+
+      <div className="mt-6">
+        <FieldLabel htmlFor="rsvp-diet" optional>
+          Régime ou remarque
+        </FieldLabel>
+        <textarea
+          id="rsvp-diet"
+          className={textareaCls}
+          value={a.dietaryNotes}
+          onChange={(e) => set({ dietaryNotes: e.target.value })}
+          maxLength={500}
+          placeholder="Allergie, régime, mobilité réduite…"
+        />
+      </div>
 
       <div className="mt-6">
         <FieldLabel htmlFor="rsvp-msg" optional>
@@ -436,7 +396,7 @@ function RsvpSent({
   onOpenGuestbook,
 }: Props) {
   const chosen = ceremonies.filter((c) => a.ceremonyIds.includes(c.id));
-  const shown = a.attending ? (chosen.length ? chosen : ceremonies) : [];
+  const shown = chosen.length ? chosen : ceremonies;
   const first = [...shown].sort((x, y) =>
     `${x.date}${ceremonyTimeStart(x)}`.localeCompare(`${y.date}${ceremonyTimeStart(y)}`),
   )[0];
@@ -444,14 +404,11 @@ function RsvpSent({
   const rows: [string, string][] = [
     ["Nom", name],
     ...(a.phone ? ([["Téléphone", maskPhone(a.phone)]] as [string, string][]) : []),
-    [
-      "Présence",
-      a.attending ? `Oui · ${a.people} personne${a.people > 1 ? "s" : ""}` : "Ne pourra pas venir",
-    ],
-    ...(a.attending && a.people > 1 && a.companionNames.trim()
+    ["Présence", `Oui · ${a.people} personne${a.people > 1 ? "s" : ""}`],
+    ...(a.people > 1 && a.companionNames.trim()
       ? ([["Accompagnant", a.companionNames.trim()]] as [string, string][])
       : []),
-    ...(a.attending && ceremonies.length > 1
+    ...(ceremonies.length > 1
       ? ([
           [
             family === "mariage" ? "Cérémonies" : "Étapes",
@@ -459,9 +416,9 @@ function RsvpSent({
           ],
         ] as [string, string][])
       : []),
-    ...(a.attending && first ? ([["Rendez-vous", dayLabel(first)]] as [string, string][]) : []),
+    ...(first && dayLabel(first) ? ([["Rendez-vous", dayLabel(first)]] as [string, string][]) : []),
   ];
-  const agenda = a.attending ? agendaUrl(first, owners) : "";
+  const agenda = agendaUrl(first, owners);
 
   return (
     <V3Screen label="Réponse envoyée" onClose={onClose}>

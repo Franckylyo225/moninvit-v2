@@ -343,7 +343,7 @@ export function AccueilSections({
                 <summary>{"Comment mes invités répondent-ils ?"}</summary>
                 <p>
                   {
-                    "Ils ouvrent le lien, donnent leur prénom, leur nom et leur numéro, indiquent s'ils viennent et combien ils seront. Vous le voyez aussitôt."
+                    "Ils ouvrent le lien, donnent leur prénom et leur nom, et indiquent combien ils seront. Le numéro de téléphone est facultatif. Vous voyez leur réponse aussitôt."
                   }
                 </p>
               </details>
