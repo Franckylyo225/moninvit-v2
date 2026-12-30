@@ -6,6 +6,7 @@ import { template as supportAdminMessageTemplate } from "./support-admin-message
 import { template as welcomeTemplate } from "./welcome";
 import { template as guestbookMilestoneTemplate } from "./guestbook-milestone";
 import { template as dailySummaryTemplate } from "./daily-summary";
+import { template as legacyChoiceTemplate } from "./legacy-choice";
 import { template as purchaseConfirmationTemplate } from "./purchase-confirmation";
 
 export interface TemplateEntry {
@@ -26,4 +27,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   "guestbook-milestone": guestbookMilestoneTemplate,
   "daily-summary": dailySummaryTemplate,
   "purchase-confirmation": purchaseConfirmationTemplate,
+  "legacy-choice": legacyChoiceTemplate,
 };

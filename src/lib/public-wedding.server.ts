@@ -214,17 +214,29 @@ export async function publicWeddingExists(slug: string): Promise<boolean> {
  * n'est pas publié : la page ne doit pas pouvoir distinguer les deux cas, sans
  * quoi elle révélerait l'existence d'invitations encore privées.
  */
-export async function readPublicWedding(slug: string) {
+export async function readPublicWedding(slug: string, design?: "v1" | "v2") {
   // Demandés tout de suite : presque toujours en mémoire, jamais en erreur.
   const { readOpeningRules } = await import("@/lib/opening-rules.server");
   const openingRules = readOpeningRules();
+  const { readLegacySnapshot, toLegacyWedding } = await import("@/lib/legacy-page.server");
+  // Page partagée avant la V2 et gardée avec son design : demandée en même temps.
+  const legacySnapshot = readLegacySnapshot(slug, design).catch((e) => {
+    console.error("[legacy] lecture de la copie", e);
+    return null;
+  });
   let [wedding] = await db
     .select(WEDDING_PUBLIC_COLUMNS)
     .from(events)
     .where(and(eq(events.slug, slug), eq(events.isPublished, true)))
     .limit(1);
 
-  if (!wedding) return { wedding: null, ceremonies: [], storySteps: [], rsvpCount: 0 };
+  if (!wedding)
+    return { wedding: null, ceremonies: [], storySteps: [], rsvpCount: 0, legacy: null };
+  const snapshot = await legacySnapshot;
+  const { hideDisabledContent } = await import("@/lib/page-visibility");
+  const legacyWedding = snapshot
+    ? toLegacyWedding(hideDisabledContent({ ...wedding }), snapshot)
+    : null;
 
   // Sans Premium, la page en ligne ne montre pas ce que Premium ajoute, même
   // si l'organisateur l'a essayé dans l'aperçu.
@@ -264,7 +276,6 @@ export async function readPublicWedding(slug: string) {
   }
 
   // Une section masquée n'est pas envoyée au navigateur des invités.
-  const { hideDisabledContent } = await import("@/lib/page-visibility");
   wedding = hideDisabledContent(wedding);
   // Page d'ouverture désactivée : ses textes et son image restent privés.
   if (wedding.splash_enabled === false) {
@@ -323,6 +334,10 @@ export async function readPublicWedding(slug: string) {
       : orderedCeremonies.map((c) => ({ ...c, dress_code: null })),
     storySteps: steps,
     rsvpCount,
+    // La V1 montrait la tenue de chaque étape, sans réglage pour la masquer.
+    legacy: legacyWedding
+      ? { wedding: legacyWedding as Json as { [key: string]: Json }, ceremonies: orderedCeremonies }
+      : null,
   };
 }
 

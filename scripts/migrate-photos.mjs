@@ -35,6 +35,8 @@ const TARGETS = [
     "theme_block_images", "dress_code_images", "opening_page_config", "settings", "story_style"]
     .map((col) => ({ table: "events", col, owner: sql`owner_id` })),
   { table: "story_steps", col: "photo_url", owner: sql`(select owner_id from events e where e.id = story_steps.event_id)` },
+  // Pages gardées avec leur design de la V1 : leur copie porte aussi des photos.
+  { table: "legacy_pages", key: "event_id", col: "snapshot", owner: sql`(select owner_id from events e where e.id = legacy_pages.event_id)` },
 ];
 
 const headers = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` };
@@ -90,9 +92,9 @@ async function rewrite(text, ownerId) {
   return out;
 }
 
-for (const { table, col, owner } of TARGETS) {
+for (const { table, col, owner, key = "id" } of TARGETS) {
   const rows = await sql`
-    select id, ${owner} as owner_id, ${sql(col)} as v, pg_typeof(${sql(col)})::text as kind
+    select ${sql(key)} as id, ${owner} as owner_id, ${sql(col)} as v, pg_typeof(${sql(col)})::text as kind
     from ${sql(table)} where ${sql(col)}::text like ${"%" + OLD_HOST + "%"}`;
   if (!rows.length) continue;
   console.log(`${table}.${col} : ${rows.length} ligne(s)`);
@@ -103,8 +105,8 @@ for (const { table, col, owner } of TARGETS) {
     else if (r.kind === "jsonb") next = JSON.parse(await rewrite(JSON.stringify(r.v), r.owner_id));
     else next = await rewrite(r.v, r.owner_id);
     if (APPLY) {
-      if (r.kind === "jsonb") await sql`update ${sql(table)} set ${sql(col)} = ${sql.json(next)} where id = ${r.id}`;
-      else await sql`update ${sql(table)} set ${sql(col)} = ${next} where id = ${r.id}`;
+      if (r.kind === "jsonb") await sql`update ${sql(table)} set ${sql(col)} = ${sql.json(next)} where ${sql(key)} = ${r.id}`;
+      else await sql`update ${sql(table)} set ${sql(col)} = ${next} where ${sql(key)} = ${r.id}`;
     }
   }
 }

@@ -202,6 +202,12 @@ function RootComponent() {
   const isThumbnailCapture = useRouterState({
     select: (s) => s.location.pathname.startsWith("/theme-thumb/"),
   });
+  // Aperçu dans un cadre (choix du design) : la page autour gère déjà les cookies.
+  const isFramed = useRouterState({
+    select: (s) =>
+      s.location.pathname.startsWith("/e/") &&
+      "design" in (s.location.search as Record<string, unknown>),
+  });
   useFacebookPixelPageView();
   useGaPageView();
 
@@ -243,7 +249,7 @@ function RootComponent() {
         <WeddingProvider>
           <Outlet />
           <Toaster position="top-center" richColors closeButton />
-          {isThumbnailCapture ? null : <ConsentManager />}
+          {isThumbnailCapture || isFramed ? null : <ConsentManager />}
         </WeddingProvider>
       </ConsentProvider>
     </QueryClientProvider>

@@ -8,6 +8,7 @@ import { AccountShell, SideTop, Split, SplitMain } from "@/components/app/accoun
 import { WhatsAppCard } from "@/components/app/account-ui";
 import { AsideCard, AsideLine, HeaderButton } from "@/components/app/desktop-columns";
 import { whatsappSupportUrl } from "@/lib/support-contact";
+import { ReturningNotices } from "@/components/legacy/ReturningNotices";
 import { CreationResumeCard } from "@/components/creation/resume-card";
 import { useWedding } from "@/lib/wedding-store";
 import type { SwitcherEvent } from "@/lib/event-switcher.functions";
@@ -199,6 +200,7 @@ function MyEventsPage() {
 
         <Split>
           <SplitMain>
+            <ReturningNotices />
             <CreationResumeCard />
 
             {failed && (

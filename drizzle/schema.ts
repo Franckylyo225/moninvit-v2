@@ -789,6 +789,23 @@ export const dailySummaries = pgTable("daily_summaries", {
 	check("daily_summaries_status_check", sql`status = ANY (ARRAY['sending'::text, 'sent'::text, 'failed'::text])`),
 ]);
 
+export const legacyPages = pgTable("legacy_pages", {
+	eventId: uuid("event_id").primaryKey().notNull(),
+	snapshot: jsonb().notNull(),
+	design: text().default('v1').notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	seenAt: timestamp("seen_at", { withTimezone: true, mode: 'string' }),
+	emailedAt: timestamp("emailed_at", { withTimezone: true, mode: 'string' }),
+	capturedAt: timestamp("captured_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.eventId],
+			foreignColumns: [events.id],
+			name: "legacy_pages_event_id_fkey"
+		}).onDelete("cascade"),
+	check("legacy_pages_design_check", sql`design = ANY (ARRAY['v1'::text, 'v2'::text])`),
+]);
+
 export const adminAuditLog = pgTable("admin_audit_log", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

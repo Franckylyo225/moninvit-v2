@@ -53,6 +53,7 @@ import { buildPageModel, pageLocation, type OfferView } from "@/lib/page-model";
 import { premiumItemsInUse } from "@/lib/offers";
 import { triesPremiumOpening } from "@/components/public/opening/config";
 import { OfferPreviewBar } from "@/components/editor/OfferPreviewBar";
+import { LegacyEditorNotice } from "@/components/legacy/LegacyEditorNotice";
 import { PageSummary } from "@/components/editor/PageSummary";
 import { Bone, SkeletonRegion } from "@/components/app/skeletons";
 
@@ -479,6 +480,8 @@ function PageEditor() {
           </div>
         </div>
       )}
+
+      <LegacyEditorNotice eventId={id} />
 
       {/* Les modèles V2 se dessinent comme sur un téléphone ; les anciens gardent
           la largeur que l'aperçu avait déjà. */}

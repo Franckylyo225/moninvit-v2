@@ -4,12 +4,17 @@ import { z } from "zod";
 const inputSchema = z.object({ slug: z.string().min(1).max(120) });
 
 export const getPublicWedding = createServerFn({ method: "GET" })
-  .validator((input) => inputSchema.parse(input))
+  .validator((input) =>
+    inputSchema
+      // Comparer les deux designs d'une page venue de la V1 ; sans effet ailleurs.
+      .extend({ design: z.enum(["v1", "v2"]).optional() })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     // Import dynamique : le module serveur tire le pilote `postgres` et la
     // chaîne de connexion, qui n'ont rien à faire dans le bundle client.
     const { readPublicWedding } = await import("@/lib/public-wedding.server");
-    return readPublicWedding(data.slug);
+    return readPublicWedding(data.slug, data.design);
   });
 
 /** Vrai si une invitation en ligne porte ce nom. */

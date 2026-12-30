@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Download, ExternalLink, Search } from "lucide-react";
+import { LegacyPagesCard } from "@/components/admin3/LegacyPagesCard";
 import { listAllWeddings } from "@/lib/admin.functions";
 import { FAMILY_COLOR, FAMILY_ORDER, familyLabel } from "@/components/admin3/families";
 import {
@@ -227,6 +228,8 @@ function AdminEvents() {
         <Kpi label="Invités par événement" value={fmtN(kpis.medianGuests)} foot="médiane, pages publiées" />
         <Kpi label="Taux de réponse moyen" value={fmtPct(kpis.avgRate, 0)} foot="réponses sur invités listés" />
       </div>
+
+      <LegacyPagesCard />
 
       <div className="g" style={{ gridTemplateColumns: "minmax(0,1fr) 330px", alignItems: "start" }}>
         <Card>

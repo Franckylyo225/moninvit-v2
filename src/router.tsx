@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { loadTemplate } from "@/components/invitation-templates";
+import { loadLegacyInvitation } from "@/legacy-v1";
 import type { ThemeId } from "@/lib/wedding-store";
 
 export const getRouter = () => {
@@ -33,14 +34,21 @@ export const getRouter = () => {
     // affiché ; le navigateur l'attend avant de prendre la main sur la page,
     // qui reste visible pendant ce temps. Un échec n'empêche pas la page de
     // démarrer : `useTemplate` réessaie.
-    dehydrate: (): { themes: ThemeId[] } => ({
+    dehydrate: (): { themes: ThemeId[]; legacy: boolean } => ({
       themes: router.state.matches.flatMap((m) => {
         const theme = (m.loaderData as { templateTheme?: ThemeId } | undefined)?.templateTheme;
         return theme ? [theme] : [];
       }),
+      // Même chose pour une invitation gardée avec son design d'origine.
+      legacy: router.state.matches.some(
+        (m) => !!(m.loaderData as { legacy?: unknown } | undefined)?.legacy,
+      ),
     }),
-    hydrate: async ({ themes }: { themes: ThemeId[] }) => {
-      await Promise.allSettled(themes.map((t) => loadTemplate(t)));
+    hydrate: async ({ themes, legacy }: { themes: ThemeId[]; legacy: boolean }) => {
+      await Promise.allSettled([
+        ...themes.map((t) => loadTemplate(t)),
+        ...(legacy ? [loadLegacyInvitation()] : []),
+      ]);
     },
   });
 

@@ -119,6 +119,7 @@ import { Route as ApiPublicWebhooksPaystackRouteImport } from './routes/api/publ
 import { Route as AppEIdIndexRouteImport } from './routes/app/e/$id/index'
 import { Route as AppEIdAccueilRouteImport } from './routes/app/e/$id/accueil'
 import { Route as AppEIdBudgetRouteImport } from './routes/app/e/$id/budget'
+import { Route as AppEIdDesignRouteImport } from './routes/app/e/$id/design'
 import { Route as AppEIdEditionRouteImport } from './routes/app/e/$id/edition'
 import { Route as AppEIdEnLigneRouteImport } from './routes/app/e/$id/en-ligne'
 import { Route as AppEIdInvitesRouteImport } from './routes/app/e/$id/invites'
@@ -693,6 +694,11 @@ const AppEIdBudgetRoute = AppEIdBudgetRouteImport.update({
   path: '/budget',
   getParentRoute: () => AppEIdRoute,
 } as any)
+const AppEIdDesignRoute = AppEIdDesignRouteImport.update({
+  id: '/design',
+  path: '/design',
+  getParentRoute: () => AppEIdRoute,
+} as any)
 const AppEIdEditionRoute = AppEIdEditionRouteImport.update({
   id: '/edition',
   path: '/edition',
@@ -892,6 +898,7 @@ export interface FileRoutesByFullPath {
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
+  '/app/e/$id/design': typeof AppEIdDesignRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
@@ -1017,6 +1024,7 @@ export interface FileRoutesByTo {
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
+  '/app/e/$id/design': typeof AppEIdDesignRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
@@ -1147,6 +1155,7 @@ export interface FileRoutesById {
   '/api/public/webhooks/paystack': typeof ApiPublicWebhooksPaystackRoute
   '/app/e/$id/accueil': typeof AppEIdAccueilRoute
   '/app/e/$id/budget': typeof AppEIdBudgetRoute
+  '/app/e/$id/design': typeof AppEIdDesignRoute
   '/app/e/$id/edition': typeof AppEIdEditionRoute
   '/app/e/$id/en-ligne': typeof AppEIdEnLigneRoute
   '/app/e/$id/invites': typeof AppEIdInvitesRoute
@@ -1278,6 +1287,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
+    | '/app/e/$id/design'
     | '/app/e/$id/edition'
     | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
@@ -1403,6 +1413,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
+    | '/app/e/$id/design'
     | '/app/e/$id/edition'
     | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
@@ -1532,6 +1543,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/paystack'
     | '/app/e/$id/accueil'
     | '/app/e/$id/budget'
+    | '/app/e/$id/design'
     | '/app/e/$id/edition'
     | '/app/e/$id/en-ligne'
     | '/app/e/$id/invites'
@@ -2390,6 +2402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEIdBudgetRouteImport
       parentRoute: typeof AppEIdRoute
     }
+    '/app/e/$id/design': {
+      id: '/app/e/$id/design'
+      path: '/design'
+      fullPath: '/app/e/$id/design'
+      preLoaderRoute: typeof AppEIdDesignRouteImport
+      parentRoute: typeof AppEIdRoute
+    }
     '/app/e/$id/edition': {
       id: '/app/e/$id/edition'
       path: '/edition'
@@ -2654,6 +2673,7 @@ const OnboardingRouteWithChildren = OnboardingRoute._addFileChildren(
 interface AppEIdRouteChildren {
   AppEIdAccueilRoute: typeof AppEIdAccueilRoute
   AppEIdBudgetRoute: typeof AppEIdBudgetRoute
+  AppEIdDesignRoute: typeof AppEIdDesignRoute
   AppEIdEditionRoute: typeof AppEIdEditionRoute
   AppEIdEnLigneRoute: typeof AppEIdEnLigneRoute
   AppEIdInvitesRoute: typeof AppEIdInvitesRoute
@@ -2674,6 +2694,7 @@ interface AppEIdRouteChildren {
 const AppEIdRouteChildren: AppEIdRouteChildren = {
   AppEIdAccueilRoute: AppEIdAccueilRoute,
   AppEIdBudgetRoute: AppEIdBudgetRoute,
+  AppEIdDesignRoute: AppEIdDesignRoute,
   AppEIdEditionRoute: AppEIdEditionRoute,
   AppEIdEnLigneRoute: AppEIdEnLigneRoute,
   AppEIdInvitesRoute: AppEIdInvitesRoute,

@@ -10,6 +10,8 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getGuestByInviteToken, getPublicWedding } from "@/lib/public-wedding.functions";
 import { loadTemplate } from "@/components/invitation-templates";
 import { TemplatePending, useTemplate } from "@/components/invitation-templates/use-template";
+import { loadLegacyInvitation, useLegacyInvitation } from "@/legacy-v1";
+import type { LegacyPageData } from "@/legacy-v1/data";
 import { TemplateRsvpForm } from "@/components/invitation-templates/rsvp-form";
 import { IdentifiedRsvp } from "@/components/invitation-templates/rsvp-identified";
 import { ParticleCanvas, RsvpBurstOverlay } from "@/components/particles/ParticleCanvas";
@@ -48,14 +50,22 @@ import type {
   ParticleSlug,
 } from "@/lib/particles/types";
 
-const publicWeddingQuery = (slug: string) =>
+type Design = "v1" | "v2";
+/** `?design=` compare les deux versions d'une page venue de la V1 (page « Design »). */
+const askedDesign = (search: unknown): Design | undefined => {
+  const d = (search as { design?: unknown } | undefined)?.design;
+  return d === "v1" || d === "v2" ? d : undefined;
+};
+
+const publicWeddingQuery = (slug: string, design?: Design) =>
   queryOptions({
-    queryKey: ["public-wedding", slug],
-    queryFn: () => getPublicWedding({ data: { slug } }),
+    queryKey: ["public-wedding", slug, design ?? "live"],
+    queryFn: () => getPublicWedding({ data: { slug, design } }),
     staleTime: 30_000,
   });
 
 export const Route = createFileRoute("/e/$slug")({
+  loaderDeps: ({ search }) => ({ design: askedDesign(search) }),
   head: ({ params, loaderData, match }) => {
     const w = (loaderData as { wedding?: Record<string, unknown> | null } | undefined)?.wedding;
     const bride = (w?.partner1_name as string | undefined) ?? "";
@@ -103,9 +113,15 @@ export const Route = createFileRoute("/e/$slug")({
     return { meta, links: [{ rel: "canonical", href: url }] };
   },
   // Introuvable dès le chargement : le serveur répond alors en 404.
-  loader: async ({ context, params }) => {
-    const data = await context.queryClient.ensureQueryData(publicWeddingQuery(params.slug));
+  loader: async ({ context, params, deps }) => {
+    const data = await context.queryClient.ensureQueryData(
+      publicWeddingQuery(params.slug, deps.design),
+    );
     if (!data?.wedding) throw notFound();
+    if (data.legacy) {
+      await loadLegacyInvitation().catch(() => undefined);
+      return { ...data, templateTheme: "rose-elegance" as ThemeId };
+    }
     // Le thème est là avant le rendu, sur le serveur comme dans le navigateur.
     // S'il manque (connexion coupée), la page s'ouvre et le redemande.
     const templateTheme = (data.wedding.theme as ThemeId) ?? "rose-elegance";
@@ -155,17 +171,55 @@ function useGuestFromInviteToken(slug: string) {
   return { token, guest };
 }
 
-function PublicInvitationPage() {
+function usePublicWedding() {
   const { slug } = Route.useParams();
+  const { design } = Route.useLoaderDeps();
   // Les données arrivées avec la page servent de départ : pas de second appel.
   const initialData = Route.useLoaderData();
-  const { data } = useSuspenseQuery({ ...publicWeddingQuery(slug), initialData });
+  const { data } = useSuspenseQuery({ ...publicWeddingQuery(slug, design), initialData });
+  // Les deux versions côte à côte : rien n'est compté ni enregistré.
+  return { slug, data, comparing: !!design };
+}
+
+function PublicInvitationPage() {
+  const { data } = usePublicWedding();
+  return data.legacy ? <LegacyInvitationPage /> : <CurrentInvitationPage />;
+}
+
+/** Invitation partagée avant la V2, gardée avec son design d'origine. */
+function LegacyInvitationPage() {
+  const { slug, data, comparing } = usePublicWedding();
+  const { token, guest } = useGuestFromInviteToken(slug);
+  const legacy = useLegacyInvitation();
+  usePageView(comparing ? null : data.wedding?.id);
+  if (!data.wedding || !data.legacy) throw notFound();
+  return legacy.Page ? (
+    <legacy.Page
+      slug={slug}
+      data={{
+        wedding: data.legacy.wedding as LegacyPageData["wedding"],
+        ceremonies: data.legacy.ceremonies,
+        storySteps: data.storySteps,
+        rsvpCount: data.rsvpCount,
+      }}
+      guest={guest}
+      inviteToken={token}
+      preview={comparing}
+    />
+  ) : (
+    <TemplatePending failed={legacy.failed} onRetry={legacy.retry} />
+  );
+}
+
+function CurrentInvitationPage() {
+  const { slug, data, comparing } = usePublicWedding();
   const [rsvpBurst, setRsvpBurst] = useState(false);
   const eventId = data.wedding?.id ?? null;
   const [showSplash, setShowSplash] = useState(false);
   const { token: inviteToken, guest: guestPrefill } = useGuestFromInviteToken(slug);
 
   const splashOff =
+    comparing ||
     (data.wedding as { splash_enabled?: boolean | null } | null)?.splash_enabled === false ||
     !hasOpeningPage((data.wedding as { event_type?: string | null } | null)?.event_type);
   // Sans page d'ouverture, le contenu écrit par le serveur se voit tout de suite.
@@ -207,7 +261,7 @@ function PublicInvitationPage() {
     setContentRevealed(true);
   }, []);
 
-  usePageView(eventId);
+  usePageView(comparing ? null : eventId);
 
   if (!data.wedding) throw notFound();
 
@@ -477,7 +531,7 @@ function PublicInvitationPage() {
     <TemplateRsvpForm
       theme={coupleTheme.theme}
       slug={slug}
-      eventId={w.id}
+      eventId={comparing ? undefined : w.id}
       ceremonies={ceremonies}
       owners={ownersLabel}
       eventLine={eventLine}

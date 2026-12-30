@@ -10,6 +10,7 @@ import {
   inputClass,
   TipsCard,
 } from "@/components/auth/auth-layout";
+import { ReturningAccessNotice } from "@/components/legacy/ReturningAccessNotice";
 import { Notice, primaryButton, secondaryButton } from "@/components/app/account-ui";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -147,11 +148,7 @@ function ForgotPasswordPage() {
           {loading ? "Envoi…" : "Recevoir le lien"}
         </button>
 
-        {/* Les comptes de l'ancienne version ont été importés sans mot de passe. */}
-        <Notice title="Première connexion sur la nouvelle version ?">
-          Votre compte et vos événements sont bien là. Indiquez votre adresse habituelle pour
-          choisir un mot de passe.
-        </Notice>
+        <ReturningAccessNotice onForgotPage />
       </form>
     </AuthLayout>
   );

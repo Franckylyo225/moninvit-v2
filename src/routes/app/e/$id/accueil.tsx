@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   X,
 } from "lucide-react";
+import { ReturningNotices } from "@/components/legacy/ReturningNotices";
 import { StepRow } from "@/components/organisation/StepRow";
 import { useEditorEvent } from "@/lib/event-editor-context";
 import { dashboardQuery, offerQuery } from "@/lib/event-queries";
@@ -153,34 +154,42 @@ function DashboardPage() {
 
   if (desktop) {
     return (
-      <DesktopDashboard
-        event={event}
-        title={title}
-        dateLabel={
-          event.eventDate
-            ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
-            : ""
-        }
-        themeName={themes.find((t) => t.id === event.theme)?.name ?? null}
-        today={today}
-        past={past}
-        data={data}
-        loading={loading}
-        onRetry={() => void refetch()}
-        offer={offer}
-        steps={steps}
-        firstStep={firstStep}
-      />
+      <>
+        <div className="px-8 pt-4 empty:hidden xl:px-10">
+          <ReturningNotices eventId={id} />
+        </div>
+        <DesktopDashboard
+          event={event}
+          title={title}
+          dateLabel={
+            event.eventDate
+              ? new Date(event.eventDate).toLocaleDateString("fr-FR", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })
+              : ""
+          }
+          themeName={themes.find((t) => t.id === event.theme)?.name ?? null}
+          today={today}
+          past={past}
+          data={data}
+          loading={loading}
+          onRetry={() => void refetch()}
+          offer={offer}
+          steps={steps}
+          firstStep={firstStep}
+        />
+      </>
     );
   }
 
   return (
     <div className="px-5">
+      <div className="mt-3 empty:hidden">
+        <ReturningNotices eventId={id} />
+      </div>
       {/* Hero photo card */}
       <div
         className="relative mt-3 overflow-hidden rounded-[30px]"

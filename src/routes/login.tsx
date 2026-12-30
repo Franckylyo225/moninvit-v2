@@ -4,6 +4,7 @@ import { AuthFrame } from "@/components/auth/auth-layout";
 import { useState } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ReturningAccessNotice } from "@/components/legacy/ReturningAccessNotice";
 import { usePostAuthNavigate } from "@/lib/auth-redirect";
 import { GoogleAuthButton } from "@/components/auth/google-button";
 import { Logo } from "@/components/site/SiteChrome";
@@ -79,21 +80,10 @@ function LoginPage() {
                 ? "Connectez-vous : votre invitation s'enregistre aussitôt dans votre compte."
                 : "Connectez-vous pour retrouver vos événements."}
             </p>
-            {/* Transition : les comptes de l'ancienne version ont été importés
-              sans leur mot de passe, qui n'a pas pu être exporté. */}
-            <p className="mt-4 rounded-2xl border border-v3-border-soft bg-white px-4 py-3 text-[14px] leading-[1.45] text-[#4A423E]">
-              MonInvit fait peau neuve. Première connexion sur cette version ?{" "}
-              <Link
-                to="/forgot-password"
-                className="font-bold text-v3-ink underline underline-offset-[3px]"
-              >
-                Choisissez un nouveau mot de passe
-              </Link>
-              , vos événements vous attendent.
-            </p>
           </div>
 
-          <div className="mt-8 flex flex-col gap-4">
+          <div className="mt-6 flex flex-col gap-4">
+            <ReturningAccessNotice />
             <div className="flex flex-col gap-2">
               <GoogleAuthButton
                 onError={setGoogleError}
