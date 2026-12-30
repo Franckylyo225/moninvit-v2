@@ -19,8 +19,12 @@ function AdminLayout() {
   const [user, setUser] = useState<User | null>(null);
 
   const isLoginRoute = pathname === "/admin/login";
+  // En quittant l'admin, l'adresse change avant que cet écran ne disparaisse.
+  const leaving = !/^\/admin(\/|$)/.test(pathname);
 
   useEffect(() => {
+    // Sans quoi la vérification ramènerait le visiteur à la connexion admin.
+    if (leaving) return;
     if (isLoginRoute) {
       setStatus("checking");
       setUser(null);
@@ -56,7 +60,7 @@ function AdminLayout() {
     return () => {
       cancelled = true;
     };
-  }, [check, navigate, isLoginRoute]);
+  }, [check, navigate, isLoginRoute, leaving]);
 
   if (isLoginRoute) return <Outlet />;
 
