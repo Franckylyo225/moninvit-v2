@@ -79,22 +79,23 @@ async function migrateOne(oldUrl, oldPath, ownerId) {
 }
 
 async function rewrite(text, ownerId) {
-  const found = [...text.matchAll(OLD_RE)];
+  const found = [...new Map([...text.matchAll(OLD_RE)].map((m) => [m[0], m])).values()];
   let out = text;
-  for (const m of found) {
+  await Promise.all(found.map(async (m) => {
     try {
-      out = out.split(m[0]).join(await migrateOne(m[0], m[1], ownerId));
+      const url = await migrateOne(m[0], m[1], ownerId);
+      out = out.split(m[0]).join(url);
     } catch (e) {
       failed++;
       console.error("  échec", m[1], e.message);
     }
-  }
+  }));
   return out;
 }
 
 for (const { table, col, owner, key = "id" } of TARGETS) {
   const rows = await sql`
-    select ${sql(key)} as id, ${owner} as owner_id, ${sql(col)} as v, pg_typeof(${sql(col)})::text as kind
+    select ${sql(key)} as id, ${owner} as owner_id, ${sql(col)} as v, ${sql(col)}::text as raw, pg_typeof(${sql(col)})::text as kind
     from ${sql(table)} where ${sql(col)}::text like ${"%" + OLD_HOST + "%"}`;
   if (!rows.length) continue;
   console.log(`${table}.${col} : ${rows.length} ligne(s)`);
@@ -105,8 +106,12 @@ for (const { table, col, owner, key = "id" } of TARGETS) {
     else if (r.kind === "jsonb") next = JSON.parse(await rewrite(JSON.stringify(r.v), r.owner_id));
     else next = await rewrite(r.v, r.owner_id);
     if (APPLY) {
-      if (r.kind === "jsonb") await sql`update ${sql(table)} set ${sql(col)} = ${sql.json(next)} where ${sql(key)} = ${r.id}`;
-      else await sql`update ${sql(table)} set ${sql(col)} = ${next} where ${sql(key)} = ${r.id}`;
+      // Rien n'est écrasé si le client a modifié la ligne pendant la copie.
+      const value = r.kind === "jsonb" ? sql.json(next) : next;
+      const res = await sql`
+        update ${sql(table)} set ${sql(col)} = ${value}
+        where ${sql(key)} = ${r.id} and ${sql(col)}::text = ${r.raw}`;
+      if (res.count !== 1) { failed++; console.error("  modifiée entre-temps, à relancer", table, col, r.id); }
     }
   }
 }
