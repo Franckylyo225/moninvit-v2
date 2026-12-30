@@ -250,6 +250,9 @@ export async function claimDraft(
       city: data.city,
       ...(theme ? { theme } : {}),
       introMessage: FIRST_MESSAGE[data.family],
+      // Une invitation neuve reçoit les réponses : on les ferme, on ne les ouvre pas.
+      rsvpEnabled: true,
+      rsvpEverEnabled: true,
       // Le parcours est fait : l'éditeur s'ouvre, l'ancien wizard ne revient pas.
       onboardingStep: 4,
     };

@@ -27,6 +27,7 @@ export const Route = createFileRoute("/table/$slug")({
     meta: [
       { title: "Trouvez votre table — MonInvit" },
       { name: "description", content: "Tapez votre nom pour trouver votre table." },
+      { name: "robots", content: "noindex" },
     ],
   }),
   loader: async ({ params }) => {

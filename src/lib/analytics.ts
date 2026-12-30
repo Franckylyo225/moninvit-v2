@@ -166,6 +166,11 @@ export function isPreviewRoute(
   return path.startsWith("/theme-thumb/");
 }
 
+/** Le vrai site seulement : ni ordinateur de développement, ni adresse d'essai Vercel. */
+const onRealSite = () => /^(www\.)?moninvit\.com$/.test(window.location.hostname);
+/** L'administration, c'est l'équipe : ses visites ne sont pas de l'audience. */
+const onAdmin = () => /^\/admin(\/|$)/.test(window.location.pathname);
+
 /* ----------------------------------------------------------------- envoi --- */
 
 // IMPORTANT : gtag.js n'accepte QUE l'objet `arguments` dans dataLayer.
@@ -197,37 +202,46 @@ let waiting: Waiting[] = [];
 export function setAnalyticsConsent(ok: boolean) {
   if (typeof window === "undefined" || isPreviewRoute()) return;
   allowed = ok;
-  // L'interrupteur prévu par Google : même déjà chargé, son script n'envoie plus rien.
-  (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] = !ok;
-  const queue = waiting;
-  waiting = [];
-  if (!ok) return;
-  if (!loaded) {
-    loaded = true;
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-    document.head.appendChild(s);
-    gtag("js", new Date());
-    // Vaut aussi pour les mesures automatiques de Google (défilement, durée).
-    gtag("set", pageFields());
-    // Les vues de pages sont envoyées manuellement (application single-page).
-    gtag("config", GA_ID, { anonymize_ip: true, send_page_view: false, ...pageFields() });
-    lastPath = null;
-  }
+  if (!ok) waiting = [];
   trackPageView();
-  queue.forEach(send);
 }
 
-/** Envoie une vue de page GA4 (sans doublon pour la même page). */
+/** L'interrupteur prévu par Google : même déjà chargé, son script n'envoie plus rien. */
+function syncSwitch(on: boolean) {
+  (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] = !on;
+}
+
+function load() {
+  if (loaded) return;
+  loaded = true;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+  document.head.appendChild(s);
+  gtag("js", new Date());
+  // Vaut aussi pour les mesures automatiques de Google (défilement, durée).
+  gtag("set", pageFields());
+  // Les vues de pages sont envoyées manuellement (application single-page).
+  gtag("config", GA_ID, { anonymize_ip: true, send_page_view: false, ...pageFields() });
+}
+
+/** Envoie une vue de page GA4 (sans doublon pour la même page), puis ce qui attendait. */
 export function trackPageView() {
-  if (typeof window === "undefined" || !allowed || !loaded || isPreviewRoute()) return;
+  if (typeof window === "undefined" || isPreviewRoute()) return;
+  const measured = allowed === true && onRealSite() && !onAdmin();
+  syncSwitch(measured);
+  if (!measured) return;
+  load();
   const path = window.location.pathname;
-  if (lastPath === path) return;
-  lastPath = path;
-  const fields = pageFields();
-  gtag("set", fields);
-  gtag("event", "page_view", fields);
+  if (lastPath !== path) {
+    lastPath = path;
+    const fields = pageFields();
+    gtag("set", fields);
+    gtag("event", "page_view", fields);
+  }
+  const queue = waiting;
+  waiting = [];
+  queue.forEach(send);
 }
 
 const SENT_KEY = "mi-mesure";
@@ -258,8 +272,9 @@ function send({ name, params, once }: Waiting) {
  */
 export function trackEvent(name: AnalyticsEvent, params: AnalyticsParams = {}, once?: string) {
   if (typeof window === "undefined" || allowed === false || isPreviewRoute()) return;
+  if (!onRealSite() || onAdmin()) return;
   const item = { name, params: { ...pageFields(), ...params }, once };
-  if (allowed) send(item);
+  if (allowed && loaded) send(item);
   // Sans accord, rien ne part ni ne s'enregistre : la page fermée, tout est oublié.
   else if (waiting.length < 40) waiting.push(item);
 }

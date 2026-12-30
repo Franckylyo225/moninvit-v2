@@ -3,8 +3,8 @@ import { useRouterState } from "@tanstack/react-router";
 import { isPreviewRoute, trackPageView } from "@/lib/analytics";
 
 /**
- * Envoie une vue de page Google Analytics à chaque navigation côté client,
- * sur toutes les routes (site public, espace mariés, admin).
+ * Signale chaque changement de page à Google Analytics (site public et espace
+ * client). `trackPageView` écarte lui-même l'administration et les adresses d'essai.
  */
 export function useGaPageView() {
   const path = useRouterState({

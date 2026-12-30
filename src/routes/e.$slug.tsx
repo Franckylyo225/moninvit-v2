@@ -95,6 +95,9 @@ export const Route = createFileRoute("/e/$slug")({
     const meta: Array<Record<string, string>> = [
       { title: preview.title },
       { name: "description", content: preview.description },
+      // Noms, date et lieu d'une fête privée : le lien se partage, il ne se cherche
+      // pas sur Google. Les aperçus WhatsApp et Facebook n'en dépendent pas.
+      { name: "robots", content: "noindex" },
       { property: "og:title", content: preview.title },
       { property: "og:description", content: preview.description },
       { property: "og:type", content: "article" },

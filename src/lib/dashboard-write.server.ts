@@ -460,7 +460,9 @@ export function newEventValues(defaults: Record<string, Json>): Record<string, u
   const values = sanitizePatch(events, defaults, COLONNES_SERVEUR);
   // Un événement neuf n'a aucune offre : rien de Premium à l'écriture.
   for (const k of SECTIONS_ENTREPRISE) delete values[k];
-  return values;
+  // Les invités peuvent répondre dès la mise en ligne, sauf si l'organisateur
+  // ferme les réponses ensuite.
+  return { ...values, rsvpEnabled: true, rsvpEverEnabled: true };
 }
 
 /** Crée un mariage vide pour l'utilisateur, et le rend actif. */
