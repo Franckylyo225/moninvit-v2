@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
+
 /**
  * All auth links must land on the canonical production domain.
  * Supabase builds confirmation URLs using the project Site URL, which can be
@@ -5,7 +7,7 @@
  * link (reset password, magic link, signup confirmation…) comes back to
  * moninvit.com and nowhere else.
  */
-export const CANONICAL_SITE_URL = "https://moninvit.com";
+export const CANONICAL_SITE_URL = SITE_ORIGIN;
 
 const DEFAULT_PATHS: Record<string, string> = {
   signup: "/verify-email",

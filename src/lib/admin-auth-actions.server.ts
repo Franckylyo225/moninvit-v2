@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
+
 /**
  * Actions d'administration des comptes (blocage, e-mail de
  * réinitialisation). Elles exigent la clé de service Supabase, lue côté
@@ -65,5 +67,5 @@ async function appOrigin(): Promise<string> {
   } catch {
     /* hors requête */
   }
-  return "https://moninvit.com";
+  return SITE_ORIGIN;
 }

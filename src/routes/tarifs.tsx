@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { TarifsCss, TarifsSections } from "@/components/site3/pages/Tarifs";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/tarifs")({
       { property: "og:title", content: "Tarifs — MonInvit" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/tarifs" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/tarifs` }],
   }),
   loader: () => fetchSitePrices(),
   component: Page,

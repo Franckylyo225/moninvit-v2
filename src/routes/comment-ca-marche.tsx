@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { CommentCss, CommentSections } from "@/components/site3/pages/Comment";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/comment-ca-marche")({
       { property: "og:title", content: "Comment ça marche — MonInvit" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/comment-ca-marche" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/comment-ca-marche` }],
   }),
   loader: () => fetchSitePrices(),
   component: Page,

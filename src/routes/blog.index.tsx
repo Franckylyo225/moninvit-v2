@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { BlogCss, BlogSections } from "@/components/site3/pages/Blog";
@@ -19,11 +20,11 @@ export const Route = createFileRoute("/blog/")({
         content: "Guides pratiques et inspirations pour organiser votre événement.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://moninvit.com/blog" },
+      { property: "og:url", content: `${SITE_ORIGIN}/blog` },
       { property: "og:site_name", content: "MonInvit" },
       { property: "og:locale", content: "fr_FR" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/blog" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/blog` }],
   }),
   loader: () => fetchPosts().catch(() => []),
   component: BlogIndex,

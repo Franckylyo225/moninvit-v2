@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { ModelesCss, ModelesSections } from "@/components/site3/pages/Modeles";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/modeles")({
       { property: "og:title", content: "Modèles d'invitation — MonInvit" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/modeles" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/modeles` }],
   }),
   loader: () => fetchCatalogueThemes(),
   component: Page,

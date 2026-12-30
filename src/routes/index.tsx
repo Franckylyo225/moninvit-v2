@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { AccueilCss, AccueilSections } from "@/components/site3/pages/Accueil";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/")({
           "Créez une invitation en ligne pour vos événements. Partagez-la sur WhatsApp, suivez les réponses en direct.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://moninvit.com/" },
+      { property: "og:url", content: `${SITE_ORIGIN}/` },
       { property: "og:image", content: OG_IMAGE_URL },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/")({
       },
       { name: "twitter:image", content: OG_IMAGE_URL },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/` }],
     scripts: [
       {
         type: "application/ld+json",
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/")({
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "MonInvit",
-          url: "https://moninvit.com",
+          url: SITE_ORIGIN,
           inLanguage: "fr",
           description:
             "Invitations en ligne pour mariages et événements — RSVP en direct, partage WhatsApp.",

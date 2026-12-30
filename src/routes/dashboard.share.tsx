@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import imageCompression from "browser-image-compression";
@@ -86,7 +87,7 @@ function ShareUnlocked({
   couple: Couple;
   updateCouple: UpdateCouple;
 }) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://moninvit.com";
+  const origin = typeof window !== "undefined" ? window.location.origin : SITE_ORIGIN;
   const host = useMemo(() => origin.replace(/^https?:\/\//, ""), [origin]);
 
   const publicUrl = `${origin}/e/${couple.slug ?? ""}`;

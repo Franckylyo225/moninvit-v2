@@ -5,6 +5,7 @@
  * le bouton de chaque email sont stockés en base (table email_automations) et
  * modifiables depuis l'admin sans redéploiement.
  */
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { and, asc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import { db, qualified, schema } from "@/db/index.server";
 import { sendResendEmail } from "@/lib/email-resend.server";
@@ -12,10 +13,9 @@ import { getServiceRoleKey, getSupabaseUrl } from "@/lib/server-credentials.serv
 import { renderShellHtml } from "@/lib/email-templates/_layout";
 import { brand as EMAIL_BRAND, fonts as EMAIL_FONTS } from "@/lib/email-templates/_brand";
 
-const SITE_URL = "https://moninvit.com";
 const SITE_NAME = "MonInvit.com";
 const FROM_DOMAIN = "moninvit.com";
-const LOGO_URL = "https://moninvit.com/media/a53d13c7-logo-moninvit.png";
+const LOGO_URL = `${SITE_ORIGIN}/media/a53d13c7-logo-moninvit.png`;
 
 export interface Automation {
   id: string;
@@ -116,7 +116,7 @@ export function buildVars(c: Candidate, automation: Automation) {
   const ctaUrl = path
     ? path.startsWith("http")
       ? path
-      : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`
+      : `${SITE_ORIGIN}${path.startsWith("/") ? "" : "/"}${path}`
     : "";
   return {
     first_name: c.first_name || "",

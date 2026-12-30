@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { GuideCss, GuideSections } from "@/components/site3/pages/Guide";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/guide/")({
       { property: "og:title", content: "Le guide de l'organisatrice — MonInvit" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/guide" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/guide` }],
   }),
 
   loader: () => fetchGuidePosts().catch(() => []),

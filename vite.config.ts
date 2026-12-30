@@ -28,9 +28,18 @@ const themeThumbs = Object.fromEntries(
     ]),
 );
 
+// Le domaine principal du projet, donné par Vercel. Sert aux adresses d'images des
+// liens partagés, qui doivent toujours mener à ce site-ci, jamais à l'ancien.
+const hostedOrigin = /(^|\.)moninvit\.com$/.test(process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "")
+  ? "https://www.moninvit.com"
+  : "https://v2moninvit.vercel.app";
+
 export default defineConfig({
   vite: {
-    define: { __THEME_THUMBS__: JSON.stringify(themeThumbs) },
+    define: {
+      __THEME_THUMBS__: JSON.stringify(themeThumbs),
+      __HOSTED_ORIGIN__: JSON.stringify(hostedOrigin),
+    },
     plugins: [
       VitePWA({
         strategies: "generateSW",

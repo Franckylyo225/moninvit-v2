@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { OG_IMAGE_ALT, OG_IMAGE_URL } from "@/lib/og-image";
 import { markUnknownPath } from "@/lib/analytics";
 import { NotFoundPage } from "@/components/public/NotFoundPage";
@@ -150,8 +151,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "MonInvit.com",
-          url: "https://moninvit.com",
-          logo: "https://moninvit.com/favicon.png",
+          url: SITE_ORIGIN,
+          logo: `${SITE_ORIGIN}/favicon.png`,
           description:
             "Plateforme d'invitations de mariage digitales pour l'Afrique de l'Ouest : RSVP, partage WhatsApp, gestion des invités.",
           areaServed: [

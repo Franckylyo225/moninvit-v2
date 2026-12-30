@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
+
 // Charte des e-mails MonInvit V2, reprise des modèles de `v2/email/`.
 //
 // Deux règles :
@@ -39,16 +41,16 @@ export const brand = {
  */
 export const siteUrl = (
   (typeof process !== "undefined" && process.env?.SITE_URL) ||
-  "https://www.moninvit.com"
+  SITE_ORIGIN
 ).replace(/\/$/, "");
 
 /** Cœur du logo, servi par le domaine principal (présent en V1 comme en V2). */
-export const logoHeartUrl = "https://www.moninvit.com/media/d10bd409-logo-heart.png";
+export const logoHeartUrl = `${SITE_ORIGIN}/media/d10bd409-logo-heart.png`;
 /** Logo complet (cœur et « moninvit.com »), 1920x406, pour l'en-tête des e-mails. */
-export const logoFullUrl = "https://www.moninvit.com/media/a53d13c7-logo-moninvit.png";
+export const logoFullUrl = `${SITE_ORIGIN}/media/a53d13c7-logo-moninvit.png`;
 /** Anciennes constantes, gardées pour les imports existants. */
 export const logoUrl = logoHeartUrl;
-export const logoWhiteUrl = "https://www.moninvit.com/media/logo-moninvit-blanc.png";
+export const logoWhiteUrl = `${SITE_ORIGIN}/media/logo-moninvit-blanc.png`;
 
 export const supportEmail = "bonjour@moninvit.com";
 

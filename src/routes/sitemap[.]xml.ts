@@ -1,7 +1,8 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://moninvit.com";
+const BASE_URL = SITE_ORIGIN;
 
 interface SitemapEntry {
   path: string;

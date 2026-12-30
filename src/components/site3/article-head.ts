@@ -1,7 +1,8 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import type { BlogPost } from "@/lib/blog";
 
 // À part de la page d'article : l'en-tête part avec toutes les pages, la page non.
-export const SITE = "https://moninvit.com";
+export const SITE = SITE_ORIGIN;
 export type ArticleKind = "blog" | "guide";
 
 /** Balises <head> d'un article : titre, description, Open Graph, JSON-LD. */

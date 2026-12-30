@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/site3/SiteShell";
 import { EvenementsCss, EvenementsSections } from "@/components/site3/pages/Evenements";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/evenements")({
       { property: "og:title", content: "Invitations pour tous vos événements — MonInvit" },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://moninvit.com/evenements" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/evenements` }],
   }),
   loader: () => fetchSitePrices(),
   component: Page,

@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
 import { sql } from "drizzle-orm";
 import { db } from "@/db/index.server";
 import { WHATSAPP_BUSINESS_NUMBER } from "@/lib/support-contact";
@@ -72,7 +73,7 @@ export function readSystemStatus() {
       from: "MonInvit <noreply@moninvit.com>",
       replyTo: "bonjour@moninvit.com",
       siteUrl: siteUrl || null,
-      siteUrlFallback: "https://www.moninvit.com",
+      siteUrlFallback: SITE_ORIGIN,
     },
     integrations: {
       whatsapp: WHATSAPP_BUSINESS_NUMBER,

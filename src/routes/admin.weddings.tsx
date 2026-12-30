@@ -1,3 +1,4 @@
+import { OG_ORIGIN } from "@/lib/og-image";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -196,7 +197,7 @@ function AdminEvents() {
         e.event_date ? new Date(e.event_date).toLocaleDateString("fr-FR") : "",
         e.guests_count,
         e.rsvp_count,
-        e.slug ? `https://v2moninvit.vercel.app/e/${e.slug}` : "",
+        e.slug ? `${OG_ORIGIN}/e/${e.slug}` : "",
       ]),
     ]);
 

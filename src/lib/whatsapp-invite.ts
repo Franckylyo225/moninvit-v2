@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/site-origin";
+
 export const DEFAULT_WHATSAPP_INVITE_TEMPLATE =
   "Bonjour {prenom} 👋, vous êtes convié(e) au mariage de {noms_maries} le {date} ! Confirmez votre présence ici : {lien_rsvp}";
 
@@ -46,6 +48,6 @@ export function createWhatsAppInviteUrl(phone: string | undefined, message: stri
 /** Lien RSVP personnel d'un invité : /e/<slug>?g=<token>. */
 export function buildGuestInviteUrl(slug: string, inviteToken?: string) {
   if (!slug) return "";
-  const base = `https://moninvit.com/e/${slug}`;
+  const base = `${SITE_ORIGIN}/e/${slug}`;
   return inviteToken ? `${base}?g=${encodeURIComponent(inviteToken)}` : base;
 }
