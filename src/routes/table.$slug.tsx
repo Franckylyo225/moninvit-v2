@@ -1,3 +1,4 @@
+import { NotFoundPage } from "@/components/public/NotFoundPage";
 import { eventName, welcomeKicker } from "@/lib/event-family";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -88,16 +89,7 @@ function FindMyTable() {
   }, [query, slug]);
 
   if (!initialData || !initialData.event) {
-    return (
-      <Shell>
-        <div className="my-auto text-center">
-          <p className="font-titre text-[24px] font-semibold">Page introuvable</p>
-          <p className="mt-2 text-[14px] text-v3-muted">
-            Ce lien n'est plus valide ou l'événement n'est pas publié.
-          </p>
-        </div>
-      </Shell>
-    );
+    return <NotFoundPage variant="invitation" />;
   }
 
   if (initialData.notOpenYet) {

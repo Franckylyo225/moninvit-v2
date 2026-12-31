@@ -37,7 +37,7 @@ function LivreOrPublic() {
   const data = Route.useLoaderData() as { event: PublicEvent } | null;
   const [screen, setScreen] = useState<null | "write" | "read">(null);
 
-  if (!data?.event) return <NotFoundPage />;
+  if (!data?.event) return <NotFoundPage variant="invitation" />;
 
   const ev = data.event;
   const family = familyOf(ev);

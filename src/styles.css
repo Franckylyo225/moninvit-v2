@@ -282,16 +282,6 @@
   }
 }
 
-/* Page 404 (V3.30) : l'enveloppe flotte, la carte suit avec un léger décalage. */
-@keyframes fl404 {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-10px) rotate(2deg); }
-}
-@keyframes cd404 {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
 @keyframes floaty {
   0%,
   100% {
